@@ -386,6 +386,20 @@ function autoFire(){
     playerFire(t.x, t.y);
 }
 
+//////////////////출격 후 시작 위치(가운데 조금 아래)로 부드럽게 이동
+var introSettled = false;
+function settleIntro(){
+    if (introSettled || status != 2) return;
+    if (player_size > 140) return;                       //아직 출격 연출 중
+    //플레이어가 직접 움직이기 시작하면 그만
+    if ((joy && joy.dir != null) || pmovex != 0 || pmovey != 0) { introSettled = true; return; }
+    var tx = (maxX - playerWidth) / 2;
+    var ty = maxY * PLAYER_START_Y - playerHeight / 2;
+    playerX += (tx - playerX) * 0.12;
+    playerY += (ty - playerY) * 0.12;
+    if (Math.abs(tx - playerX) < 2 && Math.abs(ty - playerY) < 2) introSettled = true;
+}
+
 //////////////////게임 균형(난이도)
 //시간이 지날수록 조금씩 어려워짐: 레벨 0~6 (약 30초마다 1단계)
 function gdLevel(){ return Math.min(6, Math.floor(gameTime / 1500)); }
@@ -484,9 +498,9 @@ function drawOneHandControls(){
         Context2.globalAlpha = 0.9;
         Context2.font = "bold 26px Arial";
         Context2.fillStyle = "#ffffff";
-        Context2.fillText(korean ? "화면을 누른 채로 끌면 이동" : "Hold & drag to move", maxX/2, maxY*0.58);
+        Context2.fillText(korean ? "화면을 누른 채로 끌면 이동" : "Hold & drag to move", maxX/2, maxY*0.8);
         Context2.font = "22px Arial";
-        Context2.fillText(korean ? "누르고 있는 동안 자동 공격" : "Auto-fire while holding", maxX/2, maxY*0.58 + 40);
+        Context2.fillText(korean ? "누르고 있는 동안 자동 공격" : "Auto-fire while holding", maxX/2, maxY*0.8 + 40);
     }
     Context2.restore();
 }
@@ -1075,7 +1089,9 @@ var ini_player_height = 160;
 // var ini_playerX = (theCanvas.clientWidth - ini_player_width)/ 2 - theCanvas.offsetLeft; //X좌표
 // var ini_playerY = theCanvas.clientHeight - 100;  //Y좌표
 var ini_player_size = 5000;    //플레이어 초기 크기 배율
-var PLAYER_SCALE = 0.65;       //플레이어 화면 크기 배율(거리 비례)
+var PLAYER_SCALE = 0.85;       //플레이어 화면 크기 배율(거리 비례)
+var PLAYER_MIN_SIZE = 175;     //플레이어 최소 크기(멀리 가도 이보다 작아지지 않음)
+var PLAYER_START_Y = 0.6;      //시작 위치: 화면 높이의 60% 지점(가운데 조금 아래)
 
 //플레이어크기
 var playerWidth = ini_player_width;
@@ -1084,7 +1100,7 @@ var player_size = ini_player_size;
 
 //var ini_playerX = (theCanvas.clientWidth - ini_player_width)/ 2 - theCanvas.offsetLeft; //X좌표
 var ini_playerX = (theCanvas.clientWidth - ini_player_width)/ 2; //X좌표
-var ini_playerY = theCanvas.clientHeight - (isTouchControl() ? CTRL_AREA_H + 200 : 200);  //Y좌표 (세로모드: 아래쪽 조작 버튼 위에서 시작)
+var ini_playerY = theCanvas.clientHeight * PLAYER_START_Y - PLAYER_MIN_SIZE / 2;  //Y좌표 (세로모드: 화면 가운데 조금 아래에서 시작)
 
 //플레이어 시작 위치
 var playerX = ini_playerX;
@@ -1830,6 +1846,7 @@ function game_init(){
 function player_init(){
  
      
+    introSettled = false;   //다시 시작할 때도 시작 위치로
     //이전 플레이어 진행방향 키값 => 속도변경시 방향키 새로 안눌러두 이전 방향으로 계속해서 진행되도록 하기위해 필요
     wayBefore = null;
     wayBefore2 = null;
@@ -2173,6 +2190,7 @@ function player_move(){
     // playerHeight = ini_player_height * player_size/100000*Pdistance*0.6;
     playerWidth = ini_player_width * player_size/100000*Pdistance*PLAYER_SCALE;   //세로모드: 새 기체가 잘 보이도록 키움(원래 0.4)
     playerHeight = ini_player_height * player_size/100000*Pdistance*PLAYER_SCALE;
+    if (playerWidth < PLAYER_MIN_SIZE) { playerWidth = PLAYER_MIN_SIZE; playerHeight = PLAYER_MIN_SIZE; }
     
     //멀리 가도 플레이어 최소크기는 유지
     if (parseInt(playerWidth) <= parseInt(ini_player_width/3)){
@@ -4525,7 +4543,7 @@ function game_background(){
                 
                 //세로모드: 출격 연출이 끝나면 화면 아래쪽 가운데(조작 버튼 위)에 자리잡도록 부드럽게 이동
                 var introTargetX = (maxX - playerWidth) / 2;
-                var introTargetY = (isTouchControl() ? maxY - CTRL_AREA_H : maxY) - playerHeight - 180;
+                var introTargetY = maxY * PLAYER_START_Y - playerHeight / 2;   //화면 가운데 조금 아래
                 playerX = playerX + (introTargetX - playerX) * 0.08;
                 playerY = playerY + (introTargetY - playerY) * 0.08;
 
@@ -5214,6 +5232,8 @@ function game_background(){
         //새 도시: 코드로 그리는 3D 파괴된 도시(예전 사진 조각 도시 대신)
         if (window.GDCity){
             GDCity.draw(Context3, theCanvas.clientWidth, theCanvas.clientHeight, theCanvas.clientWidth / 2 + cityEnd_x, theCanvas.clientHeight / 4 + cityEnd_y, 0.05, gameTime);
+            //전진감: 소실점에서 쏟아져 나오는 별빛 (앞으로 갈 때 더 빠르게)
+            if (window.GDWarp) GDWarp.draw(Context3, theCanvas.clientWidth, theCanvas.clientHeight, theCanvas.clientWidth / 2 + cityEnd_x, theCanvas.clientHeight / 4 + cityEnd_y, (wayBefore == "U" || wayBefore == "LU" || wayBefore == "RU") ? 1.8 : 1);
         } else {
         var random01 = Math.floor(Math.random() * 2) + 1;
         var random02 = Math.floor(Math.random() * 5) + 1;
@@ -8008,6 +8028,9 @@ function drawScreen(){
         console.log(error.name,error.message);
     }
  
+    //출격 직후 시작 위치로 이동
+    settleIntro();
+
     //플레이어 이동(플레이어는 맨 마지막에 그려준다. 그래야 다른 적들보다 앞에서 보여진다.)
     player_move();
  
