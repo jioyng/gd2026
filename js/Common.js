@@ -226,3 +226,14 @@ function toggleFullScreen() {
 //         console.error(`Audio permissions denied: ${e}`);
 //     });
 // }
+// ===== 새 버전 자동 적용 =====
+// 서비스 워커를 등록하고, 새 버전이 배포되어 교체되면 한 번만 자동으로 새로고침
+if ('serviceWorker' in navigator) {
+  try {
+    var gdHadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('serviceWorker.js').then(function (reg) { reg.update(); }).catch(function () {});
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (gdHadController && !window.__gdReloaded) { window.__gdReloaded = true; location.reload(); }
+    });
+  } catch (e) {}
+}
