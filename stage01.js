@@ -26,6 +26,53 @@ var theCanvas = document.getElementById("GameCanvas");
 //전체 화면 크기에 맞추기(화면 가로/세로)
 var ls_width = window.innerWidth;
 var ls_height = window.innerHeight;	        	//터치 드래그시 상단 주소창 숨기기위해 높이값 더줌.
+
+/////////////////////////////세로모드: 가상 해상도///////////////////////////////////////////
+//게임은 항상 가로 VIRTUAL_W 픽셀의 세로 화면으로 그리고, 실제 화면 크기에 맞춰 확대/축소해서 보여준다.
+//(게임 로직의 좌표/크기 값은 그대로 두고 화면 비율만 세로로 바뀜)
+var VIRTUAL_W = 720;
+var VIRTUAL_MIN_H = 1280;   //가로로 긴 화면(PC 모니터)에서는 9:16 세로 화면으로 가운데 표시
+var VIRTUAL_MAX_H = 1700;   //아주 길쭉한 화면에서 너무 길어지지 않도록
+var VIRTUAL_H = 0;          //처음 한 번 정해지면 게임 중에는 바뀌지 않음(주소창이 숨겨져도 화면이 튀지 않도록)
+var view_scale = 1;
+
+function calcVirtualSize(){
+    if (VIRTUAL_H == 0){
+        var h = Math.round(VIRTUAL_W * window.innerHeight / window.innerWidth);
+        if (h < VIRTUAL_MIN_H) h = VIRTUAL_MIN_H;
+        if (h > VIRTUAL_MAX_H) h = VIRTUAL_MAX_H;
+        VIRTUAL_H = h;
+    }
+    ls_width = VIRTUAL_W;
+    ls_height = VIRTUAL_H;
+}
+
+//가상 화면을 실제 화면에 맞게 확대/축소하고 가운데 정렬
+function fit_scale(){
+    var wrap = document.getElementById("can_div");
+    if (!wrap) return;
+    view_scale = Math.min(window.innerWidth / VIRTUAL_W, window.innerHeight / VIRTUAL_H);
+    var left = Math.max(0, (window.innerWidth - VIRTUAL_W * view_scale) / 2);
+    var top = Math.max(0, (window.innerHeight - VIRTUAL_H * view_scale) / 2);
+    wrap.style.transformOrigin = "0 0";
+    wrap.style.transform = "scale(" + view_scale + ")";
+    wrap.style.left = left + "px";
+    wrap.style.top = top + "px";
+}
+
+//터치/마우스 화면 좌표 -> 게임(가상 화면) 좌표
+function toGameXY(event){
+    var r = theCanvas.getBoundingClientRect();
+    var cx = (event.clientX !== undefined) ? event.clientX : event.pageX;
+    var cy = (event.clientY !== undefined) ? event.clientY : event.pageY;
+    return {
+        x: (cx - r.left) * VIRTUAL_W / r.width,
+        y: (cy - r.top) * VIRTUAL_H / r.height
+    };
+}
+
+window.addEventListener("resize", fit_scale, false);
+window.addEventListener("orientationchange", function(){ setTimeout(fit_scale, 300); }, false);
 // var ls_width = document.innerWidth;
 // var ls_height = document.innerHeight;	        	//터치 드래그시 상단 주소창 숨기기위해 높이값 더줌.
 Context
@@ -106,65 +153,74 @@ var ls_DColor = localStorage.getItem('dev_color');
 var ls_VColor = localStorage.getItem('voice_color');
 
 
-directonUp = new Path2D();
-directonUp.fillStyle = "rgb(242, 255, 0)";
-directonUp.rect(minX + 120, maxY - 330, 100, 140);
+//////////////////세로모드 조작 버튼 배치 (화면 아래쪽: 왼쪽 방향키, 오른쪽 공격 버튼)
+//버튼 중심/반지름 (라벨 표시와 레이져 조준 기준에도 사용)
+var CTRL_AREA_H = 380;     //아래쪽 조작 영역 높이(모바일에서는 플레이어가 이 영역 위에서만 움직임)
+var btn01X, btn01Y, btn01R; //공격
+var btn02X, btn02Y, btn02R; //회피(워프)
+var btn03X, btn03Y, btn03R; //무기변경
+var btn04X, btn04Y, btn04R; //검
 
-directonLeft = new Path2D();
-directonLeft.fillStyle = "rgb(242, 255, 0)";
-directonLeft.rect(minX + 10, maxY - 220, 140, 100);
+function layoutControls(){
+    //방향키(왼쪽 아래)
+    var dx = minX + 15;           //방향키 왼쪽 끝
+    var dy = maxY - 345;          //방향키 위쪽 끝
 
-directonRight = new Path2D();
-directonRight.fillStyle = "rgb(242, 255, 0)";
-directonRight.rect(minX + 190, maxY - 220, 140, 100);
+    directonUp = new Path2D();
+    directonUp.rect(dx + 110, dy, 100, 130);
 
-directonDown = new Path2D();
-directonDown.fillStyle = "rgb(242, 255, 0)";
-directonDown.rect(minX + 120, maxY - 150, 100, 140);
+    directonLeft = new Path2D();
+    directonLeft.rect(dx, dy + 115, 130, 100);
 
-directonUpLeft = new Path2D();
-directonUpLeft.fillStyle = "rgb(242, 255, 0)";
-directonUpLeft.rect(minX + 40, maxY - 300, 80, 80);
+    directonRight = new Path2D();
+    directonRight.rect(dx + 190, dy + 115, 130, 100);
 
-directonUpRight = new Path2D();
-directonUpRight.fillStyle = "rgb(242, 255, 0)";
-directonUpRight.rect(minX + 220, maxY - 300, 80, 80);
+    directonDown = new Path2D();
+    directonDown.rect(dx + 110, dy + 200, 100, 130);
 
-directonDownLeft = new Path2D();
-directonDownLeft.fillStyle = "rgb(242, 255, 0)";
-directonDownLeft.rect(minX + 40, maxY - 120, 80, 80);
+    directonUpLeft = new Path2D();
+    directonUpLeft.rect(dx + 25, dy + 30, 80, 80);
 
-directonDownRight = new Path2D();
-directonDownRight.fillStyle = "rgb(242, 255, 0)";
-directonDownRight.rect(minX + 220, maxY - 120, 80, 80);
+    directonUpRight = new Path2D();
+    directonUpRight.rect(dx + 215, dy + 30, 80, 80);
 
-directonMiddle = new Path2D();
-directonMiddle.fillStyle = "rgb(242, 255, 0)";
-directonMiddle.arc(minX + 170, maxY - 170, 50, 0, 2*Math.PI, true);    //arc(x, y, radius, startAngle, endAngle, anticlockwise)
+    directonDownLeft = new Path2D();
+    directonDownLeft.rect(dx + 25, dy + 220, 80, 80);
 
-//메인공격버튼
-button01 = new Path2D();
-button01.fillStyle = "rgb(242, 255, 0)";
-//button01.arc(maxX - 250, maxY - 180, 80, 0, 2*Math.PI, true);    //arc(x, y, radius, startAngle, endAngle, anticlockwise)
-button01.arc(maxX - 100, maxY - 180, 100, 0, 2*Math.PI, true);    //arc(x, y, radius, startAngle, endAngle, anticlockwise)
- 
-//와프버튼
-button02 = new Path2D();
-button02.fillStyle = "rgb(242, 255, 0)";
-//button02.arc(maxX - 80, maxY - 180, 80, 0, 2*Math.PI, true);    //arc(x, y, radius, startAngle, endAngle, anticlockwise)
-button02.arc(maxX - 265, maxY - 180, 65, 0, 2*Math.PI, true);    //arc(x, y, radius, startAngle, endAngle, anticlockwise)
- 
-//스킬변경버튼
-button03 = new Path2D();
-button03.fillStyle = "rgb(242, 255, 0)";
-//button02.arc(maxX - 80, maxY - 180, 80, 0, 2*Math.PI, true);    //arc(x, y, radius, startAngle, endAngle, anticlockwise)
-button03.arc(maxX - 212, maxY - 62, 65, 0, 2*Math.PI, true);    //arc(x, y, radius, startAngle, endAngle, anticlockwise)
+    directonDownRight = new Path2D();
+    directonDownRight.rect(dx + 215, dy + 220, 80, 80);
 
-//기본스킬(sword)
-button04 = new Path2D();
-button04.fillStyle = "rgb(242, 255, 0)";
-//button02.arc(maxX - 80, maxY - 180, 80, 0, 2*Math.PI, true);    //arc(x, y, radius, startAngle, endAngle, anticlockwise)
-button04.arc(maxX - 215, maxY - 300, 65, 0, 2*Math.PI, true);    //arc(x, y, radius, startAngle, endAngle, anticlockwise)
+    directonMiddle = new Path2D();
+    directonMiddle.arc(dx + 160, dy + 165, 30, 0, 2*Math.PI, true);
+
+    //공격 버튼들(오른쪽 아래)
+    btn01X = maxX - 130; btn01Y = maxY - 175; btn01R = 100;   //메인공격
+    btn02X = maxX - 300; btn02Y = maxY - 75;  btn02R = 58;    //와프(회피)
+    btn03X = maxX - 300; btn03Y = maxY - 235; btn03R = 58;    //스킬(무기)변경
+    btn04X = maxX - 130; btn04Y = maxY - 345; btn04R = 62;    //기본스킬(검)
+
+    button01 = new Path2D();
+    button01.arc(btn01X, btn01Y, btn01R, 0, 2*Math.PI, true);
+
+    button02 = new Path2D();
+    button02.arc(btn02X, btn02Y, btn02R, 0, 2*Math.PI, true);
+
+    button03 = new Path2D();
+    button03.arc(btn03X, btn03Y, btn03R, 0, 2*Math.PI, true);
+
+    button04 = new Path2D();
+    button04.arc(btn04X, btn04Y, btn04R, 0, 2*Math.PI, true);
+}
+
+//PC(키보드/마우스) 조작 여부: 윈도우이면서 터치스크린이 없는 경우
+var IS_PC_CONTROL = navigator.platform.substr(0,3) == "Win" && !(navigator.maxTouchPoints > 0);
+
+//모바일(터치 조작)인지 여부 - 윈도우 PC에서는 화면 버튼을 숨기고 키보드/마우스로 조작
+function isTouchControl(){
+    return !IS_PC_CONTROL;
+}
+
+layoutControls();
 
 
 
@@ -750,7 +806,7 @@ var player_size = ini_player_size;
 
 //var ini_playerX = (theCanvas.clientWidth - ini_player_width)/ 2 - theCanvas.offsetLeft; //X좌표
 var ini_playerX = (theCanvas.clientWidth - ini_player_width)/ 2; //X좌표
-var ini_playerY = theCanvas.clientHeight - 100;  //Y좌표
+var ini_playerY = theCanvas.clientHeight - (isTouchControl() ? CTRL_AREA_H + 200 : 200);  //Y좌표 (세로모드: 아래쪽 조작 버튼 위에서 시작)
 
 //플레이어 시작 위치
 var playerX = ini_playerX;
@@ -1288,20 +1344,23 @@ fitToContainer(theCanvas);
 ////////////////// 게임 캠퍼스 재조정(화면 꽉차게)
 function fitToContainer(canvas){
 
-//브라우져 사이즈에 맞게 캠퍼스 확장
-$("#tot_div").width(ls_width);
-$("#tot_div").height(ls_height);
+//세로 가상 해상도로 캔버스 크기 고정
+calcVirtualSize();
+
+$("#tot_div").width("100%");
+$("#tot_div").height("100%");
 $("#can_div").width(ls_width);
 $("#can_div").height(ls_height);
 $("#game_div").width(ls_width);
 $("#game_div").height(ls_height);
-$("#GameCanvas").width(ls_width);
-$("#GameCanvas").height(ls_height );
 
-canvas.style.width='100%';
-canvas.style.clientHeight='100%';
-canvas.width = canvas.offsetWidth;
-canvas.height = canvas.offsetHeight;
+canvas.style.width = ls_width + "px";
+canvas.style.height = ls_height + "px";
+canvas.width = ls_width;
+canvas.height = ls_height;
+
+//실제 화면에 맞게 확대/축소
+fit_scale();
 
 }
 
@@ -1542,8 +1601,10 @@ function player_border(){
         playerX = minX + 1;
         pmovex = 0;
     };
-    if (playerY + playerHeight >= maxY ){
-        playerY = maxY  - playerHeight - 1;
+    //모바일에서는 아래쪽 조작 버튼 영역으로 내려가지 않도록
+    var playerMaxY = isTouchControl() ? maxY - CTRL_AREA_H : maxY;
+    if (playerY + playerHeight >= playerMaxY ){
+        playerY = playerMaxY  - playerHeight - 1;
         pmovey = 0;
     };
     if (playerY <= minY){
@@ -4172,8 +4233,11 @@ function game_background(){
                 //playerX = playerX + parseInt(ls_width)/1800;
                 //playerY = playerY + parseInt(ls_height)/100;
                 
-                playerX = playerX + parseInt(ls_width)*0.001;
-                playerY = playerY + parseInt(ls_height)*0.01;
+                //세로모드: 출격 연출이 끝나면 화면 아래쪽 가운데(조작 버튼 위)에 자리잡도록 부드럽게 이동
+                var introTargetX = (maxX - playerWidth) / 2;
+                var introTargetY = (isTouchControl() ? maxY - CTRL_AREA_H : maxY) - playerHeight - 180;
+                playerX = playerX + (introTargetX - playerX) * 0.08;
+                playerY = playerY + (introTargetY - playerY) * 0.08;
 
                 //enemy_cnt = 8;
                 //strKeyEventValue = "ArrowUp";
@@ -5545,7 +5609,7 @@ function gameControl() {
     //Context2.globalAlpha = 0.3;
 
     //윈도우의 경우 캔버스 컨트롤을 보여주지않는다.
-	if (navigator.platform.substr(0,3) == "Win" ){
+	if (IS_PC_CONTROL ){
         Context2.globalAlpha = 0;
     }
 
@@ -5575,88 +5639,28 @@ function gameControl() {
     Context2.stroke(button02);
     Context2.stroke(button03);
     Context2.stroke(button04);
-        
-} 
-var  ls_height2 = window.innerHeight; 
 
+    //버튼 이름 (터치 조작일 때만)
+    if (isTouchControl()){
+        var korean = (ls_VColor == "yellow");
+        Context2.save();
+        Context2.globalAlpha = Math.max(Context2.globalAlpha, 0.5);
+        Context2.fillStyle = "#ffffff";
+        Context2.font = "bold 24px Arial";
+        Context2.textAlign = "center";
+        Context2.textBaseline = "middle";
+        Context2.fillText(korean ? "공격" : "FIRE", btn01X, btn01Y);
+        Context2.fillText(korean ? "회피" : "WARP", btn02X, btn02Y);
+        Context2.fillText(korean ? "무기" : "SKILL", btn03X, btn03Y);
+        Context2.fillText(korean ? "검" : "SWORD", btn04X, btn04Y);
+        Context2.restore();
+    }
+
+}
+//화면 크기가 바뀐 경우(주소창 숨김 등) 확대/축소 비율만 다시 맞춘다.
+//(가상 해상도와 버튼 위치는 그대로라서 게임 진행에 영향 없음)
 function fit_fullsize(){
-    //event.preventDefault(); 
-    //윈도우의 경우 캔버스 컨트롤을 보여주지않는다.
-    //if (navigator.platform.substr(0,3) == "Win" && ls_height != ls_height2){
-    if (ls_height != ls_height2){
-        ls_height = window.innerHeight;      
-        ls_width = window.innerWidth;   
-    
-        ////////////////// 게임 캠퍼스 재조정
-        //toggleFullScreen(); 
-        fitToContainer(theCanvas); 
-        ls_height2 = window.innerHeight;
-         
-        //게임 화면 경계
-        minX = theCanvas.offsetLeft;
-        maxX = theCanvas.clientWidth - minX;
-        minY = theCanvas.offsetTop;
-        maxY = theCanvas.clientHeight - minY;
-         
-        directonUp = new Path2D();
-        directonUp.fillStyle = "rgb(242, 255, 0)";
-        directonUp.rect(minX + 120, maxY - 330, 100, 140);
-
-        directonLeft = new Path2D();
-        directonLeft.fillStyle = "rgb(242, 255, 0)";
-        directonLeft.rect(minX + 10, maxY - 220, 140, 100);
-
-        directonRight = new Path2D();
-        directonRight.fillStyle = "rgb(242, 255, 0)";
-        directonRight.rect(minX + 190, maxY - 220, 140, 100);
-
-        directonDown = new Path2D();
-        directonDown.fillStyle = "rgb(242, 255, 0)";
-        directonDown.rect(minX + 120, maxY - 150, 100, 140);
-
-        directonUpLeft = new Path2D();
-        directonUpLeft.fillStyle = "rgb(242, 255, 0)";
-        directonUpLeft.rect(minX + 40, maxY - 300, 80, 80);
-
-        directonUpRight = new Path2D();
-        directonUpRight.fillStyle = "rgb(242, 255, 0)";
-        directonUpRight.rect(minX + 220, maxY - 300, 80, 80);
-
-        directonDownLeft = new Path2D();
-        directonDownLeft.fillStyle = "rgb(242, 255, 0)";
-        directonDownLeft.rect(minX + 40, maxY - 120, 80, 80);
-
-        directonDownRight = new Path2D();
-        directonDownRight.fillStyle = "rgb(242, 255, 0)";
-        directonDownRight.rect(minX + 220, maxY - 120, 80, 80);
-
-        directonMiddle = new Path2D();
-        directonMiddle.fillStyle = "rgb(242, 255, 0)";
-        directonMiddle.arc(minX + 170, maxY - 170, 18, 0, 2*Math.PI, true);    //arc(x, y, radius, startAngle, endAngle, anticlockwise)
-
-        button01 = new Path2D();
-        button01.fillStyle = "rgb(242, 255, 0)";
-        //button01.arc(maxX - 250, maxY - 180, 80, 0, 2*Math.PI, true);    //arc(x, y, radius, startAngle, endAngle, anticlockwise)
-        button01.arc(maxX - 250, maxY - 180, 100, 0, 2*Math.PI, true);    //arc(x, y, radius, startAngle, endAngle, anticlockwise)
-
-        
-        button02 = new Path2D();
-        button02.fillStyle = "rgb(242, 255, 0)";
-        //button02.arc(maxX - 80, maxY - 180, 80, 0, 2*Math.PI, true);    //arc(x, y, radius, startAngle, endAngle, anticlockwise)
-        button02.arc(maxX - 80, maxY - 180, 70, 0, 2*Math.PI, true);    //arc(x, y, radius, startAngle, endAngle, anticlockwise)
- 
-        button03 = new Path2D();
-        button03.fillStyle = "rgb(242, 255, 0)";
-        //button02.arc(maxX - 80, maxY - 180, 80, 0, 2*Math.PI, true);    //arc(x, y, radius, startAngle, endAngle, anticlockwise)
-        button03.arc(maxX - 140, maxY - 310, 70, 0, 2*Math.PI, true);    //arc(x, y, radius, startAngle, endAngle, anticlockwise)
- 
-
-        button04 = new Path2D();
-        button04.fillStyle = "rgb(242, 255, 0)";
-        //button02.arc(maxX - 80, maxY - 180, 80, 0, 2*Math.PI, true);    //arc(x, y, radius, startAngle, endAngle, anticlockwise)
-        button04.arc(maxX - 140, maxY - 410, 70, 0, 2*Math.PI, true);    //arc(x, y, radius, startAngle, endAngle, anticlockwise)
- 
-    } 
+    fit_scale();
 }
 
 
@@ -5669,7 +5673,7 @@ GameCanvas.addEventListener('mousedown', function(event) {
 
     //모바일인경우 게임진행시에는 리턴
     if (status == 2){
-        if (navigator.platform.substr(0,3) != "Win" ){
+        if (!IS_PC_CONTROL ){
             return;
         }
     } 
@@ -5696,8 +5700,9 @@ GameCanvas.addEventListener('mousedown', function(event) {
             //warp_sound.play();         
         } 
 
-        x = event.clientX;
-        y = event.clientY;
+        var gxy = toGameXY(event);
+        x = gxy.x;
+        y = gxy.y;
 
         laser_radian(x,y);     
     }
@@ -5737,7 +5742,7 @@ GameCanvas.addEventListener('mousedown', function(event) {
         //event.preventDefault(); 
         //모바일인경우 게임진행시에는 리턴
         if (status == 2){
-            if (navigator.platform.substr(0,3) != "Win" ){
+            if (!IS_PC_CONTROL ){
                 return;
             }
         } 
@@ -5756,7 +5761,7 @@ GameCanvas.addEventListener('mousedown', function(event) {
     //event.preventDefault(); 
     //모바일인경우 게임진행시에는 리턴
     if (status == 2){
-        if (navigator.platform.substr(0,3) != "Win" ){
+        if (!IS_PC_CONTROL ){
             return;
         }
     } 
@@ -5765,8 +5770,9 @@ GameCanvas.addEventListener('mousedown', function(event) {
     if (event.button == 0){
         isKeyCode = null;
 
-        x = event.clientX;
-        y = event.clientY;
+        var gxy = toGameXY(event);
+        x = gxy.x;
+        y = gxy.y;
 
         laser_radian(x,y); 
 
@@ -5919,11 +5925,12 @@ function clickCanvas(event, as_gb) {
     } 
 
 	//as_gb 1: mouseClick, 2: onMouseMove
-	var x = event.pageX;
-	var y = event.pageY; 
+	var gxy = toGameXY(event);
+	var x = gxy.x;
+	var y = gxy.y;
 
     //윈도우의 경우 캔버스 컨트롤을 사용하지 않는다.(게임 진행일때만) => 재시도/종료 버튼클릭 가능하기 위해
-	if (navigator.platform.substr(0,3) == "Win" && status == 2){
+	if (IS_PC_CONTROL && status == 2){
         return;
     }
 
@@ -6205,13 +6212,13 @@ function clickCanvas(event, as_gb) {
 function laser_radian(x,y){ 
 
         //윈도우에서는 플레이어 기준으로 마우스를 클릭한곳으로 레이져 발사 
-        if (navigator.platform.substr(0,3) == "Win" ){
+        if (IS_PC_CONTROL ){
 
             laser_r = Math.atan2((playerY - y),(playerX - x) * -1);
 
         //레이져 버튼내 중앙 기준 클릭한곳의 각도로 발사되도록 한다.
         }else {
-		    laser_r = Math.atan2((maxY - 180 - y),(maxX - 100 - x) * -1);
+		    laser_r = Math.atan2((btn01Y - y),(btn01X - x) * -1);
         } 
 
 		if (laser_r < 0)
@@ -7826,10 +7833,7 @@ function drawScreen(){
         Context.fillText("검기 : " + swordMoveCnt,10,200);        
         
   
-        Context.fillText('검', maxX - 230, maxY - 290);  
-        Context.fillText('공격', maxX - 130, maxY - 170);  
-        Context.fillText('회피', maxX - 300, maxY - 170);
-        Context.fillText('무기변경', maxX - 270, maxY - 50);
+        //버튼 이름은 gameControl()에서 버튼 위치에 맞춰 표시
 
 
         //Context.fillText("시간 : " + gameTime,10,200);    

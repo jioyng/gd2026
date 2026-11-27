@@ -144,6 +144,10 @@ window.addEventListener(orientationEvent, function() {
 function f_search_landmode(){ 
   
   var lstotdiv = document.getElementById("totdiv");           //화면 가리개
+
+    //세로모드 게임으로 바뀌어서 가리개는 항상 숨김
+    if (lstotdiv) lstotdiv.style.visibility = "hidden";
+    return;
     //var lsGameCanvas = document.getElementById("GameCanvas");
     
     // if (bgsound == null){
