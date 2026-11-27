@@ -382,7 +382,7 @@ function autoFire(){
     var gap = AUTO_FIRE_GAP[skill] || 20;
     if (gameTime - lastAutoFire < gap) return;
     lastAutoFire = gameTime;
-    var t = autoAimTarget();
+    var t = gdShotTarget();   //움직이는 방향(멈추면 앞)으로 발사
     playerFire(t.x, t.y);
 }
 
@@ -415,6 +415,158 @@ var playerInvulUntil = 0;
 var PLAYER_INVUL_FRAMES = 75;
 //피격 판정은 기체 몸통 중심만 (가장자리 빛/팔다리는 제외)
 var HIT_MARGIN_X = 0.30, HIT_MARGIN_Y = 0.22;
+
+//////////////////무기 장착 모습: 기체 어깨/등에 붙는 장비 (뒷모습 기준)
+var lastGearSkill = null, gearFlashUntil = 0;
+var GEAR_COLOR = {1:'110,220,255', 2:'255,110,220', 3:'255,170,60', 4:'90,240,255', 5:'255,90,90'};
+function metalGrad(ctx, x0, y0, x1, y1){
+    var g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, '#5d6d88'); g.addColorStop(0.45, '#2b3549'); g.addColorStop(1, '#161d2b');
+    return g;
+}
+function glowDot(ctx, x, y, r, rgb, a){
+    var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(255,255,255,' + a + ')');
+    g.addColorStop(0.35, 'rgba(' + rgb + ',' + a + ')');
+    g.addColorStop(1, 'rgba(' + rgb + ',0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+}
+function drawWeaponGear(x, y, w, h){
+    if (status != 2) return;
+    if (playerImage == noneImage || playerImage == explosionImage01 || playerImage == player_warp) return;
+    var c = Context, rgb = GEAR_COLOR[skill] || GEAR_COLOR[1];
+    var shift = (playerImage == player_360 || playerImage == player_45) ? 0.03 : ((playerImage == player_180 || playerImage == player_135) ? -0.03 : 0);
+    var Lx = x + w * (0.33 + shift), Rx = x + w * (0.67 + shift), Sy = y + h * 0.22;   //왼/오른 어깨
+    var pulse = 0.65 + 0.35 * Math.sin(gameTime * 0.25);
+    c.save();
+    c.lineWidth = Math.max(1, w * 0.008);
+    c.strokeStyle = 'rgba(' + rgb + ',0.9)';
+
+    if (skill == 1){            //레일건: 오른쪽 어깨에 긴 총신, 시안 레일
+        var bw = w * 0.085, bh = h * 0.44;
+        c.fillStyle = metalGrad(c, Rx - bw, Sy - bh, Rx + bw, Sy);
+        c.fillRect(Rx - bw / 2, Sy - bh, bw, bh);
+        c.strokeRect(Rx - bw / 2, Sy - bh, bw, bh);
+        c.fillStyle = metalGrad(c, Rx - bw, Sy - h * 0.06, Rx + bw, Sy + h * 0.05);
+        c.fillRect(Rx - bw, Sy - h * 0.06, bw * 2, h * 0.1);
+        c.strokeStyle = 'rgba(' + rgb + ',' + (0.6 + 0.4 * pulse) + ')';
+        c.beginPath(); c.moveTo(Rx - bw * 0.25, Sy - bh); c.lineTo(Rx - bw * 0.25, Sy - h * 0.06);
+        c.moveTo(Rx + bw * 0.25, Sy - bh); c.lineTo(Rx + bw * 0.25, Sy - h * 0.06); c.stroke();
+        c.globalCompositeOperation = 'lighter';
+        glowDot(c, Rx, Sy - bh, w * 0.07 * pulse + w * 0.02, rgb, 0.9);
+    } else if (skill == 2){     //레이져: 양 어깨 레이저 발사기, 마젠타 렌즈
+        [Lx, Rx].forEach(function(px){
+            var ew = w * 0.08, eh = h * 0.17;
+            c.fillStyle = metalGrad(c, px - ew, Sy - eh, px + ew, Sy);
+            c.beginPath(); c.moveTo(px - ew / 2, Sy); c.lineTo(px - ew * 0.35, Sy - eh); c.lineTo(px + ew * 0.35, Sy - eh); c.lineTo(px + ew / 2, Sy); c.closePath(); c.fill(); c.stroke();
+            c.globalCompositeOperation = 'lighter';
+            glowDot(c, px, Sy - eh, w * 0.055 * pulse + w * 0.015, rgb, 0.95);
+            c.globalCompositeOperation = 'source-over';
+        });
+    } else if (skill == 3){     //폭멸탄: 등에 육각 폭탄 포드, 충전될수록 빨리 깜빡임
+        var cx = x + w * (0.5 + shift), cy = y + h * 0.34, r = w * 0.11;
+        c.fillStyle = metalGrad(c, cx - r, cy - r, cx + r, cy + r);
+        c.beginPath();
+        for (var i = 0; i < 6; i++){ var a = Math.PI / 6 + i * Math.PI / 3; c[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+        c.closePath(); c.fill(); c.stroke();
+        var rate = 0.15 + Math.min(0.8, (laser_charge_total_time || 0) / 40);
+        var on = Math.sin(gameTime * rate) > 0;
+        c.globalCompositeOperation = 'lighter';
+        glowDot(c, cx, cy, r * (on ? 0.9 : 0.5), rgb, on ? 0.95 : 0.5);
+    } else if (skill == 4){     //이온포: 왼쪽 어깨 위 큰 포신, 충전될수록 커지는 시안 코어
+        var cw = w * 0.13, ch = h * 0.38;
+        c.fillStyle = metalGrad(c, Lx - cw, Sy - ch, Lx + cw, Sy);
+        c.fillRect(Lx - cw / 2, Sy - ch, cw, ch);
+        c.strokeRect(Lx - cw / 2, Sy - ch, cw, ch);
+        for (var k = 1; k <= 3; k++){ var ry = Sy - ch * k / 4; c.beginPath(); c.moveTo(Lx - cw / 2, ry); c.lineTo(Lx + cw / 2, ry); c.stroke(); }
+        var charge = Math.min(1, (laser_charge_total_time || 0) / 25);
+        c.globalCompositeOperation = 'lighter';
+        glowDot(c, Lx, Sy - ch, w * (0.05 + 0.1 * charge) * (0.85 + 0.15 * pulse), rgb, 0.95);
+    } else if (skill == 5){     //미사일: 양 어깨 미사일 포드(위에서 본 탄두 6발)
+        [Lx, Rx].forEach(function(px){
+            var pw = w * 0.15, ph = h * 0.12, top = Sy - ph * 0.8;
+            c.fillStyle = metalGrad(c, px - pw, top, px + pw, top + ph);
+            c.fillRect(px - pw / 2, top, pw, ph); c.strokeRect(px - pw / 2, top, pw, ph);
+            for (var rI = 0; rI < 2; rI++) for (var cI = 0; cI < 3; cI++){
+                var mx = px - pw / 2 + pw * (cI + 0.5) / 3, my = top + ph * (rI + 0.5) / 2;
+                c.fillStyle = 'rgba(' + rgb + ',0.95)';
+                c.beginPath(); c.arc(mx, my, Math.max(1.5, pw * 0.09), 0, Math.PI * 2); c.fill();
+            }
+        });
+    }
+    c.restore();
+
+    //무기를 바꾸면 기체 둘레에 잠깐 빛 고리
+    if (lastGearSkill !== skill){ lastGearSkill = skill; gearFlashUntil = gameTime + 22; }
+    if (gameTime < gearFlashUntil){
+        var t = 1 - (gearFlashUntil - gameTime) / 22;
+        c.save();
+        c.globalCompositeOperation = 'lighter';
+        c.strokeStyle = 'rgba(' + rgb + ',' + (0.9 * (1 - t)).toFixed(3) + ')';
+        c.lineWidth = 4;
+        c.beginPath(); c.arc(x + w / 2, y + h / 2, w * (0.35 + 0.4 * t), 0, Math.PI * 2); c.stroke();
+        c.restore();
+    }
+}
+
+//////////////////카메라(시점): 평소엔 도로 가운데를 보고 날다가,
+//적이 가까이 다가오면 그 적이 있는 쪽 건물을 바라보듯 시점이 돌아가고, 가끔은 스스로 좌우를 살핌
+var camX = 0, camY = 0, nextGlance = 900, glanceDir = 1;
+function gdCamera(){
+    var W = theCanvas.clientWidth, H = theCanvas.clientHeight;
+    var target = 0, best = null, bestSize = 0;
+    for (var i = 0; i < enemy_array.length; i++){
+        var e = enemy_array[i];
+        if (!e || e.enemyx == null || e.enemyy == null || e.enemy_type == 4 || e.enemy_type == 5) continue;
+        var size = (e.enemyw || 40) * ((e.Edistance || 5) / 5);
+        var near = (e.enemyy > H * 0.4) || size > W * 0.16;
+        if (near && size > bestSize){ bestSize = size; best = e; }
+    }
+    if (best){
+        var ex = best.enemyx + (best.enemyw || 0) / 2;
+        if (ex < W * 0.42) target = 170;          //적이 왼쪽 -> 왼쪽을 바라봄(소실점이 오른쪽으로)
+        else if (ex > W * 0.58) target = -170;    //적이 오른쪽 -> 오른쪽을 바라봄
+    } else if (gameTime > nextGlance){
+        target = glanceDir * 110;                 //가끔 좌우 살피기
+        if (gameTime > nextGlance + 170){ nextGlance = gameTime + 700 + Math.random() * 700; glanceDir = Math.random() < 0.5 ? -1 : 1; }
+    }
+    camX += (target - camX) * 0.03;
+    camY += (14 * Math.sin(gameTime / 150) - camY) * 0.03;
+    cityEnd_x = camX;
+    cityEnd_y = camY;
+}
+
+//////////////////적 위치: 화면 위쪽 끝이 아니라 화면 가운데 근처로 내려와서 싸우도록 서서히 이동
+function gdEnemyPosition(e){
+    if (e.enemy_type == 4 || e.enemy_type == 5 || e.enemyy == null || e.enemyx == null) return;
+    var W = theCanvas.clientWidth, H = theCanvas.clientHeight;
+    if (e.gdTargetY == null){
+        e.gdTargetY = H * (0.3 + Math.random() * 0.18);   //화면 높이 30~48% 사이
+        e.gdTargetX = W * (0.2 + Math.random() * 0.6);
+    }
+    e.enemyy += (e.gdTargetY - e.enemyy) * 0.012;
+    e.enemyx += (e.gdTargetX - e.enemyx) * 0.006;
+}
+
+//////////////////공격 방향: 움직이는 방향으로 발사, 멈춰 있으면 앞(진행 방향)으로
+var DIR_VEC = { 'R':[1,0], 'RD':[0.71,0.71], 'D':[0,1], 'LD':[-0.71,0.71], 'L':[-1,0], 'LU':[-0.71,-0.71], 'U':[0,-1], 'RU':[0.71,-0.71] };
+function gdShotTarget(){
+    var px = playerX + playerWidth / 2, py = playerY + playerHeight * 0.3;
+    var vx = 0, vy = 0;
+    if (ONE_HAND){
+        if (joy.active){
+            var dx = joy.x - joy.bx, dy = joy.y - joy.by, d = Math.sqrt(dx * dx + dy * dy);
+            if (d >= JOY_DEAD){ vx = dx / d; vy = dy / d; }
+        }
+    } else {
+        var moving = (pmovex != 0 || pmovey != 0) && isKeyCode != "81" && isKeyCode != null;
+        if (moving && DIR_VEC[wayBefore]){ vx = DIR_VEC[wayBefore][0]; vy = DIR_VEC[wayBefore][1]; }
+    }
+    if (vx == 0 && vy == 0){
+        return { x: theCanvas.clientWidth / 2 + cityEnd_x, y: theCanvas.clientHeight / 4 + cityEnd_y };   //앞으로
+    }
+    return { x: px + vx * 1200, y: py + vy * 1200 };
+}
 
 //////////////////새 기체 추진기 불꽃
 //기체 그림(정사각형) 안에서 분사구 위치(비율). 자세별로 다름.
@@ -831,12 +983,12 @@ if (mNum==1){
 
     //폭파이미지01
     var explosionImage01 = new Image(); 
-    explosionImage01.src = "./img/explosion01.png";
+    explosionImage01.src = "./img/v2/fx_explosion.png";
     explosionImage01.addEventListener("load",drawScreen, false);
 
     //엔진이미지
     var player_enginImage = new Image();
-    player_enginImage.src = "./img/engin.png";
+    player_enginImage.src = "./img/none.png";
     player_enginImage.addEventListener("load",drawScreen, false);
 
     // enginImage = enginImage;
@@ -854,23 +1006,23 @@ if (mNum==1){
     playerSword_Image.addEventListener("load",drawScreen, false);
 
     var playerSword_StopImage = new Image();
-    playerSword_StopImage.src = "./img/player_skill00.png"; 
+    playerSword_StopImage.src = "./img/v2/fx_saber_x.png"; 
     playerSword_StopImage.addEventListener("load",drawScreen, false);
 
     var playerSword_UpImage = new Image();
-    playerSword_UpImage.src = "./img/player_skill00_up.png"; 
+    playerSword_UpImage.src = "./img/v2/fx_saber_up.png"; 
     playerSword_UpImage.addEventListener("load",drawScreen, false);
 
     var playerSword_RightImage = new Image();
-    playerSword_RightImage.src = "./img/player_skill00_right.png"; 
+    playerSword_RightImage.src = "./img/v2/fx_saber_right.png"; 
     playerSword_RightImage.addEventListener("load",drawScreen, false);
 
     var playerSword_LeftImage = new Image();
-    playerSword_LeftImage.src = "./img/player_skill00_left.png"; 
+    playerSword_LeftImage.src = "./img/v2/fx_saber_left.png"; 
     playerSword_LeftImage.addEventListener("load",drawScreen, false);
 
     var playerSword_DownImage = new Image();
-    playerSword_DownImage.src = "./img/player_skill00_down.png"; 
+    playerSword_DownImage.src = "./img/v2/fx_saber_down.png"; 
     playerSword_DownImage.addEventListener("load",drawScreen, false);
 
     //플레이어 스킬1이미지
@@ -906,12 +1058,12 @@ if (mNum==1){
 
     //플레이어 스킬3tmp이미지
     var playerSkill_03TmpImage = new Image();
-    playerSkill_03TmpImage.src = "./img/player_skill03tmp.png"; 
+    playerSkill_03TmpImage.src = "./img/v2/fx_bomb.png"; 
     playerSkill_03TmpImage.addEventListener("load",drawScreen, false); 
 
     //플레이어 스킬3tmp2이미지
     var playerSkill_03Tmp2Image = new Image();
-    playerSkill_03Tmp2Image.src = "./img/player_skill03tmp.png"; 
+    playerSkill_03Tmp2Image.src = "./img/v2/fx_bomb2.png"; 
     playerSkill_03Tmp2Image.addEventListener("load",drawScreen, false);
 
     //플레이어 스킬4이미지
@@ -976,12 +1128,12 @@ if (mNum==1){
 
     //폭파이미지01
     var explosionImage01 = new Image(); 
-    explosionImage01.src = "./img/explosion01.png";
+    explosionImage01.src = "./img/v2/fx_explosion.png";
     explosionImage01.addEventListener("load",drawScreen, false);
 
     //엔진이미지
     var player_enginImage = new Image();
-    player_enginImage.src = "./img/engin.png";
+    player_enginImage.src = "./img/none.png";
     player_enginImage.addEventListener("load",drawScreen, false);
 
     // enginImage = enginImage;
@@ -999,23 +1151,23 @@ if (mNum==1){
     playerSword_Image.addEventListener("load",drawScreen, false);
 
     var playerSword_StopImage = new Image();
-    playerSword_StopImage.src = "./img/player_skill00.png"; 
+    playerSword_StopImage.src = "./img/v2/fx_saber_x.png"; 
     playerSword_StopImage.addEventListener("load",drawScreen, false);
 
     var playerSword_UpImage = new Image();
-    playerSword_UpImage.src = "./img/player_skill00_up.png"; 
+    playerSword_UpImage.src = "./img/v2/fx_saber_up.png"; 
     playerSword_UpImage.addEventListener("load",drawScreen, false);
 
     var playerSword_RightImage = new Image();
-    playerSword_RightImage.src = "./img/player_skill00_right.png"; 
+    playerSword_RightImage.src = "./img/v2/fx_saber_right.png"; 
     playerSword_RightImage.addEventListener("load",drawScreen, false);
 
     var playerSword_LeftImage = new Image();
-    playerSword_LeftImage.src = "./img/player_skill00_left.png"; 
+    playerSword_LeftImage.src = "./img/v2/fx_saber_left.png"; 
     playerSword_LeftImage.addEventListener("load",drawScreen, false);
 
     var playerSword_DownImage = new Image();
-    playerSword_DownImage.src = "./img/player_skill00_down.png"; 
+    playerSword_DownImage.src = "./img/v2/fx_saber_down.png"; 
     playerSword_DownImage.addEventListener("load",drawScreen, false);
 
     //플레이어 스킬1이미지
@@ -1051,12 +1203,12 @@ if (mNum==1){
 
     //플레이어 스킬3tmp이미지
     var playerSkill_03TmpImage = new Image();
-    playerSkill_03TmpImage.src = "./img/player_skill03tmp.png"; 
+    playerSkill_03TmpImage.src = "./img/v2/fx_bomb.png"; 
     playerSkill_03TmpImage.addEventListener("load",drawScreen, false); 
 
     //플레이어 스킬3tmp2이미지
     var playerSkill_03Tmp2Image = new Image();
-    playerSkill_03Tmp2Image.src = "./img/player_skill03tmp.png"; 
+    playerSkill_03Tmp2Image.src = "./img/v2/fx_bomb2.png"; 
     playerSkill_03Tmp2Image.addEventListener("load",drawScreen, false);
 
     //플레이어 스킬4이미지
@@ -1136,25 +1288,25 @@ var ready_time = ini_ready_time;
 
 /////////////////////////////////////////플레이어 레이져 초기 설정///////////////////////////////////////////
 var laserImage = new Image();
-laserImage.src = "./img/laser01.png";
+laserImage.src = "./img/v2/fx_laser_player.png";
 laserImage.addEventListener("load",drawScreen, false);
 
 var laser = new Image();
-laser.src = "./img/laser01.png";
+laser.src = "./img/v2/fx_laser_player.png";
 laser.addEventListener("load",drawScreen, false);
 
 var laser01 = new Image();
-laser01.src = "./img/bullet01.png";
+laser01.src = "./img/v2/fx_shot_player.png";
 laser01.addEventListener("load",drawScreen, false);
 
 
 var laser02 = new Image();
-laser02.src = "./img/engin01.png";
+laser02.src = "./img/v2/fx_ion.png";
 laser02.addEventListener("load",drawScreen, false);
 
 //적02 미시일 이미지 및 로드
 var millsile = new Image();
-millsile.src = "./img/missile01.png";
+millsile.src = "./img/v2/fx_missile_player.png";
 millsile.addEventListener("load",drawScreen, false);
 
 //검(sword) 초기 생성 위치
@@ -1244,7 +1396,7 @@ enemy01Image.addEventListener("load",drawScreen, false);
 
 //적01 건 이미지
 var enemy01GunImage = new Image();
-enemy01GunImage.src = "./img/bullet01.png";
+enemy01GunImage.src = "./img/v2/fx_shot_enemy.png";
 enemy01GunImage.addEventListener("load",drawScreen, false);
 
 //적01 총알 이미지 및 로드
@@ -1264,7 +1416,7 @@ enemy02Image.addEventListener("load",drawScreen, false);
 
 //적02 건 이미지
 var enemy02GunImage = new Image();
-enemy02GunImage.src = "./img/missile01.png";
+enemy02GunImage.src = "./img/v2/fx_missile_enemy.png";
 enemy02GunImage.addEventListener("load",drawScreen, false);
 
 //적02 미시일 이미지 및 로드
@@ -1288,7 +1440,7 @@ enemy03_01Image.addEventListener("load",drawScreen, false);
 
 //적03 건 이미지
 var enemy03GunImage = new Image();
-enemy03GunImage.src = "./img/missile03.png";
+enemy03GunImage.src = "./img/v2/fx_missile_enemy.png";
 enemy03GunImage.addEventListener("load",drawScreen, false);
 
 //적03 미시일 이미지 및 로드
@@ -1308,7 +1460,7 @@ enemy04Image.addEventListener("load",drawScreen, false);
 
 //적04 건 이미지
 var enemy04GunImage = new Image();
-enemy04GunImage.src = "./img/laser02.png";
+enemy04GunImage.src = "./img/v2/fx_beam_enemy.png";
 enemy04GunImage.addEventListener("load",drawScreen, false);
 
 //적04 미시일 이미지 및 로드
@@ -1328,7 +1480,7 @@ enemy05Image.addEventListener("load",drawScreen, false);
 
 //적05 건 이미지
 var enemy05GunImage = new Image();
-enemy05GunImage.src = "./img/missile01.png";
+enemy05GunImage.src = "./img/v2/fx_missile_enemy.png";
 enemy05GunImage.addEventListener("load",drawScreen, false);
 
 //적05 미시일 이미지 및 로드
@@ -1348,7 +1500,7 @@ enemy06Image.addEventListener("load",drawScreen, false);
 
 //적06 건 이미지
 var enemy06GunImage = new Image();
-enemy06GunImage.src = "./img/bullet01.png";
+enemy06GunImage.src = "./img/v2/fx_shot_enemy.png";
 enemy06GunImage.addEventListener("load",drawScreen, false);
 
 //적06 미시일 이미지 및 로드
@@ -1368,7 +1520,7 @@ enemy07Image.addEventListener("load",drawScreen, false);
 
 //적07 건 이미지
 var enemy07GunImage = new Image();
-enemy07GunImage.src = "./img/bullet01.png";
+enemy07GunImage.src = "./img/v2/fx_shot_enemy.png";
 enemy07GunImage.addEventListener("load",drawScreen, false);
 
 //적07 미시일 이미지 및 로드
@@ -1389,7 +1541,7 @@ enemy08Image.addEventListener("load",drawScreen, false);
 
 //적08 건 이미지
 var enemy08GunImage = new Image();
-enemy08GunImage.src = "./img/bullet02.png";
+enemy08GunImage.src = "./img/v2/fx_shot_enemy2.png";
 enemy08GunImage.addEventListener("load",drawScreen, false);
 
 //적08 미시일 이미지 및 로드
@@ -2200,91 +2352,7 @@ function player_move(){
         playerHeight = parseInt(ini_player_height/3);
     } 
 
-    if (skill == 1){   
-        if(!(playerSkillImage.src == playerSkill_01Image.src || playerSkillImage.src == noneImage.src)){
-            // for(var k=0;k<=playerY-10;k++){
-            //     Context.drawImage(playerSkillImage,playerX+10,k,playerWidth/2,playerHeight/2); 
-            // }
-            playerSkillImage = playerSkill_01Image;  
-            for(var k=theCanvas.clientHeight;k>=playerY-10;k--){  
-                Context6.drawImage(playerSkillImage,playerX+k/6,k,playerWidth/2-k/4,playerHeight/2); 
-            }            
-        }
-     
-        Context6.drawImage(playerSkillImage,playerX+10,playerY-10,playerWidth/1.2,playerHeight/2); 
-    }
-
-    if (skill == 2){ 
-        if (!(playerSkillImage.src == playerSkill_02Image.src ||
-              playerSkillImage.src == playerSkill_02UpImage.src ||
-              playerSkillImage.src == playerSkill_02LeftImage.src ||
-              playerSkillImage.src == playerSkill_02DownImage.src ||
-              playerSkillImage.src == playerSkill_02RightImage.src || 
-              playerSkillImage.src == noneImage.src)
-        ){      
-              playerSkillImage = playerSkill_02Image; 
-              for(var k=theCanvas.clientHeight;k>=playerY-10;k--){  
-                Context.drawImage(playerSkillImage,playerX+k/6,k,playerWidth/2+k/4,playerHeight/2); 
-              }   
-        }        
-        
-        if(135 <= parseInt(laser_d) && parseInt(laser_d) < 225){
-            playerSkillImage = playerSkill_02LeftImage; 
-        Context6.drawImage(playerSkillImage,playerX-15,playerY-25,playerWidth*1.8 + Math.floor(Math.random() * 5 + 1),playerHeight*1.5 + Math.floor(Math.random() * 5 + 1));
-        }else if(225 <= parseInt(laser_d) && parseInt(laser_d) < 315){
-            playerSkillImage = playerSkill_02DownImage; 
-        Context6.drawImage(playerSkillImage,playerX-20,playerY-20,playerWidth*1.8 + Math.floor(Math.random() * 15 + 1),playerHeight*1.5 + Math.floor(Math.random() * 10 + 1));
-        }else if(315 <= parseInt(laser_d) && parseInt(laser_d) < 360){
-            playerSkillImage = playerSkill_02RightImage; 
-        Context6.drawImage(playerSkillImage,playerX-22,playerY-22,playerWidth*1.8 + Math.floor(Math.random() * 10 + 1),playerHeight*1.5 + Math.floor(Math.random() * 15 + 1));
-        }else {
-            playerSkillImage = playerSkill_02UpImage; 
-            Context6.drawImage(playerSkillImage,playerX-20,playerY-25,playerWidth*1.8 + Math.floor(Math.random() * 20 + 1),playerHeight*1.5 + Math.floor(Math.random() * 15 + 1));
-        } 
-    } 
-
-    if (skill == 3){   
-       
-        //alert(playerSkillImage.src+","+playerSkill_03Image.src+","+playerSkill_03TmpImage.src)
-        if(!(playerSkillImage.src == playerSkill_03Image.src || playerSkillImage.src == noneImage.src)){
-            playerSkillImage = playerSkill_03Image;    
-            for(var k=theCanvas.clientHeight;k>=playerY-10;k--){  
-                Context6.drawImage(playerSkillImage,playerX+k/6,k,playerWidth/2-k/4,playerHeight/2); 
-            }       
-      
-        }     
-    
-        Context6.drawImage(playerSkillImage,playerX-10,playerY-25,playerWidth*1.4,playerHeight*0.6);    
-       
-    }
-
-    if (skill == 4){   
-        
-        if(!(playerSkillImage.src == playerSkill_04Image.src || playerSkillImage.src == noneImage.src)){
-            playerSkillImage = playerSkill_04Image;    
-            for(var k=theCanvas.clientHeight;k>=playerY-10;k--){  
-                Context6.drawImage(playerSkillImage,playerX+k/6,k,playerWidth/2-k/4,playerHeight/2); 
-            }       
-      
-        }     
-    
-        Context6.drawImage(playerSkillImage,playerX-10,playerY-25,playerWidth*1.4,playerHeight*0.6);    
-       
-    }    
-
-
-    if (skill == 5){   
-        if(!(playerSkillImage.src == playerSkill_05Image.src || playerSkillImage.src == noneImage.src)){
-            playerSkillImage = playerSkill_05Image;    
-            for(var k=theCanvas.clientHeight;k>=playerY-10;k--){  
-                Context6.drawImage(playerSkillImage,playerX+k/6,k,playerWidth/2-k/4,playerHeight/2); 
-            }       
-      
-        }     
-    
-        Context6.drawImage(playerSkillImage,playerX-4,playerY+2,playerWidth*1.5,playerHeight*0.6);   
-    }
-
+    //(예전 무기 장착 그림은 기체와 어울리지 않아 사용 안 함 -> 아래 drawWeaponGear 에서 기체에 맞게 그림)
     //기체가 배경에서 잘 보이도록 푸른 빛 테두리, 맞은 뒤 무적 시간에는 깜빡임
     Context.save();
     if (gameTime < playerInvulUntil && Math.floor(gameTime / 4) % 2 == 0) Context.globalAlpha = 0.3;
@@ -2294,6 +2362,8 @@ function player_move(){
     Context.restore();
     //새 기체: 등/다리 추진기 불꽃(움직임에 따라 세기와 방향이 바뀜)
     drawThrusters(playerX, playerY, playerWidth, playerHeight);
+    //무기 장착 모습(기체 어깨/등에 붙는 장비)
+    drawWeaponGear(playerX, playerY, playerWidth, playerHeight);
   
     //엔진 부스터 방향
     //전진,좌상,우상
@@ -4178,6 +4248,8 @@ function enemy_energe(){
 
 ////////////////// 적 이동
 function enemy_move(){
+    //화면 가운데 근처로 내려와서 싸우도록
+    gdEnemyPosition(this);
 //alert(String(gameTime*100).substr(0,2));
 //alert(parseInt(String(gameTime*100).substr(0,2)) % 5)
 
@@ -4604,6 +4676,8 @@ function game_background(){
     }
 
     cityEnd_size =  cityEnd_size - pmovey/20;
+    //시점: 평소엔 도로 가운데, 적이 다가오면 그쪽을 바라봄(예전 한쪽으로 쏠리던 이동 대신)
+    gdCamera();
      
     //플레이어 이동에 따른 게임 중심 좌표 이동
     // if (cityEnd_x > ls_width/2){ 
@@ -6544,7 +6618,8 @@ function laser_radian(x,y){
 
         //레이져 버튼내 중앙 기준 클릭한곳의 각도로 발사되도록 한다.
         }else {
-		    laser_r = Math.atan2((btn01Y - y),(btn01X - x) * -1);
+		    var st = gdShotTarget();   //움직이는 방향(멈추면 앞)으로 발사
+		    laser_r = Math.atan2((playerY - st.y),(playerX - st.x) * -1);
         } 
 
 		if (laser_r < 0)
