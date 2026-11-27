@@ -162,6 +162,22 @@ var btn03X, btn03Y, btn03R; //무기변경
 var btn04X, btn04Y, btn04R; //검
 
 function layoutControls(){
+    //한손 조작: 방향키/공격버튼 없이 오른쪽 아래 엄지 닿는 곳에 작은 버튼 3개
+    if (ONE_HAND){
+        var none = new Path2D();
+        directonUp = directonLeft = directonRight = directonDown = none;
+        directonUpLeft = directonUpRight = directonDownLeft = directonDownRight = directonMiddle = none;
+        button01 = none;
+        btn01X = maxX / 2; btn01Y = maxY - 200; btn01R = 0;       //(자동 공격이라 버튼 없음)
+        btn02X = maxX - 100; btn02Y = maxY - 105; btn02R = 66;    //회피(워프) - 엄지 바로 아래
+        btn03X = maxX - 255; btn03Y = maxY - 62;  btn03R = 50;    //무기 변경
+        btn04X = maxX - 72;  btn04Y = maxY - 262; btn04R = 50;    //검
+        button02 = new Path2D(); button02.arc(btn02X, btn02Y, btn02R, 0, 2*Math.PI, true);
+        button03 = new Path2D(); button03.arc(btn03X, btn03Y, btn03R, 0, 2*Math.PI, true);
+        button04 = new Path2D(); button04.arc(btn04X, btn04Y, btn04R, 0, 2*Math.PI, true);
+        return;
+    }
+
     //방향키(왼쪽 아래)
     var dx = minX + 15;           //방향키 왼쪽 끝
     var dy = maxY - 345;          //방향키 위쪽 끝
@@ -218,6 +234,197 @@ var IS_PC_CONTROL = navigator.platform.substr(0,3) == "Win" && !(navigator.maxTo
 //모바일(터치 조작)인지 여부 - 윈도우 PC에서는 화면 버튼을 숨기고 키보드/마우스로 조작
 function isTouchControl(){
     return !IS_PC_CONTROL;
+}
+
+/////////////////////////////한손 조작///////////////////////////////////////////
+//화면 어디든 엄지를 대고 끌면 그 방향으로 이동(떠다니는 조이스틱), 누르고 있는 동안 가까운 적을 자동 공격.
+//메인 화면의 "한손 조작" 옵션을 끄면 예전 방향키 조작(classic)으로 플레이.
+var CONTROL_MODE = localStorage.getItem('control_mode') || 'onehand';
+var ONE_HAND = isTouchControl() && CONTROL_MODE != 'classic';
+if (ONE_HAND) CTRL_AREA_H = 190;   //한손 조작은 버튼이 작아서 플레이 영역이 더 넓음
+
+var joy = { active:false, id:null, bx:0, by:0, x:0, y:0, dir:null, lastDir:null };
+var JOY_DEAD = 18;     //이 거리 안에서는 멈춤
+var JOY_MAX = 85;      //조이스틱 반경(더 끌면 받침이 손가락을 따라옴)
+var autoFireOn = false;
+var lastAutoFire = -999;
+var AUTO_FIRE_GAP = {1:14, 2:18, 3:110, 4:95, 5:45};   //무기별 자동 발사 간격(프레임)
+
+//8방향 -> 기존 방향키 코드
+var JOY_DIRS = [
+    {code:39, ev:"ArrowRight", way:'R'},  {code:34, ev:"", way:'RD'},
+    {code:40, ev:"ArrowDown",  way:'D'},  {code:35, ev:"", way:'LD'},
+    {code:37, ev:"ArrowLeft",  way:'L'},  {code:36, ev:"", way:'LU'},
+    {code:38, ev:"ArrowUp",    way:'U'},  {code:33, ev:"", way:'RU'}
+];
+
+function joyStop(){
+    isKeyCode = "81";
+    strKeyEventValue = "";
+    pmovex = 0;
+    pmovey = 0;
+    joy.dir = null;
+}
+
+function joyUpdate(){
+    var dx = joy.x - joy.bx, dy = joy.y - joy.by;
+    var dist = Math.sqrt(dx*dx + dy*dy);
+    if (dist > JOY_MAX){            //받침이 손가락을 따라옴
+        joy.bx = joy.x - dx / dist * JOY_MAX;
+        joy.by = joy.y - dy / dist * JOY_MAX;
+    }
+    if (dist < JOY_DEAD){ if (joy.dir != null) joyStop(); return; }
+    var sector = Math.round(Math.atan2(dy, dx) / (Math.PI / 4));
+    var d = JOY_DIRS[(sector + 8) % 8];
+    if (joy.dir != d.code){
+        //방향이 바뀌면 이전 관성을 없애서 바로 반응하도록
+        pmovex = 0;
+        pmovey = 0;
+        joy.dir = d.code;
+        joy.lastDir = d.code;
+        isKeyCode = d.code;
+        strKeyEventValue = d.ev;
+        wayBefore = d.way;
+    }
+}
+
+function inOneHandButton(p){
+    return Context.isPointInPath(button02, p.x, p.y) ||
+           Context.isPointInPath(button03, p.x, p.y) ||
+           Context.isPointInPath(button04, p.x, p.y);
+}
+
+function joyBegin(p, id){
+    if (joy.active || status != 2) return;
+    if (inOneHandButton(p)) return;
+    joy.active = true; joy.id = id;
+    joy.bx = joy.x = p.x; joy.by = joy.y = p.y;
+    joy.dir = null;
+    autoFireOn = true;
+}
+function joyMove(p, id){
+    if (!joy.active || joy.id !== id) return;
+    joy.x = p.x; joy.y = p.y;
+    joyUpdate();
+}
+function joyEnd(id){
+    if (!joy.active || joy.id !== id) return;
+    joy.active = false; joy.id = null;
+    autoFireOn = false;
+    joyStop();
+}
+
+if (ONE_HAND){
+    theCanvas.addEventListener('touchstart', function(e){
+        for (var i = 0; i < e.changedTouches.length; i++){
+            var t = e.changedTouches[i];
+            joyBegin(toGameXY(t), t.identifier);
+        }
+    }, {passive:true});
+    theCanvas.addEventListener('touchmove', function(e){
+        for (var i = 0; i < e.changedTouches.length; i++){
+            var t = e.changedTouches[i];
+            joyMove(toGameXY(t), t.identifier);
+        }
+    }, {passive:true});
+    var joyTouchEnd = function(e){
+        for (var i = 0; i < e.changedTouches.length; i++) joyEnd(e.changedTouches[i].identifier);
+    };
+    theCanvas.addEventListener('touchend', joyTouchEnd, {passive:true});
+    theCanvas.addEventListener('touchcancel', joyTouchEnd, {passive:true});
+
+    //마우스로도 같은 조작 (터치가 흉내낸 마우스 이벤트는 무시)
+    theCanvas.addEventListener('mousedown', function(e){ if (!e.handler_simulated && e.button == 0) joyBegin(toGameXY(e), 'mouse'); });
+    window.addEventListener('mousemove', function(e){ if (!e.handler_simulated) joyMove(toGameXY(e), 'mouse'); });
+    window.addEventListener('mouseup', function(e){ if (!e.handler_simulated) joyEnd('mouse'); });
+}
+
+//가장 가까운 적(없으면 화면 소실점 쪽)을 조준
+function autoAimTarget(){
+    var px = playerX + playerWidth / 2, py = playerY;
+    var best = null, bestD = 1e12;
+    for (var i = 0; i < enemy_array.length; i++){
+        var en = enemy_array[i];
+        if (!en || en.enemyx == null) continue;
+        var ex = en.enemyx + (en.enemyw || 0) / 2;
+        var ey = en.enemyy + (en.enemyh || 0) / 2;
+        if (ex < 0 || ex > maxX || ey < 0 || ey > maxY) continue;
+        var d = (ex - px) * (ex - px) + (ey - py) * (ey - py);
+        if (d < bestD){ bestD = d; best = {x:ex, y:ey}; }
+    }
+    return best || { x: theCanvas.clientWidth / 2 + xxAim, y: theCanvas.clientHeight / 4 + yyAim };
+}
+
+//공격 버튼을 누른 것과 같은 발사 처리
+function playerFire(tx, ty){
+    if (skill == 1){
+        shootgun_sound.currentTime = 0.2; shootgun_sound.play();
+    }else if (skill == 2){
+        laser_sound.currentTime = 0; laser_sound.play();
+    }else if (skill == 3){
+        timmer_sound.currentTime = 0.8; timmer_sound.play();
+    }else if (skill == 4){
+        warp_sound.currentTime = 0; warp_sound.play();
+    }else if (skill == 5){
+        missile_sound.currentTime = 0.8; missile_sound.play();
+    }
+    BtnaimX = tx;
+    BtnaimY = ty;
+    laser_r = Math.atan2((playerY - ty), (playerX - tx) * -1);
+    if (laser_r < 0) laser_r += Math.PI * 2;
+    laser_d = laser_r * 180 / Math.PI;
+    laser_init();
+    laser_yn = 'Y';
+}
+
+function autoFire(){
+    if (!ONE_HAND || !autoFireOn || status != 2 || ready_time > 0) return;
+    var gap = AUTO_FIRE_GAP[skill] || 20;
+    if (gameTime - lastAutoFire < gap) return;
+    lastAutoFire = gameTime;
+    var t = autoAimTarget();
+    playerFire(t.x, t.y);
+}
+
+//조이스틱과 한손 버튼 그리기
+function drawOneHandControls(){
+    Context2.save();
+    Context2.globalAlpha = (ls_CColor == 'red') ? 0.85 : 0.55;
+    Context2.lineWidth = 2;
+    Context2.strokeStyle = "rgba(160,225,255,0.9)";
+    Context2.fillStyle = "rgba(10,20,35,0.35)";
+    [[btn02X,btn02Y,btn02R],[btn03X,btn03Y,btn03R],[btn04X,btn04Y,btn04R]].forEach(function(b){
+        Context2.beginPath(); Context2.arc(b[0], b[1], b[2], 0, Math.PI*2); Context2.fill(); Context2.stroke();
+    });
+    var korean = (ls_VColor == "yellow");
+    Context2.fillStyle = "#ffffff";
+    Context2.textAlign = "center";
+    Context2.textBaseline = "middle";
+    Context2.font = "bold 26px Arial";
+    Context2.fillText(korean ? "회피" : "WARP", btn02X, btn02Y);
+    Context2.font = "bold 20px Arial";
+    Context2.fillText(korean ? "무기" : "SKILL", btn03X, btn03Y);
+    Context2.fillText(korean ? "검" : "SWORD", btn04X, btn04Y);
+
+    if (joy.active){
+        Context2.globalAlpha = 0.5;
+        Context2.beginPath(); Context2.arc(joy.bx, joy.by, JOY_MAX, 0, Math.PI*2); Context2.stroke();
+        Context2.globalAlpha = 0.75;
+        var kx = joy.x, ky = joy.y;
+        Context2.beginPath(); Context2.arc(kx, ky, 34, 0, Math.PI*2);
+        Context2.fillStyle = "rgba(63,211,255,0.35)"; Context2.fill(); Context2.stroke();
+    }
+
+    //시작할 때 조작 안내
+    if (gameTime < 400 && !joy.active){
+        Context2.globalAlpha = 0.9;
+        Context2.font = "bold 26px Arial";
+        Context2.fillStyle = "#ffffff";
+        Context2.fillText(korean ? "화면을 누른 채로 끌면 이동" : "Hold & drag to move", maxX/2, maxY*0.58);
+        Context2.font = "22px Arial";
+        Context2.fillText(korean ? "누르고 있는 동안 자동 공격" : "Auto-fire while holding", maxX/2, maxY*0.58 + 40);
+    }
+    Context2.restore();
 }
 
 layoutControls();
@@ -5605,7 +5812,12 @@ function game_status(){
 ////////////////// 캔버스 컨트롤(게임 프래임 진행시 호출하여 생성)
 function gameControl() {
 
-    
+    //한손 조작 화면
+    if (ONE_HAND){
+        drawOneHandControls();
+        return;
+    }
+
     //Context2.globalAlpha = 0.3;
 
     //윈도우의 경우 캔버스 컨트롤을 보여주지않는다.
@@ -5929,6 +6141,9 @@ function clickCanvas(event, as_gb) {
 	var x = gxy.x;
 	var y = gxy.y;
 
+    //한손 조작: 손가락을 끄는 중(마우스 이동)에는 버튼이 눌리지 않도록
+    if (ONE_HAND && as_gb == 2) return;
+
     //윈도우의 경우 캔버스 컨트롤을 사용하지 않는다.(게임 진행일때만) => 재시도/종료 버튼클릭 가능하기 위해
 	if (IS_PC_CONTROL && status == 2){
         return;
@@ -6080,7 +6295,10 @@ function clickCanvas(event, as_gb) {
 
         //조준관역 좌표도 기본으로
         xxAim = 0;
-        yyAim = 0;  
+        yyAim = 0;
+
+        //한손 조작: 엄지를 떼고 회피를 누르면 마지막으로 움직이던 방향으로 순간이동
+        if (ONE_HAND && !joy.active && joy.lastDir != null) isKeyCode = joy.lastDir;
 
 		//isKeyCode = 17;
 		//Warp 이미지로 변경
@@ -7786,6 +8004,9 @@ function drawScreen(){
                 create_enemy(enemy_cnt); 
             }
         ////} 
+
+    //한손 조작: 누르고 있는 동안 자동 공격
+    autoFire();
 
     //게임 진행 정보(맨마지막에 그려줘야 게임내 이미지가 덮지않는다.)
     //게임상태정보표시

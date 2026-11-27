@@ -17,7 +17,8 @@
     <!--<script type="text/javascript" src="https://code.jquery.com/jquery-2.1.0.min.js" ></script>-->
     <script type="text/javascript" src="./js/jquery-3.3.1.min.js"></script>   
     <!-- <script type="text/javascript" src="./js/hammer.js"></script>   -->
-    <script type="text/javascript" src="./js/Common.js"></script>  
+    <script type="text/javascript" src="./js/Common.js"></script>
+    <script type="text/javascript" src="./js/audiofx.js"></script>
   </head>
   <title> 건닷지 </title>  
   <body style="background:#000 none; overflow:hidden; margin:0; touch-action:none;">
@@ -302,6 +303,8 @@
 	var audio = new Audio();
 	audio.src = "./sound/sound01.ogg";
 	window.addEventListener("load",audio, false);
+	//배경음악 음색 다듬기(느낌은 그대로, 더 깔끔하고 공간감 있게)
+	GDAudio.music(audio, { autoplay: false, volume: 0.8 });
 
 
     /*추가된 부분: 종료되면 처음부터 다시 재생*/

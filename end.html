@@ -1,109 +1,84 @@
 <!DOCTYPE html>
-<html>
+<html lang="ko">
 <head>
-	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-</head> 
-<style type="text/css">
-body {
-
-background-size: 100%;
-background-repeat:no-repeat;
-/* -background-position: 40% -30%;
-background-position: 50% -5%; */
-}
-
-#endgame {
-  font-size: min(85px, 17vw);
-  font-style: oblique;
-  font-weight: bold;
-  background-image: -webkit-linear-gradient(#eee, #156);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  position:relative;
-} 
- 
-</style> 
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+KR:wght@400;700&display=swap">
+<link rel="stylesheet" href="./css/screens.css">
+<title>건닷지 2026</title>
 </head>
-	<body bgcolor="#262626" background="./img/end.jpg"  >	
-    <div id="tot_div">		
-		<div id="totdiv"  oncontextmenu="return false" ondragstart="return false" onselectstart="return false" style="position: absolute;left:0%;top:0%;background:#262626;text-align:center;vertical-align:middle;font-size:17pt;color:white;z-index:1000;display:table;height:100%;width:100%;">
-				<p style="display:table-cell; text-align:center; vertical-align:middle;">Loading...</p>
-		</div> 
-		<audio id='endsound' src='./sound/end.ogg' autoplay></audio>
-		<div id="endgame" class="main" style="background:'#5f7a8a';text-align:center; z-index:10; width:96%;">
-		Game End<br><br>
-		<div id="score" style="text-align:center;font-size:min(40pt, 8vw);"></div>  
-		</div> 
-	</div>
-<script type="text/javascript" src="js/jquery-3.3.1.min.js"></script>
-<script type="text/javascript" src="js/Common.js"></script>
-<script type="text/javascript" language="javascript" charset="utf-8">  
+<body class="screen-end" oncontextmenu="return false">
+
+<div class="bg">
+  <div class="bg-mecha" style="background-image:url('./img/end.jpg')"></div>
+  <canvas id="stars"></canvas>
+  <div class="bg-grade"></div>
+  <div class="scanlines"></div>
+</div>
+
+<main class="end-wrap">
+  <h1 class="end-title">GAME END</h1>
+  <p class="end-sub">MISSION REPORT</p>
+
+  <section class="scorecard" aria-label="점수">
+    <div class="score-row">
+      <span class="score-label">이번 점수</span>
+      <span class="score-value" id="currentScore">0</span>
+    </div>
+    <div class="score-row best">
+      <span class="score-label">최고 점수</span>
+      <span class="score-value" id="bestScore">0</span>
+    </div>
+    <span class="new-record" id="newRecord" hidden>NEW RECORD</span>
+  </section>
+
+  <div class="end-actions">
+    <button type="button" class="btn-primary" id="retry">RETRY</button>
+    <button type="button" class="btn-ghost" id="home">MAIN MENU</button>
+  </div>
+</main>
+
+<audio id="endsound" src="./sound/end.ogg"></audio>
+
+<script src="js/audiofx.js"></script>
+<script src="js/stars.js"></script>
+<script>
 //뒤로가기방지
-history.pushState(null, null, location.href); 
-window.onpopstate = function(event) { 
-history.go(1); 
-};	
+history.pushState(null, null, location.href);
+window.onpopstate = function() { history.go(1); };
 
-$(function(){  
+(function(){
+  var endsound = document.getElementById('endsound');
+  GDAudio.music(endsound, { start: 10, volume: 0.85 });
+  GDStars.start(document.getElementById('stars'));
 
-	//시작 음악
-	function play_endsound(){
-	
-		var endsound = document.getElementById('endsound');
- 
-		if (endsound != null){
+  function num(v){ v = parseInt(v); return isNaN(v) ? 0 : v; }
+  var cur = num(localStorage.getItem('current_score'));
+  var best = num(localStorage.getItem('best_score'));
 
-			endsound.currentTime = 10; //재생위치
+  //점수 올라가는 연출
+  var el = document.getElementById('currentScore');
+  var t0 = performance.now(), dur = 1200;
+  function tick(now){
+    var t = Math.min(1, (now - t0) / dur);
+    el.textContent = Math.round(cur * (1 - Math.pow(1 - t, 3))).toLocaleString();
+    if (t < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  document.getElementById('bestScore').textContent = best.toLocaleString();
+  if (cur > 0 && cur >= best) document.getElementById('newRecord').hidden = false;
 
-			endsound.play();
-
-		} 
-	}
-
-	play_endsound(); 
- 
-    document.addEventListener('click', function() { 
-    
-        endsound.pause();	       
-
-        $("#endgame").fadeOut( "slow", function() {
-           
-            //window.location = 'end.html';
-        
-            location.replace("index.html");
-        }) 
-
-	})     
-	
-	//가로모드에서만 실행(화면 로드시 시작되는 모드 체크, common.js에 명시)
-	f_search_landmode();        //화면 로딩시 자동 호출
-
-	//마우스 우클릭, 드래그, 선택 방지
-	$(document).on("contextmenu dragstart selectstart",function(e){
-	    return false;
-	});
-
-	//화면 드래그 방지
-	//$('html, body, totdiv').css({'overflow': 'hidden', 'height': '100%'});
-	$('#totdiv').on('scroll touchmove mousewheel', function(event) {
-			event.preventDefault();
-			event.stopPropagation();
-			return false;
-	});	
-
-	//점수 보여주기
-	var ls_current_score = localStorage.getItem('current_score');          
-	var ls_best_score = localStorage.getItem('best_score');
-
-	var ls_current_time = localStorage.getItem('current_time');          
-	var ls_best_time = localStorage.getItem('best_time');	
-
-	//$("#score").html("현재 점수 : " + ls_current_score + "<br>소요 시간 : " + ls_current_time + "<br><br>최고 점수 : " + ls_best_score + "<br>소요 시간 : " + ls_best_time);
-	$("#score").html("<div  style='text-align:center; z-index:10; width:96%;'><b>현재 점수 : " + ls_current_score + "<br><br>최고 점수 : " + ls_best_score + "</b></div>");
-
-});
-
-</script>		
+  function leave(url){
+    GDAudio.fadeOut(endsound, 0.5, function(){ location.replace(url); });
+  }
+  //다시 하기: 마지막으로 고른 기체로 바로 시작
+  document.getElementById('retry').addEventListener('click', function(){
+    var m = localStorage.getItem('mecha_num') || '1';
+    leave('play.html?' + m);
+  });
+  document.getElementById('home').addEventListener('click', function(){ leave('index.html'); });
+})();
+</script>
 </body>
 </html>

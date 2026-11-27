@@ -1,224 +1,128 @@
 <!DOCTYPE html>
 <html lang="ko">
-	<head>
-		<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-		<!--<meta name="viewport" content="width=device-width, initial-scale=1,  user-scalable=no">-->
-		<!--<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">-->
-		<!--<meta name="viewport" content="width=device-width, user-scalable=no">  -->
-		<meta name="viewport" content="width=device-width,height=device-height, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, target-densitydpi=medium-dpi" />
-		<link rel="manifest" href="manifest.json">
-		<!--마지막으로 PWA가 Safari에서는 잘 인식하지 않는 경우 가 있습니다. 그것을 대비, 출처: https://uxgjs.tistory.com/225 [UX 공작소] -->
-		<!-- <link rel="apple-touch-icon" href="touch-icon-iphone.png">
-		<link rel="apple-touch-icon" sizes="152x152" href="touch-icon-ipad.png">
-		<link rel="apple-touch-icon" sizes="167x167" href="touch-icon-ipad-retina.png">
-		<link rel="apple-touch-icon" sizes="180x180" href="touch-icon-iphone-retina.png"> -->
-	<style>
-		body {
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Noto+Sans+KR:wght@400;700&display=swap">
+<link rel="stylesheet" href="./css/screens.css">
+<title>건닷지 2026</title>
+</head>
+<body class="screen-intro" oncontextmenu="return false">
 
-		background-size: 100%;
-		background-repeat:no-repeat;
-		/* -background-position: 40% -30%;
-		background-position: 50% -5%; */
-		}
-		#imgIntro {
-			height: 100vh;
-			width: 100vw;
-			background: url("./img/intro01.jpg") no-repeat center;
-			background-size: cover;
-			font-size: 80px;
-			font-style: oblique;
-			font-weight: bold;
-			background-image: -webkit-linear-gradient(#eee, #156);
-			-webkit-background-clip: text;
-			-webkit-text-fill-color: transparent;
-			position:relative;			
-		}	 
-	</style> 
-  	<title> 건닷지 </title> 
-</head> 
-	<body>
-	  <div id="tot_div" bgcolor="#262626" style="height:100vh;width:100vw;">	  
-		<div id="totdiv"  oncontextmenu="return false" ondragstart="return false" onselectstart="return false" style="position: absolute;left:0%;top:0%;background:#262626;text-align:center;vertical-align:middle;font-size:17pt;color:white;z-index:1000;display:table;height:vh;width: 100vw;isibility:hidden;">
-			<p style="display:table-cell; text-align:center; vertical-align:middle;">This game is impossible on portrait.</p>
-		</div>
-		<div id="totIntro"  oncontextmenu="return false" ondragstart="return false" onselectstart="return false" style="position: absolute;left:0%;top:0%;background:#262626;text-align:center;vertical-align:middle;font-size:17pt;color:white;z-index:1000;height:vh;width: 100vw;">
-			<img id="imgIntro"  src="./img/intro01.jpg" style="height: 100vh;width: 100vw;">
-			<div id="infoText" style="left:50px; width: 80vw; bottom: 140px; font-size: 0.6em; text-align:left; position: absolute;">
-				<b>머지않은 미래, 일명 지구의 반지라 불리우는 거대 위성콜로니 스페이스링에 원인 모를 이상 현상이 발생한다.<br>이는 콜로니가 궤도를 이탈하여 지구로 추락해오는 상황을 초래한다.</b>
-			</div>
-		</div>  
-		 <audio id='intro01' src='./sound/intro01.ogg'></audio>
-	  </div>
-<script type="text/javascript" src="js/jquery-3.3.1.min.js"></script>
-<script type="text/javascript" src="js/Common.js"></script>
-<script type="text/javascript" language="javascript" charset="utf-8">
+<div class="bg" id="slides"></div>
+<div class="bg"><div class="bg-grade"></div><div class="scanlines"></div></div>
+
+<div class="letterbox top"></div>
+<div class="letterbox bottom"></div>
+
+<button type="button" class="skip" id="skip">SKIP &#9654;&#9654;</button>
+
+<div class="story">
+  <p class="story-chapter" id="chapter">MISSION BRIEFING 01</p>
+  <p class="story-text" id="storyText"></p>
+  <div class="dots" id="dots"></div>
+</div>
+<p class="tap-hint">화면을 누르면 다음으로</p>
+
+<div class="flash" id="flash"></div>
+<audio id="intro01" src="./sound/intro01.ogg"></audio>
+
+<script src="js/jquery-3.3.1.min.js"></script>
+<script src="js/Common.js"></script>
+<script src="js/audiofx.js"></script>
+<script>
 //뒤로가기방지
-history.pushState(null, null, location.href); 
-window.onpopstate = function(event) { 
-history.go(1); 
-};
+history.pushState(null, null, location.href);
+window.onpopstate = function() { history.go(1); };
 
-//로드시 PWA구현을 위해 서비스 워커 등록(로딩시 하단에 설치 메세지)
-window.addEventListener('load', ()=>{
- 
-	if('serviceWorker' in navigator){
-		try {
-			navigator.serviceWorker.register('serviceWorker.js');
-			console.log("Service Worker Registered");
-			//alert("a")
-		} catch (error) {
-			console.log("Service Worker Registration Failed");
-			//alert("f")
-		}
-	}
+window.addEventListener('load', function(){
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('serviceWorker.js').catch(function(){});
 });
 
-//윈도우 리사이징 호출
-window.addEventListener("resize",  fit_resize);
+(function(){
+  var SLIDES = [
+    { img: './img/intro01.jpg', text: '머지않은 미래, 일명 지구의 반지라 불리우는 거대 위성콜로니 스페이스링에 원인 모를 이상 현상이 발생한다. 이는 콜로니가 궤도를 이탈하여 지구로 추락해오는 상황을 초래한다.' },
+    { img: './img/intro02.jpg', text: '이에 지구 연합은 예견되는 재앙을 막기위해 콜로니의 중앙통제시스템인 M.A.I를 파괴하여 충돌 궤도를 변경하기로 하고' },
+    { img: './img/intro03.jpg', text: '작전을 수행하기 위해 순간 극초 음속 이동이 가능한 병기 건닷2026을 콜로니 내부에 침투시킨다.' },
+    { img: './img/intro05.jpg', text: '그러나 이미 시간이 얼마 남지 않은 긴박한 상황속에서 이를 저지하는 A.I 병기들의 무차별 공격을 받기 시작하는데...' }
+  ];
+  var SLIDE_MS = 6500;
+  var mNum = window.location.search.substring(1);
 
-function fit_resize(){
- 
-//	var ls_width = window.innerWidth;
-//	var ls_height = window.innerHeight;
-// var ls_width = document.innerWidth;
-// var ls_height = document.innerHeight;
+  var slidesEl = document.getElementById('slides');
+  var dotsEl = document.getElementById('dots');
+  var textEl = document.getElementById('storyText');
+  var chapterEl = document.getElementById('chapter');
 
-// var ls_width = "100%";
-// var ls_height = "100%";
-var ls_width = window.Width;
-var ls_height = window.Height;
+  SLIDES.forEach(function(s){
+    var d = document.createElement('div');
+    d.className = 'slide';
+    d.style.backgroundImage = "url('" + s.img + "')";
+    slidesEl.appendChild(d);
+    dotsEl.appendChild(document.createElement('span'));
+  });
 
-if(parseInt(ls_height)>parseInt(ls_width)){
-	ls_width=window.Height;
-	ls_height=window.Width;
-}
-	// $("#totIntro").width(ls_width);
-	// $("#totIntro").height(ls_height);
+  var music = document.getElementById('intro01');
+  GDAudio.music(music, { start: 13, volume: 0.85, fade: 2 });
 
+  var idx = -1, timer = null, typer = null, leaving = false;
 
-	// $("#imgIntro").width(ls_width);
-	// $("#imgIntro").height(ls_height);
-}
+  function typeText(str){
+    clearInterval(typer);
+    var i = 0;
+    textEl.textContent = '';
+    var caret = document.createElement('span'); caret.className = 'caret';
+    typer = setInterval(function(){
+      i += 1;
+      textEl.textContent = str.slice(0, i);
+      textEl.appendChild(caret);
+      if (i >= str.length) clearInterval(typer);
+    }, 38);
+  }
 
+  function show(n){
+    if (n >= SLIDES.length) { go(); return; }
+    idx = n;
+    var all = slidesEl.children, dots = dotsEl.children;
+    for (var i = 0; i < all.length; i++){
+      all[i].classList.toggle('on', i == n);
+      dots[i].classList.toggle('on', i == n);
+    }
+    chapterEl.textContent = 'MISSION BRIEFING 0' + (n + 1);
+    typeText(SLIDES[n].text);
+    clearTimeout(timer);
+    timer = setTimeout(function(){ show(idx + 1); }, SLIDE_MS);
+  }
 
-//$(function(){ 
-$(document).ready(function(e){	 
+  function go(){
+    if (leaving) return;
+    leaving = true;
+    clearTimeout(timer); clearInterval(typer);
+    GDAudio.fadeOut(music, 0.7);
+    document.getElementById('flash').classList.add('on');
+    setTimeout(function(){ window.location = 'play.html?' + mNum; }, 700);
+  }
 
-		//가로모드에서만 실행(화면 로드시 시작되는 모드 체크, common.js에 명시)
-		//f_search_lanDColor();        //화면 로딩시 자동 호출
+  //화면을 누르면: 글자가 다 안나왔으면 한번에 보여주고, 다 나왔으면 다음 장면
+  document.addEventListener('click', function(e){
+    if (e.target.id == 'skip') return;
+    var full = SLIDES[idx] ? SLIDES[idx].text : '';
+    if (textEl.textContent.length < full.length) {
+      clearInterval(typer);
+      textEl.textContent = full;
+    } else {
+      show(idx + 1);
+    }
+  });
+  document.getElementById('skip').addEventListener('click', go);
+  document.addEventListener('keydown', function(e){
+    if (e.keyCode == 13 || e.keyCode == 32 || e.keyCode == 27) go();
+  });
 
-		// //우클릭, 드래그, 선택 방지
-		$(document).on("contextmenu dragstart selectstart",function(e){
-			return false;
-		});
-
-		//화면 드래그 방지
-		$('html, body, totdiv').css({'overflow': 'hidden', 'height': '100vh', 'width': '100vw'});
-		$('#totIntro').on('scroll touchmove mousewheel', function(event) {
-				event.preventDefault();
-				event.stopPropagation();
-				return false;
-		});
-
-		$(document).keydown(function(e){	//어떤키를 눌렀는지 e에 담는다
-
-			var a = e.keyCode;	    //a에 해당키의 keycode를 넣고, alert(a);
-
-			if(a == 13 || a == 32){//키가 sparce or enter 이면 실행 (엔터는 13)
-				$("#start").click();
-			}
-
-		});
-	
-		//인트로 음악
-		function IntroSound(){
-			//intro효과
-			var intro01 = document.getElementById('intro01');
-
-			if (intro01 != null){
-				//stsound.currentTime = 2; //재생위치
-
-				intro01.currentTime = 13; //재생위치
-
-				intro01.play();
-			}
-		}; 
-	
-		function startIntro(){
-	
-					//인트로 시작 사운드
-					IntroSound();
-					var ls_width = window.Width;
-					var ls_height = window.Height;
-					
-					if(parseInt(ls_height)>parseInt(ls_width)){
-						ls_width=window.Height;
-						ls_height=window.Width;
-					}
- 
-					$("#totIntro").show();
- 			
-					setTimeout(function() { 
-						//$("#totIntro").fadeOut( "slow", function() { 
-						$("#imgIntro").attr("src","./img/intro02.jpg");
-							$("#infoText").html("<b>이에 지구 연합은 예견되는 재앙을 막기위해 콜로니의 중앙통제시스템인 M.A.I를 파괴하여<br>충돌 궤도를 변경하기로 하고</b>");
-
-						//})
-					}, 5000);
-
-					setTimeout(function() {
-						
-						//$("#totIntro").fadeOut( "slow", function() { 
-						$("#imgIntro").attr("src","./img/intro03.jpg");
-							$("#infoText").html("<b>작전을 수행하기 위해 순간 극초 음속 이동이 가능한 병기 건닷2026을 콜로니 내부에 침투시킨다.</b>");
-						//})
-					}, 10000);
-
-					setTimeout(function() {
-						
-						//$("#totIntro").fadeOut( "slow", function() {
-							//$("#imgIntro").attr("src","./img/intro04.jpg");
-							//$("#infoText").html("<b>비밀리에 콜로니의 내부에 진입시킨다.</b>");
-						//$("#totIntro").fadeOut( "slow", function() { 
-							$("#imgIntro").attr("src","./img/intro05.jpg");
-							$("#infoText").html("<b>그러나 이미 시간이 얼마 남지 않은 긴박한 상황속에서<br>이를 저지하는 A.I 병기들의 무차별 공격을 받기 시작하는데...</b>");							
-						//})
-					}, 15000);
-
-					// setTimeout(function() {
-						
-					// 	//$("#totIntro").fadeOut( "slow", function() { 
-					// 		$("#imgIntro").attr("src","./img/intro05.jpg");
-					// 		$("#infoText").html("<b>그러나 이들을 저지하는 통제불능의 A.I들의 무차별 공격을 받기 시작하는데...</b>");
-					// 	//})
-					// }, 20000);
-
-					var mNum = window.location.search.substring(1); 
-
-					setTimeout(function() {
-						$("#imgIntro").fadeOut( "slow", function() {
-							window.location = 'play.html?'+mNum;
-						})
-					}, 25000);
-
-					totIntro.addEventListener('click', function() {
-
-						//$("#imgIntro").fadeOut( "slow", function() {
-	
-							window.location = 'play.html?'+mNum;
-
-							//var href = 'play.html';
-							//$("#totIntro").load(href);
-						//})
-
-					})
-		  
-		}	 
-		
-		startIntro(); 
-})
-//})
-
+  show(0);
+})();
 </script>
 </body>
 </html>
