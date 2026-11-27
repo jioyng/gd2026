@@ -277,6 +277,7 @@ function joyUpdate(){
     var sector = Math.round(Math.atan2(dy, dx) / (Math.PI / 4));
     var d = JOY_DIRS[(sector + 8) % 8];
     if (joy.dir != d.code){
+        if (joy.dir == null) gdDirTap(d.code);   //같은 방향을 빠르게 두 번 밀면 회피
         //방향이 바뀌면 이전 관성을 없애서 바로 반응하도록
         pmovex = 0;
         pmovey = 0;
@@ -457,6 +458,47 @@ function gdDrawEnemy(e, w, h){
     var ds = gdEnemyDrawSize(e, w, h), dw = ds.dw, dh = ds.dh;
     e.gdDrawW = dw; e.gdDrawH = dh; e.gdBaseW = w; e.gdBaseH = h;
     Context.drawImage(e.enemyImage, x + w / 2 - dw / 2, y + h / 2 - dh / 2, dw, dh);
+}
+
+//////////////////이동 속도: 기본 속도 + 파워 레벨마다 빨라짐
+var PLAYER_BASE_SPEED = 6, PLAYER_SPEED_PER_POWER = 0.7;
+function gdPlayerSpeed(){ return PLAYER_BASE_SPEED + powerLevel * PLAYER_SPEED_PER_POWER; }
+
+//////////////////회피(대시): 같은 방향을 빠르게 두 번 -> 그 방향으로 순간 회피(잠깐 무적 + 잔상)
+var DASH_DIST = 230, DASH_FRAMES = 8, DASH_WINDOW = 18;   //18프레임(약 0.35초) 안에 같은 방향 두 번
+var dash = null, dashGhosts = [];
+var lastDirTap = { code: null, t: -99 };
+var CODE_WAY = { 39:'R', 34:'RD', 40:'D', 35:'LD', 37:'L', 36:'LU', 38:'U', 33:'RU', 68:'R', 65:'L', 87:'U', 83:'D' };
+//방향 입력이 새로 들어올 때마다 호출: 직전과 같은 방향이 짧은 시간 안에 또 오면 회피
+function gdDirTap(code){
+    if (code == null || !CODE_WAY[code] || status != 2) return;
+    if (lastDirTap.code == code && gameTime - lastDirTap.t <= DASH_WINDOW){
+        gdDash(CODE_WAY[code]);
+        lastDirTap = { code: null, t: -99 };
+    } else {
+        lastDirTap = { code: code, t: gameTime };
+    }
+}
+function gdDash(way){
+    var v = DIR_VEC[way]; if (!v || dash) return;
+    dash = { vx: v[0] * DASH_DIST / DASH_FRAMES, vy: v[1] * DASH_DIST / DASH_FRAMES, t: 0 };
+    playerInvulUntil = Math.max(playerInvulUntil, gameTime + DASH_FRAMES + 10);   //회피 중 무적
+    try { warp_sound.currentTime = 0; warp_sound.play(); } catch (e) {}
+    popText.push({ x: playerX + playerWidth / 2, y: playerY - 10, text: 'DODGE', t: 15, col: '#a8ecff' });
+}
+function dashUpdate(){
+    //잔상 그리기
+    for (var i = dashGhosts.length - 1; i >= 0; i--){
+        var g = dashGhosts[i]; g.a -= 0.07;
+        if (g.a <= 0){ dashGhosts.splice(i, 1); continue; }
+        Context.save(); Context.globalAlpha = g.a; Context.globalCompositeOperation = 'lighter';
+        Context.drawImage(g.img, g.x, g.y, g.w, g.h); Context.restore();
+    }
+    if (!dash) return;
+    dashGhosts.push({ img: playerImage, x: playerX, y: playerY, w: playerWidth, h: playerHeight, a: 0.55 });
+    playerX += dash.vx; playerY += dash.vy;
+    dash.t++;
+    if (dash.t >= DASH_FRAMES) dash = null;
 }
 
 function playerCenter(){ return { x: playerX + playerWidth / 2, y: playerY + playerHeight / 2 }; }
@@ -1779,7 +1821,7 @@ var ini_player_height = 160;
 var ini_player_size = 5000;    //플레이어 초기 크기 배율
 var PLAYER_SCALE = 0.85;       //플레이어 화면 크기 배율(거리 비례)
 var PLAYER_MIN_SIZE = 175;     //플레이어 최소 크기(멀리 가도 이보다 작아지지 않음)
-var PLAYER_START_Y = 0.6;      //시작 위치: 화면 높이의 60% 지점(가운데 조금 아래)
+var PLAYER_START_Y = 0.74;     //시작 위치: 화면 높이의 74% 지점(중앙 하단)
 
 //플레이어크기
 var playerWidth = ini_player_width;
@@ -1797,7 +1839,7 @@ var playerY = ini_playerY;
 //플레이어 이동 거리
 var pmovex = 0;
 var pmovey = 0;
-var ini_Pspeed = 2;         //플레이어 초기 스피드
+var ini_Pspeed = 6;         //플레이어 초기 스피드 (예전 2 -> 빠르게)
 var Pspeed = ini_Pspeed;
 var before_pspeed = 10;      //이전 스피트(스트드 업버튼 누르면 바로 속도 증가하도록 하기위해)
 var ini_player_life = 5;    //플레이어 생명
@@ -6960,6 +7002,12 @@ function clickCanvas(event, as_gb) {
 		Context.stroke(directonMiddle);  //키 입력 반응체감을 위해 눌렀을때 잠깐 객체 세로 그려준다.(투명도 0으로하여)
     } 
  
+    //방향키를 같은 방향으로 빠르게 두 번 누르면 회피
+    if (as_gb == 4 && !ONE_HAND){
+        var dps = [directonUp, directonDown, directonLeft, directonRight, directonUpLeft, directonUpRight, directonDownLeft, directonDownRight];
+        if (dps.some(function(pp){ return Context.isPointInPath(pp, x, y); })) gdDirTap(isKeyCode);
+    }
+
     //레이져 버튼 터치
     //레이져 발사currentTime
     //var laser_touch_time = 0; 
@@ -8650,6 +8698,9 @@ function drawScreen(){
  
     //출격 직후 시작 위치로 이동
     settleIntro();
+    //이동 속도(파워에 따라 빨라짐) + 회피 대시
+    Pspeed = gdPlayerSpeed();
+    dashUpdate();
 
     //플레이어 이동(플레이어는 맨 마지막에 그려준다. 그래야 다른 적들보다 앞에서 보여진다.)
     player_move();
@@ -8824,6 +8875,8 @@ function drawScreen(){
 
 ////////////////// 키 다운 이벤트 처리(데스크 탑 이용시)
 function onkeyDown(e, as_strKeyEventValue){
+    //같은 방향키를 빠르게 두 번 누르면 회피
+    if (e && !e.repeat) gdDirTap(e.keyCode);
  
     strKeyEventValue = e.key;
     strKeyEventType = e.type;
