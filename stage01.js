@@ -357,6 +357,7 @@ function autoAimTarget(){
 
 //공격 버튼을 누른 것과 같은 발사 처리
 function playerFire(tx, ty){
+    if (skill == 1){ spawnRail(); try { shootgun_sound.currentTime = 0.2; shootgun_sound.play(); } catch (e) {} return; }
     if (skill == 1){
         shootgun_sound.currentTime = 0.2; shootgun_sound.play();
     }else if (skill == 2){
@@ -379,7 +380,7 @@ function playerFire(tx, ty){
 
 function autoFire(){
     if (!ONE_HAND || !autoFireOn || status != 2 || ready_time > 0) return;
-    var gap = AUTO_FIRE_GAP[skill] || 20;
+    var gap = Math.max(4, Math.round((AUTO_FIRE_GAP[skill] || 20) / (1 + 0.22 * powerLevel)));   //파워가 오르면 연사 빨라짐
     if (gameTime - lastAutoFire < gap) return;
     lastAutoFire = gameTime;
     var t = gdShotTarget();   //움직이는 방향(멈추면 앞)으로 발사
@@ -415,6 +416,224 @@ var playerInvulUntil = 0;
 var PLAYER_INVUL_FRAMES = 75;
 //피격 판정은 기체 몸통 중심만 (가장자리 빛/팔다리는 제외)
 var HIT_MARGIN_X = 0.30, HIT_MARGIN_Y = 0.22;
+
+//////////////////조준점(관역): 기본은 도로 끝(소실점), 끄는 방향으로 이동, 손을 떼면 다시 가운데로
+var aimX = null, aimY = null, aimLock = false, aimSpin = 0, aimKick = 0;
+function aimHome(){ return { x: theCanvas.clientWidth / 2 + cityEnd_x, y: theCanvas.clientHeight / 4 + cityEnd_y }; }
+function updateAim(){
+    var home = aimHome();
+    if (aimX == null){ aimX = home.x; aimY = home.y; }
+    var vx = 0, vy = 0;
+    if (ONE_HAND){
+        if (joy.active){
+            var dx = joy.x - joy.bx, dy = joy.y - joy.by, d = Math.sqrt(dx * dx + dy * dy);
+            if (d >= JOY_DEAD){ vx = dx / d; vy = dy / d; }
+        }
+    } else {
+        var moving = (pmovex != 0 || pmovey != 0) && isKeyCode != "81" && isKeyCode != null;
+        if (moving && DIR_VEC[wayBefore]){ vx = DIR_VEC[wayBefore][0]; vy = DIR_VEC[wayBefore][1]; }
+    }
+    if (vx != 0 || vy != 0){
+        aimX += vx * 11; aimY += vy * 11;                   //끄는 방향으로 이동
+    } else {
+        aimX += (home.x - aimX) * 0.12; aimY += (home.y - aimY) * 0.12;   //손을 떼면 가운데로 복귀
+    }
+    var W = theCanvas.clientWidth, H = theCanvas.clientHeight;
+    aimX = Math.max(30, Math.min(W - 30, aimX));
+    aimY = Math.max(40, Math.min(H * 0.78, aimY));
+    //예전 코드가 쓰는 조준 변수도 맞춰줌
+    xxAim = aimX - W / 2; yyAim = aimY - H / 4;
+    //조준점 아래 적이 있으면 LOCK
+    aimLock = false;
+    for (var i = 0; i < enemy_array.length; i++){
+        var r = enemyRect(enemy_array[i]); if (!r) continue;
+        if (aimX > r.x - 20 && aimX < r.x + r.w + 20 && aimY > r.y - 20 && aimY < r.y + r.h + 20){ aimLock = true; break; }
+    }
+}
+function drawReticle(){
+    if (status != 2 || aimX == null) return;
+    var c = Context, R = 34 + aimKick * 8, col = aimLock ? '255,90,90' : '120,230,255';
+    aimSpin += aimLock ? 0.09 : 0.03;
+    aimKick *= 0.8;
+    c.save();
+    c.translate(aimX, aimY);
+    c.globalCompositeOperation = 'lighter';
+    c.lineCap = 'round';
+    //바깥 회전 고리 (4조각)
+    c.strokeStyle = 'rgba(' + col + ',0.9)'; c.lineWidth = 3;
+    for (var k = 0; k < 4; k++){ c.beginPath(); c.arc(0, 0, R, aimSpin + k * Math.PI / 2 + 0.25, aimSpin + k * Math.PI / 2 + 1.3); c.stroke(); }
+    //안쪽 얇은 원 + 눈금
+    c.lineWidth = 1.5; c.strokeStyle = 'rgba(' + col + ',0.6)';
+    c.beginPath(); c.arc(0, 0, R * 0.55, 0, Math.PI * 2); c.stroke();
+    c.lineWidth = 2.5; c.strokeStyle = 'rgba(' + col + ',0.95)';
+    c.beginPath();
+    c.moveTo(-R - 10, 0); c.lineTo(-R * 0.62, 0); c.moveTo(R + 10, 0); c.lineTo(R * 0.62, 0);
+    c.moveTo(0, -R - 10); c.lineTo(0, -R * 0.62); c.moveTo(0, R + 10); c.lineTo(0, R * 0.62);
+    c.stroke();
+    //가운데 점
+    var g = c.createRadialGradient(0, 0, 0, 0, 0, 9);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(' + col + ',0)');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, 9, 0, Math.PI * 2); c.fill();
+    //LOCK 표시
+    if (aimLock){
+        var b = R + 16, s = 12;
+        c.strokeStyle = 'rgba(255,90,90,0.95)'; c.lineWidth = 3;
+        [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(q){
+            c.beginPath(); c.moveTo(q[0] * b, q[1] * (b - s)); c.lineTo(q[0] * b, q[1] * b); c.lineTo(q[0] * (b - s), q[1] * b); c.stroke();
+        });
+        c.globalCompositeOperation = 'source-over';
+        c.fillStyle = 'rgba(255,120,120,0.95)'; c.font = 'bold 18px Arial'; c.textAlign = 'center';
+        c.fillText('LOCK', 0, -b - 8);
+    }
+    c.restore();
+}
+//적이 화면에 그려지는 영역(대략)
+function enemyRect(e){
+    if (!e || e.enemyx == null || e.enemyy == null || e.enemy_collision_yn == 'Y') return null;
+    var s = Math.max(1, (e.Edistance || 5) / 5);
+    var w = Math.max(e.enemyw || 40, (e.enemyw || 40) * s), h = Math.max(e.enemyh || 50, (e.enemyh || 50) * s);
+    return { x: e.enemyx - 40, y: e.enemyy, w: w, h: h };
+}
+
+//////////////////레일건 총알: 조준점 가운데로 날아가는 빛나는 탄 (여러 발 동시에)
+var railShots = [];
+var lastRailShot = -99;
+function spawnRail(){
+    if (gameTime - lastRailShot < 4) return;
+    lastRailShot = gameTime;
+    aimKick = 1;
+    var sx = playerX + playerWidth * 0.67, sy = playerY + playerHeight * 0.0;   //오른쪽 어깨 총구
+    var spread = powerLevel >= 4 ? [-1, 0, 1] : (powerLevel >= 2 ? [-0.5, 0.5] : [0]);
+    spread.forEach(function(o){
+        railShots.push({ x: sx + o * 14, y: sy, tx: aimX + o * 26, ty: aimY + o * 10, sx: sx, sy: sy, life: 0 });
+    });
+}
+function railUpdate(){
+    //다른 경로(공격 버튼, 키보드)로 발사 명령이 오면 레일건 탄으로 바꿔서 발사
+    if (laser_yn == 'Y'){ spawnRail(); laser_yn = 'N'; }
+    var speed = 20 * (1 + 0.22 * powerLevel);
+    var c = Context;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    for (var i = railShots.length - 1; i >= 0; i--){
+        var b = railShots[i];
+        var dx = b.tx - b.x, dy = b.ty - b.y, d = Math.sqrt(dx * dx + dy * dy);
+        var px = b.x, py = b.y;
+        if (d <= speed){ b.x = b.tx; b.y = b.ty; } else { b.x += dx / d * speed; b.y += dy / d * speed; }
+        b.life++;
+        //멀어질수록(조준점 쪽으로 갈수록) 작아져서 원근감
+        var total = Math.max(1, Math.sqrt((b.tx - b.sx) * (b.tx - b.sx) + (b.ty - b.sy) * (b.ty - b.sy)));
+        var prog = 1 - Math.min(1, d / total);
+        var size = (22 + powerLevel * 3) * (1 - prog * 0.6);
+        //꼬리 빛줄기
+        var tg = c.createLinearGradient(px - dx / d * size * 2.5, py - dy / d * size * 2.5, b.x, b.y);
+        tg.addColorStop(0, 'rgba(80,200,255,0)'); tg.addColorStop(1, 'rgba(170,240,255,0.95)');
+        c.strokeStyle = tg; c.lineWidth = size * 0.45; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(px - dx / d * size * 2.5, py - dy / d * size * 2.5); c.lineTo(b.x, b.y); c.stroke();
+        //머리(밝은 구슬)
+        c.drawImage(laser01, b.x - size, b.y - size, size * 2, size * 2);
+        //맞았는지 확인 -> 원래 게임의 피격 처리(점수/폭발/에너지) 그대로 사용
+        var hit = false;
+        for (var k = 0; k < enemy_array.length && !hit; k++){
+            var e = enemy_array[k], r = enemyRect(e); if (!r) continue;
+            if (b.x > r.x && b.x < r.x + r.w && b.y > r.y && b.y < r.y + r.h){
+                var keep = [lmovex, lmovey, l_width, l_height, laser_yn];
+                lmovex = e.enemyx + 1; lmovey = e.enemyy + 1; l_width = 8; l_height = 8; laser_yn = 'Y';
+                try { e.enemy_collision(); } catch (err) {}
+                //파워 레벨이 높으면 추가 피해
+                if (powerLevel >= 3 && e.enemy_life != null) e.enemy_life -= 0.5 * (powerLevel - 2);
+                lmovex = keep[0]; lmovey = keep[1]; l_width = keep[2]; l_height = keep[3]; laser_yn = 'N';
+                hit = true;
+            }
+        }
+        if (hit || (b.x == b.tx && b.y == b.ty) || b.life > 120){
+            if (!hit && b.x == b.tx && b.y == b.ty){ c.drawImage(laser01, b.x - size * 1.4, b.y - size * 1.4, size * 2.8, size * 2.8); }  //조준점 도착 섬광
+            railShots.splice(i, 1);
+        }
+    }
+    c.restore();
+}
+
+//////////////////에너지 캡슐: 가끔 나타나서 먹으면 파워 업 (총알 속도/연사/개수/공격력)
+var powerLevel = 0, POWER_MAX = 5;
+var capsules = [];
+var nextCapsule = 700;
+var powerText = { until: 0, text: '' };
+function capsuleUpdate(){
+    if (status != 2) return;
+    var W = theCanvas.clientWidth, H = theCanvas.clientHeight;
+    if (gameTime > nextCapsule){
+        nextCapsule = gameTime + 600 + Math.floor(Math.random() * 300);   //약 12~18초마다
+        var home = aimHome();
+        capsules.push({ x: home.x, y: home.y, tx: W * (0.2 + Math.random() * 0.6), ty: H * (0.55 + Math.random() * 0.15), t: 0 });
+    }
+    var c = Context;
+    for (var i = capsules.length - 1; i >= 0; i--){
+        var p = capsules[i];
+        p.t += 1;
+        var k = Math.min(1, p.t / 260);                      //약 5초에 걸쳐 다가옴
+        var ease = k * k;
+        var x = p.x + (p.tx - p.x) * ease, y = p.y + (p.ty - p.y) * ease + (k > 1 ? 0 : 0);
+        if (p.t > 260) y = p.ty + (p.t - 260) * 3;           //지나가면 아래로 빠져나감
+        var s = 14 + 46 * ease;                               //원근감: 다가올수록 커짐
+        //그리기: 빛나는 캡슐 + 회전 고리 + E
+        c.save();
+        c.translate(x, y);
+        c.globalCompositeOperation = 'lighter';
+        var g = c.createRadialGradient(0, 0, 0, 0, 0, s * 1.5);
+        g.addColorStop(0, 'rgba(160,255,200,0.9)'); g.addColorStop(1, 'rgba(60,255,160,0)');
+        c.fillStyle = g; c.beginPath(); c.arc(0, 0, s * 1.5, 0, Math.PI * 2); c.fill();
+        c.globalCompositeOperation = 'source-over';
+        c.rotate(Math.sin(p.t * 0.08) * 0.4);
+        var cw = s * 0.75, ch = s * 1.3;
+        var bg = c.createLinearGradient(-cw / 2, 0, cw / 2, 0);
+        bg.addColorStop(0, '#1d6b4c'); bg.addColorStop(0.5, '#7dffc4'); bg.addColorStop(1, '#1d6b4c');
+        c.fillStyle = bg;
+        c.beginPath();
+        c.moveTo(-cw / 2, -ch / 2 + cw / 2); c.arc(0, -ch / 2 + cw / 2, cw / 2, Math.PI, 0);
+        c.lineTo(cw / 2, ch / 2 - cw / 2); c.arc(0, ch / 2 - cw / 2, cw / 2, 0, Math.PI); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(220,255,240,0.9)'; c.lineWidth = 2; c.stroke();
+        c.fillStyle = '#05301f'; c.font = 'bold ' + Math.round(s * 0.7) + 'px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText('E', 0, 1);
+        c.restore();
+        c.save(); c.globalCompositeOperation = 'lighter';
+        c.strokeStyle = 'rgba(120,255,190,0.8)'; c.lineWidth = 2;
+        c.beginPath(); c.ellipse(x, y, s * 1.1, s * 0.4, p.t * 0.05, 0, Math.PI * 2); c.stroke();
+        c.restore();
+        //먹었는지 확인
+        var pcx = playerX + playerWidth / 2, pcy = playerY + playerHeight / 2;
+        if (Math.abs(pcx - x) < playerWidth * 0.5 + s * 0.4 && Math.abs(pcy - y) < playerHeight * 0.5 + s * 0.4 && ease > 0.5){
+            capsules.splice(i, 1);
+            if (powerLevel < POWER_MAX) powerLevel++;
+            gameScore += 50;
+            try { bonus_sound.currentTime = 0; bonus_sound.play(); } catch (e) {}
+            powerText = { until: gameTime + 70, text: powerLevel >= POWER_MAX ? 'POWER MAX!' : 'POWER UP!  Lv.' + powerLevel };
+            gearFlashUntil = gameTime + 22;
+            continue;
+        }
+        if (y > H + 80) capsules.splice(i, 1);
+    }
+    //파워 게이지 (오른쪽 위)
+    c.save();
+    c.font = 'bold 20px Arial'; c.textAlign = 'right'; c.fillStyle = 'rgba(160,255,210,0.95)';
+    c.fillText('POWER', W - 16 - POWER_MAX * 22, 44);
+    for (var q = 0; q < POWER_MAX; q++){
+        c.fillStyle = q < powerLevel ? '#7dffc4' : 'rgba(125,255,196,0.18)';
+        c.fillRect(W - 16 - (POWER_MAX - q) * 22 + 4, 28, 16, 20);
+    }
+    c.restore();
+
+    //파워업 문구
+    if (gameTime < powerText.until){
+        var a = Math.min(1, (powerText.until - gameTime) / 20);
+        c.save();
+        c.globalAlpha = a;
+        c.fillStyle = '#7dffc4'; c.strokeStyle = 'rgba(0,40,25,0.8)'; c.lineWidth = 4;
+        c.font = 'bold 40px Arial'; c.textAlign = 'center';
+        c.strokeText(powerText.text, W / 2, H * 0.4); c.fillText(powerText.text, W / 2, H * 0.4);
+        c.restore();
+    }
+}
 
 //////////////////무기 장착 모습: 기체 어깨/등에 붙는 장비 (뒷모습 기준)
 var lastGearSkill = null, gearFlashUntil = 0;
@@ -551,6 +770,7 @@ function gdEnemyPosition(e){
 //////////////////공격 방향: 움직이는 방향으로 발사, 멈춰 있으면 앞(진행 방향)으로
 var DIR_VEC = { 'R':[1,0], 'RD':[0.71,0.71], 'D':[0,1], 'LD':[-0.71,0.71], 'L':[-1,0], 'LU':[-0.71,-0.71], 'U':[0,-1], 'RU':[0.71,-0.71] };
 function gdShotTarget(){
+    if (aimX != null) return { x: aimX, y: aimY };   //조준점(관역)으로 발사
     var px = playerX + playerWidth / 2, py = playerY + playerHeight * 0.3;
     var vx = 0, vy = 0;
     if (ONE_HAND){
@@ -1835,6 +2055,8 @@ function game_init(){
     gameFrame = ini_gameFrame;
     gameTime = init_gameTime;
     gameScore = init_gameScore;
+    //새 게임: 파워/캡슐/레일건 탄 초기화
+    powerLevel = 0; capsules = []; railShots = []; nextCapsule = 700; aimX = null;
     Timer_Id = init_Timer_Id;
     cityEnd_size = init_cityEnd_size;
     cityEnd_x = init_cityEnd_x;
@@ -2668,6 +2890,8 @@ targetX = 0;
 targetY = 0;
 function laser_move(){ 
 
+    //레일건(1번 무기): 조준점 가운데로 날아가는 새 탄으로 처리
+    if (skill == 1){ railUpdate(); return; }
     //폭멸탄은 총알이 적을 관통(폭파)해도 계속 진행된다.
     if (laser_yn == 'Y' || skill == 3 || skill == 5 || swordMoveCnt >= 20 ){
 
@@ -7912,6 +8136,7 @@ function player_collision(){
 
                     player_life = player_life - 1;
                     playerInvulUntil = gameTime + PLAYER_INVUL_FRAMES;   //맞은 뒤 잠깐 무적
+                    if (powerLevel > 0) powerLevel--;   //맞으면 파워 1단계 내려감
                     player_collision_yn = 'Y'; 
 
                     //플레이어에 맞은 미사일은 않보이게 소멸
@@ -8200,8 +8425,12 @@ function drawScreen(){
             }
         ////} 
 
+    //조준점 이동 + 에너지 캡슐
     //한손 조작: 누르고 있는 동안 자동 공격
     autoFire();
+    updateAim();
+    capsuleUpdate();
+    drawReticle();
 
     //게임 진행 정보(맨마지막에 그려줘야 게임내 이미지가 덮지않는다.)
     //게임상태정보표시
