@@ -304,7 +304,7 @@
 	audio.src = "./sound/sound01.ogg";
 	window.addEventListener("load",audio, false);
 	//배경음악 음색 다듬기(느낌은 그대로, 더 깔끔하고 공간감 있게)
-	GDAudio.music(audio, { autoplay: false, volume: 0.8 });
+	audio = GDAudio.sound(audio, { music: true, volume: 0.8 });
 
 
     /*추가된 부분: 종료되면 처음부터 다시 재생*/
@@ -562,10 +562,11 @@
       vskill_sound:[1,0], vstart_sound:[1,0], vangry_sound:[1,0], vbee_sound:[1,0], vboss_sound:[1,0],
       vsafe_sound:[1,0], vdanger_sound:[1,0], vfinish_sound:[1,0], vregret_sound:[1,0]
     };
-    for (var k in SFX) if (window[k]) GDAudio.sfx(window[k], { volume: SFX[k][0], vary: SFX[k][1] });
+    for (var k in SFX) if (window[k]) window[k] = GDAudio.sound(window[k], { volume: SFX[k][0], vary: SFX[k][1] });
   })();
   </script>
   <script src="./js/spacebg.js"></script>
+  <script src="./js/city.js"></script>
   <script src="stage01.js"></script>
   </div>
  </body> 

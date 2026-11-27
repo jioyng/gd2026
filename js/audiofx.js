@@ -1,23 +1,28 @@
-// ===== 음악을 더 세련되게: 기존 곡의 느낌은 그대로 두고 음색만 다듬기 =====
-// - 저음 웅웅거림 정리(하이패스), 탁한 중저음 살짝 줄이기, 고음 공기감/선명도 올리기
-// - 은은한 공간감(리버브), 음량 고르게(컴프레서/리미터)
-// - 부드러운 페이드 인/아웃
-// Web Audio 를 못 쓰는 환경에서는 원래 소리 그대로 재생됩니다.
+// ===== 건닷지 사운드 엔진 =====
+// - 게임 중 효과음/배경음악은 미리 불러온 소리(AudioBuffer)로 재생:
+//   휴대폰에서 게임 진행 중 소리가 막히거나, 연속 발사음이 서로 끊기는 문제를 해결
+//   (같은 효과음 최대 4개까지 겹쳐서 재생, 배경음악은 끊김 없이 반복)
+// - 음색 다듬기: 음악(저음 정리/선명도/공간감), 효과음(거친 고음 정리/짧은 공간감), 전체 음량 균형(컴프레서/리미터)
+// - 불러오기에 실패한 소리는 원래 방식(<audio>)으로 재생
 window.GDAudio = (function () {
   var AC = window.AudioContext || window.webkitAudioContext;
-  var ctx = null, bus = null, reverbIn = null;
+  var ctx = null, bus = null, reverbIn = null, musicIn = null, sfxIn = null;
+  var pending = [];
 
   function impulse(seconds, decay) {
     var rate = ctx.sampleRate, len = Math.floor(rate * seconds);
     var buf = ctx.createBuffer(2, len, rate);
     for (var ch = 0; ch < 2; ch++) {
       var d = buf.getChannelData(ch);
-      for (var i = 0; i < len; i++) {
-        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
-      }
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
     }
     return buf;
   }
+  function biquad(type, freq, q, gain) {
+    var f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+    if (q != null) f.Q.value = q; if (gain != null) f.gain.value = gain; return f;
+  }
+  function chain(nodes) { for (var i = 0; i < nodes.length - 1; i++) nodes[i].connect(nodes[i + 1]); return nodes[0]; }
 
   function ensure() {
     if (ctx || !AC) return ctx;
@@ -30,60 +35,175 @@ window.GDAudio = (function () {
       limiter.threshold.value = -2; limiter.knee.value = 0; limiter.ratio.value = 20;
       limiter.attack.value = 0.002; limiter.release.value = 0.1;
       bus = ctx.createGain(); bus.gain.value = 1;
-      bus.connect(comp); comp.connect(limiter); limiter.connect(ctx.destination);
+      chain([bus, comp, limiter, ctx.destination]);
 
-      var conv = ctx.createConvolver(); conv.buffer = impulse(2.4, 2.8);
+      var conv = ctx.createConvolver(); conv.buffer = impulse(2.2, 2.8);
       var wet = ctx.createGain(); wet.gain.value = 0.22;
-      var wetHp = ctx.createBiquadFilter(); wetHp.type = 'highpass'; wetHp.frequency.value = 300;
-      conv.connect(wetHp); wetHp.connect(wet); wet.connect(bus);
+      chain([conv, biquad('highpass', 300), wet, bus]);
       reverbIn = conv;
 
-      //브라우저 정책: 사용자가 화면을 누른 뒤에 소리 시작
+      //음악용 음색: 저음 웅웅거림 정리, 탁한 중저음 줄이고, 고음 선명하게 + 공간감
+      musicIn = ctx.createGain();
+      var mOut = ctx.createGain();
+      chain([musicIn, biquad('highpass', 38, 0.7), biquad('peaking', 320, 0.9, -3), biquad('peaking', 2800, 0.8, 1.5), biquad('highshelf', 9500, null, 3.5), mOut]);
+      mOut.connect(bus);
+      var mSend = ctx.createGain(); mSend.gain.value = 0.55; mOut.connect(mSend); mSend.connect(reverbIn);
+
+      //효과음용 음색: 거친 고음/웅웅 저음 정리, 몸통감 + 짧은 공간감
+      sfxIn = ctx.createGain();
+      var sOut = ctx.createGain();
+      chain([sfxIn, biquad('highpass', 85), biquad('peaking', 160, 0.9, 2), biquad('peaking', 3800, 1.1, -3), biquad('lowpass', 13000), sOut]);
+      sOut.connect(bus);
+      var sSend = ctx.createGain(); sSend.gain.value = 0.28; sOut.connect(sSend); sSend.connect(reverbIn);
+
+      //브라우저 정책: 사용자가 화면을 누른 뒤에 소리 시작 (아이폰용 무음 재생 포함)
+      var unlocked = false;
       var unlock = function () {
-        if (ctx.state !== 'running') ctx.resume();
-        pending.forEach(function (fn) { fn(); });
-        pending = [];
+        if (ctx.state !== 'running') { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); }
+        if (!unlocked) {
+          unlocked = true;
+          try { var s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); } catch (e) {}
+        }
+        var list = pending; pending = [];
+        list.forEach(function (fn) { fn(); });
       };
-      ['pointerdown', 'touchend', 'keydown', 'click'].forEach(function (t) {
+      ['pointerdown', 'touchstart', 'touchend', 'keydown', 'click'].forEach(function (t) {
         document.addEventListener(t, unlock, true);
       });
     } catch (e) { ctx = null; }
     return ctx;
   }
-  var pending = [];
 
-  function connect(el, music) {
+  // ---------- 미리 불러온 소리로 재생하는 효과음/배경음악 ----------
+  var cache = {};
+  function load(url, cb) {
+    if (cache[url]) { if (cache[url].buf || cache[url].fail) cb(cache[url]); else cache[url].cbs.push(cb); return; }
+    var entry = cache[url] = { buf: null, fail: false, cbs: [cb] };
+    var done = function () { entry.cbs.forEach(function (f) { f(entry); }); entry.cbs = []; };
+    try {
+      fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then(function (ab) {
+          return new Promise(function (res, rej) {
+            var p = ctx.decodeAudioData(ab, res, rej);
+            if (p && p.then) p.then(res, rej);
+          });
+        })
+        .then(function (buf) { entry.buf = buf; done(); })
+        .catch(function () { entry.fail = true; done(); });
+    } catch (e) { entry.fail = true; done(); }
+  }
+
+  function Sound(el, opts) {
+    this.el = el;
+    this.src = el.src;
+    this.music = !!opts.music;
+    this.loop = !!opts.loop || this.music;
+    this.vary = opts.vary || 0;
+    this._vol = opts.volume == null ? 1 : opts.volume;
+    this._offset = 0;
+    this._voices = [];
+    this._startedAt = 0;
+    this._lastStart = -1;
+    this.paused = true;
+    this._buf = null;
+    this._fail = !ctx;
+    var self = this;
+    if (ctx) load(this.src, function (e) { self._buf = e.buf; self._fail = e.fail; });
+    try { el.volume = Math.min(1, this._vol); } catch (e) {}
+  }
+  Sound.prototype._usable = function () { return ctx && this._buf && !this._fail; };
+  Sound.prototype._stopAll = function () {
+    this._voices.forEach(function (v) { try { v.s.onended = null; v.s.stop(0); } catch (e) {} });
+    this._voices = [];
+  };
+  Sound.prototype.play = function () {
+    var self = this;
+    if (!this._usable()) {
+      //아직 불러오는 중이거나 실패 → 원래 <audio>로
+      try { this.el.currentTime = this._offset; } catch (e) {}
+      this._offset = 0;
+      this.paused = false;
+      var p = this.el.play(); if (p && p.catch) p.catch(function () {});
+      return Promise.resolve();
+    }
+    if (ctx.state !== 'running') {
+      if (this.music) pending.push(function () { if (!self.paused) self.play(); });
+      var rp = ctx.resume(); if (rp && rp.catch) rp.catch(function () {});
+    }
+    var now = ctx.currentTime;
+    if (this.music) this._stopAll();
+    else {
+      //같은 소리를 아주 짧은 간격으로 두 번 부르면 겹치지 않고 다시 시작
+      if (now - this._lastStart < 0.05 && this._voices.length) { var last = this._voices.pop(); try { last.s.onended = null; last.s.stop(0); } catch (e) {} }
+      while (this._voices.length >= 4) { var old = this._voices.shift(); try { old.s.onended = null; old.s.stop(0); } catch (e) {} }
+    }
+    var s = ctx.createBufferSource();
+    s.buffer = this._buf;
+    s.loop = this.loop;
+    var rate = this.vary ? 1 + (Math.random() * 2 - 1) * this.vary : 1;
+    s.playbackRate.value = rate;
+    var g = ctx.createGain(); g.gain.value = this._vol;
+    s.connect(g); g.connect(this.music ? musicIn : sfxIn);
+    var off = Math.max(0, Math.min(this._offset, this._buf.duration - 0.01));
+    s.start(0, off);
+    var voice = { s: s, g: g };
+    this._voices.push(voice);
+    this._startedAt = now - off;
+    this._lastStart = now;
+    this._offset = 0;
+    this.paused = false;
+    s.onended = function () {
+      var i = self._voices.indexOf(voice); if (i >= 0) self._voices.splice(i, 1);
+      if (!self._voices.length) self.paused = true;
+    };
+    return Promise.resolve();
+  };
+  Sound.prototype.pause = function () {
+    if (this.music && this._usable() && !this.paused) {
+      this._offset = (ctx.currentTime - this._startedAt) % this._buf.duration;
+    }
+    this._stopAll();
+    try { this.el.pause(); } catch (e) {}
+    this.paused = true;
+  };
+  Object.defineProperty(Sound.prototype, 'currentTime', {
+    get: function () {
+      if (this._usable() && !this.paused && this._voices.length) return (ctx.currentTime - this._startedAt) % this._buf.duration;
+      if (!this._usable()) { try { return this.el.currentTime; } catch (e) {} }
+      return this._offset;
+    },
+    set: function (v) {
+      this._offset = v || 0;
+      //재생 중인 배경음악은 그 위치부터 다시
+      if (this.music && !this.paused && this._usable()) this.play();
+      if (!this._usable()) { try { this.el.currentTime = v; } catch (e) {} }
+    }
+  });
+  Object.defineProperty(Sound.prototype, 'volume', {
+    get: function () { return this._vol; },
+    set: function (v) { this._vol = v; this._voices.forEach(function (x) { x.g.gain.value = v; }); try { this.el.volume = Math.min(1, v); } catch (e) {} }
+  });
+  Object.defineProperty(Sound.prototype, 'duration', {
+    get: function () { return this._buf ? this._buf.duration : this.el.duration; }
+  });
+  Sound.prototype.addEventListener = function () {};
+  Sound.prototype.removeEventListener = function () {};
+
+  // ---------- 메인/인트로/종료 화면용: <audio> 를 음색 체인에 연결 ----------
+  function connectEl(el, music) {
     if (el._gd) return el._gd;
     var node = { gain: null };
     if (ensure()) {
       try {
         var src = ctx.createMediaElementSource(el);
         var g = ctx.createGain();
-        if (music) {
-          var hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 38; hp.Q.value = 0.7;
-          var mud = ctx.createBiquadFilter(); mud.type = 'peaking'; mud.frequency.value = 320; mud.Q.value = 0.9; mud.gain.value = -3;
-          var pres = ctx.createBiquadFilter(); pres.type = 'peaking'; pres.frequency.value = 2800; pres.Q.value = 0.8; pres.gain.value = 1.5;
-          var air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 9500; air.gain.value = 3.5;
-          var send = ctx.createGain(); send.gain.value = 0.55;
-          src.connect(hp); hp.connect(mud); mud.connect(pres); pres.connect(air); air.connect(g);
-          g.connect(bus); g.connect(send); send.connect(reverbIn);
-        } else {
-          //효과음: 거친 고음/웅웅거리는 저음 정리 + 짧은 공간감
-          var shp = ctx.createBiquadFilter(); shp.type = 'highpass'; shp.frequency.value = 85;
-          var harsh = ctx.createBiquadFilter(); harsh.type = 'peaking'; harsh.frequency.value = 3800; harsh.Q.value = 1.1; harsh.gain.value = -3;
-          var body = ctx.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 160; body.Q.value = 0.9; body.gain.value = 2;
-          var slp = ctx.createBiquadFilter(); slp.type = 'lowpass'; slp.frequency.value = 13000;
-          var ssend = ctx.createGain(); ssend.gain.value = 0.28;
-          src.connect(shp); shp.connect(body); body.connect(harsh); harsh.connect(slp); slp.connect(g);
-          g.connect(bus); g.connect(ssend); ssend.connect(reverbIn);
-        }
+        src.connect(g); g.connect(music ? musicIn : sfxIn);
         node.gain = g;
-      } catch (e) { /* 이미 연결됐거나 지원 안 함 → 원래 소리 */ }
+      } catch (e) {}
     }
     el._gd = node;
     return node;
   }
-
   function setVol(el, v, sec) {
     var n = el._gd;
     if (n && n.gain) {
@@ -96,47 +216,35 @@ window.GDAudio = (function () {
     }
   }
 
+  ensure();
+
   return {
-    //배경음악으로 등록하고 재생 (start: 시작 위치(초), volume: 음량)
+    //게임용 소리 만들기: GDAudio.sound(<audio>, {music, volume, vary})
+    sound: function (el, opts) { return new Sound(el, opts || {}); },
+
+    //화면용 배경음악 (start: 시작 위치(초), volume, fade)
     music: function (el, opts) {
       opts = opts || {};
-      var n = connect(el, true);
+      var n = connectEl(el, true);
       var vol = opts.volume == null ? 0.85 : opts.volume;
       if (n.gain) n.gain.gain.value = 0;
       var go = function () {
         try {
           if (opts.start != null && !el._gdStarted) el.currentTime = opts.start;
           el._gdStarted = true;
-          var p = el.play();
-          if (p && p.catch) p.catch(function () {});
+          var p = el.play(); if (p && p.catch) p.catch(function () {});
         } catch (e) {}
         setVol(el, vol, opts.fade == null ? 1.6 : opts.fade);
       };
-      if (opts.autoplay === false) {   //재생은 게임이 직접 함 → 음량만 맞춰둠
-        if (n.gain) n.gain.gain.value = vol; else { try { el.volume = vol; } catch (e) {} }
-        return;
-      }
       go();
       pending.push(go);   //자동재생이 막혔으면 첫 터치 때 다시 시도
     },
-    //효과음 등록 (같은 컴프레서를 거쳐 음악과 음량 균형을 맞춤)
-    //opts.volume: 음량 조절, opts.vary: 재생할 때마다 음 높이를 살짝 바꿔 반복감 줄이기(0.04 = ±4%)
+    //화면용 효과음
     sfx: function (el, opts) {
       opts = opts || {};
-      var n = connect(el, false);
+      var n = connectEl(el, false);
       var vol = opts.volume == null ? 1 : opts.volume;
       if (n.gain) n.gain.gain.value = vol; else { try { el.volume = Math.min(1, vol); } catch (e) {} }
-      if (opts.vary && !el._gdVary) {
-        el._gdVary = true;
-        var play = el.play;
-        el.play = function () {
-          try {
-            el.preservesPitch = false; el.mozPreservesPitch = false; el.webkitPreservesPitch = false;
-            el.playbackRate = 1 + (Math.random() * 2 - 1) * opts.vary;
-          } catch (e) {}
-          return play.apply(el, arguments);
-        };
-      }
     },
     fadeIn: function (el, sec, vol) { setVol(el, vol == null ? 0.85 : vol, sec || 1); },
     fadeOut: function (el, sec, then) {

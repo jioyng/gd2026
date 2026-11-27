@@ -46,11 +46,11 @@ window.GDSpace = (function () {
 
     // 우주 바탕
     var g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#03050c'); g.addColorStop(0.55, '#07112a'); g.addColorStop(1, '#02040a');
+    g.addColorStop(0, '#0a1430'); g.addColorStop(0.55, '#13275a'); g.addColorStop(1, '#0a1430');
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
 
     // 성운
-    var neb = [['rgba(60,90,200,0.22)', 0.3, 0.35], ['rgba(140,60,180,0.14)', 0.75, 0.2], ['rgba(40,150,220,0.12)', 0.55, 0.7]];
+    var neb = [['rgba(80,120,230,0.32)', 0.3, 0.35], ['rgba(160,80,200,0.22)', 0.75, 0.2], ['rgba(60,170,240,0.2)', 0.55, 0.7]];
     neb.forEach(function (n) {
       var nx = w * (n[1] + (R() - 0.5) * 0.2), ny = h * (n[2] + (R() - 0.5) * 0.2), nr = w * (0.5 + R() * 0.4);
       var ng = ctx.createRadialGradient(nx, ny, 0, nx, ny, nr);
@@ -91,7 +91,7 @@ window.GDSpace = (function () {
 
     // 가장자리 어둡게
     var v = ctx.createRadialGradient(w / 2, h * 0.4, Math.min(w, h) * 0.3, w / 2, h * 0.45, Math.max(w, h) * 0.8);
-    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.55)');
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.25)');
     ctx.fillStyle = v; ctx.fillRect(0, 0, w, h);
     return c;
   }

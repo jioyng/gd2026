@@ -386,6 +386,22 @@ function autoFire(){
     playerFire(t.x, t.y);
 }
 
+//////////////////게임 균형(난이도)
+//시간이 지날수록 조금씩 어려워짐: 레벨 0~6 (약 30초마다 1단계)
+function gdLevel(){ return Math.min(6, Math.floor(gameTime / 1500)); }
+//적 한 마리가 한 번에 쏘는 총알 수: 처음 2발에서 레벨마다 1발씩, 원래 최대치까지
+function gdBulletCap(max){ return Math.max(1, Math.min(max, 2 + gdLevel())); }
+//한 번 쏜 뒤 다음 발사까지 쉬는 시간(프레임): 보스는 짧게, 레벨이 오를수록 조금씩 짧아짐
+function gdReloadFrames(type){
+    var base = (type == 3) ? 28 : 60;
+    return Math.max(20, base - gdLevel() * 6) + Math.floor(Math.random() * 15);
+}
+//맞은 뒤 잠깐 무적(깜빡임)
+var playerInvulUntil = 0;
+var PLAYER_INVUL_FRAMES = 75;
+//피격 판정은 기체 몸통 중심만 (가장자리 빛/팔다리는 제외)
+var HIT_MARGIN_X = 0.30, HIT_MARGIN_Y = 0.22;
+
 //////////////////새 기체 추진기 불꽃
 //기체 그림(정사각형) 안에서 분사구 위치(비율). 자세별로 다름.
 var THRUST_POINTS = {
@@ -2251,7 +2267,13 @@ function player_move(){
         Context6.drawImage(playerSkillImage,playerX-4,playerY+2,playerWidth*1.5,playerHeight*0.6);   
     }
 
+    //기체가 배경에서 잘 보이도록 푸른 빛 테두리, 맞은 뒤 무적 시간에는 깜빡임
+    Context.save();
+    if (gameTime < playerInvulUntil && Math.floor(gameTime / 4) % 2 == 0) Context.globalAlpha = 0.3;
+    Context.shadowColor = "rgba(120,210,255,0.95)";
+    Context.shadowBlur = 16;
     Context.drawImage(playerImage,playerX,playerY,playerWidth + Math.floor(Math.random() * 2),playerHeight + Math.floor(Math.random() * 3));
+    Context.restore();
     //새 기체: 등/다리 추진기 불꽃(움직임에 따라 세기와 방향이 바뀜)
     drawThrusters(playerX, playerY, playerWidth, playerHeight);
   
@@ -4328,7 +4350,9 @@ function enemy_move(){
         // this.weapponX = this.enemyx;
         // this.weapponY = 100 +  Math.floor(Math.random() * 100);
 
+        Context.save(); Context.shadowColor = "rgba(255,90,90,0.9)"; Context.shadowBlur = 12;   //적이 잘 보이도록 붉은 빛 테두리
         Context.drawImage(this.enemyImage,this.enemyx - 40, this.enemyy ,this.enemyw,this.enemyh);
+        Context.restore();
         
         if ( this.enemyw >= ini_enemyw*2.8){
             Context.drawImage(this.enginImage,this.enemyx + this.enemyw/14 - Math.floor(Math.random() * 2),this.enemyy + this.enemyh - this.enemyh/3,Math.floor(Math.random() * 3) +  this.enemyw/4,Math.floor(Math.random() * 4) +  this.enemyh/3);
@@ -4348,7 +4372,9 @@ function enemy_move(){
  
 
         //적의 이동 원근효과를 주기위해 크기에 *this.Edistance/5
+        Context.save(); Context.shadowColor = "rgba(255,90,90,0.9)"; Context.shadowBlur = 12;   //적이 잘 보이도록 붉은 빛 테두리
         Context.drawImage(this.enemyImage,this.enemyx - 40, this.enemyy ,this.enemyw*this.Edistance/5,this.enemyh*this.Edistance/5);
+        Context.restore();
         //적이 너무 작은경우(멀리있는경우) 총은 그려주지 않는다.(총이 몸체박으로 삐져나와 이상함.)
         if ( this.enemyw >= ini_enemyw*0.5){
             Context.drawImage(this.enemyGunImage,this.enemyx + this.enemyw/30, this.enemyy + this.enemyh/10 ,Math.floor(Math.random() * 5) + this.enemyw/40,Math.floor(Math.random() * 5 + this.enemyw/40));
@@ -5185,6 +5211,10 @@ function game_background(){
              Context3.fill();
         } 
 
+        //새 도시: 코드로 그리는 3D 파괴된 도시(예전 사진 조각 도시 대신)
+        if (window.GDCity){
+            GDCity.draw(Context3, theCanvas.clientWidth, theCanvas.clientHeight, theCanvas.clientWidth / 2 + cityEnd_x, theCanvas.clientHeight / 4 + cityEnd_y, 0.05, gameTime);
+        } else {
         var random01 = Math.floor(Math.random() * 2) + 1;
         var random02 = Math.floor(Math.random() * 5) + 1;
         var random03 = Math.floor(Math.random() * 10) + 1;
@@ -5783,6 +5813,7 @@ function game_background(){
 
  
             }   
+        }   //(새 도시를 못 쓰는 경우의 예전 도시 끝)
 
     //첫번째 보스가 파괴되고 나면 아래에서 전함이 나온다.
     if (enemy_boss_01_status == 2){
@@ -6508,7 +6539,7 @@ function laser_radian(x,y){
 function weappon_create(){
     //weapponArray = [];
     //console.log("this.weapponArray.length",this.weapponArray.length);
-    if (this.weapponArray.length >= this.max_weappon_cnt){
+    if (this.weapponArray.length >= gdBulletCap(this.max_weappon_cnt)){   //난이도에 따라 총알 수 제한
         this.weapponArray = [];
     }
     //동시 나타나는  미사일수
@@ -6518,6 +6549,8 @@ function weappon_create(){
 ////////////////// 적 미사일 변수 초기화(미사일의 시작점 위치 지정)
 function weappon_init(){
 
+    //다음 발사까지 잠깐 쉼(쉬는 동안 총알은 나오지 않음)
+    this.reloadUntil = gameTime + gdReloadFrames(this.enemy_type);
      //console.log("this.weapponArray[i]",this.weapponArray)
      this.weappon_size = 1;
      player_collision_yn = 'N';
@@ -6567,6 +6600,8 @@ function weappon_init(){
 ////////////////// 적 미사일 경로
 function weappon_move(){
 
+    //재장전 중이면 총알 없음
+    if (this.reloadUntil && gameTime < this.reloadUntil) return;
    //this.weappon_size = this.weappon_size + 0.1;               //미사일 크기
    //this.weappon_size = this.weappon_size + enemy_size/10;                //미사일 크기
 //    var tmp_random = Math.floor(Math.random()) + 1;
@@ -7591,8 +7626,8 @@ function weappon_move(){
                     //if (gameTime % 500 == 0){
                         this.weappon_cnt++;
 
-                        if (this.weappon_cnt >= this.max_weappon_cnt){
-                            this.weappon_cnt = this.max_weappon_cnt;
+                        if (this.weappon_cnt >= gdBulletCap(this.max_weappon_cnt)){
+                            this.weappon_cnt = gdBulletCap(this.max_weappon_cnt);
                         }
 
                         this.weappon_create();
@@ -7618,12 +7653,16 @@ function player_collision(){
     //미사일 출동시 약간의 간극을 약간 스칠경우는 폭파되지않도록 한다.
     var ll_tmpspace = 10;
 
+    //맞은 직후 무적 시간에는 판정 안 함
+    if (gameTime < playerInvulUntil) return;
+    //피격 판정 영역: 기체 몸통 중심부만
+    var hmx = playerWidth * HIT_MARGIN_X, hmy = playerHeight * HIT_MARGIN_Y;
     //현재 미사일 index
     var i = this.weappon_index;
 
-    if ((parseInt(this.weapponArray[i].bmx) <= parseInt(playerX)  + playerWidth - ll_tmpspace) && (parseInt(this.weapponArray[i].bmx) + this.weapponArray[i].bsize >= parseInt(playerX)  + ll_tmpspace )){
+    if ((parseInt(this.weapponArray[i].bmx) <= parseInt(playerX)  + playerWidth - hmx) && (parseInt(this.weapponArray[i].bmx) + this.weapponArray[i].bsize >= parseInt(playerX)  + hmx )){
         //미사일과 Y좌표 충돌시
-        if ((parseInt(this.weapponArray[i].bmy) <= parseInt(playerY)  + playerHeight - ll_tmpspace) && (parseInt(this.weapponArray[i].bmy)  + this.weapponArray[i].bsize >= parseInt(playerY)  + ll_tmpspace)){
+        if ((parseInt(this.weapponArray[i].bmy) <= parseInt(playerY)  + playerHeight - hmy) && (parseInt(this.weapponArray[i].bmy)  + this.weapponArray[i].bsize >= parseInt(playerY)  + hmy)){
             //console.log("Pdistance",Pdistance)  
                                 
                 //1초간 진동 
@@ -7777,6 +7816,7 @@ function player_collision(){
                     crash02_sound.currentTime  = 0;
 
                     player_life = player_life - 1;
+                    playerInvulUntil = gameTime + PLAYER_INVUL_FRAMES;   //맞은 뒤 잠깐 무적
                     player_collision_yn = 'Y'; 
 
                     //플레이어에 맞은 미사일은 않보이게 소멸
