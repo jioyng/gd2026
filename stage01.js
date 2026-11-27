@@ -304,6 +304,9 @@ function joyBegin(p, id){
 }
 function joyMove(p, id){
     if (!joy.active || joy.id !== id) return;
+    //좌우로 빠르게 밀면 베기(근접전일 때)
+    var ddx = p.x - joy.x;
+    if (Math.abs(ddx) > 20) gdSwipe(ddx > 0 ? 1 : -1);
     joy.x = p.x; joy.y = p.y;
     joyUpdate();
 }
@@ -417,6 +420,311 @@ var PLAYER_INVUL_FRAMES = 75;
 //피격 판정은 기체 몸통 중심만 (가장자리 빛/팔다리는 제외)
 var HIT_MARGIN_X = 0.30, HIT_MARGIN_Y = 0.22;
 
+//////////////////근접전: 적은 평소 멀리서 싸우다가 가끔 한 기씩 돌격해 와서 검으로 공격.
+//적이 가까이 오면 내 검이 자동으로 활성화되고, 화면을 좌우로 밀면 그 방향으로 베기.
+var MELEE_RANGE = 250;          //이 거리 안이면 적이 검을 휘두름
+var MELEE_ALERT = 420;          //이 거리 안이면 내 검 자동 활성화
+var meleeActive = false;
+var nextCharge = 600;
+var swordLevel = 0, SWORD_MAX = 3;
+var slashes = [];               //화면에 그려지는 베기 효과
+var sparks = [];                //불꽃 파편
+var lastSlash = -99, lastSwipeDir = 1;
+var popText = [];               //PARRY! 등 짧은 문구
+var shakeUntil = 0;
+var meleePrevKey = 0;
+
+//적 크기 배율(거리감): 지평선 근처(멀리)는 작게, 플레이어 쪽으로 다가올수록 크게
+function gdEnemyScale(e){
+    if (!e || e.enemyy == null || e.enemy_type == 4 || e.enemy_type == 5) return 1;
+    var H = theCanvas.clientHeight;
+    var k = Math.max(0, Math.min(1, (e.enemyy - H * 0.2) / (H * 0.38)));
+    return 0.7 + 1.9 * k * k + (e.gdState == 'windup' ? 0.15 * Math.sin(gameTime * 0.8) : 0);
+}
+//그려질 크기: 거리감 배율 + 거리에 따른 최소 크기(멀리 약 40, 바로 앞 약 240)
+function gdEnemyDrawSize(e, w, h){
+    var s = gdEnemyScale(e), dw = w * s, dh = h * s;
+    if (e.enemy_type != 4 && e.enemy_type != 5 && e.enemyy != null){
+        var H = theCanvas.clientHeight;
+        var k = Math.max(0, Math.min(1, (e.enemyy - H * 0.2) / (H * 0.38)));
+        var minH = 40 + 200 * k * k;
+        if (dh < minH){ var f = minH / Math.max(1, dh); dh = minH; dw = dw * f; }
+    }
+    return { dw: dw, dh: dh };
+}
+function gdDrawEnemy(e, w, h){
+    var x = e.enemyx - 40, y = e.enemyy;
+    var ds = gdEnemyDrawSize(e, w, h), dw = ds.dw, dh = ds.dh;
+    e.gdDrawW = dw; e.gdDrawH = dh; e.gdBaseW = w; e.gdBaseH = h;
+    Context.drawImage(e.enemyImage, x + w / 2 - dw / 2, y + h / 2 - dh / 2, dw, dh);
+}
+
+function playerCenter(){ return { x: playerX + playerWidth / 2, y: playerY + playerHeight / 2 }; }
+function enemyCenter(e){ var r = enemyRect(e); return r ? { x: r.x + r.w / 2, y: r.y + r.h / 2, r: r } : null; }
+
+//적에게 피해: 원래 게임의 피격 처리(점수/폭발/파괴)를 그대로 사용
+function damageEnemy(e, dmg){
+    if (!e || e.enemy_life == null) return;
+    if (dmg > 1) e.enemy_life -= (dmg - 1);
+    var keep = [lmovex, lmovey, l_width, l_height, laser_yn, skill];
+    lmovex = e.enemyx + 1; lmovey = e.enemyy + 1; l_width = 8; l_height = 8; laser_yn = 'Y'; skill = 1;
+    try { e.enemy_collision(); } catch (err) {}
+    lmovex = keep[0]; lmovey = keep[1]; l_width = keep[2]; l_height = keep[3]; laser_yn = 'N'; skill = keep[5];
+}
+
+//내 베기: dir -1 왼쪽, +1 오른쪽
+function gdSlash(dir){
+    if (status != 2 || gameTime - lastSlash < 10) return;
+    lastSlash = gameTime;
+    lastSwipeDir = dir;
+    var pc = playerCenter();
+    var R = 190 + swordLevel * 35;
+    var dmg = 3 + swordLevel * 2.5 + powerLevel * 0.5;
+    slashes.push({ x: pc.x, y: pc.y, dir: dir, R: R, t: 0, life: 16, cross: swordLevel >= 2 });
+    try { sword_sound.currentTime = 0; sword_sound.play(); } catch (e) {}
+    if (Math.random() < 0.4){ try { var s = [shout01_sound, shout02_sound, shout03_sound][Math.floor(Math.random() * 3)]; s.currentTime = 0; s.play(); } catch (e) {} }
+    //맞은 적
+    for (var i = 0; i < enemy_array.length; i++){
+        var e = enemy_array[i], ec = enemyCenter(e); if (!ec) continue;
+        var dx = ec.x - pc.x, dy = ec.y - pc.y;
+        var inFront = dir > 0 ? dx > -60 : dx < 60;
+        if (inFront && Math.abs(dx) < R + ec.r.w / 2 && Math.abs(dy) < R * 0.8 + ec.r.h / 2){
+            var parry = (e.gdState == 'windup');
+            damageEnemy(e, parry ? dmg * 2 : dmg);
+            burst(ec.x, ec.y, parry ? '255,240,160' : '160,230,255', parry ? 26 : 16);
+            if (parry){ popText.push({ x: ec.x, y: ec.y - 30, text: 'PARRY!', t: 0, col: '#ffe9a0' }); e.gdState = 'retreat'; e.gdStateT = 0; }
+            else if (e.gdState == 'charge' || e.gdState == 'slash'){ e.gdState = 'retreat'; e.gdStateT = 0; }
+        }
+    }
+    //Lv3: 검기(초승달 빛) 날리기
+    if (swordLevel >= 3){
+        slashes.push({ x: pc.x, y: pc.y, dir: dir, R: 70, t: 0, life: 40, wave: true, vx: dir * 22 });
+    }
+}
+
+function burst(x, y, rgb, n){
+    for (var i = 0; i < n; i++){
+        var a = Math.random() * Math.PI * 2, sp = 4 + Math.random() * 10;
+        sparks.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: 18 + Math.random() * 14, c: rgb });
+    }
+}
+
+//화면 좌우로 밀기(스와이프) -> 근접 모드일 때 베기
+function gdSwipe(dir){
+    lastSwipeDir = dir;
+    if (meleeActive) gdSlash(dir);
+}
+
+//적 위치/행동: 멀리 -> (가끔) 돌격 -> 검 들어올림(예고) -> 베기 -> 물러남
+function gdEnemyPosition(e){
+    if (e.enemy_type == 4 || e.enemy_type == 5 || e.enemyy == null || e.enemyx == null) return;
+    var W = theCanvas.clientWidth, H = theCanvas.clientHeight;
+    var pc = playerCenter();
+    if (!e.gdState){ e.gdState = 'far'; e.gdStateT = 0; }
+    e.gdStateT++;
+    if (e.gdState == 'far'){
+        if (e.gdFarY == null || e.gdStateT % 400 == 1){
+            e.gdFarY = H * (0.2 + Math.random() * 0.1);     //지평선 근처(멀리, 작게)
+            e.gdFarX = W * (0.15 + Math.random() * 0.7);
+        }
+        e.enemyy += (e.gdFarY - e.enemyy) * 0.015;
+        e.enemyx += (e.gdFarX - e.enemyx) * 0.008;
+        //돌격 시작 (한 번에 한 기만)
+        if (gameTime > nextCharge && !enemy_array.some(function(o){ return o && (o.gdState == 'charge' || o.gdState == 'windup' || o.gdState == 'slash'); })){
+            e.gdState = 'charge'; e.gdStateT = 0;
+            e.gdSide = (e.enemyx + 20 < pc.x) ? -1 : 1;
+            nextCharge = gameTime + 420 + Math.floor(Math.random() * 360);
+            try { alam_sound.currentTime = 0; alam_sound.play(); } catch (err) {}
+        }
+    } else if (e.gdState == 'charge'){
+        //플레이어 옆으로 빠르게 다가옴(다가올수록 커지고 흔들림)
+        var tx = pc.x + e.gdSide * 170 - 20, ty = pc.y - 120;
+        e.enemyx += (tx - e.enemyx) * 0.05 + (Math.random() - 0.5) * 3;
+        e.enemyy += (ty - e.enemyy) * 0.05;
+        var ec = enemyCenter(e);
+        if (ec && Math.hypot(ec.x - pc.x, ec.y - pc.y) < MELEE_RANGE){ e.gdState = 'windup'; e.gdStateT = 0; }
+        if (e.gdStateT > 300){ e.gdState = 'retreat'; e.gdStateT = 0; }
+    } else if (e.gdState == 'windup'){
+        //검을 들어올리며 잠깐 멈춤 (이때 베면 PARRY)
+        if (e.gdStateT > 42){ e.gdState = 'slash'; e.gdStateT = 0; enemySlashHit(e); }
+    } else if (e.gdState == 'slash'){
+        if (e.gdStateT > 16){ e.gdState = 'retreat'; e.gdStateT = 0; }
+    } else if (e.gdState == 'retreat'){
+        e.enemyy += (H * 0.24 - e.enemyy) * 0.04;
+        e.enemyx += (e.gdFarX - e.enemyx) * 0.02;
+        if (e.gdStateT > 90){ e.gdState = 'far'; e.gdStateT = 0; }
+    }
+}
+
+//적의 베기가 플레이어에 닿았는지 (원래 게임의 피격 처리 사용)
+function enemySlashHit(e){
+    var ec = enemyCenter(e), pc = playerCenter();
+    try { sword_sound.currentTime = 0; sword_sound.play(); } catch (err) {}
+    if (!ec) return;
+    if (Math.hypot(ec.x - pc.x, ec.y - pc.y) > MELEE_RANGE + 40) return;   //이미 피했음
+    shakeUntil = gameTime + 12;
+    var keepArr = e.weapponArray, keepIdx = e.weappon_index;
+    e.weapponArray = [{ bx: pc.x, by: pc.y, bmx: pc.x - 5, bmy: pc.y - 5, bsize: 10, bspeed: 0, bdirection: 0 }];
+    e.weappon_index = 0;
+    try { e.player_collision(); } catch (err) {}
+    e.weapponArray = keepArr; e.weappon_index = keepIdx;
+}
+
+//근접전 화면 효과: 경고, 적의 검, 내 베기, 불꽃
+function meleeUpdate(){
+    if (status != 2) return;
+    var c = Context, pc = playerCenter(), W = theCanvas.clientWidth, H = theCanvas.clientHeight;
+    //방향키 조작(예전 방식/PC): 근접전 중 좌우 방향키를 누르면 그 방향으로 베기
+    if (!ONE_HAND && meleeActive){
+        var kd = (isKeyCode == 37 || isKeyCode == 65) ? -1 : ((isKeyCode == 39 || isKeyCode == 68) ? 1 : 0);
+        if (kd && kd != meleePrevKey) gdSlash(kd);
+        meleePrevKey = kd;
+    }
+    meleeActive = false;
+    var danger = 0;
+    for (var i = 0; i < enemy_array.length; i++){
+        var e = enemy_array[i], ec = enemyCenter(e); if (!ec || !e.gdState) continue;
+        var d = Math.hypot(ec.x - pc.x, ec.y - pc.y);
+        if ((e.gdState == 'charge' || e.gdState == 'windup' || e.gdState == 'slash') && d < MELEE_ALERT){
+            meleeActive = true;
+            if (gameTime - lastSlash > 30) lastSwipeDir = ec.x < pc.x ? -1 : 1;   //검이 다가오는 적 쪽을 향함
+        }
+        if (e.gdState == 'charge') danger = Math.max(danger, 0.5);
+        if (e.gdState == 'windup') danger = 1;
+        c.save();
+        c.globalCompositeOperation = 'lighter';
+        if (e.gdState == 'charge'){
+            //돌격 경고: 붉은 고리 + !
+            var pr = ec.r.w * 0.8 + 10 * Math.sin(gameTime * 0.4);
+            c.strokeStyle = 'rgba(255,70,70,0.85)'; c.lineWidth = 3;
+            c.beginPath(); c.arc(ec.x, ec.y, pr, 0, Math.PI * 2); c.stroke();
+            c.globalCompositeOperation = 'source-over';
+            c.fillStyle = '#ff5a5a'; c.font = 'bold 34px Arial'; c.textAlign = 'center';
+            c.fillText('!', ec.x, ec.r.y - 12);
+        } else if (e.gdState == 'windup'){
+            //검을 들어올림: 붉은 칼날이 점점 밝아짐
+            var k = e.gdStateT / 42;
+            var dir = ec.x < pc.x ? 1 : -1;
+            c.translate(ec.x, ec.y);
+            c.rotate(-dir * (0.6 + k * 0.9));
+            var len = ec.r.h * 1.3;
+            var g = c.createLinearGradient(0, 0, 0, -len);
+            g.addColorStop(0, 'rgba(255,80,60,0.2)'); g.addColorStop(1, 'rgba(255,200,180,' + (0.4 + 0.6 * k) + ')');
+            c.strokeStyle = g; c.lineWidth = 10 + 10 * k; c.lineCap = 'round';
+            c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -len); c.stroke();
+            c.strokeStyle = 'rgba(255,255,255,' + (0.5 * k) + ')'; c.lineWidth = 3;
+            c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -len); c.stroke();
+        } else if (e.gdState == 'slash'){
+            //적의 베기: 붉은 초승달
+            var t2 = e.gdStateT / 16, dir2 = ec.x < pc.x ? 1 : -1;
+            c.strokeStyle = 'rgba(255,90,70,' + (1 - t2) + ')'; c.lineWidth = 26 * (1 - t2) + 4;
+            c.beginPath(); c.arc(ec.x, ec.y, MELEE_RANGE * 0.8, dir2 > 0 ? -1.2 : Math.PI - 0.6, dir2 > 0 ? 0.6 : Math.PI + 1.2); c.stroke();
+        }
+        c.restore();
+    }
+
+    //위험할 때 화면 가장자리 붉게
+    if (danger > 0){
+        var a = danger * (0.25 + 0.15 * Math.sin(gameTime * 0.3));
+        var vg = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.7);
+        vg.addColorStop(0, 'rgba(255,0,0,0)'); vg.addColorStop(1, 'rgba(255,30,30,' + a.toFixed(3) + ')');
+        c.fillStyle = vg; c.fillRect(0, 0, W, H);
+    }
+
+    //내 검 자동 활성화 표시: 기체 옆에 빛나는 빔사벨 + 안내
+    if (meleeActive){
+        var side = lastSwipeDir, bx = pc.x + side * playerWidth * 0.42, by = pc.y;
+        c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+        var bl = playerHeight * 0.9, flick = 0.85 + Math.random() * 0.15;
+        [[22, 'rgba(150,90,255,0.35)'], [10, 'rgba(120,220,255,0.8)'], [4, 'rgba(255,255,255,0.95)']].forEach(function(s){
+            c.strokeStyle = s[1]; c.lineWidth = s[0] * flick;
+            c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + side * bl * 0.25, by - bl); c.stroke();
+        });
+        c.restore();
+        c.save(); c.fillStyle = 'rgba(190,240,255,0.95)'; c.font = 'bold 24px Arial'; c.textAlign = 'center';
+        c.fillText(ls_VColor == 'yellow' ? '◀ 좌우로 밀어 베기 ▶' : '◀ SWIPE TO SLASH ▶', W / 2, H * 0.8);
+        c.restore();
+    }
+
+    //내 베기 효과 (빛의 초승달 + 잔상 + 교차 베기)
+    for (var s = slashes.length - 1; s >= 0; s--){
+        var sl = slashes[s]; sl.t++;
+        var p = sl.t / sl.life;
+        c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+        if (sl.wave){
+            //검기: 앞으로 날아가는 초승달
+            sl.x += sl.vx;
+            c.translate(sl.x, sl.y);
+            [[34, 'rgba(150,90,255,' + (0.5 * (1 - p)) + ')'], [16, 'rgba(120,230,255,' + (0.9 * (1 - p)) + ')'], [5, 'rgba(255,255,255,' + (1 - p) + ')']].forEach(function(st){
+                c.strokeStyle = st[1]; c.lineWidth = st[0];
+                c.beginPath(); c.arc(0, 0, 80, sl.dir > 0 ? -1 : Math.PI - 1 + 0.0, sl.dir > 0 ? 1 : Math.PI + 1); c.stroke();
+            });
+            for (var q = 0; q < enemy_array.length; q++){
+                var en = enemy_array[q], ecc = enemyCenter(en); if (!ecc) continue;
+                if (Math.abs(ecc.x - sl.x) < 90 + ecc.r.w / 2 && Math.abs(ecc.y - sl.y) < 120 + ecc.r.h / 2 && !sl['hit' + q]){
+                    sl['hit' + q] = true; damageEnemy(en, 4); burst(ecc.x, ecc.y, '160,230,255', 12);
+                }
+            }
+        } else {
+            var start = sl.dir > 0 ? -1.9 : Math.PI + 1.9, sweep = sl.dir > 0 ? 2.6 : -2.6;
+            var head = start + sweep * Math.min(1, p * 1.6);
+            for (var ghost = 0; ghost < 4; ghost++){
+                var gh = head - sweep * 0.12 * ghost;
+                var fade = (1 - p) * (1 - ghost * 0.22);
+                [[46, 'rgba(150,80,255,' + (0.35 * fade) + ')'], [22, 'rgba(110,220,255,' + (0.85 * fade) + ')'], [7, 'rgba(255,255,255,' + fade + ')']].forEach(function(st){
+                    c.strokeStyle = st[1]; c.lineWidth = st[0] * (1 - ghost * 0.15);
+                    c.beginPath();
+                    if (sl.dir > 0) c.arc(sl.x, sl.y, sl.R, Math.max(start, gh - 1.1), gh);
+                    else c.arc(sl.x, sl.y, sl.R, gh, Math.min(start, gh + 1.1));
+                    c.stroke();
+                });
+            }
+            if (sl.cross && p > 0.3){   //Lv2+: 반대 방향 교차 베기
+                var cp = (p - 0.3) / 0.7;
+                c.strokeStyle = 'rgba(255,230,255,' + (0.9 * (1 - cp)) + ')'; c.lineWidth = 12 * (1 - cp) + 2;
+                c.beginPath(); c.arc(sl.x, sl.y, sl.R * 0.85, sl.dir > 0 ? 1.4 - cp * 2.4 : Math.PI - 1.4 + cp * 2.4 - 0.9, sl.dir > 0 ? 1.4 - cp * 2.4 + 0.9 : Math.PI - 1.4 + cp * 2.4); c.stroke();
+            }
+            if (sl.t <= 2){   //번쩍
+                c.fillStyle = 'rgba(200,240,255,0.18)'; c.fillRect(0, 0, W, H);
+            }
+        }
+        c.restore();
+        if (sl.t >= sl.life || (sl.wave && (sl.x < -150 || sl.x > W + 150))) slashes.splice(s, 1);
+    }
+
+    //불꽃 파편
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (var f = sparks.length - 1; f >= 0; f--){
+        var sp = sparks[f]; sp.t++; sp.x += sp.vx; sp.y += sp.vy; sp.vx *= 0.92; sp.vy = sp.vy * 0.92 + 0.3;
+        var fa = 1 - sp.t / sp.life;
+        c.strokeStyle = 'rgba(' + sp.c + ',' + fa.toFixed(3) + ')'; c.lineWidth = 3 * fa + 1;
+        c.beginPath(); c.moveTo(sp.x, sp.y); c.lineTo(sp.x - sp.vx * 2, sp.y - sp.vy * 2); c.stroke();
+        if (sp.t >= sp.life) sparks.splice(f, 1);
+    }
+    c.restore();
+
+    //짧은 문구 (PARRY! 등)
+    for (var m = popText.length - 1; m >= 0; m--){
+        var pt = popText[m]; pt.t++;
+        c.save(); c.globalAlpha = Math.max(0, 1 - pt.t / 45);
+        c.fillStyle = pt.col; c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 4; c.font = 'bold 34px Arial'; c.textAlign = 'center';
+        c.strokeText(pt.text, pt.x, pt.y - pt.t); c.fillText(pt.text, pt.x, pt.y - pt.t);
+        c.restore();
+        if (pt.t > 45) popText.splice(m, 1);
+    }
+
+    //맞았을 때 화면 흔들림
+    var wrap = document.getElementById('can_div');
+    if (wrap){
+        if (gameTime < shakeUntil){
+            var sx = (Math.random() - 0.5) * 10, sy = (Math.random() - 0.5) * 10;
+            wrap.style.transform = 'translate(' + sx + 'px,' + sy + 'px) scale(' + view_scale + ')';
+        } else if (wrap.style.transform.indexOf('translate') >= 0){
+            wrap.style.transform = 'scale(' + view_scale + ')';
+        }
+    }
+}
+
 //////////////////조준점(관역): 기본은 도로 끝(소실점), 끄는 방향으로 이동, 손을 떼면 다시 가운데로
 var aimX = null, aimY = null, aimLock = false, aimSpin = 0, aimKick = 0;
 function aimHome(){ return { x: theCanvas.clientWidth / 2 + cityEnd_x, y: theCanvas.clientHeight / 4 + cityEnd_y }; }
@@ -492,7 +800,11 @@ function enemyRect(e){
     if (!e || e.enemyx == null || e.enemyy == null || e.enemy_collision_yn == 'Y') return null;
     var s = Math.max(1, (e.Edistance || 5) / 5);
     var w = Math.max(e.enemyw || 40, (e.enemyw || 40) * s), h = Math.max(e.enemyh || 50, (e.enemyh || 50) * s);
-    return { x: e.enemyx - 40, y: e.enemyy, w: w, h: h };
+    //거리감 배율만큼 가운데 기준으로 키움(그려진 크기와 맞춤)
+    var x0 = e.enemyx - 40, y0 = e.enemyy;
+    var bw = (e.gdDrawW && e.gdBaseW) ? e.gdBaseW : w, bh = (e.gdDrawH && e.gdBaseH) ? e.gdBaseH : h;
+    var ds = gdEnemyDrawSize(e, bw, bh);
+    return { x: x0 + bw / 2 - ds.dw / 2, y: y0 + bh / 2 - ds.dh / 2, w: ds.dw, h: ds.dh };
 }
 
 //////////////////레일건 총알: 조준점 가운데로 날아가는 빛나는 탄 (여러 발 동시에)
@@ -565,7 +877,8 @@ function capsuleUpdate(){
     if (gameTime > nextCapsule){
         nextCapsule = gameTime + 600 + Math.floor(Math.random() * 300);   //약 12~18초마다
         var home = aimHome();
-        capsules.push({ x: home.x, y: home.y, tx: W * (0.2 + Math.random() * 0.6), ty: H * (0.55 + Math.random() * 0.15), t: 0 });
+        var ctype = (Math.random() < 0.4 && swordLevel < SWORD_MAX) ? 'S' : 'E';   //S: 검 강화, E: 총 강화
+        capsules.push({ x: home.x, y: home.y, tx: W * (0.2 + Math.random() * 0.6), ty: H * (0.55 + Math.random() * 0.15), t: 0, type: ctype });
     }
     var c = Context;
     for (var i = capsules.length - 1; i >= 0; i--){
@@ -581,33 +894,41 @@ function capsuleUpdate(){
         c.translate(x, y);
         c.globalCompositeOperation = 'lighter';
         var g = c.createRadialGradient(0, 0, 0, 0, 0, s * 1.5);
-        g.addColorStop(0, 'rgba(160,255,200,0.9)'); g.addColorStop(1, 'rgba(60,255,160,0)');
+        var isS = (p.type == 'S');
+        g.addColorStop(0, isS ? 'rgba(210,170,255,0.9)' : 'rgba(160,255,200,0.9)'); g.addColorStop(1, isS ? 'rgba(150,90,255,0)' : 'rgba(60,255,160,0)');
         c.fillStyle = g; c.beginPath(); c.arc(0, 0, s * 1.5, 0, Math.PI * 2); c.fill();
         c.globalCompositeOperation = 'source-over';
         c.rotate(Math.sin(p.t * 0.08) * 0.4);
         var cw = s * 0.75, ch = s * 1.3;
         var bg = c.createLinearGradient(-cw / 2, 0, cw / 2, 0);
-        bg.addColorStop(0, '#1d6b4c'); bg.addColorStop(0.5, '#7dffc4'); bg.addColorStop(1, '#1d6b4c');
+        bg.addColorStop(0, isS ? '#3b1d6b' : '#1d6b4c'); bg.addColorStop(0.5, isS ? '#c9a6ff' : '#7dffc4'); bg.addColorStop(1, isS ? '#3b1d6b' : '#1d6b4c');
         c.fillStyle = bg;
         c.beginPath();
         c.moveTo(-cw / 2, -ch / 2 + cw / 2); c.arc(0, -ch / 2 + cw / 2, cw / 2, Math.PI, 0);
         c.lineTo(cw / 2, ch / 2 - cw / 2); c.arc(0, ch / 2 - cw / 2, cw / 2, 0, Math.PI); c.closePath(); c.fill();
         c.strokeStyle = 'rgba(220,255,240,0.9)'; c.lineWidth = 2; c.stroke();
-        c.fillStyle = '#05301f'; c.font = 'bold ' + Math.round(s * 0.7) + 'px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText('E', 0, 1);
+        c.fillStyle = isS ? '#1d0b3a' : '#05301f'; c.font = 'bold ' + Math.round(s * 0.7) + 'px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText(isS ? 'S' : 'E', 0, 1);
         c.restore();
         c.save(); c.globalCompositeOperation = 'lighter';
-        c.strokeStyle = 'rgba(120,255,190,0.8)'; c.lineWidth = 2;
+        c.strokeStyle = (p.type == 'S') ? 'rgba(200,160,255,0.85)' : 'rgba(120,255,190,0.8)'; c.lineWidth = 2;
         c.beginPath(); c.ellipse(x, y, s * 1.1, s * 0.4, p.t * 0.05, 0, Math.PI * 2); c.stroke();
         c.restore();
         //먹었는지 확인
         var pcx = playerX + playerWidth / 2, pcy = playerY + playerHeight / 2;
         if (Math.abs(pcx - x) < playerWidth * 0.5 + s * 0.4 && Math.abs(pcy - y) < playerHeight * 0.5 + s * 0.4 && ease > 0.5){
             capsules.splice(i, 1);
-            if (powerLevel < POWER_MAX) powerLevel++;
             gameScore += 50;
             try { bonus_sound.currentTime = 0; bonus_sound.play(); } catch (e) {}
-            powerText = { until: gameTime + 70, text: powerLevel >= POWER_MAX ? 'POWER MAX!' : 'POWER UP!  Lv.' + powerLevel };
+            if (p.type == 'S'){
+                if (swordLevel < SWORD_MAX) swordLevel++;
+                powerText = { until: gameTime + 70, text: swordLevel >= SWORD_MAX ? 'SWORD MAX!' : 'SWORD UP!  Lv.' + swordLevel };
+                burst(x, y, '200,160,255', 24);
+            } else {
+                if (powerLevel < POWER_MAX) powerLevel++;
+                powerText = { until: gameTime + 70, text: powerLevel >= POWER_MAX ? 'POWER MAX!' : 'POWER UP!  Lv.' + powerLevel };
+                burst(x, y, '125,255,196', 20);
+            }
             gearFlashUntil = gameTime + 22;
             continue;
         }
@@ -620,6 +941,12 @@ function capsuleUpdate(){
     for (var q = 0; q < POWER_MAX; q++){
         c.fillStyle = q < powerLevel ? '#7dffc4' : 'rgba(125,255,196,0.18)';
         c.fillRect(W - 16 - (POWER_MAX - q) * 22 + 4, 28, 16, 20);
+    }
+    c.fillStyle = 'rgba(210,180,255,0.95)';
+    c.fillText('SWORD', W - 16 - POWER_MAX * 22, 76);
+    for (var q2 = 0; q2 < SWORD_MAX; q2++){
+        c.fillStyle = q2 < swordLevel ? '#c9a6ff' : 'rgba(201,166,255,0.18)';
+        c.fillRect(W - 16 - (POWER_MAX - q2) * 22 + 4, 60, 16, 20);
     }
     c.restore();
 
@@ -755,17 +1082,6 @@ function gdCamera(){
     cityEnd_y = camY;
 }
 
-//////////////////적 위치: 화면 위쪽 끝이 아니라 화면 가운데 근처로 내려와서 싸우도록 서서히 이동
-function gdEnemyPosition(e){
-    if (e.enemy_type == 4 || e.enemy_type == 5 || e.enemyy == null || e.enemyx == null) return;
-    var W = theCanvas.clientWidth, H = theCanvas.clientHeight;
-    if (e.gdTargetY == null){
-        e.gdTargetY = H * (0.3 + Math.random() * 0.18);   //화면 높이 30~48% 사이
-        e.gdTargetX = W * (0.2 + Math.random() * 0.6);
-    }
-    e.enemyy += (e.gdTargetY - e.enemyy) * 0.012;
-    e.enemyx += (e.gdTargetX - e.enemyx) * 0.006;
-}
 
 //////////////////공격 방향: 움직이는 방향으로 발사, 멈춰 있으면 앞(진행 방향)으로
 var DIR_VEC = { 'R':[1,0], 'RD':[0.71,0.71], 'D':[0,1], 'LD':[-0.71,0.71], 'L':[-1,0], 'LU':[-0.71,-0.71], 'U':[0,-1], 'RU':[0.71,-0.71] };
@@ -2057,6 +2373,7 @@ function game_init(){
     gameScore = init_gameScore;
     //새 게임: 파워/캡슐/레일건 탄 초기화
     powerLevel = 0; capsules = []; railShots = []; nextCapsule = 700; aimX = null;
+    swordLevel = 0; slashes = []; sparks = []; popText = []; nextCharge = 600;
     Timer_Id = init_Timer_Id;
     cityEnd_size = init_cityEnd_size;
     cityEnd_x = init_cityEnd_x;
@@ -2672,6 +2989,9 @@ var swordMoveCnt=0;
 var swordStrttime=0;
 var swordChargetime=0;
 function sword_move(){    
+    //새 검 공격: 검 버튼(또는 마우스 휠)을 누르면 마지막으로 민 방향으로 화려한 베기
+    if (sword_yn == 'Y'){ sword_yn = 'N'; gdSlash(lastSwipeDir); }
+    return;
     
     if (sword_yn == 'Y'){
         laser_yn = 'N'; 
@@ -4665,7 +4985,7 @@ function enemy_move(){
         // this.weapponY = 100 +  Math.floor(Math.random() * 100);
 
         Context.save(); Context.shadowColor = "rgba(255,90,90,0.9)"; Context.shadowBlur = 12;   //적이 잘 보이도록 붉은 빛 테두리
-        Context.drawImage(this.enemyImage,this.enemyx - 40, this.enemyy ,this.enemyw,this.enemyh);
+        gdDrawEnemy(this, this.enemyw, this.enemyh);   //거리감 있게(멀면 작게, 가까이 오면 크게)
         Context.restore();
         
         if ( this.enemyw >= ini_enemyw*2.8){
@@ -4687,7 +5007,7 @@ function enemy_move(){
 
         //적의 이동 원근효과를 주기위해 크기에 *this.Edistance/5
         Context.save(); Context.shadowColor = "rgba(255,90,90,0.9)"; Context.shadowBlur = 12;   //적이 잘 보이도록 붉은 빛 테두리
-        Context.drawImage(this.enemyImage,this.enemyx - 40, this.enemyy ,this.enemyw*this.Edistance/5,this.enemyh*this.Edistance/5);
+        gdDrawEnemy(this, this.enemyw*this.Edistance/5, this.enemyh*this.Edistance/5);
         Context.restore();
         //적이 너무 작은경우(멀리있는경우) 총은 그려주지 않는다.(총이 몸체박으로 삐져나와 이상함.)
         if ( this.enemyw >= ini_enemyw*0.5){
@@ -8425,6 +8745,8 @@ function drawScreen(){
             }
         ////} 
 
+    //근접전(적 돌격/검 공격, 내 베기 효과)
+    meleeUpdate();
     //조준점 이동 + 에너지 캡슐
     //한손 조작: 누르고 있는 동안 자동 공격
     autoFire();
