@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#05070d">
 <link rel="manifest" href="./manifest.json">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+KR:wght@400;700&display=swap">
-<link rel="stylesheet" href="./css/screens.css?v=20261128b">
+<link rel="stylesheet" href="./css/screens.css?v=20261128d">
 <title>건닷지 2026</title>
 </head>
 <body class="screen-main">
@@ -53,13 +53,14 @@
       <button type="button" class="arrow" id="nextMecha" aria-label="다음 기체">&#9654;</button>
     </div>
     <button type="button" class="btn-primary" id="start">GAME START</button>
-    <button type="button" class="btn-ghost" id="change">CHANGE MECHA</button>
+    <button type="button" class="btn-ghost" id="multi">MULTI PLAY</button>
     <p class="best" id="bestScore"></p>
   </section>
 
   <footer class="foot">All rights reserved by JohnRed.</footer>
 </div>
 
+<div class="toast" id="toast" role="status">MULTI PLAY 준비 중이에요 · Coming soon</div>
 <div class="flash" id="flash"></div>
 
 <audio id="misound" src="./sound/intro.ogg" loop></audio>
@@ -121,7 +122,16 @@ $(function(){
     try { stmount.currentTime = 5; stmount.play(); } catch(e){}
   }
   function toggleMecha(){ setMecha(mechaNum == 1 ? 2 : 1); }
-  $("#change, #nextMecha, #prevMecha").on('click', toggleMecha);
+  $("#nextMecha, #prevMecha").on('click', toggleMecha);   //기체 변경은 MECHA 좌우 화살표로
+
+  //멀티 플레이(준비 중): 안내 문구만 잠깐 보여줌
+  var toastTimer = null;
+  $("#multi").on('click', function(){
+    try { stmount.currentTime = 5; stmount.play(); } catch(e){}
+    $("#toast").addClass('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ $("#toast").removeClass('show'); }, 2200);
+  });
 
   //게임 시작
   var starting = false;
