@@ -386,6 +386,54 @@ function autoFire(){
     playerFire(t.x, t.y);
 }
 
+//////////////////새 기체 추진기 불꽃
+//기체 그림(정사각형) 안에서 분사구 위치(비율). 자세별로 다름.
+var THRUST_POINTS = {
+    back: [[0.44,0.30,1],[0.56,0.30,1],[0.40,0.95,0.65],[0.60,0.95,0.65]],
+    right:[[0.45,0.27,1],[0.55,0.29,1],[0.27,0.93,0.6],[0.43,0.95,0.6]],
+    left: [[0.55,0.27,1],[0.45,0.29,1],[0.73,0.93,0.6],[0.57,0.95,0.6]]
+};
+function drawThrusters(x, y, w, h){
+    if (status != 2) return;
+    if (playerImage == noneImage || playerImage == explosionImage01 || playerImage == player_warp) return;
+    var pose = 'back', ang = 0, lvl = 0.38;
+    if (playerImage == player_360 || playerImage == player_45){ pose = 'right'; ang = 0.5; }
+    else if (playerImage == player_180 || playerImage == player_135){ pose = 'left'; ang = -0.5; }
+    if (wayBefore == 'U' || wayBefore == 'LU' || wayBefore == 'RU') lvl = 0.7;
+    else if (wayBefore == 'D' || wayBefore == 'LD' || wayBefore == 'RD') lvl = 0.16;
+    if (pmovex == 0 && pmovey == 0 && !(joy && joy.dir != null)) lvl = 0.3;
+    var flick = 0.82 + Math.random() * 0.36;
+    var pts = THRUST_POINTS[pose];
+    Context.save();
+    Context.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < pts.length; i++){
+        var p = pts[i];
+        var px = x + w * p[0], py = y + h * p[1];
+        var len = h * lvl * p[2] * flick, wid = w * 0.075 * p[2];
+        Context.save();
+        Context.translate(px, py);
+        Context.rotate(ang);
+        var gr = Context.createLinearGradient(0, 0, 0, len);
+        gr.addColorStop(0, 'rgba(235,250,255,0.95)');
+        gr.addColorStop(0.22, 'rgba(120,210,255,0.75)');
+        gr.addColorStop(1, 'rgba(30,110,255,0)');
+        Context.fillStyle = gr;
+        Context.beginPath();
+        Context.moveTo(-wid / 2, 0);
+        Context.quadraticCurveTo(-wid * 0.7, len * 0.45, 0, len);
+        Context.quadraticCurveTo(wid * 0.7, len * 0.45, wid / 2, 0);
+        Context.closePath();
+        Context.fill();
+        var core = Context.createRadialGradient(0, 0, 0, 0, 0, wid * 1.3);
+        core.addColorStop(0, 'rgba(255,255,255,0.9)');
+        core.addColorStop(1, 'rgba(90,190,255,0)');
+        Context.fillStyle = core;
+        Context.beginPath(); Context.arc(0, 0, wid * 1.3, 0, Math.PI * 2); Context.fill();
+        Context.restore();
+    }
+    Context.restore();
+}
+
 //조이스틱과 한손 버튼 그리기
 function drawOneHandControls(){
     Context2.save();
@@ -504,188 +552,194 @@ var backgroundImage4 = new Image();
 backgroundImage4.src = "./img/background03.png";
 backgroundImage4.addEventListener("load",drawScreen, false);
 
+//새 우주 배경(컨셉 스타일): 지구/붉은 행성/콜로니 링을 화면 해상도에 맞춰 그려서 사용
+if (window.GDSpace){
+    backgroundImage2 = GDSpace.make(ls_width, ls_height, 0);
+    backgroundImage3 = GDSpace.make(ls_width, ls_height, 1);
+    backgroundImage4 = GDSpace.make(ls_width, ls_height, 2);
+}
 backgroundImage=backgroundImage2;
 //게임 배경(도로) 이미지
 var cityImage = new Image();
-cityImage.src = "./img/city01.png";
+cityImage.src = "./img/v2/city01.png";
 cityImage.addEventListener("load",drawScreen, false);
 
 //var city00Image = new Image();
-//city00Image.src = "./img/city10.png";
+//city00Image.src = "./img/v2/city10.png";
 //city00Image.src = "./img/city0" + String(parseInt(Math.random()*9) + 1) + ".png";
 //city00Image.addEventListener("load",drawScreen, false); 
 
 var city01Image = new Image();
-city01Image.src = "./img/city01.png";
+city01Image.src = "./img/v2/city01.png";
 city01Image.addEventListener("load",drawScreen, false);
 
 var city02Image = new Image();
-city02Image.src = "./img/city02.png";
+city02Image.src = "./img/v2/city02.png";
 city02Image.addEventListener("load",drawScreen, false);
 
 var city03Image = new Image();
-city03Image.src = "./img/city03.png";
+city03Image.src = "./img/v2/city03.png";
 city03Image.addEventListener("load",drawScreen, false);
 
 var city04Image = new Image();
-city04Image.src = "./img/city04.png";
+city04Image.src = "./img/v2/city04.png";
 city04Image.addEventListener("load",drawScreen, false);
 
 var city05Image = new Image();
-city05Image.src = "./img/city05.png";
+city05Image.src = "./img/v2/city05.png";
 city05Image.addEventListener("load",drawScreen, false);
 
 var city06Image = new Image();
-city06Image.src = "./img/city06.png";
+city06Image.src = "./img/v2/city06.png";
 city06Image.addEventListener("load",drawScreen, false);
 
 var city07Image = new Image();
-city07Image.src = "./img/city07.png";
+city07Image.src = "./img/v2/city07.png";
 city07Image.addEventListener("load",drawScreen, false);
 
 var city08Image = new Image();
-city08Image.src = "./img/city08.png";
+city08Image.src = "./img/v2/city08.png";
 city08Image.addEventListener("load",drawScreen, false);
 
 var city09Image = new Image();
-city09Image.src = "./img/city09.png";
+city09Image.src = "./img/v2/city09.png";
 city09Image.addEventListener("load",drawScreen, false);
 
 var city10Image = new Image();
-city10Image.src = "./img/city10.png";
+city10Image.src = "./img/v2/city10.png";
 city10Image.addEventListener("load",drawScreen, false);
 
 var city01Image_day = new Image();
-city01Image_day.src = "./img/city01_day.png";
+city01Image_day.src = "./img/v2/city01_day.png";
 city01Image_day.addEventListener("load",drawScreen, false);
 
 var city02Image_day = new Image();
-city02Image_day.src = "./img/city02_day.png";
+city02Image_day.src = "./img/v2/city02_day.png";
 city02Image_day.addEventListener("load",drawScreen, false);
 
 var city03Image_day = new Image();
-city03Image_day.src = "./img/city03_day.png";
+city03Image_day.src = "./img/v2/city03_day.png";
 city03Image_day.addEventListener("load",drawScreen, false);
 
 var city04Image_day = new Image();
-city04Image_day.src = "./img/city04_day.png";
+city04Image_day.src = "./img/v2/city04_day.png";
 city04Image_day.addEventListener("load",drawScreen, false);
 
 var city05Image_day = new Image();
-city05Image_day.src = "./img/city05_day.png";
+city05Image_day.src = "./img/v2/city05_day.png";
 city05Image_day.addEventListener("load",drawScreen, false);
 
 var city06Image_day = new Image();
-city06Image_day.src = "./img/city06_day.png";
+city06Image_day.src = "./img/v2/city06_day.png";
 city06Image_day.addEventListener("load",drawScreen, false);
 
 var city07Image_day = new Image();
-city07Image_day.src = "./img/city07_day.png";
+city07Image_day.src = "./img/v2/city07_day.png";
 city07Image_day.addEventListener("load",drawScreen, false);
 
 var city08Image_day = new Image();
-city08Image_day.src = "./img/city08_day.png";
+city08Image_day.src = "./img/v2/city08_day.png";
 city08Image_day.addEventListener("load",drawScreen, false);
 
 var city09Image_day = new Image();
-city09Image_day.src = "./img/city09_day.png";
+city09Image_day.src = "./img/v2/city09_day.png";
 city09Image_day.addEventListener("load",drawScreen, false);
 
 var city10Image_day = new Image();
-city10Image_day.src = "./img/city10_day.png";
+city10Image_day.src = "./img/v2/city10_day.png";
 city10Image_day.addEventListener("load",drawScreen, false);
 
 //추가1
 var city11Image = new Image();
-city11Image.src = "./img/city01.png";
+city11Image.src = "./img/v2/city01.png";
 city11Image.addEventListener("load",drawScreen, false);
 
 var city12Image = new Image();
-city12Image.src = "./img/city02.png";
+city12Image.src = "./img/v2/city02.png";
 city12Image.addEventListener("load",drawScreen, false);
 
 var city13Image = new Image();
-city13Image.src = "./img/city03.png";
+city13Image.src = "./img/v2/city03.png";
 city13Image.addEventListener("load",drawScreen, false);
 
 var city14Image = new Image();
-city14Image.src = "./img/city04.png";
+city14Image.src = "./img/v2/city04.png";
 city14Image.addEventListener("load",drawScreen, false);
 
 var city15Image = new Image();
-city15Image.src = "./img/city05.png";
+city15Image.src = "./img/v2/city05.png";
 city15Image.addEventListener("load",drawScreen, false);
 
 var city16Image = new Image();
-city16Image.src = "./img/city06.png";
+city16Image.src = "./img/v2/city06.png";
 city16Image.addEventListener("load",drawScreen, false);
 
 var city17Image = new Image();
-city17Image.src = "./img/city07.png";
+city17Image.src = "./img/v2/city07.png";
 city17Image.addEventListener("load",drawScreen, false);
 
 var city18Image = new Image();
-city18Image.src = "./img/city08.png";
+city18Image.src = "./img/v2/city08.png";
 city18Image.addEventListener("load",drawScreen, false);
 
 var city19Image = new Image();
-city19Image.src = "./img/city09.png";
+city19Image.src = "./img/v2/city09.png";
 city19Image.addEventListener("load",drawScreen, false);
 
 var city20Image = new Image();
-city20Image.src = "./img/city10.png";
+city20Image.src = "./img/v2/city10.png";
 city20Image.addEventListener("load",drawScreen, false); 
 
 
 //추가2
 var city21Image = new Image();
-city21Image.src = "./img/city08.png";
+city21Image.src = "./img/v2/city08.png";
 city21Image.addEventListener("load",drawScreen, false);
 
 var city22Image = new Image();
-city22Image.src = "./img/city08.png";
+city22Image.src = "./img/v2/city08.png";
 city22Image.addEventListener("load",drawScreen, false);
 
 var city23Image = new Image();
-city23Image.src = "./img/city04.png";
+city23Image.src = "./img/v2/city04.png";
 city23Image.addEventListener("load",drawScreen, false);
 
 var city24Image = new Image();
-city24Image.src = "./img/city04.png";
+city24Image.src = "./img/v2/city04.png";
 city24Image.addEventListener("load",drawScreen, false);
 
 var city25Image = new Image();
-city25Image.src = "./img/city07.png";
+city25Image.src = "./img/v2/city07.png";
 city25Image.addEventListener("load",drawScreen, false);
 
 var city26Image = new Image();
-city26Image.src = "./img/city05.png";
+city26Image.src = "./img/v2/city05.png";
 city26Image.addEventListener("load",drawScreen, false);
 
 var city27Image = new Image();
-city27Image.src = "./img/city06.png";
+city27Image.src = "./img/v2/city06.png";
 city27Image.addEventListener("load",drawScreen, false);
 
 var city28Image = new Image();
-city28Image.src = "./img/city10.png";
+city28Image.src = "./img/v2/city10.png";
 city28Image.addEventListener("load",drawScreen, false);
 
 var city29Image = new Image();
-city29Image.src = "./img/city09.png";
+city29Image.src = "./img/v2/city09.png";
 city29Image.addEventListener("load",drawScreen, false);
 
 var city30Image = new Image();
-city30Image.src = "./img/city10.png";
+city30Image.src = "./img/v2/city10.png";
 city30Image.addEventListener("load",drawScreen, false);
 
 ///////////////// 추가끝 
 var cityEndImage = new Image();
-cityEndImage.src = "./img/cityEnd.png";
+cityEndImage.src = "./img/v2/cityEnd.png";
 cityEndImage.addEventListener("load",drawScreen, false);
  
 //땅
 var groundImage = new Image();
-groundImage.src = "./img/ground.png";
+groundImage.src = "./img/v2/ground.png";
 groundImage.addEventListener("load",drawScreen, false);
 
 //강
@@ -698,51 +752,51 @@ var mNum = window.location.search.substring(1);
 
 if (mNum==1){
     var playerImage = new Image();
-    playerImage.src = "./img/player.png";
+    playerImage.src = "./img/v2/p1.png";
     //playerImage.src = "player29.png";
     playerImage.addEventListener("load",drawScreen, false);
 
     var player = new Image();
-    player.src = "./img/player.png";
+    player.src = "./img/v2/p1.png";
     //playerImage.src = "player29.png";
     player.addEventListener("load",drawScreen, false);
 
     var player_90 = new Image();
-    player_90.src = "./img/player_90.png";
+    player_90.src = "./img/v2/p1_90.png";
     player_90.addEventListener("load",drawScreen, false);
 
     var player_135 = new Image();
-    player_135.src = "./img/player_135.png";
+    player_135.src = "./img/v2/p1_135.png";
     player_135.addEventListener("load",drawScreen, false);
 
     var player_180 = new Image();
-    player_180.src = "./img/player_180.png";
+    player_180.src = "./img/v2/p1_180.png";
     player_180.addEventListener("load",drawScreen, false);
 
     var player_270 = new Image();
-    player_270.src = "./img/player_270.png";
+    player_270.src = "./img/v2/p1_270.png";
     player_270.addEventListener("load",drawScreen, false);
 
     var player_360 = new Image();
-    player_360.src = "./img/player_360.png";
+    player_360.src = "./img/v2/p1_360.png";
     player_360.addEventListener("load",drawScreen, false);
 
     var player_45 = new Image();
-    player_45.src = "./img/player_45.png";
+    player_45.src = "./img/v2/p1_45.png";
     player_45.addEventListener("load",drawScreen, false);
 
     //플레이어 와프이미지
     var player_warp = new Image();
-    player_warp.src = "./img/player_warp.png";
+    player_warp.src = "./img/v2/p1_warp.png";
     player_warp.addEventListener("load",drawScreen, false);
 
     var warp = new Image();
-    warp.src = "./img/player_warp.png";
+    warp.src = "./img/v2/p1_warp.png";
     warp.addEventListener("load",drawScreen, false);
 
     //플레이어 쉴드이미지
     var player_shield = new Image();
-    player_shield.src = "./img/player_shield.png";
+    player_shield.src = "./img/v2/p1_shield.png";
     player_shield.addEventListener("load",drawScreen, false);
 
     //폭파이미지01
@@ -843,49 +897,49 @@ if (mNum==1){
 
 }else {
     var playerImage = new Image();
-    playerImage.src = "./img/player02.png"; 
+    playerImage.src = "./img/v2/p2.png"; 
     playerImage.addEventListener("load",drawScreen, false);
 
     var player = new Image();
-    player.src = "./img/player02.png"; 
+    player.src = "./img/v2/p2.png"; 
     player.addEventListener("load02",drawScreen, false);
 
     var player_90 = new Image();
-    player_90.src = "./img/player02_90.png";
+    player_90.src = "./img/v2/p2_90.png";
     player_90.addEventListener("load",drawScreen, false);
 
     var player_135 = new Image();
-    player_135.src = "./img/player02_135.png";
+    player_135.src = "./img/v2/p2_135.png";
     player_135.addEventListener("load",drawScreen, false);
 
     var player_180 = new Image();
-    player_180.src = "./img/player02_180.png";
+    player_180.src = "./img/v2/p2_180.png";
     player_180.addEventListener("load",drawScreen, false);
 
     var player_270 = new Image();
-    player_270.src = "./img/player02_270.png";
+    player_270.src = "./img/v2/p2_270.png";
     player_270.addEventListener("load",drawScreen, false);
 
     var player_360 = new Image();
-    player_360.src = "./img/player02_360.png";
+    player_360.src = "./img/v2/p2_360.png";
     player_360.addEventListener("load",drawScreen, false);
 
     var player_45 = new Image();
-    player_45.src = "./img/player02_45.png";
+    player_45.src = "./img/v2/p2_45.png";
     player_45.addEventListener("load",drawScreen, false);
 
     //플레이어 와프이미지
     var player_warp = new Image();
-    player_warp.src = "./img/player02_warp.png";
+    player_warp.src = "./img/v2/p2_warp.png";
     player_warp.addEventListener("load",drawScreen, false);
 
     var warp = new Image();
-    warp.src = "./img/player02_warp.png";
+    warp.src = "./img/v2/p2_warp.png";
     warp.addEventListener("load",drawScreen, false);
 
     //플레이어 쉴드이미지
     var player_shield = new Image();
-    player_shield.src = "./img/player02_shield.png";
+    player_shield.src = "./img/v2/p2_shield.png";
     player_shield.addEventListener("load",drawScreen, false);
     
 
@@ -1005,6 +1059,7 @@ var ini_player_height = 160;
 // var ini_playerX = (theCanvas.clientWidth - ini_player_width)/ 2 - theCanvas.offsetLeft; //X좌표
 // var ini_playerY = theCanvas.clientHeight - 100;  //Y좌표
 var ini_player_size = 5000;    //플레이어 초기 크기 배율
+var PLAYER_SCALE = 0.65;       //플레이어 화면 크기 배율(거리 비례)
 
 //플레이어크기
 var playerWidth = ini_player_width;
@@ -1142,7 +1197,7 @@ var ship01y = ini_ship01y/5;
 ///////////////////////////////////적 초기 설정////////////////////////////////////////////////////////////////
 //적 이미지/////////////////////////////////////////
 var enemyImage = new Image();
-    enemyImage.src = "./img/enemy01.png";
+    enemyImage.src = "./img/v2/e01.png";
 
 var enemyGunImage = new Image();
 
@@ -1152,7 +1207,7 @@ var enginImage = new Image();
 
 //적01 이미지///////////////////////////////////////
 var enemy01Image = new Image();
-enemy01Image.src = "./img/enemy01.png";
+enemy01Image.src = "./img/v2/e01.png";
 enemy01Image.addEventListener("load",drawScreen, false);
 
 //적01 건 이미지
@@ -1172,7 +1227,7 @@ engin01Image.addEventListener("load",drawScreen, false);
 
 //적02 이미지///////////////////////////////////////
 var enemy02Image = new Image();
-enemy02Image.src = "./img/enemy02.png";
+enemy02Image.src = "./img/v2/e02.png";
 enemy02Image.addEventListener("load",drawScreen, false);
 
 //적02 건 이미지
@@ -1192,11 +1247,11 @@ engin02Image.addEventListener("load",drawScreen, false);
 
 //적03 이미지///////////////////////////////////////
 var enemy03Image = new Image();
-enemy03Image.src = "./img/enemy03.png";
+enemy03Image.src = "./img/v2/e03.png";
 enemy03Image.addEventListener("load",drawScreen, false);
 
 var enemy03_01Image = new Image();
-enemy03_01Image.src = "./img/enemy03_01.png";
+enemy03_01Image.src = "./img/v2/e03_01.png";
 enemy03_01Image.addEventListener("load",drawScreen, false);
 
 //적03 건 이미지
@@ -1256,7 +1311,7 @@ engin05Image.addEventListener("load",drawScreen, false);
 
 //적06 이미지///////////////////////////////////////
 var enemy06Image = new Image();
-enemy06Image.src = "./img/enemy06.png";
+enemy06Image.src = "./img/v2/e06.png";
 enemy06Image.addEventListener("load",drawScreen, false); 
 
 //적06 건 이미지
@@ -1276,7 +1331,7 @@ engin06Image.addEventListener("load",drawScreen, false);
 
 //적07 이미지///////////////////////////////////////
 var enemy07Image = new Image();
-enemy07Image.src = "./img/enemy07.png";
+enemy07Image.src = "./img/v2/e07.png";
 enemy07Image.addEventListener("load",drawScreen, false); 
 
 //적07 건 이미지
@@ -1297,7 +1352,7 @@ engin07Image.addEventListener("load",drawScreen, false);
 
 //적08 이미지///////////////////////////////////////
 var enemy08Image = new Image();
-enemy08Image.src = "./img/enemy08.png";
+enemy08Image.src = "./img/v2/e08.png";
 enemy08Image.addEventListener("load",drawScreen, false); 
 
 //적08 건 이미지
@@ -2100,8 +2155,8 @@ function player_move(){
     // playerHeight = ini_player_height * player_size/100000*Pdistance*0.8
     // playerWidth = ini_player_width * player_size/100000*Pdistance*0.6;
     // playerHeight = ini_player_height * player_size/100000*Pdistance*0.6;
-    playerWidth = ini_player_width * player_size/100000*Pdistance*0.4;
-    playerHeight = ini_player_height * player_size/100000*Pdistance*0.4;
+    playerWidth = ini_player_width * player_size/100000*Pdistance*PLAYER_SCALE;   //세로모드: 새 기체가 잘 보이도록 키움(원래 0.4)
+    playerHeight = ini_player_height * player_size/100000*Pdistance*PLAYER_SCALE;
     
     //멀리 가도 플레이어 최소크기는 유지
     if (parseInt(playerWidth) <= parseInt(ini_player_width/3)){
@@ -2197,6 +2252,8 @@ function player_move(){
     }
 
     Context.drawImage(playerImage,playerX,playerY,playerWidth + Math.floor(Math.random() * 2),playerHeight + Math.floor(Math.random() * 3));
+    //새 기체: 등/다리 추진기 불꽃(움직임에 따라 세기와 방향이 바뀜)
+    drawThrusters(playerX, playerY, playerWidth, playerHeight);
   
     //엔진 부스터 방향
     //전진,좌상,우상

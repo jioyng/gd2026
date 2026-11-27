@@ -68,7 +68,14 @@ window.GDAudio = (function () {
           src.connect(hp); hp.connect(mud); mud.connect(pres); pres.connect(air); air.connect(g);
           g.connect(bus); g.connect(send); send.connect(reverbIn);
         } else {
-          src.connect(g); g.connect(bus);
+          //효과음: 거친 고음/웅웅거리는 저음 정리 + 짧은 공간감
+          var shp = ctx.createBiquadFilter(); shp.type = 'highpass'; shp.frequency.value = 85;
+          var harsh = ctx.createBiquadFilter(); harsh.type = 'peaking'; harsh.frequency.value = 3800; harsh.Q.value = 1.1; harsh.gain.value = -3;
+          var body = ctx.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 160; body.Q.value = 0.9; body.gain.value = 2;
+          var slp = ctx.createBiquadFilter(); slp.type = 'lowpass'; slp.frequency.value = 13000;
+          var ssend = ctx.createGain(); ssend.gain.value = 0.28;
+          src.connect(shp); shp.connect(body); body.connect(harsh); harsh.connect(slp); slp.connect(g);
+          g.connect(bus); g.connect(ssend); ssend.connect(reverbIn);
         }
         node.gain = g;
       } catch (e) { /* 이미 연결됐거나 지원 안 함 → 원래 소리 */ }
@@ -113,7 +120,24 @@ window.GDAudio = (function () {
       pending.push(go);   //자동재생이 막혔으면 첫 터치 때 다시 시도
     },
     //효과음 등록 (같은 컴프레서를 거쳐 음악과 음량 균형을 맞춤)
-    sfx: function (el) { connect(el, false); },
+    //opts.volume: 음량 조절, opts.vary: 재생할 때마다 음 높이를 살짝 바꿔 반복감 줄이기(0.04 = ±4%)
+    sfx: function (el, opts) {
+      opts = opts || {};
+      var n = connect(el, false);
+      var vol = opts.volume == null ? 1 : opts.volume;
+      if (n.gain) n.gain.gain.value = vol; else { try { el.volume = Math.min(1, vol); } catch (e) {} }
+      if (opts.vary && !el._gdVary) {
+        el._gdVary = true;
+        var play = el.play;
+        el.play = function () {
+          try {
+            el.preservesPitch = false; el.mozPreservesPitch = false; el.webkitPreservesPitch = false;
+            el.playbackRate = 1 + (Math.random() * 2 - 1) * opts.vary;
+          } catch (e) {}
+          return play.apply(el, arguments);
+        };
+      }
+    },
     fadeIn: function (el, sec, vol) { setVol(el, vol == null ? 0.85 : vol, sec || 1); },
     fadeOut: function (el, sec, then) {
       setVol(el, 0, sec || 0.8);

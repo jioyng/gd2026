@@ -550,8 +550,23 @@
      
 	// });
  
-  </script> 
-  <script src="stage01.js"></script> 
+  //효과음 다듬기: 음색 정리 + 공간감 + 음량 균형, 총소리/폭발음은 매번 음 높이를 살짝 다르게
+  (function(){
+    var SFX = {
+      shootgun_sound:[0.8,0.05], shootgun02_sound:[0.8,0.05], autogun_sound:[0.75,0.05], autogun02_sound:[0.75,0.05],
+      threegun_sound:[0.8,0.05], laser_sound:[0.8,0.04], beam_sound:[0.8,0.04], raygun_sound:[0.8,0.03],
+      missile_sound:[0.85,0.04], explosion_sound:[0.9,0.08], crash01_sound:[0.8,0.07], crash02_sound:[0.8,0.07],
+      sword_sound:[0.9,0.06], warp_sound:[0.85,0.03], timmer_sound:[0.7,0], mount_sound:[0.8,0],
+      appear_sound:[0.75,0], bonus_sound:[0.8,0], start_sound:[0.85,0], alam_sound:[0.65,0], engin01_sound:[0.6,0],
+      shout01_sound:[0.9,0], shout02_sound:[0.9,0], shout03_sound:[0.9,0],
+      vskill_sound:[1,0], vstart_sound:[1,0], vangry_sound:[1,0], vbee_sound:[1,0], vboss_sound:[1,0],
+      vsafe_sound:[1,0], vdanger_sound:[1,0], vfinish_sound:[1,0], vregret_sound:[1,0]
+    };
+    for (var k in SFX) if (window[k]) GDAudio.sfx(window[k], { volume: SFX[k][0], vary: SFX[k][1] });
+  })();
+  </script>
+  <script src="./js/spacebg.js"></script>
+  <script src="stage01.js"></script>
   </div>
  </body> 
 

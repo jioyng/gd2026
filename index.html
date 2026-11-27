@@ -13,7 +13,7 @@
 
 <!-- 배경: 기체 이미지 + 움직이는 별/워프 + 스캔라인 -->
 <div class="bg">
-  <div class="bg-mecha" id="mechaBg" style="background-image:url('./img/main_intro1.jpg')"></div>
+  <div class="bg-mecha" id="mechaBg" style="background-image:url('./img/v2/main1.jpg')"></div>
   <div class="bg-mecha bg-mecha-next" id="mechaBgNext"></div>
   <canvas id="stars"></canvas>
   <div class="bg-grade"></div>
@@ -102,7 +102,7 @@ $(function(){
   if (best && parseInt(best) > 0) $("#bestScore").text("BEST SCORE  " + best);
 
   //기체 선택
-  var MECHAS = ['./img/main_intro1.jpg', './img/main_intro2.jpg'];
+  var MECHAS = ['./img/v2/main1.jpg', './img/v2/main2.jpg'];
   var mechaNum = 1;
   var busy = false;
   function setMecha(n){
