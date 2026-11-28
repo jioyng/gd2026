@@ -2123,11 +2123,11 @@ function drawEndScreen(){
 }
 //대사 자막: 화면 위쪽 가운데 반투명 상자에 크고 선명하게, 2.6초 동안 (한 프레임만 불려도 읽을 수 있게)
 var gdCap = { text: '', until: 0, start: 0 };
-function gdCaption(text){
+function gdCaption(text, style){
     //바로 앞에 나온 자막과 같은 말이면 다시 띄우지 않음 (같은 상황이 이어져도 한 번만)
     if (!text || text == gdCap.text) return;
     var now = Date.now();
-    gdCap.start = now; gdCap.text = text; gdCap.until = now + 2600;
+    gdCap.start = now; gdCap.text = text; gdCap.until = now + 2600; gdCap.style = style || '';
 }
 function drawCaption(){
     var now = Date.now();
@@ -2136,45 +2136,72 @@ function drawCaption(){
     var fin = Math.min(1, (now - gdCap.start) / 180), fout = Math.min(1, (gdCap.until - now) / 350), a = Math.min(fin, fout);
     c.save();
     c.globalAlpha = a; c.globalCompositeOperation = 'source-over';
+    var OP = gdCap.style == 'op';   //관제(오퍼레이터) 대사: 초록빛 글씨 + "관제" 표시로 플레이어 대사와 구별
+    var label = OP ? '관제 ' : '';
     c.font = 'bold 26px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
     //맨 위 가운데(점수 표시와 POWER 표시 사이)에 작게: 플레이 화면을 가리지 않음
-    var tw = Math.min(W - 380, c.measureText(gdCap.text).width + 46), bh = 44, x = W / 2 - tw / 2, y = 12 - (1 - fin) * 8;
+    var tw = Math.min(W - 380, c.measureText(label + gdCap.text).width + 46), bh = 44, x = W / 2 - tw / 2, y = 12 - (1 - fin) * 8;
     var r = 12;
     c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + tw, y, x + tw, y + bh, r); c.arcTo(x + tw, y + bh, x, y + bh, r); c.arcTo(x, y + bh, x, y, r); c.arcTo(x, y, x + tw, y, r); c.closePath();
     c.fillStyle = 'rgba(4,10,22,0.6)'; c.fill();
-    c.lineWidth = 2; c.strokeStyle = FEM ? 'rgba(255,120,180,0.9)' : 'rgba(120,210,255,0.9)'; c.stroke();
+    var edge = OP ? 'rgba(110,255,170,0.9)' : (FEM ? 'rgba(255,120,180,0.9)' : 'rgba(120,210,255,0.9)');
+    c.lineWidth = 2; c.strokeStyle = edge; c.stroke();
     //말하는 사람 표시(왼쪽 작은 막대)
-    c.fillStyle = FEM ? 'rgba(255,120,180,0.95)' : 'rgba(120,210,255,0.95)'; c.fillRect(x + 10, y + 11, 4, bh - 22);
+    c.fillStyle = edge; c.fillRect(x + 10, y + 11, 4, bh - 22);
     c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineJoin = 'round';
-    c.strokeText(gdCap.text, W / 2 + 5, y + bh / 2 + 1, tw - 34);
-    c.fillStyle = '#ffffff'; c.fillText(gdCap.text, W / 2 + 5, y + bh / 2 + 1, tw - 34);
+    c.strokeText(label + gdCap.text, W / 2 + 5, y + bh / 2 + 1, tw - 34);
+    c.fillStyle = OP ? '#9dffc6' : '#ffffff'; c.fillText(label + gdCap.text, W / 2 + 5, y + bh / 2 + 1, tw - 34);
     c.restore();
 }
 //상황 대사: 게임 중 알맞은 때에 한마디 (자막 + 기체 02 는 기기 음성이 좋으면 목소리도)
 // - 다른 대사가 떠 있으면 끼어들지 않음, 대사끼리 최소 4초 간격, 같은 종류는 20초(기본) 안에 반복 안 함
 var gdSayLast = {}, gdSayAny = 0, gdSayVoices = {};
+//관제(오퍼레이터) 대사: 존댓말, 빠르고 긴박하게 (tools/make_voice_say.ps1 의 목소리 파일과 같은 글)
+var GD_OPS = {
+    pup: '출력 상승 확인! 기체가 가벼워졌습니다!', pmax: '최대 출력입니다! 전부 쓸어버리세요!',
+    sword: '검 출력 강화! 더 깊이 베어집니다!', melee: '근접전입니다! 검을 사용하세요!',
+    jet: '경고! 전투기 편대가 접근합니다!', intercept: '미사일 요격 성공! 좋습니다!',
+    clash: '칼날 충돌! 밀리면 안 됩니다!', parry: '막아냈습니다! 지금 반격하세요!',
+    lock: '폭열탄 부착! 곧 폭발합니다!', dash: '회피 성공! 아슬아슬했습니다!',
+    lv: '적 전력 증가! 집중하세요!', boss1: '보스 격파 확인! 아군 전함이 엄호합니다!',
+    boss2: '두 번째 보스 격파! 조금만 더 버티세요!', crit: '위험합니다! 기체 손상이 심각합니다!',
+    score: '좋습니다! 이대로 M.A.I까지 돌파하세요!'
+};
 function gdSay(key, maleText, femText, cool){
     if (ls_VColor != 'yellow' || status != 2) return;
-    var now = Date.now();
+    var now = Date.now(), base = key.replace(/[0-9]+$/, '');
     if (now < gdCap.until) return;
     if (now - gdSayAny < 4000) return;
     if (gdSayLast[key] && now - gdSayLast[key] < (cool || 20000)) return;
-    var text = FEM ? femText : maleText;
+    //플레이어가 말하는 중이면 겹치지 않게: 중요한 대사(보스/위기)만 끝난 뒤로 미루고 나머지는 건너뜀
+    if (now < (window.__voiceBusyUntil || 0)) {
+        if ((base == 'boss1' || base == 'boss2' || base == 'crit') && !gdSayLast['wait_' + key]) {
+            gdSayLast['wait_' + key] = now;
+            setTimeout(function(){ gdSay(key, maleText, femText, cool); }, window.__voiceBusyUntil - now + 200);
+        }
+        return;
+    }
+    var text = GD_OPS[base] || (FEM ? femText : maleText);
     if (text == gdCap.text) return;
     gdSayLast[key] = now; gdSayAny = now;
-    gdCaption(text);
-    //목소리: 기기에 자연스러운 음성(여성/남성)이 있으면 그 음성, 없으면 미리 만든 파일(sound/say/)
-    var v = gdSayVoice(key.replace(/[0-9]+$/, ''), text);
-    if (v) { try { v.play(); } catch (e) {} }
+    gdCaption(text, 'op');
+    //목소리: 플레이어와 반대 성별의 젊은 관제 (기체 01 -> 여성 관제, 기체 02 -> 남성 관제)
+    var v = gdSayVoice(base, text);
+    if (v) {
+        try { v.play(); } catch (e) {}
+        var d = (v.fb && v.fb._buf) ? v.fb._buf.duration / (v.fb.rate || 1) : 2.2;
+        window.__voiceBusyUntil = now + d * 1000 + 150; window.__voiceBusyBy = 'op';
+    }
 }
 var GD_SAY_KEYS = ['pup', 'pmax', 'sword', 'melee', 'jet', 'intercept', 'clash', 'parry', 'lock', 'dash', 'lv', 'boss1', 'boss2', 'crit', 'score'];
 function gdSayVoice(vk, text){
     if (!window.GDVoice || !window.GDAudio || GD_SAY_KEYS.indexOf(vk) < 0) return null;
     if (gdSayVoices[vk]){ if (text) gdSayVoices[vk].text = text; return gdSayVoices[vk]; }   //미리 불러둔 것에 실제 대사 글을 넣음
-    //기체 01: 낮게(재생 속도 0.86 = 음도 함께 낮아져 남성 음색) + 남성 음색 처리, 기체 02: 여성 음색 처리
-    var fb = GDAudio.sound(new Audio('./sound/say/' + (FEM ? 'f_' : 'm_') + vk + '.wav'),
-        FEM ? { volume: 1, voice: 'female', noSeek: true, rate: 1.05 } : { volume: 1, voice: 'male', noSeek: true, rate: 0.86 });
-    return (gdSayVoices[vk] = GDVoice.line(text, FEM ? 1.38 : 0.9, FEM ? 1.28 : 1.05, fb, !FEM));
+    //관제 목소리는 플레이어와 반대 성별: 기체 01 -> 젊은 여성 관제(f_), 기체 02 -> 젊은 남성 관제(m_, 조금 낮춰 재생)
+    var opFemale = !FEM;
+    var fb = GDAudio.sound(new Audio('./sound/say/' + (opFemale ? 'f_' : 'm_') + vk + '.wav'),
+        opFemale ? { volume: 1, voice: 'female', noSeek: true, rate: 1.04 } : { volume: 1, voice: 'male', noSeek: true, rate: 0.9 });
+    return (gdSayVoices[vk] = GDVoice.line(text, opFemale ? 1.3 : 0.95, 1.4, fb, !opFemale));
 }
 //첫 대사가 늦지 않게 목소리 파일을 미리 불러둠
 setTimeout(function(){ try { GD_SAY_KEYS.forEach(function(k){ gdSayVoice(k, ''); }); } catch (e) {} }, 1500);

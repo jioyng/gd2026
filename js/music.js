@@ -114,7 +114,7 @@ window.GDMusic = (function () {
     taiko: function (c, o, t, v, rev, f0) {
       f0 = f0 || 95;
       note(c, { t: t, dur: 0.75, att: 0.004, exp: true, v: v, oscs: [{ f: f0, f1: f0 * 0.45, tau: 0.12, w: 'sine' }], rev: rev });
-      note(c, { t: t, dur: 0.12, att: 0.002, exp: true, v: v * 0.5, oscs: [], noise: 1, filt: 'lp', cut: function () { return 900; }, q: 1, rev: rev });
+      note(c, { t: t, dur: 0.1, att: 0.002, exp: true, v: v * 0.45, oscs: [{ f: f0 * 2.3, f1: f0 * 1.2, tau: 0.03, w: 'sine' }], rev: rev });   //가죽 치는 소리(잡음 대신 짧은 음)
     },
     //합창 "아—"
     choir: function (c, o, t, freqs, dur, v, rev) {
@@ -123,15 +123,23 @@ window.GDMusic = (function () {
           filt: 'bp2', cut: function () { return 700; }, q: 4, pan: nextPan(), rev: rev });
       });
     },
-    //역방향 심벌: 점점 커지다 뚝
+    //(지직 소리 방지) 잡음 심벌 대신 점점 빨라지는 북 연타
     riser: function (c, o, t, dur, v, rev) {
-      var sr = c.sr, s0 = Math.floor(t * sr), n = Math.min(Math.floor(dur * sr), c.n - s0), seed = 777 + s0, prev = 0;
-      for (var i = 0; i < n; i++) {
-        seed = (seed * 1103515245 + 12345) & 0x7fffffff; var x = seed / 0x3fffffff - 1, h = x - prev; prev = x;   //고음만 (차분)
-        var e = v * Math.pow(i / n, 3) * 0.5;
-        c.L[s0 + i] += h * e; c.R[s0 + i] += h * e * 0.9;
-        if (rev) { c.VL[s0 + i] += h * e * 0.5; c.VR[s0 + i] += h * e * 0.5; }
-      }
+      var n = 8; for (var i = 0; i < n; i++) I.tom(c, o, t + dur * (1 - Math.pow(1 - i / n, 1.6)), v * (1.5 + i * 0.5), rev, 160 + i * 12);
+    },
+    //킥(베이스 드럼): 단단하게 "쿵"
+    kick: function (c, o, t, v) {
+      note(c, { t: t, dur: 0.32, att: 0.002, exp: true, v: v, oscs: [{ f: 130, f1: 46, tau: 0.035, w: 'sine' }] });
+      note(c, { t: t, dur: 0.02, att: 0.001, exp: true, v: v * 0.35, oscs: [{ f: 1800, f1: 600, tau: 0.006, w: 'sine' }] });   //때리는 순간 딱
+    },
+    //스네어: 음 위주 + 아주 짧은 고음 (잡음을 최소로)
+    snare: function (c, o, t, v, rev) {
+      note(c, { t: t, dur: 0.16, att: 0.002, exp: true, v: v, oscs: [{ f: 230, f1: 170, tau: 0.04, w: 'sine' }, { f: 330, f1: 260, tau: 0.04, w: 'sine', a: 0.6 }], rev: rev });
+      note(c, { t: t, dur: 0.09, att: 0.001, exp: true, v: v * 0.35, oscs: [], noise: 1, filt: 'lp', cut: function () { return 5000; }, q: 0.7, rev: rev });
+    },
+    //탐(북): 필인용
+    tom: function (c, o, t, v, rev, f0) {
+      note(c, { t: t, dur: 0.3, att: 0.002, exp: true, v: v, oscs: [{ f: f0 || 150, f1: (f0 || 150) * 0.6, tau: 0.08, w: 'sine' }], rev: rev });
     },
     //콘트라베이스
     cbass: function (c, o, t, f, dur, v) {
@@ -157,38 +165,42 @@ window.GDMusic = (function () {
 
   // ---------- 곡 ----------
   var SONGS = {
-    //전투: C단조 140bpm(반박자로 묵직하게). 16마디: 도입(현악+북) -> 금관 합류 -> 합창+금관 주선율 -> 몰아치기
+    //전투: C단조 160bpm, 박진감 있게 몰아침. 매 박 킥 + 2·4박 스네어 + 16분음표 현악 + 엇박 금관 + 합창
+    //16마디: 도입(현악+킥) 4 -> 전체 4 -> 주선율 6 -> 몰아치기 2
     battle: {
-      bpm: 140, vol: 0.5, tone: 4200,
-      chords: [[48, 'm'], [48, 'm'], [44, 'M'], [44, 'M'], [41, 'm'], [41, 'm'], [43, 'M'], [43, 'M'],
-               [48, 'm'], [48, 'm'], [44, 'M'], [46, 'M'], [41, 'm'], [43, 'M'], [48, 'm'], [43, 'M']],
+      bpm: 160, vol: 0.5, tone: 5000,
+      chords: [[48, 'm'], [48, 'm'], [44, 'M'], [46, 'M'], [41, 'm'], [44, 'M'], [43, 'M'], [43, 'M'],
+               [48, 'm'], [44, 'M'], [46, 'M'], [43, 'M'], [41, 'm'], [43, 'M'], [44, 'M'], [43, 'M']],
       step: function (c, o, rv, t, s, sd) {
         var bar = Math.floor(s / 16), pos = s % 16, sec = bar % 16, ch = this.chords[sec], r0 = ch[0] - 12;
-        // 스피카토 반복: 근음/5도/옥타브로 몰아침 (8분음표, 후반엔 16분)
-        var pat = [0, 0, 12, 0, 7, 0, 12, 7];
-        if (pos % 2 == 0 || sec >= 12) I.spic(c, o, t, midi(r0 + pat[(pos >> 1) % 8]), sd * 1.5, sec >= 12 ? 0.09 : 0.11, null);
-        // 현악 합주 (마디마다 화음)
-        if (pos == 0) I.strings(c, o, t, F(tones(ch, 0)), sd * 16, 0.035, rv, 1500);
-        // 콘트라베이스 + 드론
-        if (pos == 0 || pos == 10) I.cbass(c, o, t, midi(r0 - 12), sd * (pos == 0 ? 9 : 5), 0.16);
-        if (pos == 0 && sec % 4 == 0) I.drone(c, o, t, midi(r0 - 12), sd * 64, 0.08);
-        // 타이코: 쿵 . . 쿵 / 쿵 . 쿵 쿵 (4마디마다 끝에서 연타)
-        var tk = { 0: 0.55, 6: 0.3, 8: 0.45, 11: 0.28, 14: 0.35 };
-        if (tk[pos] && sec >= 2) I.taiko(c, o, t, tk[pos], rv, pos == 0 || pos == 8 ? 90 : 120);
-        if (sec % 4 == 3 && pos >= 12) I.taiko(c, o, t, 0.2 + (pos - 12) * 0.07, rv, 150);
-        // 금관: 4마디부터 마디 첫 박에 화음 강타
-        if (sec >= 4 && pos == 0) I.brass(c, o, t, F(tones(ch, 0)), sd * 7, 0.045, rv);
-        // 합창 + 금관 주선율 (8~15마디)
-        if (sec >= 8 && pos == 0) I.choir(c, o, t, F(tones(ch, 12)), sd * 16, 0.05, rv);
-        if (sec >= 8) {
-          var r = seeded(4100 + sec * 31), hits = [0, 6, 8, 12];
+        var full = sec >= 4, drive = sec >= 14;
+        // 드럼: 매 박 킥(도입부도), 2·4박 스네어, 엇박 킥 추가로 몰아침
+        if (pos % 4 == 0) I.kick(c, o, t, 0.9);
+        if (full && (pos == 7 || pos == 10)) I.kick(c, o, t, 0.6);
+        if (full && (pos == 4 || pos == 12)) I.snare(c, o, t, 0.5, rv);
+        if (drive && pos % 2 == 1) I.snare(c, o, t, 0.12 + pos * 0.012, rv);
+        if (sec % 4 == 3 && pos >= 12) I.tom(c, o, t, 0.45, rv, 110 + (pos - 12) * 25);
+        if (pos == 0 && sec % 2 == 0) I.taiko(c, o, t, 0.5, rv, 70);
+        // 16분음표 현악 스피카토: 근음-옥타브-5도로 쉬지 않고 질주 (박마다 강세)
+        var pat = [0, 12, 7, 12, 0, 12, 10, 12, 0, 12, 7, 12, 3, 12, 7, 12];
+        I.spic(c, o, t, midi(r0 + pat[pos]), sd * 1.1, pos % 4 == 0 ? 0.12 : 0.08, null);
+        // 베이스: 8분음표로 펌핑
+        if (pos % 2 == 0) I.cbass(c, o, t, midi(r0 - 12), sd * 1.6, pos % 4 == 0 ? 0.2 : 0.14);
+        // 현악 합주
+        if (pos == 0) I.strings(c, o, t, F(tones(ch, 0)), sd * 16, 0.03, rv, 1700);
+        // 금관: 엇박 강타 (1, 2.5박의 엇박, 4박)
+        if (full && (pos == 0 || pos == 6 || pos == 12)) I.brass(c, o, t, F(tones(ch, 0)), sd * (pos == 12 ? 4 : 3), 0.045, rv);
+        // 주선율: 금관 + 합창 (8~13마디)
+        if (sec >= 8 && sec < 14) {
+          if (pos == 0) I.choir(c, o, t, F(tones(ch, 12)), sd * 16, 0.05, rv);
+          var r = seeded(5100 + sec * 37), hits = [0, 3, 6, 8, 11, 14];
           for (var i = 0; i < hits.length; i++) {
-            var on = i == 0 || r() < 0.55, nr = r();
-            if (pos == hits[i] && on) I.brass(c, o, t, [midi(tones(ch, 12)[Math.floor(nr * 3)])], sd * (i == 0 ? 5 : 3), 0.05, rv);
+            var on = i == 0 || r() < 0.6, nr = r();
+            if (pos == hits[i] && on) I.brass(c, o, t, [midi(tones(ch, 12)[Math.floor(nr * 3)] + (nr > 0.8 ? 12 : 0))], sd * 2.6, 0.055, rv);
           }
         }
-        // 4마디마다 역방향 심벌로 다음 마디로 몰아감
-        if (sec % 4 == 3 && pos == 8) I.riser(c, o, t, sd * 8, 0.07, rv);
+        // 4마디마다 끝에서 북 연타로 몰아감
+        if (sec % 4 == 3 && pos == 8) I.riser(c, o, t, sd * 4, 0.12, rv);
       }
     },
     //메인: E장조 73bpm, 장엄하게 부풀어 오르는 현악 + 합창 + 느린 금관 주제 + 반짝이는 종
@@ -220,6 +232,8 @@ window.GDMusic = (function () {
         if (pos == 0 && sec % 2 == 0) I.strings(c, o, t, F(tones(ch, 0)), sd * 32, 0.035, rv, 1800);
         if (pos == 0 && sec % 2 == 0) I.cbass(c, o, t, midi(r0 - 12), sd * 30, 0.13);
         if (pos == 0 && sec % 2 == 0 && sec >= 4) I.taiko(c, o, t, 0.5, rv, 85);
+        if (sec >= 4 && pos % 4 == 0) I.kick(c, o, t, 0.7);   //맥박에 킥을 더해 긴박하게
+        if (sec >= 8 && (pos == 4 || pos == 12)) I.snare(c, o, t, 0.35, rv);
         if (pos == 8 && sec >= 8) I.taiko(c, o, t, 0.3, rv, 110);
         if (pos == 0 && sec >= 8 && sec % 2 == 0) { I.brass(c, o, t, F(tones(ch, 0)), sd * 30, 0.035, rv); I.choir(c, o, t, F(tones(ch, 12)), sd * 32, 0.04, rv); }
         if (sec % 8 == 7 && pos == 0) I.riser(c, o, t, sd * 16, 0.06, rv);
@@ -347,7 +361,7 @@ window.GDMusic = (function () {
         for (i = 0; i < tail; i++) dst[i] += src[L + i];
         for (i = 0; i < L; i++) { var a = Math.abs(dst[i]); if (a > pk) pk = a; }
       }
-      if (pk > 0) { var g = 0.75 / pk; for (ch = 0; ch < 2; ch++) { var d = out.getChannelData(ch); for (i = 0; i < L; i++) d[i] *= g; } }
+      if (pk > 0) { var g = 0.65 / pk; for (ch = 0; ch < 2; ch++) { var d = out.getChannelData(ch); for (i = 0; i < L; i++) d[i] *= g; } }
       return out;
     });
   }
@@ -436,9 +450,13 @@ window.GDMusic = (function () {
     //(점검용) 곡을 소리 없이 미리 연주해 보고 최대 음량/평균 음량을 잼: 음 깨짐(1 이상) 확인
     _render: function (name) {
       return renderNow(name).then(function (buf) {
+        //튀는 소리(지직) 찾기: 이웃 샘플끼리 갑자기 크게 바뀌는 곳 + 반복 이음새
+        var jumps = 0, maxJump = 0, d0 = buf.getChannelData(0), where = [];
+        for (var j = 1; j < d0.length; j++) { var dj = Math.abs(d0[j] - d0[j - 1]); if (dj > maxJump) maxJump = dj; if (dj > 0.25) { jumps++; if (where.length < 8) where.push(+(j / buf.sampleRate).toFixed(2)); } }
+        var seam = Math.abs(d0[0] - d0[d0.length - 1]);
         var pk = 0, sum = 0, clip = 0, n = 0;
         for (var ch = 0; ch < 2; ch++) { var d = buf.getChannelData(ch); for (var i = 0; i < d.length; i++) { var a = Math.abs(d[i]); if (a > pk) pk = a; sum += a * a; n++; if (a >= 0.99) clip++; } }
-        return { song: name, seconds: +buf.duration.toFixed(1), peak: +pk.toFixed(3), rms: +Math.sqrt(sum / n).toFixed(3), clippedSamples: clip };
+        return { song: name, seconds: +buf.duration.toFixed(1), peak: +pk.toFixed(3), rms: +Math.sqrt(sum / n).toFixed(3), clippedSamples: clip, jumps: jumps, maxJump: +maxJump.toFixed(3), jumpAt: where, seam: +seam.toFixed(3) };
       });
     }
   };

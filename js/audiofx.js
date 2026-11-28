@@ -28,7 +28,8 @@ window.GDAudio = (function () {
   function ensure() {
     if (ctx || !AC) return ctx;
     try {
-      ctx = new AC();
+      //소리 버퍼를 조금 넉넉하게: 게임 화면 그리기가 바쁠 때 소리가 지직거리며 끊기는 것 방지
+      try { ctx = new AC({ latencyHint: 'balanced' }); } catch (e) { ctx = new AC(); }
       var comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -20; comp.knee.value = 14; comp.ratio.value = 3;
       comp.attack.value = 0.008; comp.release.value = 0.3;

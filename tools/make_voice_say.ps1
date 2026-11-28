@@ -1,8 +1,8 @@
 ﻿# ===== 건닷지 2026 : 게임 중 상황 대사 목소리 만들기 =====
 # 사용법 (PowerShell):  .\tools\make_voice_say.ps1
 #   - 윈도우 한국어 음성(Microsoft Heami)으로 상황 대사를 만들어 sound\say\ 에 저장합니다.
-#     f_<이름>.wav : 기체 02 (젊은 여성, 긴박하고 급한 말투)
-#     m_<이름>.wav : 기체 01 (낮고 굵게 - 게임에서 한 번 더 낮춰 남성 음색으로 재생)
+#     f_<이름>.wav : 젊은 여성 관제 (기체 01 을 탈 때)
+#     m_<이름>.wav : 젊은 남성 관제 (기체 02 를 탈 때, 게임에서 조금 더 낮춰 남성 음색으로)
 #   - 대사 글은 stage01.js 의 gdSay(...) 호출과 같게 맞춰 두세요.
 #   - 기기에 더 자연스러운 음성이 있으면 게임은 그 음성을 먼저 씁니다(js\voice.js).
 
@@ -16,24 +16,25 @@ $fmt = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, [System
 
 # 이름, 기체 01 대사, 기체 02 대사
 $LINES = @(
-  @("pup",       "출력 상승! 기체가 가벼워졌다.",        "출력 올라갔어! 좋아!"),
-  @("pmax",      "최대 출력이다! 전부 쓸어버린다!",      "최대 출력! 이제 안 무서워!"),
-  @("sword",     "검이 더 날카로워졌다.",               "검이 더 강해졌어!"),
-  @("melee",     "근접전이다! 검을 뽑아라!",             "가까이 왔어! 검으로 베자!"),
-  @("jet",       "전투기 편대 접근!",                   "전투기가 몰려와!"),
-  @("intercept", "미사일 요격!",                        "미사일 요격 성공!"),
-  @("clash",     "칼을 받아냈다!",                      "칼이 부딪혔어!"),
-  @("parry",     "받아쳤다! 지금이다!",                  "막았어! 지금이야!"),
-  @("lock",      "폭열탄 부착! 곧 터진다!",              "붙었어! 곧 터진다!"),
-  @("dash",      "아슬아슬했군.",                       "휴, 아슬아슬했어!"),
-  @("lv",        "적이 점점 강해지고 있다... 집중하자.",   "점점 더 강해지고 있어... 조심해야 돼!"),
-  @("boss1",     "보스 격파! 아군 전함이 엄호한다.",      "해냈어! 아군 전함이야!"),
-  @("boss2",     "두 번째 보스도 끝이다!",               "또 이겼어! 조금만 더!"),
-  @("crit",      "기체 손상 심각... 버텨야 해!",          "안 돼... 기체가 못 버텨!"),
-  @("score",     "좋아, 이대로 M.A.I까지 간다!",          "이대로 M.A.I까지 가자!")
+  # 관제(오퍼레이터) 대사: 존댓말, 빠르고 긴박하게. 기체 01 에게는 젊은 여성 관제, 기체 02 에게는 젊은 남성 관제가 말함
+  @("pup",       "출력 상승 확인! 기체가 가벼워졌습니다!"),
+  @("pmax",      "최대 출력입니다! 전부 쓸어버리세요!"),
+  @("sword",     "검 출력 강화! 더 깊이 베어집니다!"),
+  @("melee",     "근접전입니다! 검을 사용하세요!"),
+  @("jet",       "경고! 전투기 편대가 접근합니다!"),
+  @("intercept", "미사일 요격 성공! 좋습니다!"),
+  @("clash",     "칼날 충돌! 밀리면 안 됩니다!"),
+  @("parry",     "막아냈습니다! 지금 반격하세요!"),
+  @("lock",      "폭열탄 부착! 곧 폭발합니다!"),
+  @("dash",      "회피 성공! 아슬아슬했습니다!"),
+  @("lv",        "적 전력 증가! 집중하세요!"),
+  @("boss1",     "보스 격파 확인! 아군 전함이 엄호합니다!"),
+  @("boss2",     "두 번째 보스 격파! 조금만 더 버티세요!"),
+  @("crit",      "위험합니다! 기체 손상이 심각합니다!"),
+  @("score",     "좋습니다! 이대로 M.A.I까지 돌파하세요!")
 )
 
-function Trim-Wav($path) {
+function Trim-Wav($path, $dst) {
   # 앞뒤 무음 잘라내기 (16bit 모노, "data" 덩어리 위치를 찾아서)
   $b = [IO.File]::ReadAllBytes($path)
   $di = 12; while ([Text.Encoding]::ASCII.GetString($b, $di, 4) -ne "data") { $di += 8 + [BitConverter]::ToInt32($b, $di + 4) }
@@ -42,21 +43,40 @@ function Trim-Wav($path) {
   while ($s0 -lt $n -and [Math]::Abs([BitConverter]::ToInt16($b, $H + $s0 * 2)) -lt $th) { $s0++ }
   while ($s1 -gt $s0 -and [Math]::Abs([BitConverter]::ToInt16($b, $H + $s1 * 2)) -lt $th) { $s1-- }
   $s0 = [Math]::Max(0, $s0 - 400); $s1 = [Math]::Min($n - 1, $s1 + 1800)
-  $len = ($s1 - $s0 + 1) * 2
+  # 문장 사이 긴 쉼(느낌표 뒤 약 1초)을 0.08초로 줄여 빠르고 긴박하게
+  $maxQuiet = 1280; $run = 0
+  $ms = New-Object System.IO.MemoryStream
+  for ($i = $s0; $i -le $s1; $i++) {
+    $v = [BitConverter]::ToInt16($b, $H + $i * 2)
+    if ([Math]::Abs($v) -lt 300) { $run++ } else { $run = 0 }
+    if ($run -le $maxQuiet) { $ms.WriteByte($b[$H + $i * 2]); $ms.WriteByte($b[$H + $i * 2 + 1]) }
+  }
+  $data = $ms.ToArray(); $len = $data.Length
   $o = New-Object byte[] ($H + $len)
-  [Array]::Copy($b, 0, $o, 0, $H); [Array]::Copy($b, $H + $s0 * 2, $o, $H, $len)
+  [Array]::Copy($b, 0, $o, 0, $H); [Array]::Copy($data, 0, $o, $H, $len)
   [BitConverter]::GetBytes([int]($H - 8 + $len)).CopyTo($o, 4); [BitConverter]::GetBytes([int]$len).CopyTo($o, $di + 4)
-  [IO.File]::WriteAllBytes($path, $o)
+  [IO.File]::WriteAllBytes($dst, $o)
 }
 function Say($file, $text, $pitch, $rate, $vol) {
-  $ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='ko-KR'>" +
-          "<prosody pitch='" + $pitch + "' rate='" + $rate + "' volume='" + $vol + "'>" + $text + "</prosody></speak>"
-  $syn.SetOutputToWaveFile($file, $fmt); $syn.SpeakSsml($ssml); $syn.SetOutputToNull()
-  Trim-Wav $file
+  # 억양: 느낌표마다 끊어서, 앞 구절은 더 높고 빠르고 강하게, 뒤로 갈수록 조금 내려가게
+  $parts = [regex]::Split($text, '(?<=!)\s*') | Where-Object { $_ -ne '' }
+  $body = ''; $k = 0
+  foreach ($p in $parts) {
+    $pp = [int]($pitch.TrimEnd('%')) + 12 - 10 * $k; $rr = [int]($rate.TrimEnd('%')) + 8 - 4 * $k
+    $ps = $(if ($pp -ge 0) { '+' } else { '' }) + $pp + '%'; $rs = $(if ($rr -ge 0) { '+' } else { '' }) + $rr + '%'
+    $body += "<prosody pitch='$ps' rate='$rs' volume='$vol'>" + $p + "</prosody><break time='60ms'/>"
+    $k++
+  }
+  $ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='ko-KR'>" + $body + "</speak>"
+  # 음성은 임시 파일에 먼저 쓰고(엔진이 파일을 잡고 있는 문제 회피), 다듬어서 최종 파일로 저장
+  $tmp = Join-Path $env:TEMP ("gdsay_" + [guid]::NewGuid().ToString("N") + ".wav")
+  $syn.SetOutputToWaveFile($tmp, $fmt); $syn.SpeakSsml($ssml); $syn.SetOutputToNull()
+  Trim-Wav $tmp $file
+  Remove-Item $tmp -ErrorAction SilentlyContinue
 }
 foreach ($l in $LINES) {
-  Say (Join-Path $out ("f_" + $l[0] + ".wav")) $l[2] "+32%" "+25%" "x-loud"     # 여성: 높고 빠르게
-  Say (Join-Path $out ("m_" + $l[0] + ".wav")) $l[1] "-40%" "-8%" "x-loud"      # 남성용: 낮고 묵직하게
+  Say (Join-Path $out ("f_" + $l[0] + ".wav")) $l[1] "+18%" "+35%" "x-loud"     # 젊은 여성 관제: 높고 빠르게
+  Say (Join-Path $out ("m_" + $l[0] + ".wav")) $l[1] "-28%" "+30%" "x-loud"     # 젊은 남성 관제: 낮게(게임에서 조금 더 낮춤), 빠르게
   Write-Host ($l[0] + " ok")
 }
 $syn.Dispose()
