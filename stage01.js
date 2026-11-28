@@ -4993,7 +4993,7 @@ function enemy_init(index){
             Context.globalAlpha = 1;
             Context.font  = "30px Arial";  
             Context.fillStyle = '#ffffff';
-            Context.fillText("저녁석이 보스인가?",ls_width/2 - ls_width/10,50);             
+            Context.fillText(FEM ? "저 녀석이 보스인가?" : "저 녀석이 보스인가?",ls_width/2 - ls_width/10,50);             
         } 
         
         //alert("두번째 보스 출현(enemy_boss_02_status):"+enemy_boss_02_status )
@@ -5013,7 +5013,7 @@ function enemy_init(index){
             Context.globalAlpha = 1;
             Context.font  = "30px Arial";  
             Context.fillStyle = '#ffffff';
-            Context.fillText("저녁석이 보스인가?",ls_width/2 - ls_width/10,50);
+            Context.fillText(FEM ? "저 녀석이 보스인가?" : "저 녀석이 보스인가?",ls_width/2 - ls_width/10,50);
             //Context.fill(); 
         }  
     }else { 
@@ -7865,7 +7865,7 @@ function skill_change2(){
 var tmp_time = 0;
 function tmp_text(){ 
     if(gameTime <= tmp_time){ 
-        Context.fillText("스킬 변경 완료.",ls_width/2 - ls_width/10,50);
+        Context.fillText(FEM ? "무기 변경 완료." : "스킬 변경 완료.",ls_width/2 - ls_width/10,50);
     }else {
         clearInterval(Tmp_Id);
     }
@@ -9452,7 +9452,7 @@ function player_collision(){
                             Context.globalAlpha = 1;
                             Context.font  = "30px Arial";  
                             Context.fillStyle = '#ffffff';
-                            Context.fillText("크게 한방 먹었군...",ls_width/2 - ls_width/10,50);
+                            Context.fillText(FEM ? "크게 한방 먹었네..." : "크게 한방 먹었군...",ls_width/2 - ls_width/10,50);
                             //Context.fill(); 
                         }                  
 
@@ -9468,7 +9468,7 @@ function player_collision(){
                         Context.globalAlpha = 1;
                         Context.font  = "30px Arial";  
                         Context.fillStyle = '#ffffff';
-                        Context.fillText("이제 다 끝난건가...?",ls_width/2 - ls_width/10,50);
+                        Context.fillText(FEM ? "이제... 다 끝난 걸까?" : "이제 다 끝난건가...?",ls_width/2 - ls_width/10,50);
                         //Context.fill();
                     }                         
                     
@@ -9509,7 +9509,7 @@ function player_collision(){
                                 Context.globalAlpha = 1;
                                 Context.font  = "30px Arial";  
                                 Context.fillStyle = '#ffffff';
-                                Context.fillText("앗! 위험해.",ls_width/2 - ls_width/10,50);
+                                Context.fillText(FEM ? "앗! 위험해!" : "앗! 위험해.",ls_width/2 - ls_width/10,50);
                                 //Context.fill();
                             } 
                     }
@@ -9694,7 +9694,7 @@ function drawScreen(){
                 Context.globalAlpha = 1;
                 Context.font  = "30px Arial";  
                 Context.fillStyle = '#ffffff';
-                Context.fillText("여긴 아무이상도 없는것같아...",ls_width/2 - ls_width/10,50);
+                Context.fillText(FEM ? "여긴 이상 없어 보여." : "여긴 아무이상도 없는것같아...",ls_width/2 - ls_width/10,50);
                 //Context.fill();
             }   
         }
@@ -9720,7 +9720,7 @@ function drawScreen(){
                 Context.globalAlpha = 1;
                 Context.font  = "30px Arial";  
                 Context.fillStyle = '#ffffff';
-                Context.fillText("죽어랏! 괴물들...",ls_width/2 - ls_width/10,50);
+                Context.fillText(FEM ? "사라져라! 괴물들!" : "죽어랏! 괴물들...",ls_width/2 - ls_width/10,50);
                 //Context.fill();
             }else {
                 // Context.fillText("",ls_width/2 - ls_width/10,50);

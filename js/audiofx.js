@@ -7,6 +7,7 @@
 window.GDAudio = (function () {
   var AC = window.AudioContext || window.webkitAudioContext;
   var ctx = null, bus = null, reverbIn = null, musicIn = null, sfxIn = null;
+  var voiceIn = {};   //목소리 음색 (male / female)
   var pending = [];
 
   function impulse(seconds, decay) {
@@ -56,6 +57,22 @@ window.GDAudio = (function () {
       sOut.connect(bus);
       var sSend = ctx.createGain(); sSend.gain.value = 0.28; sOut.connect(sSend); sSend.connect(reverbIn);
 
+      //목소리 음색: 탁한 중저음 정리 + 또렷한 존재감 + 살짝 단단한 질감(압축/포화) + 조종석 무전 같은 짧은 울림
+      function shaper(k) { var ws = ctx.createWaveShaper(), cv = new Float32Array(1024); for (var i = 0; i < 1024; i++) { var x = i / 511.5 - 1; cv[i] = Math.tanh(k * x) / Math.tanh(k); } ws.curve = cv; return ws; }
+      function vcomp() { var c = ctx.createDynamicsCompressor(); c.threshold.value = -26; c.knee.value = 6; c.ratio.value = 5; c.attack.value = 0.003; c.release.value = 0.12; return c; }
+      function voiceChain(nodes, makeup, rev, slap) {
+        var vin = ctx.createGain(), vout = ctx.createGain(); vout.gain.value = makeup;
+        chain([vin].concat(nodes, [vcomp(), vout])); vout.connect(bus);
+        var rs = ctx.createGain(); rs.gain.value = rev; vout.connect(rs); rs.connect(reverbIn);
+        var dl = ctx.createDelay(0.5); dl.delayTime.value = 0.085; var dg = ctx.createGain(); dg.gain.value = slap;
+        vout.connect(dl); chain([dl, biquad('bandpass', 1800, 0.7), dg, bus]);
+        return vin;
+      }
+      //남성: 가슴 울림은 살리고 웅웅거림은 덜고, 2.5kHz 대를 올려 힘 있고 또렷하게
+      voiceIn.male = voiceChain([biquad('highpass', 75), biquad('lowshelf', 140, null, 3), biquad('peaking', 380, 1.0, -3.5), biquad('peaking', 2500, 1.0, 4.5), biquad('highshelf', 7500, null, 2.5), shaper(1.6)], 1.35, 0.16, 0.12);
+      //여성: 낮은 잡음 정리, 맑은 고음 + 살짝 단단하게
+      voiceIn.female = voiceChain([biquad('highpass', 150), biquad('peaking', 260, 1.0, -2.5), biquad('peaking', 3200, 1.0, 3.5), biquad('highshelf', 8500, null, 3), shaper(1.3)], 1.4, 0.2, 0.1);
+
       //브라우저 정책: 사용자가 화면을 누른 뒤에 소리 시작 (아이폰용 무음 재생 포함)
       var unlocked = false;
       var unlock = function () {
@@ -100,6 +117,9 @@ window.GDAudio = (function () {
     this.loop = !!opts.loop || this.music;
     this.vary = opts.vary || 0;
     this.maxDur = opts.maxDur || 0;   //긴 효과음은 이 길이(초)에서 부드럽게 끊음
+    this.rate = opts.rate || 1;          //기본 재생 빠르기(=음 높이)
+    this.voice = opts.voice || null;     //목소리 음색 이름
+    this.noSeek = !!opts.noSeek;
     this._vol = opts.volume == null ? 1 : opts.volume;
     this._offset = 0;
     this._voices = [];
@@ -144,10 +164,10 @@ window.GDAudio = (function () {
     var s = ctx.createBufferSource();
     s.buffer = this._buf;
     s.loop = this.loop;
-    var rate = this.vary ? 1 + (Math.random() * 2 - 1) * this.vary : 1;
+    var rate = this.rate * (this.vary ? 1 + (Math.random() * 2 - 1) * this.vary : 1);
     s.playbackRate.value = rate;
     var g = ctx.createGain(); g.gain.value = this._vol;
-    s.connect(g); g.connect(this.music ? musicIn : sfxIn);
+    s.connect(g); g.connect(this.music ? musicIn : (this.voice && voiceIn[this.voice]) || sfxIn);
     var off = Math.max(0, Math.min(this._offset, this._buf.duration - 0.01));
     s.start(0, off);
     if (this.maxDur && !this.loop){ var md = this.maxDur; g.gain.setValueAtTime(this._vol, now + md * 0.7); g.gain.linearRampToValueAtTime(0.0001, now + md); try { s.stop(now + md + 0.02); } catch (e) {} }
@@ -178,6 +198,7 @@ window.GDAudio = (function () {
       return this._offset;
     },
     set: function (v) {
+      if (this.noSeek) v = 0;   //(새로 만든 짧은 목소리) 앞부분 건너뛰기 무시
       this._offset = v || 0;
       this._seekReq = true;
       //재생 중인 배경음악은 그 위치부터 다시
