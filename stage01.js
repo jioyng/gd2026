@@ -1584,7 +1584,7 @@ function fireBomb(tx, ty){
     bombs.push({ x: sx, y: sy, sx: sx, sy: sy, tx: tx, ty: ty, t: 0, stuck: null, ox: 0, oy: 0, fuse: -1 });
 }
 function bombExplode(b){
-    var R = (150 + powerLevel * 17) * depthScale(b.y) + 46;   //(위력 강화) 폭발 범위 약 15% 넓게
+    var R = (190 + powerLevel * 22) * depthScale(b.y) + 58;   //(위력 2배) 폭발 범위도 넓게
     blasts.push({ x: b.x, y: b.y, R: R, t: 0 });
     burst(b.x, b.y, '255,140,50', 30); burst(b.x, b.y, '255,230,150', 16);
     try { explosion_sound.currentTime = 0; explosion_sound.play(); } catch (e) {}
@@ -1592,7 +1592,7 @@ function bombExplode(b){
     for (var k = 0; k < enemy_array.length; k++){
         var e = enemy_array[k], c = enemyCenter(e); if (!c) continue;
         var dx = c.x - b.x, dy = c.y - b.y;
-        if (Math.sqrt(dx * dx + dy * dy) < R + c.r.w * 0.3) damageEnemy(e, (b.stuck === e ? 9 : 5) + powerLevel * 1.2);   //(위력 강화)
+        if (Math.sqrt(dx * dx + dy * dy) < R + c.r.w * 0.3) damageEnemy(e, (b.stuck === e ? 18 : 10) + powerLevel * 2.4);   //(위력 2배)
     }
     hitEnemyMissiles(b.x, b.y, R);
 }
@@ -1847,7 +1847,7 @@ var CAP_COL = {
 
 //////////////////지상 기관총 (기본 무기): 가까운 적(특히 도로 위 탱크/드론)에게 자동으로 짧은 사거리 연사
 //G 캡슐을 먹을수록 강해짐: 연사 속도, 사거리, 한 번에 쏘는 발 수, 위력
-var gunLevel = 0, GUN_MAX = 4, gunShots = [], lastGun = 0, mgAcc = {};
+var gunLevel = 0, GUN_MAX = 4, gunShots = [], lastGun = 0, mgAcc = {}, gunFlash = 0;
 function gunRange(){ return 330 + gunLevel * 55; }
 function gunUpdate(){
     if (status != 2 || window.__gdDying || player_size > 140 || gdFinalBlast) return;
@@ -1869,7 +1869,14 @@ function gunUpdate(){
                 gunShots.push({ x: mx, y: my, vx: Math.cos(aa) * sp, vy: Math.sin(aa) * sp, life: Math.ceil(R / sp) + 1 });
             }
             gdEnemySfx('pmg');
+            gunFlash = 4;
         }
+    }
+    //총구 불꽃 (쏠 때 잠깐 번쩍)
+    if (gunFlash > 0){
+        gunFlash--;
+        c.save(); c.globalCompositeOperation = 'lighter'; var fr = 16 + gunLevel * 3;
+        c.drawImage(bulletSprite('255,210,110'), mx - fr, my - fr, fr * 2, fr * 2); c.restore();
     }
     //총알 이동 + 맞추기 (적 미사일도 요격)
     c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
@@ -1887,8 +1894,12 @@ function gunUpdate(){
         }
         if (!hit && hitEnemyMissiles(s.x, s.y, 6)) hit = true;
         if (hit || s.life <= 0){ gunShots.splice(j, 1); continue; }
-        c.strokeStyle = 'rgba(255,200,110,0.9)'; c.lineWidth = 3;
-        c.beginPath(); c.moveTo(s.x - s.vx * 0.6, s.y - s.vy * 0.6); c.lineTo(s.x, s.y); c.stroke();
+        //(잘 보이게) 굵은 주황 빛꼬리 + 밝은 노란 심 + 빛나는 탄두
+        c.strokeStyle = 'rgba(255,150,40,0.55)'; c.lineWidth = 9;
+        c.beginPath(); c.moveTo(s.x - s.vx * 1.3, s.y - s.vy * 1.3); c.lineTo(s.x, s.y); c.stroke();
+        c.strokeStyle = 'rgba(255,245,170,1)'; c.lineWidth = 4;
+        c.beginPath(); c.moveTo(s.x - s.vx * 0.9, s.y - s.vy * 0.9); c.lineTo(s.x, s.y); c.stroke();
+        c.drawImage(bulletSprite('255,220,120'), s.x - 11, s.y - 11, 22, 22);
     }
     c.restore();
 }
@@ -8186,7 +8197,7 @@ function foeLoadRobots(){
 }
 function foeShipDamage(dmg){
     var f = foeShip; if (!f || f.dying || f.phase == 'away') return;
-    f.life -= Math.max(0.5, dmg); f.hitFlash = 4;
+    f.life -= Math.max(0.5, dmg) * 1.4; f.hitFlash = 4;   //(보완) 맞을 때 더 잘 깎이게
     if (f.life <= 0){
         f.life = 0; f.dying = 1;
         gameScore = parseInt(gameScore) + 3000;
@@ -8209,6 +8220,7 @@ function foeShipUpdate(){
     var alpha = 1;
     if (!f.dying){
         if (f.phase == 'in' && f.pt >= FOE_IN){ f.phase = 'hold'; f.pt = 0; f.nextLaser = 60; f.nextRocket = 140; }
+        else if (f.phase == 'hold' && f.pt >= FOE_HOLD && f.life < FOE_SHIP_LIFE * 0.4){ f.pt -= 785; f.nextLaser -= 785; f.nextRocket -= 785; f.nextWave = (f.nextWave || 0) - 785; }   //체력 40% 아래: 더는 떠나지 않고 끝까지 싸움(게이지가 안 줄어 보이던 문제)
         else if (f.phase == 'hold' && f.pt >= FOE_HOLD){ f.phase = 'out'; f.pt = 0; try { appear_sound.currentTime = 0; appear_sound.play(); } catch (err) {} }
         else if (f.phase == 'out' && f.pt >= FOE_OUT){ f.phase = 'away'; f.pt = 0; }
         else if (f.phase == 'away' && f.pt >= FOE_AWAY){
