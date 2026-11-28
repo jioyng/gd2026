@@ -256,7 +256,7 @@ var JOY_DEAD = 18;     //이 거리 안에서는 멈춤
 var JOY_MAX = 85;      //조이스틱 반경(더 끌면 받침이 손가락을 따라옴)
 var autoFireOn = false;
 var lastAutoFire = -999;
-var AUTO_FIRE_GAP = {1:14, 2:18, 3:110, 4:95, 5:45};   //무기별 자동 발사 간격(프레임)
+var AUTO_FIRE_GAP = {1:14, 2:18, 3:190, 4:95, 5:45};   //폭열탄은 한 번 쏜 뒤 더 오래 기다림(110 -> 190, 약 1.6초 더)   //무기별 자동 발사 간격(프레임)
 
 //8방향 -> 기존 방향키 코드
 var JOY_DIRS = [
@@ -773,6 +773,7 @@ function gdDirTap(code){
     }
 }
 function gdDash(way){
+    if (status == 2 && player_size <= 140) gdSay('dash', '아슬아슬했군.', '휴, 아슬아슬했어!', 45000);
     var v = DIR_VEC[way]; if (!v || dash) return;
     var dd = DASH_DIST * mechaSpeedMul();   //기체 02는 회피도 더 멀리
     dash = { vx: v[0] * dd / DASH_FRAMES, vy: v[1] * dd / DASH_FRAMES, t: 0 };
@@ -844,7 +845,7 @@ function gdSlash(dir){
             var parry = (e.gdState == 'windup');
             damageEnemy(e, parry ? dmg * 2 : dmg);
             burst(ec.x, ec.y, parry ? '255,240,160' : '160,230,255', parry ? 26 : 16);
-            if (parry){ popText.push({ x: ec.x, y: ec.y - 30, text: 'PARRY!', t: 0, col: '#ffe9a0' }); e.gdState = 'retreat'; e.gdStateT = 0; }
+            if (parry){ popText.push({ x: ec.x, y: ec.y - 30, text: 'PARRY!', t: 0, col: '#ffe9a0' }); gdSay('parry', '받아쳤다! 지금이다!', '막았어! 지금이야!', 25000); e.gdState = 'retreat'; e.gdStateT = 0; }
             else if (e.gdState == 'charge' || e.gdState == 'slash'){ e.gdState = 'retreat'; e.gdStateT = 0; }
         }
     }
@@ -862,6 +863,7 @@ var playerKnock = null;    //칼 부딪힘 때 살짝 밀려남
 
 //칼끼리 부딪힘: 금속 소리 + 큰 불꽃 + 서로 튕겨남 (나는 피해 없음, 적은 약간 피해 후 물러남)
 function gdClash(e){
+    gdSay('clash', '칼을 받아냈다!', '칼이 부딪혔어!', 25000);
     var ec = enemyCenter(e), pc = playerCenter(); if (!ec) return;
     var mx = (ec.x + pc.x) / 2, my = (ec.y + pc.y) / 2 - 20;
     try { if (GDAudio.clang) GDAudio.clang(); } catch (err) {}
@@ -1323,6 +1325,7 @@ function segDist(px, py, x0, y0, x1, y1){
 }
 //적 미사일(유도탄) 터뜨리기: 원 안 / 선 위
 function shootDownMissile(b, i){
+    gdSay('intercept', '미사일 요격!', '미사일 요격 성공!', 30000);
     eBullets.splice(i, 1);
     burst(b.x, b.y, '255,170,60', 14);
     clashFx.push({ x: b.x, y: b.y, t: 6 });
@@ -1364,7 +1367,7 @@ function shoulderPos(side){
 var lastWeaponFire = -99;
 function gdFireWeapon(sk, tx, ty){
     if (status != 2) return;
-    if (gameTime - lastWeaponFire < Math.max(6, (AUTO_FIRE_GAP[sk] || 20) * 0.5)) return;
+    if (gameTime - lastWeaponFire < Math.max(6, (AUTO_FIRE_GAP[sk] || 20) * (sk == 3 ? 1 : 0.5))) return;   //폭열탄은 버튼으로 쏴도 간격 그대로
     lastWeaponFire = gameTime;
     aimKick = 1;
     if (sk == 2) fireDroneLasers(tx, ty);
@@ -1471,6 +1474,7 @@ function bombUpdate(c){
                     b.stuck = e; b.ox = (b.x - r.x) / r.w; b.oy = (b.y - r.y) / r.h; b.fuse = BOMB_FUSE;
                     burst(b.x, b.y, '255,90,60', 8);
                     popText.push({ x: b.x, y: b.y - 30, text: 'LOCK', t: 0, col: '#ff8a6a' });
+                    gdSay('lock', '폭열탄 부착! 곧 터진다!', '붙었어! 곧 터진다!', 30000);
                     break;
                 }
             }
@@ -1752,10 +1756,13 @@ function capsuleUpdate(){
             if (p.type == 'S'){
                 if (swordLevel < SWORD_MAX) swordLevel++;
                 powerText = { until: gameTime + 70, text: swordLevel >= SWORD_MAX ? 'SWORD MAX!' : 'SWORD UP!  Lv.' + swordLevel };
+                gdSay('sword', '검이 더 날카로워졌다.', '검이 더 강해졌어!', 15000);
                 burst(x, y, '200,160,255', 24);
             } else {
                 if (powerLevel < POWER_MAX) powerLevel++;
                 powerText = { until: gameTime + 70, text: powerLevel >= POWER_MAX ? 'POWER MAX!' : 'POWER UP!  Lv.' + powerLevel };
+                if (powerLevel >= POWER_MAX) gdSay('pmax', '최대 출력이다! 전부 쓸어버린다!', '최대 출력! 이제 안 무서워!', 1);
+                else gdSay('pup', '출력 상승! 기체가 가벼워졌다.', '출력 올라갔어! 좋아!', 15000);
                 burst(x, y, '125,255,196', 20);
             }
             gearFlashUntil = gameTime + 22;
@@ -2117,9 +2124,10 @@ function drawEndScreen(){
 //대사 자막: 화면 위쪽 가운데 반투명 상자에 크고 선명하게, 2.6초 동안 (한 프레임만 불려도 읽을 수 있게)
 var gdCap = { text: '', until: 0, start: 0 };
 function gdCaption(text){
+    //바로 앞에 나온 자막과 같은 말이면 다시 띄우지 않음 (같은 상황이 이어져도 한 번만)
+    if (!text || text == gdCap.text) return;
     var now = Date.now();
-    if (gdCap.text != text || now > gdCap.until) gdCap.start = now;
-    gdCap.text = text; gdCap.until = now + 2600;
+    gdCap.start = now; gdCap.text = text; gdCap.until = now + 2600;
 }
 function drawCaption(){
     var now = Date.now();
@@ -2141,6 +2149,43 @@ function drawCaption(){
     c.strokeText(gdCap.text, W / 2 + 5, y + bh / 2 + 1, tw - 34);
     c.fillStyle = '#ffffff'; c.fillText(gdCap.text, W / 2 + 5, y + bh / 2 + 1, tw - 34);
     c.restore();
+}
+//상황 대사: 게임 중 알맞은 때에 한마디 (자막 + 기체 02 는 기기 음성이 좋으면 목소리도)
+// - 다른 대사가 떠 있으면 끼어들지 않음, 대사끼리 최소 4초 간격, 같은 종류는 20초(기본) 안에 반복 안 함
+var gdSayLast = {}, gdSayAny = 0, gdSayVoices = {};
+function gdSay(key, maleText, femText, cool){
+    if (ls_VColor != 'yellow' || status != 2) return;
+    var now = Date.now();
+    if (now < gdCap.until) return;
+    if (now - gdSayAny < 4000) return;
+    if (gdSayLast[key] && now - gdSayLast[key] < (cool || 20000)) return;
+    var text = FEM ? femText : maleText;
+    if (text == gdCap.text) return;
+    gdSayLast[key] = now; gdSayAny = now;
+    gdCaption(text);
+    if (FEM && window.GDVoice && GDVoice.available()){
+        if (!gdSayVoices[key]) gdSayVoices[key] = GDVoice.line(femText, 1.38, 1.28, null);
+        try { gdSayVoices[key].play(); } catch (e) {}
+    }
+}
+//매 프레임: 상황 변화를 보고 대사 (레벨 상승, 근접전 시작, 전투기 출현, 보스 격파, 위기, 점수)
+var gdStory = { lv: 0, melee: false, jets: false, b1: 0, b2: 0, life: 99, score: 0 };
+function gdStoryTick(){
+    if (status != 2 || player_size > 140) return;
+    var lv = gdLevel();
+    if (lv > gdStory.lv){ gdStory.lv = lv; gdSay('lv' + lv, '적이 점점 강해지고 있다... 집중하자.', '점점 더 강해지고 있어... 조심해야 돼!', 1); }
+    if (meleeActive && !gdStory.melee) gdSay('melee', '근접전이다! 검을 뽑아라!', '가까이 왔어! 검으로 베자!', 30000);
+    gdStory.melee = meleeActive;
+    var jets = enemy_array.some(function(q){ return q && q.enemy_type == 4 && enemyCenter(q); });
+    if (jets && !gdStory.jets) gdSay('jet', '전투기 편대 접근!', '전투기가 몰려와!', 40000);
+    gdStory.jets = jets;
+    if (enemy_boss_01_status == 2 && gdStory.b1 != 2) gdSay('boss1', '보스 격파! 아군 전함이 엄호한다.', '해냈어! 아군 전함이야!', 1);
+    if (enemy_boss_02_status == 2 && gdStory.b2 != 2) gdSay('boss2', '두 번째 보스도 끝이다!', '또 이겼어! 조금만 더!', 1);
+    gdStory.b1 = enemy_boss_01_status; gdStory.b2 = enemy_boss_02_status;
+    if (player_life == 1 && gdStory.life > 1) gdSay('crit', '기체 손상 심각... 버텨야 해!', '안 돼... 기체가 못 버텨!', 1);
+    gdStory.life = player_life;
+    var sc = parseInt(gameScore) || 0, mile = Math.floor(sc / 10000);
+    if (mile > gdStory.score){ gdStory.score = mile; gdSay('score' + mile, '좋아, 이대로 M.A.I까지 간다!', '이대로 M.A.I까지 가자!', 1); }
 }
 //가운데 큰 글자 (Ready / Pause / Game Over)
 function drawCenterTitle(text, yRatio, size){
@@ -3460,6 +3505,8 @@ function game_init(){
     gameScore = init_gameScore;
     window.__gdLaunchSnd = false;   //새 게임 출격 소리 다시 허용
     window.__gdStartVoice = false;  //새 게임 출발 대사 다시 허용
+    window.__lastVoice = null; gdCap.text = '';   //새 게임: 직전 대사 기록 지움
+    gdStory = { lv: 0, melee: false, jets: false, b1: 0, b2: 0, life: 99, score: 0 }; gdSayLast = {};
     //새 게임: 파워/캡슐/레일건 탄 초기화
     powerLevel = mechaBasePower(); capsules = []; railShots = []; nextCapsule = 700; aimX = null;
     swordLevel = 0; slashes = []; sparks = []; popText = []; nextCharge = 1500;
@@ -9983,6 +10030,7 @@ function drawScreen(){
         Context.fillText("Sword : " + swordMoveCnt,10,200);  
     }
 
+    gdStoryTick();   //상황 대사
     drawCaption();   //대사 자막
     if(gameTime<=50 && gdGameCount > 1){   //첫 판은 시작 전에 READY/START 를 보여주므로 생략, 다시 하기 때는 표시
         Context.font = '100px Arial';

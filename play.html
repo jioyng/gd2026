@@ -6,7 +6,7 @@
   <!--<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">-->
   <!--<meta name="viewport" content="width=device-width, user-scalable=no">  -->
   <meta name="viewport" content="width=device-width,height=device-height, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, target-densitydpi=medium-dpi" />
-  <link rel="stylesheet" href="./css/style.css?v=20261129b">
+  <link rel="stylesheet" href="./css/style.css?v=20261129c">
   <link rel="manifest" href="./manifest.json">
   <!--마지막으로 PWA가 Safari에서는 잘 인식하지 않는 경우 가 있습니다. 그것을 대비, 출처: https://uxgjs.tistory.com/225 [UX 공작소] -->
   <!-- <link rel="apple-touch-icon" href="touch-icon-iphone.png">
@@ -17,9 +17,9 @@
     <!--<script type="text/javascript" src="https://code.jquery.com/jquery-2.1.0.min.js" ></script>-->
     <script type="text/javascript" src="./js/jquery-3.3.1.min.js"></script>   
     <!-- <script type="text/javascript" src="./js/hammer.js"></script>   -->
-    <script type="text/javascript" src="./js/Common.js?v=20261129b"></script>
-    <script type="text/javascript" src="./js/audiofx.js?v=20261129b"></script>
-    <script type="text/javascript" src="./js/voice.js?v=20261129b"></script>
+    <script type="text/javascript" src="./js/Common.js?v=20261129c"></script>
+    <script type="text/javascript" src="./js/audiofx.js?v=20261129c"></script>
+    <script type="text/javascript" src="./js/voice.js?v=20261129c"></script>
   </head>
   <link rel="icon" href="img/v2/app-icon-96.png">
 <link rel="apple-touch-icon" href="img/v2/app-icon-180.png">
@@ -570,7 +570,7 @@
       shootgun_sound:[0.8,0.05], shootgun02_sound:[0.8,0.05], autogun_sound:[0.75,0.05], autogun02_sound:[0.75,0.05],
       threegun_sound:[0.8,0.05], laser_sound:[0.8,0.04], beam_sound:[0.8,0.04], raygun_sound:[0.8,0.03],
       missile_sound:[0.85,0.04], explosion_sound:[0.9,0.08], crash01_sound:[0.8,0.07], crash02_sound:[0.8,0.07],
-      sword_sound:[0.9,0.06], warp_sound:[0.85,0.03], timmer_sound:[0.7,0], mount_sound:[0.8,0],
+      sword_sound:[0.9,0.06], warp_sound:[0.85,0.03], timmer_sound:[0.25,0], mount_sound:[0.8,0],
       appear_sound:[0.75,0], bonus_sound:[0.8,0], start_sound:[0.85,0], alam_sound:[0.65,0], engin01_sound:[0.6,0],
       shout01_sound:[0.9,0], shout02_sound:[0.9,0], shout03_sound:[0.9,0],
       vskill_sound:[1,0], vstart_sound:[1,0], vangry_sound:[1,0], vbee_sound:[1,0], vboss_sound:[1,0],
@@ -605,8 +605,19 @@
         }
       } else if (isVoice){
         window[k] = GDAudio.sound(window[k], { volume: SFX[k][0], voice: 'male', rate: 0.97, vary: k.indexOf('shout') == 0 ? 0.03 : 0 });
-      } else window[k] = GDAudio.sound(window[k], { volume: SFX[k][0], vary: SFX[k][1] });
+      } else window[k] = GDAudio.sound(window[k], { volume: SFX[k][0], vary: SFX[k][1], maxDur: k == 'timmer_sound' ? 1.2 : 0 });   //폭열탄 초시계 소리는 작고 짧게
     }
+    //바로 앞에 한 대사와 같은 대사는 다시 말하지 않음 (기합 소리는 제외)
+    window.__lastVoice = null;
+    Object.keys(SFX).forEach(function(k){
+      if (!/^v[a-z]+_sound$/.test(k) || !window[k]) return;
+      var snd = window[k], orig = snd.play.bind(snd);
+      snd.play = function(){
+        if (window.__lastVoice === k) return Promise.resolve();
+        window.__lastVoice = k;
+        return orig();
+      };
+    });
     //적 무기별 효과음: 조준탄=빔, 3갈래=산탄, 물결=물결빔, 원형=충격포, 회전=레이저, 유도=미사일, 제트기=짧은 빔
     var ES = { aim:['beam',0.45,0.06,0], spread:['threegun',0.5,0.05,0.5], wave:['beam03',0.45,0.12,0.6], ring:['shootgun02',0.55,0.05,0.6],
                spiral:['laser01',0.35,0.08,0.5], homing:['missile_sound',0.6,0.04,1.1], jet:['beam02',0.35,0.1,0.35] };
@@ -614,9 +625,9 @@
     for (var q in ES) window.eSfx[q] = GDAudio.sound(new Audio('./sound/' + ES[q][0] + '.ogg'), { volume: ES[q][1], vary: ES[q][2], maxDur: ES[q][3] });
   })();
   </script>
-  <script src="./js/spacebg.js?v=20261129b"></script>
-  <script src="./js/city.js?v=20261129b"></script>
-  <script src="stage01.js?v=20261129b"></script>
+  <script src="./js/spacebg.js?v=20261129c"></script>
+  <script src="./js/city.js?v=20261129c"></script>
+  <script src="stage01.js?v=20261129c"></script>
   </div>
  </body> 
 

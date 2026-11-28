@@ -327,23 +327,87 @@ window.GDIntro = (function () {
       ctx.fillStyle = 'rgba(255,190,120,0.6)'; ctx.fillRect(db.s * 0.4, -db.s * 0.4, db.s * 0.6, db.s * 0.8);   // 햇빛 받은 면
       ctx.restore();
     }
-    // 기체: 오른쪽 위에서 해를 바라보며 조용히 떠 있음 (햇빛 테두리)
+    // 기체: 오른쪽 위 하늘에 만신창이가 되어 떠 있음 - 그을음/붉게 달아오른 균열, 연기, 불티, 털털거리는 추진기, 떨어져 나간 파편
     if (mecha && mecha.complete && mecha.naturalWidth) {
-      var ms = Math.min(W * 0.3, H * 0.15), mx = W * 0.76 - ms / 2, my = H * 0.035 + Math.sin(t * 0.8) * 5;   //제목(GAME END) 위쪽 빈 하늘에
+      var ms = Math.min(W * 0.3, H * 0.15), mcx = W * 0.76, mcy = H * 0.035 + ms / 2 + Math.sin(t * 0.8) * 5;   //제목(GAME END) 위쪽 빈 하늘에
+      var dm = damagedMecha();
+      var rot = -0.22 + Math.sin(t * 0.35) * 0.09;                    // 힘없이 기운 채 천천히 흔들림
+      // 연기: 몸 여러 곳에서 피어올라 뒤로 흩어짐 (기체 좌표 -> 화면 좌표)
+      var SP = [[-0.12, 0.05], [0.14, -0.12], [0.02, 0.3], [-0.2, -0.2]];
+      if (Math.random() < 0.55) {
+        var sp = SP[Math.floor(Math.random() * SP.length)], cr = Math.cos(rot), sr = Math.sin(rot);
+        endSmoke.push({ x: mcx + (sp[0] * cr - sp[1] * sr) * ms, y: mcy + (sp[0] * sr + sp[1] * cr) * ms, r: ms * 0.04, a: 0.45, vx: rnd(-0.5, -0.15), vy: rnd(-0.35, -0.05) });
+      }
+      if (endSmoke.length > 70) endSmoke.shift();
+      for (var s = endSmoke.length - 1; s >= 0; s--) {
+        var p = endSmoke[s]; p.x += p.vx; p.y += p.vy; p.r += 0.35; p.a -= 0.005;
+        if (p.a <= 0) { endSmoke.splice(s, 1); continue; }
+        ctx.fillStyle = 'rgba(70,66,70,' + p.a.toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.save();
-      ctx.translate(mx + ms / 2, my + ms / 2); ctx.rotate(-0.08 + Math.sin(t * 0.5) * 0.03);
+      ctx.translate(mcx, mcy); ctx.rotate(rot);
       ctx.globalCompositeOperation = 'lighter';
-      glow(0, 0, ms * 0.75, '255,170,100', 0.22);
+      glow(0, 0, ms * 0.7, '255,150,80', 0.16);                       // 햇빛
       ctx.globalCompositeOperation = 'source-over';
-      ctx.shadowColor = 'rgba(255,190,120,0.9)'; ctx.shadowBlur = 14;
-      ctx.globalAlpha = 0.95;
-      ctx.drawImage(mecha, -ms / 2, -ms / 2, ms, ms);
-      ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+      ctx.shadowColor = 'rgba(255,170,100,0.8)'; ctx.shadowBlur = 10;
+      ctx.drawImage(dm, -ms / 2, -ms / 2, ms, ms);
+      ctx.shadowBlur = 0;
       ctx.globalCompositeOperation = 'lighter';
+      // 추진기: 하나는 꺼졌다 켜졌다(고장), 하나는 약하게
       var tc = mechaNum2 ? '255,120,190' : '120,190,255';
-      glow(-ms * 0.06, ms * 0.25, ms * 0.09, tc, 0.9); glow(ms * 0.06, ms * 0.25, ms * 0.09, tc, 0.9);   // 등 추진기 불빛
+      if (Math.random() < 0.45) glow(-ms * 0.06, ms * 0.25, ms * rnd(0.03, 0.1), tc, 0.9);
+      glow(ms * 0.06, ms * 0.25, ms * 0.05, tc, 0.6);
+      // 불꽃: 손상 부위에서 가끔 튀는 불티 + 작은 불길
+      if (Math.random() < 0.18) for (var q = 0; q < 3; q++) endSparks.push({ x: rnd(-0.15, 0.15) * ms, y: rnd(-0.2, 0.2) * ms, vx: rnd(-2, 2), vy: rnd(-2.5, 0.5), a: 1 });
+      for (var k = endSparks.length - 1; k >= 0; k--) {
+        var e = endSparks[k]; e.x += e.vx; e.y += e.vy; e.vy += 0.08; e.a -= 0.05;
+        if (e.a <= 0) { endSparks.splice(k, 1); continue; }
+        ctx.strokeStyle = 'rgba(255,200,110,' + e.a.toFixed(3) + ')'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x - e.vx * 2, e.y - e.vy * 2); ctx.stroke();
+      }
+      glow(-ms * 0.12, ms * 0.05, ms * (0.05 + Math.random() * 0.04), '255,120,40', 0.85);
+      glow(ms * 0.14, -ms * 0.12, ms * (0.03 + Math.random() * 0.03), '255,150,60', 0.75);
+      ctx.restore();
+      // 떨어져 나간 파편 (기체 조각이 천천히 멀어지며 회전)
+      var fd = (t * 0.06) % 1, fx = mcx - ms * (0.3 + fd * 0.9), fy = mcy + ms * (0.15 + fd * 0.4);
+      ctx.save(); ctx.globalAlpha = 1 - fd; ctx.translate(fx, fy); ctx.rotate(t * 0.8);
+      ctx.drawImage(dm, dm.width * 0.18, dm.height * 0.3, dm.width * 0.14, dm.height * 0.14, -ms * 0.07, -ms * 0.07, ms * 0.14, ms * 0.14);
       ctx.restore();
     }
+  }
+  // 손상된 기체 그림 (한 번만 만들어 둠): 그을음 + 붉게 달아오른 균열 + 떨어져 나간 자리(투명)
+  var endSmoke = [], endSparks = [], dmgCache = null;
+  function damagedMecha() {
+    if (dmgCache) return dmgCache;
+    var S = 256, c = document.createElement('canvas'); c.width = c.height = S;
+    var g = c.getContext('2d');
+    g.drawImage(mecha, 0, 0, S, S);
+    g.globalCompositeOperation = 'source-atop';                     // 기체 모양 안에만
+    g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, 0, S, S);       // 전체적으로 빛바램
+    for (var i = 0; i < 16; i++) {                                  // 그을음 얼룩
+      var x = rnd(0.2, 0.8) * S, y = rnd(0.1, 0.9) * S, r = rnd(0.04, 0.12) * S;
+      var gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, 'rgba(15,10,8,0.75)'); gr.addColorStop(1, 'rgba(15,10,8,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+    g.strokeStyle = 'rgba(255,110,40,0.9)'; g.lineWidth = 1.6;       // 균열(달아오른 금)
+    for (var j = 0; j < 7; j++) {
+      var cx = rnd(0.3, 0.7) * S, cy = rnd(0.2, 0.8) * S;
+      g.beginPath(); g.moveTo(cx, cy);
+      for (var k = 0; k < 4; k++) { cx += rnd(-12, 12); cy += rnd(-12, 12); g.lineTo(cx, cy); }
+      g.stroke();
+    }
+    g.globalCompositeOperation = 'destination-out';                 // 몇 군데 떨어져 나감
+    for (var m = 0; m < 3; m++) {
+      var bx = rnd(0.25, 0.75) * S, by = rnd(0.2, 0.85) * S;
+      g.beginPath(); g.moveTo(bx, by);
+      for (var n = 0; n < 5; n++) g.lineTo(bx + rnd(-14, 14), by + rnd(-14, 14));
+      g.closePath(); g.fill();
+    }
+    g.globalCompositeOperation = 'source-over';
+    dmgCache = c;
+    return c;
   }
 
   var SCENES = [sceneRing, sceneHolo, sceneQuantum, sceneAttack, sceneEnd];
