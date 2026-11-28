@@ -64,38 +64,54 @@ window.GDCity = (function () {
   // ---------- 콜로니 내부 천장: 아치형 링 기둥 + 들보 + 배관 + 장치 + 끝부분 회전 허브 ----------
   var RIB_GAP = 2.2, RIB_RAD = 7.5;   //링 기둥 간격(깊이), 반지름
   var BEAMS = 14;                     //소실점에서 뻗어 나가는 들보 수(위쪽 반원)
-  function drawCeiling(ctx, W, H, vx, vy, speed, t, f) {
-    ctx.save();
-    //지평선 위쪽만
-    ctx.beginPath(); ctx.rect(0, 0, W, vy + 2); ctx.clip();
-
-    //천장 전체를 살짝 어둡게(유리 천장 너머로 우주가 비침)
-    var cg = ctx.createRadialGradient(vx, vy, 10, vx, vy, Math.max(W, H));
+  //(최적화) 매 프레임 같은 모양인 것은 미리 한 번만 그려두고 재사용
+  var beamLayer = null, beamKey = '', lampSprite = null, beaconSprite = null;
+  function glowSprite(rgb, size) {
+    var c = document.createElement('canvas'); c.width = c.height = size;
+    var g = c.getContext('2d'), r = size / 2;
+    var gr = g.createRadialGradient(r, r, 0, r, r, r);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(' + rgb + ',0.9)'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+    g.fillStyle = gr; g.fillRect(0, 0, size, size);
+    return c;
+  }
+  //들보+배관+천장 어둡게: 소실점이 가운데인 큰 캔버스에 한 번 그려둠(시점이 움직이면 위치만 옮겨 그림)
+  function makeBeamLayer(W, H, f) {
+    var c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2;
+    var g = c.getContext('2d'), vx = W, vy = H;
+    var cg = g.createRadialGradient(vx, vy, 10, vx, vy, Math.max(W, H));
     cg.addColorStop(0, 'rgba(10,20,40,0.15)'); cg.addColorStop(1, 'rgba(6,12,26,0.55)');
-    ctx.fillStyle = cg; ctx.fillRect(0, 0, W, vy + 2);
-
-    //들보(세로 구조물): 소실점에서 위쪽 반원으로 퍼짐
+    g.fillStyle = cg; g.fillRect(0, 0, W * 2, H);
     for (var b = 0; b <= BEAMS; b++) {
-      var a = Math.PI + (b / BEAMS) * Math.PI;           //PI(왼쪽) ~ 2PI(오른쪽)
+      var a = Math.PI + (b / BEAMS) * Math.PI;
       var ca = Math.cos(a), sa = Math.sin(a);
       var r0 = RIB_RAD / 40 * f, r1 = RIB_RAD / 0.35 * f;
       var x0 = vx + ca * r0, y0 = vy + sa * r0, x1 = vx + ca * r1, y1 = vy + sa * r1;
-      var bg = ctx.createLinearGradient(x0, y0, x1, y1);
+      var bg = g.createLinearGradient(x0, y0, x1, y1);
       bg.addColorStop(0, 'rgba(70,100,140,0.15)'); bg.addColorStop(1, 'rgba(70,100,140,0.85)');
-      ctx.strokeStyle = bg; ctx.lineWidth = (b % 2 == 0) ? 14 : 6;
-      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-      //들보 가장자리 하이라이트
-      ctx.strokeStyle = 'rgba(160,210,255,0.35)'; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-      //큰 들보 옆 배관 2줄
+      g.strokeStyle = bg; g.lineWidth = (b % 2 == 0) ? 14 : 6;
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      g.strokeStyle = 'rgba(160,210,255,0.35)'; g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
       if (b % 2 == 0) {
         var nx = -sa, ny = ca;
-        ctx.strokeStyle = 'rgba(120,150,190,0.55)'; ctx.lineWidth = 2.5;
+        g.strokeStyle = 'rgba(120,150,190,0.55)'; g.lineWidth = 2.5;
         [-11, 11].forEach(function (o) {
-          ctx.beginPath(); ctx.moveTo(x0 + nx * o * 0.15, y0 + ny * o * 0.15); ctx.lineTo(x1 + nx * o, y1 + ny * o); ctx.stroke();
+          g.beginPath(); g.moveTo(x0 + nx * o * 0.15, y0 + ny * o * 0.15); g.lineTo(x1 + nx * o, y1 + ny * o); g.stroke();
         });
       }
     }
+    return c;
+  }
+
+  function drawCeiling(ctx, W, H, vx, vy, speed, t, f) {
+    if (!lampSprite) { lampSprite = glowSprite('120,220,255', 32); beaconSprite = glowSprite('255,70,70', 32); }
+    var key = W + 'x' + H;
+    if (!beamLayer || beamKey != key) { beamLayer = makeBeamLayer(W, H, f); beamKey = key; }
+    ctx.save();
+    //지평선 위쪽만
+    ctx.beginPath(); ctx.rect(0, 0, W, vy + 2); ctx.clip();
+    //천장 어둡게 + 들보 + 배관 (미리 그려둔 그림)
+    ctx.drawImage(beamLayer, vx - W, vy - H);
 
     //링 기둥(아치): 앞으로 다가오며 지나감
     var phase = (t * speed) % RIB_GAP;
@@ -125,14 +141,15 @@ window.GDCity = (function () {
       //링 위 조명등
       if (fog < 0.85) {
         ctx.globalCompositeOperation = 'lighter';
+        var la0 = ctx.globalAlpha;
+        ctx.globalAlpha = la0 * 0.75 * (1 - fog);
+        var lr = Math.min(7, Math.max(1.5, th * 0.35)) * 2.2;   //조명 크기 제한(가까이 와도 커지지 않음)
         for (var L = 1; L < 8; L++) {
           var la = Math.PI + L * Math.PI / 8;
           var lx = vx + Math.cos(la) * (R - th * 0.32), ly = vy + Math.sin(la) * (R - th * 0.32);
-          var lr = Math.min(7, Math.max(1.5, th * 0.35));   //조명 크기 제한(가까이 와도 커지지 않음)
-          var lg = ctx.createRadialGradient(lx, ly, 0, lx, ly, lr * 2.2);
-          lg.addColorStop(0, 'rgba(230,250,255,' + (0.75 * (1 - fog)).toFixed(3) + ')'); lg.addColorStop(1, 'rgba(120,220,255,0)');
-          ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly, lr * 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.drawImage(lampSprite, lx - lr, ly - lr, lr * 2, lr * 2);   //미리 그려둔 빛 그림 사용
         }
+        ctx.globalAlpha = la0;
         ctx.globalCompositeOperation = 'source-over';
       }
       //링에 달린 장치(깜빡이는 모듈): 링마다 위치가 다름
@@ -142,8 +159,7 @@ window.GDCity = (function () {
         var mx = vx + Math.cos(ma) * R, my = vy + Math.sin(ma) * R;
         var mw = th * 1.6, mh = th * 1.0;
         ctx.save(); ctx.translate(mx, my); ctx.rotate(ma + Math.PI / 2);
-        var mg = ctx.createLinearGradient(0, -mh, 0, mh); mg.addColorStop(0, '#5d6d88'); mg.addColorStop(1, '#1b2232');
-        ctx.fillStyle = mg; ctx.fillRect(-mw / 2, -mh / 2, mw, mh);
+        ctx.fillStyle = '#3a4660'; ctx.fillRect(-mw / 2, -mh / 2, mw, mh);
         ctx.strokeStyle = 'rgba(140,200,255,0.6)'; ctx.lineWidth = 1; ctx.strokeRect(-mw / 2, -mh / 2, mw, mh);
         if (Math.sin(t * 0.15 + zz) > 0) {
           ctx.globalCompositeOperation = 'lighter';
@@ -257,9 +273,7 @@ window.GDCity = (function () {
         var ix = b.left ? ax1 : ax0;
 
         // 옆면 (통로 쪽)
-        var sg = ctx.createLinearGradient(0, YT, 0, YB);
-        sg.addColorStop(0, rgb(mixc(SIDE_TOP, FOG, fog))); sg.addColorStop(1, rgb(mixc(SIDE_BOT, FOG, fog)));
-        ctx.fillStyle = sg;
+        ctx.fillStyle = rgb(mixc(mixc(SIDE_TOP, SIDE_BOT, 0.5), FOG, fog));   //(최적화) 그라데이션 대신 단색
         ctx.beginPath();
         ctx.moveTo(sx(ix, z1), YB); ctx.lineTo(sx(ix, z1), YT);
         ctx.lineTo(sx(ix, z2), sy(y1, z2)); ctx.lineTo(sx(ix, z2), sy(y0, z2));
@@ -275,12 +289,10 @@ window.GDCity = (function () {
         }
 
         // 앞면 (유리 느낌 그라데이션 + 반사광)
-        var fg = ctx.createLinearGradient(X0, YT, X1, YB);
-        fg.addColorStop(0, rgb(mixc(FRONT_TOP, FOG, fog)));
-        fg.addColorStop(0.55, rgb(mixc(FRONT_BOT, FOG, fog)));
-        fg.addColorStop(1, rgb(mixc([20, 40, 76], FOG, fog)));
-        ctx.fillStyle = fg;
+        ctx.fillStyle = rgb(mixc(FRONT_BOT, FOG, fog));   //(최적화) 단색 + 위쪽 반사광 띠
         ctx.fillRect(X0, YT, X1 - X0, YB - YT);
+        ctx.fillStyle = rgb(mixc(FRONT_TOP, FOG, fog), 0.6);
+        ctx.fillRect(X0, YT, X1 - X0, (YB - YT) * 0.35);
 
         // 네온 테두리
         ctx.strokeStyle = rgb(neon, edgeA);
@@ -299,15 +311,12 @@ window.GDCity = (function () {
           // 세로 빛줄기 (위에서 아래로 흐르는 빛)
           for (var st = 0; st < b.strips; st++) {
             var lx = X0 + fw * (st + 1) / (b.strips + 1);
-            var lg = ctx.createLinearGradient(0, YT, 0, YB);
             var ph = ((t * 0.01 + b.blink + st) % 1);
-            lg.addColorStop(0, rgb(neon, 0));
-            lg.addColorStop(Math.max(0, ph - 0.15), rgb(neon, 0.15 * (1 - fog)));
-            lg.addColorStop(ph, rgb(neon, 0.9 * (1 - fog)));
-            lg.addColorStop(Math.min(1, ph + 0.05), rgb(neon, 0.15 * (1 - fog)));
-            lg.addColorStop(1, rgb(neon, 0.1 * (1 - fog)));
-            ctx.fillStyle = lg;
-            ctx.fillRect(lx - Math.max(0.6, fw * 0.02), YT, Math.max(1.2, fw * 0.04), fh);
+            var sw2 = Math.max(1.2, fw * 0.04), sx2 = lx - sw2 / 2;
+            ctx.fillStyle = rgb(neon, 0.13 * (1 - fog));   //(최적화) 희미한 줄 + 흐르는 밝은 토막
+            ctx.fillRect(sx2, YT, sw2, fh);
+            ctx.fillStyle = rgb(neon, 0.85 * (1 - fog));
+            ctx.fillRect(sx2, YT + fh * ph, sw2, fh * 0.1);
           }
         }
       }
@@ -323,11 +332,10 @@ window.GDCity = (function () {
       var on = Math.sin(t * 0.12 + b.blink) > 0.3;
       if (on && fog < 0.95) {
         var br = Math.max(2, 9 / z1);
-        var bgd = ctx.createRadialGradient(cxT, topY, 0, cxT, topY, br);
-        bgd.addColorStop(0, 'rgba(255,120,120,' + (0.95 * (1 - fog)).toFixed(3) + ')');
-        bgd.addColorStop(1, 'rgba(255,60,60,0)');
         ctx.globalCompositeOperation = 'lighter';
-        ctx.fillStyle = bgd; ctx.beginPath(); ctx.arc(cxT, topY, br, 0, Math.PI * 2); ctx.fill();
+        var ba0 = ctx.globalAlpha; ctx.globalAlpha = ba0 * 0.95 * (1 - fog);
+        ctx.drawImage(beaconSprite, cxT - br, topY - br, br * 2, br * 2);   //(최적화) 미리 그린 빛
+        ctx.globalAlpha = ba0;
         ctx.globalCompositeOperation = 'source-over';
       }
     }

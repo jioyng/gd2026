@@ -458,7 +458,37 @@ function gdDrawEnemy(e, w, h){
     var x = e.enemyx - 40, y = e.enemyy;
     var ds = gdEnemyDrawSize(e, w, h), dw = ds.dw, dh = ds.dh;
     e.gdDrawW = dw; e.gdDrawH = dh; e.gdBaseW = w; e.gdBaseH = h;
-    Context.drawImage(e.enemyImage, x + w / 2 - dw / 2, y + h / 2 - dh / 2, dw, dh);
+    drawGlowImage(e.enemyImage, '255,90,90', 12, x + w / 2 - dw / 2, y + h / 2 - dh / 2, dw, dh);   //붉은 빛 테두리(미리 그린 그림)
+}
+
+//////////////////(최적화) 빛 테두리 그림 캐시: 이미지마다 한 번만 빛 번짐을 그려두고 재사용
+var glowCache = {};
+function drawGlowImage(img, rgb, blur, x, y, w, h){
+    if (!img || !img.complete || !img.naturalWidth){ try { Context.drawImage(img, x, y, w, h); } catch (e) {} return; }
+    var key = img.src + '|' + rgb + '|' + blur;
+    var g = glowCache[key];
+    if (!g){
+        //큰 원본은 줄여서 캐시(메모리/속도)
+        var maxS = 256, s = Math.min(1, maxS / Math.max(img.naturalWidth, img.naturalHeight));
+        var iw = Math.round(img.naturalWidth * s), ih = Math.round(img.naturalHeight * s), pad = Math.round(blur * 1.5);
+        var cv = document.createElement('canvas'); cv.width = iw + pad * 2; cv.height = ih + pad * 2;
+        var cx = cv.getContext('2d');
+        cx.shadowColor = 'rgba(' + rgb + ',0.95)'; cx.shadowBlur = blur;
+        cx.drawImage(img, pad, pad, iw, ih);
+        g = glowCache[key] = { c: cv, iw: iw, ih: ih, pad: pad };
+    }
+    var sx = w / g.iw, sy = h / g.ih;
+    Context.drawImage(g.c, x - g.pad * sx, y - g.pad * sy, g.c.width * sx, g.c.height * sy);
+}
+//총알 머리 빛 그림 캐시(색마다 하나)
+var bulletSprites = {};
+function bulletSprite(rgb){
+    if (bulletSprites[rgb]) return bulletSprites[rgb];
+    var c = document.createElement('canvas'); c.width = c.height = 64;
+    var g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(' + rgb + ',0.95)'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    return (bulletSprites[rgb] = c);
 }
 
 //////////////////적 총알 (새 시스템): 원근감(멀리 작게 -> 다가올수록 크고 빠르게), 빛나는 꼬리, 다양한 패턴
@@ -513,6 +543,7 @@ function hitPlayerBy(owner){
 }
 function eBulletsUpdate(){
     if (status != 2){ return; }
+    var pendingHit = null;
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight, c = Context, pc = playerCenter();
     //회전 탄막 발사 중인 적
     for (var k = 0; k < enemy_array.length; k++){
@@ -572,26 +603,27 @@ function eBulletsUpdate(){
             //꼬리 빛줄기
             var tl = Math.max(10, spd * 5);
             var tx = b.x - Math.cos(Math.atan2(vy, vx)) * tl, ty = b.y - Math.sin(Math.atan2(vy, vx)) * tl;
-            var tg = c.createLinearGradient(tx, ty, b.x, b.y);
-            tg.addColorStop(0, 'rgba(' + col + ',0)'); tg.addColorStop(1, 'rgba(' + col + ',0.85)');
-            c.strokeStyle = tg; c.lineWidth = size * 0.9;
+            //(최적화) 꼬리: 그라데이션 대신 굵기가 다른 두 줄
+            c.strokeStyle = 'rgba(' + col + ',0.25)'; c.lineWidth = size * 0.9;
             c.beginPath(); c.moveTo(tx, ty); c.lineTo(b.x, b.y); c.stroke();
-            //머리: 색 번짐 + 하얀 중심
-            var hg = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, size * 1.4);
-            hg.addColorStop(0, 'rgba(255,255,255,1)'); hg.addColorStop(0.3, 'rgba(' + col + ',0.95)'); hg.addColorStop(1, 'rgba(' + col + ',0)');
-            c.fillStyle = hg; c.beginPath(); c.arc(b.x, b.y, size * 1.4, 0, Math.PI * 2); c.fill();
+            c.strokeStyle = 'rgba(' + col + ',0.6)'; c.lineWidth = size * 0.4;
+            c.beginPath(); c.moveTo((tx + b.x) / 2, (ty + b.y) / 2); c.lineTo(b.x, b.y); c.stroke();
+            //머리: 미리 그린 빛 그림
+            c.drawImage(bulletSprite(col), b.x - size * 1.4, b.y - size * 1.4, size * 2.8, size * 2.8);
         }
         //맞았는지
         var rr = size * 0.45;
         if (gameTime >= playerInvulUntil && gameTime >= dashInvulUntil && b.x + rr > hx0 && b.x - rr < hx1 && b.y + rr > hy0 && b.y - rr < hy1){
             eBullets.splice(i, 1);
             burst(b.x, b.y, col, 10);
-            hitPlayerBy(b.owner);
+            if (!pendingHit) pendingHit = b.owner || true;   //피격 처리는 그리기를 마친 뒤에(캔버스 상태 꼬임 방지)
             continue;
         }
         if (b.x < -60 || b.x > W + 60 || b.y < -60 || b.y > H + 60 || b.t > 600) eBullets.splice(i, 1);
     }
     c.restore();
+    //맞았으면 그리기를 마친 뒤에 피격 처리
+    if (pendingHit) hitPlayerBy(pendingHit === true ? null : pendingHit);
 }
 //레벨에 따라 동시에 나오는 적 수: 처음 2기 -> 최대 8기
 function gdMaxEnemies(){ return Math.min(8, 2 + gdLevel()); }
@@ -651,15 +683,11 @@ function gdJetUpdate(e){
     Context.save();
     Context.translate(x, y);
     Context.rotate(Math.sin(j.t * 0.07 + j.wob) * 0.25 * (1 - p));
-    Context.shadowColor = 'rgba(255,90,90,0.8)'; Context.shadowBlur = 10;
-    Context.drawImage(JET_SPRITE, -w / 2, -h / 2, w, h);
-    Context.shadowBlur = 0;
+    Context.drawImage(JET_SPRITE, -w / 2, -h / 2, w, h);   //(최적화) 빛 번짐 계산 없이
     Context.globalCompositeOperation = 'lighter';
     [-0.13, 0.13].forEach(function(o){
         var fx = w * o, fy = h * 0.28, fr = w * 0.12 * (0.8 + Math.random() * 0.3);
-        var fg = Context.createRadialGradient(fx, fy, 0, fx, fy, fr);
-        fg.addColorStop(0, 'rgba(255,255,255,0.95)'); fg.addColorStop(0.4, 'rgba(110,210,255,0.8)'); fg.addColorStop(1, 'rgba(60,140,255,0)');
-        Context.fillStyle = fg; Context.beginPath(); Context.arc(fx, fy, fr, 0, Math.PI * 2); Context.fill();
+        Context.drawImage(bulletSprite('110,210,255'), fx - fr, fy - fr, fr * 2, fr * 2);
     });
     Context.restore();
     e.gdRect = { x: x - w / 2, y: y - h / 2, w: w, h: h };
@@ -1134,10 +1162,12 @@ function railUpdate(){
         var prog = 1 - Math.min(1, d / total);
         var size = (22 + powerLevel * 3) * (1 - prog * 0.6);
         //꼬리 빛줄기
-        var tg = c.createLinearGradient(px - dx / d * size * 2.5, py - dy / d * size * 2.5, b.x, b.y);
-        tg.addColorStop(0, 'rgba(80,200,255,0)'); tg.addColorStop(1, 'rgba(170,240,255,0.95)');
-        c.strokeStyle = tg; c.lineWidth = size * 0.45; c.lineCap = 'round';
-        c.beginPath(); c.moveTo(px - dx / d * size * 2.5, py - dy / d * size * 2.5); c.lineTo(b.x, b.y); c.stroke();
+        var tx0 = px - dx / d * size * 2.5, ty0 = py - dy / d * size * 2.5;   //(최적화) 그라데이션 대신 두 줄
+        c.lineCap = 'round';
+        c.strokeStyle = 'rgba(80,200,255,0.35)'; c.lineWidth = size * 0.45;
+        c.beginPath(); c.moveTo(tx0, ty0); c.lineTo(b.x, b.y); c.stroke();
+        c.strokeStyle = 'rgba(190,245,255,0.9)'; c.lineWidth = size * 0.2;
+        c.beginPath(); c.moveTo((tx0 + b.x) / 2, (ty0 + b.y) / 2); c.lineTo(b.x, b.y); c.stroke();
         //머리(밝은 구슬)
         c.drawImage(laser01, b.x - size, b.y - size, size * 2, size * 2);
         //맞았는지 확인 -> 원래 게임의 피격 처리(점수/폭발/에너지) 그대로 사용
@@ -3188,9 +3218,8 @@ function player_move(){
     //기체가 배경에서 잘 보이도록 푸른 빛 테두리, 맞은 뒤 무적 시간에는 깜빡임
     Context.save();
     if (gameTime < playerInvulUntil && Math.floor(gameTime / 4) % 2 == 0) Context.globalAlpha = 0.3;
-    Context.shadowColor = "rgba(120,210,255,0.95)";
-    Context.shadowBlur = 16;
-    Context.drawImage(playerImage,playerX,playerY,playerWidth + Math.floor(Math.random() * 2),playerHeight + Math.floor(Math.random() * 3));
+    //(최적화) 매 프레임 빛 번짐 계산 대신 미리 그려둔 빛 테두리 그림 사용
+    drawGlowImage(playerImage, '120,210,255', 16, playerX, playerY, playerWidth + Math.floor(Math.random() * 2), playerHeight + Math.floor(Math.random() * 3));
     Context.restore();
     //새 기체: 등/다리 추진기 불꽃(움직임에 따라 세기와 방향이 바뀜)
     drawThrusters(playerX, playerY, playerWidth, playerHeight);
@@ -4957,7 +4986,7 @@ function enemy_collision(){
                 //Context.drawImage(backgroundImage,gameTime/20 * -1,  gameTime/20 * -1 ,theCanvas.clientWidth + gameTime/20,theCanvas.clientHeight + gameTime/20);
                 
                 //적이 강할수록 i를 높게한다.(i = 점수)
-                for (var i=0;i<=this.ini_enemy_life*10*(this.enemyh/20);i++){
+                for (var i=0;i<=Math.min(12, this.ini_enemy_life*10*(this.enemyh/20));i++){   //폭발 그림 수 제한(예전엔 한 프레임에 수백 번 그려 하얗게 번쩍이고 느려짐)
             
                     Context.drawImage(this.explosionImage01,this.enemyx-Math.floor(Math.random()*30),this.enemyy+Math.floor(Math.random()*40),100 - i,100 - i);
                     Context.drawImage(this.explosionImage01,this.enemyx+Math.floor(Math.random()*60),this.enemyy+Math.floor(Math.random()*50),20 - i,20 - i);
@@ -5277,7 +5306,7 @@ function enemy_move(){
         // this.weapponX = this.enemyx;
         // this.weapponY = 100 +  Math.floor(Math.random() * 100);
 
-        Context.save(); Context.shadowColor = "rgba(255,90,90,0.9)"; Context.shadowBlur = 12;   //적이 잘 보이도록 붉은 빛 테두리
+        Context.save();   //(붉은 빛 테두리는 gdDrawEnemy 에서 미리 그린 그림으로)
         gdDrawEnemy(this, this.enemyw, this.enemyh);   //거리감 있게(멀면 작게, 가까이 오면 크게)
         Context.restore();
         
@@ -5299,7 +5328,7 @@ function enemy_move(){
  
 
         //적의 이동 원근효과를 주기위해 크기에 *this.Edistance/5
-        Context.save(); Context.shadowColor = "rgba(255,90,90,0.9)"; Context.shadowBlur = 12;   //적이 잘 보이도록 붉은 빛 테두리
+        Context.save();   //(붉은 빛 테두리는 gdDrawEnemy 에서 미리 그린 그림으로)
         gdDrawEnemy(this, this.enemyw*this.Edistance/5, this.enemyh*this.Edistance/5);
         Context.restore();
         //적이 너무 작은경우(멀리있는경우) 총은 그려주지 않는다.(총이 몸체박으로 삐져나와 이상함.)
@@ -8791,6 +8820,12 @@ function player_collision(){
 
 ////////////////// 화면 로드(게임 프래임 수 만큼)
 function drawScreen(){ 
+    //매 프레임 캔버스 상태 초기화 (예전 코드의 save/restore 짝이 안 맞아 밝게 섞이는 상태가 남던 문제 방지)
+    Context.setTransform(1, 0, 0, 1, 0, 0);
+    Context.globalCompositeOperation = 'source-over';
+    Context.globalAlpha = 1;
+    Context.shadowBlur = 0;
+    Context.shadowColor = 'rgba(0,0,0,0)';
 
     //게임 진행 컨텍스트(레이어)
     Context.fillStyle = "#000000";
