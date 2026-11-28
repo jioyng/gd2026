@@ -751,7 +751,10 @@ function jetDamage(e, dmg){
 
 //////////////////이동 속도: 기본 속도 + 파워 레벨마다 빨라짐
 var PLAYER_BASE_SPEED = 6, PLAYER_SPEED_PER_POWER = 0.7;
-function gdPlayerSpeed(){ return PLAYER_BASE_SPEED + powerLevel * PLAYER_SPEED_PER_POWER; }
+//기체별 성능: 기체 01(남성형) = 파워 1단계로 시작(강함), 기체 02(여성형) = 파워 0으로 시작하지만 25% 더 빠름
+function mechaBasePower(){ return (mNum == 2) ? 0 : 1; }
+function mechaSpeedMul(){ return (mNum == 2) ? 1.25 : 1; }
+function gdPlayerSpeed(){ return (PLAYER_BASE_SPEED + powerLevel * PLAYER_SPEED_PER_POWER) * mechaSpeedMul(); }
 
 //////////////////회피(대시): 같은 방향을 빠르게 두 번 -> 그 방향으로 순간 회피(잠깐 무적 + 잔상)
 var DASH_DIST = 230, DASH_FRAMES = 8, DASH_WINDOW = 18;   //18프레임(약 0.35초) 안에 같은 방향 두 번
@@ -771,7 +774,8 @@ function gdDirTap(code){
 }
 function gdDash(way){
     var v = DIR_VEC[way]; if (!v || dash) return;
-    dash = { vx: v[0] * DASH_DIST / DASH_FRAMES, vy: v[1] * DASH_DIST / DASH_FRAMES, t: 0 };
+    var dd = DASH_DIST * mechaSpeedMul();   //기체 02는 회피도 더 멀리
+    dash = { vx: v[0] * dd / DASH_FRAMES, vy: v[1] * dd / DASH_FRAMES, t: 0 };
     dashInvulUntil = gameTime + DASH_FRAMES + 10;   //회피 중 총알 무적(검 공격은 못 피함)
     camKick = 0.18;   //회피 순간 화각이 잠깐 넓어짐
     try { warp_sound.currentTime = 0; warp_sound.play(); } catch (e) {}
@@ -1046,17 +1050,19 @@ function meleeUpdate(){
         c.fillStyle = vg; c.fillRect(0, 0, W, H);
     }
 
+    //칼 색: 기체 01 = 보라/하늘, 기체 02 = 진홍/분홍
+    function swc(k){ return (FEM ? { out:'255,30,90', mid:'255,90,150', tip:'255,190,215', spark:'255,120,170', cross:'255,220,230' } : { out:'150,90,255', mid:'120,225,255', tip:'190,240,255', spark:'160,230,255', cross:'255,230,255' })[k]; }
     //내 검 자동 활성화 표시: 기체 옆에 빛나는 빔사벨 + 안내
     if (meleeActive){
         var side = lastSwipeDir, bx = pc.x + side * playerWidth * 0.42, by = pc.y;
         c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
         var bl = playerHeight * 0.9, flick = 0.85 + Math.random() * 0.15;
-        [[22, 'rgba(150,90,255,0.35)'], [10, 'rgba(120,220,255,0.8)'], [4, 'rgba(255,255,255,0.95)']].forEach(function(s){
+        [[22, 'rgba(' + swc('out') + ',0.35)'], [10, 'rgba(' + swc('mid') + ',0.8)'], [4, 'rgba(255,255,255,0.95)']].forEach(function(s){
             c.strokeStyle = s[1]; c.lineWidth = s[0] * flick;
             c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + side * bl * 0.25, by - bl); c.stroke();
         });
         c.restore();
-        c.save(); c.fillStyle = 'rgba(190,240,255,0.95)'; c.font = 'bold 24px Arial'; c.textAlign = 'center';
+        c.save(); c.fillStyle = 'rgba(' + swc('tip') + ',0.95)'; c.font = 'bold 24px Arial'; c.textAlign = 'center';
         c.fillText(ls_VColor == 'yellow' ? '◀ 좌우로 밀어 베기 ▶' : '◀ SWIPE TO SLASH ▶', W / 2, H * 0.8);
         c.restore();
     }
@@ -1070,14 +1076,14 @@ function meleeUpdate(){
             //검기: 앞으로 날아가는 초승달
             sl.x += sl.vx;
             c.translate(sl.x, sl.y);
-            [[34, 'rgba(150,90,255,' + (0.5 * (1 - p)) + ')'], [16, 'rgba(120,230,255,' + (0.9 * (1 - p)) + ')'], [5, 'rgba(255,255,255,' + (1 - p) + ')']].forEach(function(st){
+            [[34, 'rgba(' + swc('out') + ',' + (0.5 * (1 - p)) + ')'], [16, 'rgba(' + swc('mid') + ',' + (0.9 * (1 - p)) + ')'], [5, 'rgba(255,255,255,' + (1 - p) + ')']].forEach(function(st){
                 c.strokeStyle = st[1]; c.lineWidth = st[0];
                 c.beginPath(); c.arc(0, 0, 80, sl.dir > 0 ? -1 : Math.PI - 1 + 0.0, sl.dir > 0 ? 1 : Math.PI + 1); c.stroke();
             });
             for (var q = 0; q < enemy_array.length; q++){
                 var en = enemy_array[q], ecc = enemyCenter(en); if (!ecc) continue;
                 if (Math.abs(ecc.x - sl.x) < 90 + ecc.r.w / 2 && Math.abs(ecc.y - sl.y) < 120 + ecc.r.h / 2 && !sl['hit' + q]){
-                    sl['hit' + q] = true; damageEnemy(en, 4); burst(ecc.x, ecc.y, '160,230,255', 12);
+                    sl['hit' + q] = true; damageEnemy(en, 4); burst(ecc.x, ecc.y, swc('spark'), 12);
                 }
             }
         } else {
@@ -1088,15 +1094,15 @@ function meleeUpdate(){
             //칼날 + 칼끝 번쩍
             var bx0 = sl.x + Math.cos(head) * sl.R * 0.2, by0 = sl.y + Math.sin(head) * sl.R * 0.2;
             var bx1 = sl.x + Math.cos(head) * sl.R * 1.08, by1 = sl.y + Math.sin(head) * sl.R * 1.08;
-            [[16, 'rgba(150,90,255,' + (0.45 * (1 - p)) + ')'], [7, 'rgba(140,230,255,' + (0.95 * (1 - p)) + ')'], [2.5, 'rgba(255,255,255,' + (1 - p) + ')']].forEach(function(st){
+            [[16, 'rgba(' + swc('out') + ',' + (0.45 * (1 - p)) + ')'], [7, 'rgba(' + swc('mid') + ',' + (0.95 * (1 - p)) + ')'], [2.5, 'rgba(255,255,255,' + (1 - p) + ')']].forEach(function(st){
                 c.strokeStyle = st[1]; c.lineWidth = st[0];
                 c.beginPath(); c.moveTo(bx0, by0); c.lineTo(bx1, by1); c.stroke();
             });
-            if (p < 0.6){ var tg2 = 50 * (1 - p); c.drawImage(bulletSprite('190,240,255'), bx1 - tg2 / 2, by1 - tg2 / 2, tg2, tg2); }
+            if (p < 0.6){ var tg2 = 50 * (1 - p); c.drawImage(bulletSprite(swc('tip')), bx1 - tg2 / 2, by1 - tg2 / 2, tg2, tg2); }
             for (var ghost = 0; ghost < 4; ghost++){
                 var gh = head - sweep * 0.12 * ghost;
                 var fade = (1 - p) * (1 - ghost * 0.22);
-                [[46, 'rgba(150,80,255,' + (0.35 * fade) + ')'], [22, 'rgba(110,220,255,' + (0.85 * fade) + ')'], [7, 'rgba(255,255,255,' + fade + ')']].forEach(function(st){
+                [[46, 'rgba(' + swc('out') + ',' + (0.35 * fade) + ')'], [22, 'rgba(' + swc('mid') + ',' + (0.85 * fade) + ')'], [7, 'rgba(255,255,255,' + fade + ')']].forEach(function(st){
                     c.strokeStyle = st[1]; c.lineWidth = st[0] * (1 - ghost * 0.15);
                     c.beginPath();
                     if (sl.dir > 0) c.arc(sl.x, sl.y, sl.R, Math.max(start, gh - 1.1), gh);
@@ -1106,11 +1112,11 @@ function meleeUpdate(){
             }
             if (sl.cross && p > 0.3){   //Lv2+: 반대 방향 교차 베기
                 var cp = (p - 0.3) / 0.7;
-                c.strokeStyle = 'rgba(255,230,255,' + (0.9 * (1 - cp)) + ')'; c.lineWidth = 12 * (1 - cp) + 2;
+                c.strokeStyle = 'rgba(' + swc('cross') + ',' + (0.9 * (1 - cp)) + ')'; c.lineWidth = 12 * (1 - cp) + 2;
                 c.beginPath(); c.arc(sl.x, sl.y, sl.R * 0.85, sl.dir > 0 ? 1.4 - cp * 2.4 : Math.PI - 1.4 + cp * 2.4 - 0.9, sl.dir > 0 ? 1.4 - cp * 2.4 + 0.9 : Math.PI - 1.4 + cp * 2.4); c.stroke();
             }
             if (sl.t <= 2){   //번쩍
-                c.fillStyle = 'rgba(200,240,255,0.18)'; c.fillRect(0, 0, W, H);
+                c.fillStyle = 'rgba(' + swc('tip') + ',0.18)'; c.fillRect(0, 0, W, H);
             }
         }
         c.restore();
@@ -1689,7 +1695,7 @@ function weaponsUpdate(){
 }
 
 //////////////////에너지 캡슐: 가끔 나타나서 먹으면 파워 업 (총알 속도/연사/개수/공격력)
-var powerLevel = 0, POWER_MAX = 5;
+var powerLevel = (window.location.search.substring(1) == '2') ? 0 : 1, POWER_MAX = 5;   //첫 시작 파워: 기체 01 = 1, 기체 02 = 0
 var capsules = [];
 var nextCapsule = 700;
 var powerText = { until: 0, text: '' };
@@ -2077,6 +2083,46 @@ var init_Pdistance = 0;            //게임 진행 방향 타겟에서 플레이
 var init_Edistance = 0;            //게임 진행 방향 타켓에서 적까지의 거리
 
 //게임 계속 or 종료 버튼
+//화면 가운데 배치용 (가상 화면 크기 기준)
+function scrW(){ return (typeof VIRTUAL_W != 'undefined' && VIRTUAL_W) ? VIRTUAL_W : ls_width; }
+function scrH(){ return (typeof VIRTUAL_H != 'undefined' && VIRTUAL_H) ? VIRTUAL_H : ls_height; }
+//다시 하기 / 나가기 / 이어하기 버튼: 화면 가운데에 나란히
+var END_BW = 250, END_BH = 104, END_GAP = 36;
+function endButtonsY(){ return scrH() * 0.5; }
+function layoutEndButtons(){
+    var W = scrW(), y = endButtonsY();
+    button_play = new Path2D(); button_play.rect(W / 2 - END_GAP / 2 - END_BW, y, END_BW, END_BH);
+    button_end = new Path2D(); button_end.rect(W / 2 + END_GAP / 2, y, END_BW, END_BH);
+    button_continue = new Path2D(); button_continue.rect(W / 2 - 200, y + END_BH + 40, 400, END_BH);
+}
+function drawEndButton(x, y, w, h, label, hot){
+    var c = Context;
+    c.save();
+    c.globalAlpha = 1; c.lineWidth = 3;
+    var r = 18;
+    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+    c.fillStyle = hot ? 'rgba(200,30,50,0.75)' : 'rgba(10,20,35,0.7)'; c.fill();
+    c.strokeStyle = hot ? 'rgba(255,140,150,0.95)' : 'rgba(160,225,255,0.9)'; c.stroke();
+    c.fillStyle = '#ffffff'; c.font = 'bold 44px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(label, x + w / 2, y + h / 2 + 2);
+    c.restore();
+}
+function drawEndScreen(){
+    layoutEndButtons();
+    var W = scrW(), y = endButtonsY();
+    drawEndButton(W / 2 - END_GAP / 2 - END_BW, y, END_BW, END_BH, 'Retry', true);
+    drawEndButton(W / 2 + END_GAP / 2, y, END_BW, END_BH, 'Exit', false);
+    if (ls_DColor == "green") drawEndButton(W / 2 - 200, y + END_BH + 40, 400, END_BH, 'Continue', false);
+}
+//가운데 큰 글자 (Ready / Pause / Game Over)
+function drawCenterTitle(text, yRatio, size){
+    var c = Context;
+    c.save(); c.globalAlpha = 1;
+    c.font = 'bold ' + size + 'px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.shadowColor = 'rgba(80,180,255,0.9)'; c.shadowBlur = 24;
+    c.fillStyle = '#ffffff'; c.fillText(text, scrW() / 2, scrH() * yRatio);
+    c.restore();
+}
 var button_play = null;
 button_play = new Path2D();
 button_play.fillStyle = "rgb(242, 255, 0)";
@@ -2090,6 +2136,7 @@ var button_continue = null;
 button_continue = new Path2D();
 button_continue.fillStyle = "rgb(242, 255, 0)";
 button_continue.rect(ls_width/2 - 250, ls_height - ls_height/4 - 60 , 500, 150);
+layoutEndButtons();
 
 
 //초기설정 게임 변수에 저장
@@ -3381,7 +3428,7 @@ function game_init(){
     gameScore = init_gameScore;
     window.__gdLaunchSnd = false;   //새 게임 출격 소리 다시 허용
     //새 게임: 파워/캡슐/레일건 탄 초기화
-    powerLevel = 0; capsules = []; railShots = []; nextCapsule = 700; aimX = null;
+    powerLevel = mechaBasePower(); capsules = []; railShots = []; nextCapsule = 700; aimX = null;
     swordLevel = 0; slashes = []; sparks = []; popText = []; nextCharge = 1500;
     eBullets = [];
     Timer_Id = init_Timer_Id;
@@ -4994,7 +5041,7 @@ function enemy_init(index){
             Context.globalAlpha = 1;
             Context.font  = "30px Arial";  
             Context.fillStyle = '#ffffff';
-            Context.fillText(FEM ? "저 녀석이 보스인가?" : "저 녀석이 보스인가?",ls_width/2 - ls_width/10,50);             
+            Context.fillText(FEM ? "잠깐, 저건... 보스야!" : "저 녀석이 보스인가?",ls_width/2 - ls_width/10,50);             
         } 
         
         //alert("두번째 보스 출현(enemy_boss_02_status):"+enemy_boss_02_status )
@@ -5014,7 +5061,7 @@ function enemy_init(index){
             Context.globalAlpha = 1;
             Context.font  = "30px Arial";  
             Context.fillStyle = '#ffffff';
-            Context.fillText(FEM ? "저 녀석이 보스인가?" : "저 녀석이 보스인가?",ls_width/2 - ls_width/10,50);
+            Context.fillText(FEM ? "잠깐, 저건... 보스야!" : "저 녀석이 보스인가?",ls_width/2 - ls_width/10,50);
             //Context.fill(); 
         }  
     }else { 
@@ -6170,7 +6217,7 @@ function game_background(){
                         // Context.globalAlpha = 1;
                         // Context.font  = "30px Arial";  
                         // Context.fillStyle = '#ffffff';
-                        // Context.fillText("자! 출발하자.",ls_width/2 - ls_width/10,50);
+                        // Context.fillText(FEM ? "좋아, 간다!" : "자! 출발하자.",ls_width/2 - ls_width/10,50);
                     }
                 }   
 
@@ -7630,11 +7677,11 @@ function game_status(){
         clearInterval(Timer_Id);
         return;
     }else if (status == 3){
-        Context.fillText("Pause", (theCanvas.clientWidth - ini_player_width) / 2 - theCanvas.offsetLeft - 100, theCanvas.clientHeight / 2 - theCanvas.offsetTop);
+        drawCenterTitle("Pause", 0.42, 110);
         clearInterval(Timer_Id);
         return;
     }else if (status == 4){
-        Context.fillText("Game Over", (theCanvas.clientWidth - ini_player_width) / 2 - theCanvas.offsetLeft - 200, theCanvas.clientHeight / 2 - theCanvas.offsetTop);
+        drawCenterTitle("Game Over", 0.4, 100);
         clearInterval(Timer_Id);
         return;
     }
@@ -7857,17 +7904,8 @@ GameCanvas.addEventListener('mousedown', function(event) {
             Context.font = '50px Arial';
             //gameEnd(27);
             //게임 재시도 or 나가기
-            Context.stroke(button_play);
-            Context.stroke(button_end);
-            //Context.fillRect(ls_width/2 - 250, ls_height/2 - 250 , 250, 150);
-            Context.fillText("Retry",ls_width/2 - 160, ls_height/2 - 140);
-            Context.fillText("Exit",ls_width/2 + 120, ls_height/2 - 140);
-
-            //개발모드일경우만 이어서 플레이 가능
-            if (ls_DColor == "green"){
-                Context.fillText("Continue",ls_width/2 - 200 + 120, ls_height - ls_height/4);
-                Context.stroke(button_continue);
-            }
+            //다시 하기 / 나가기 (개발 모드는 이어하기도): 화면 가운데에 나란히
+            drawEndScreen();
 
             isKeyDown = [];
             isKeyCode = null; 
@@ -7942,7 +7980,7 @@ function skill_change2(){
 var tmp_time = 0;
 function tmp_text(){ 
     if(gameTime <= tmp_time){ 
-        Context.fillText(FEM ? "무기 변경 완료." : "스킬 변경 완료.",ls_width/2 - ls_width/10,50);
+        Context.fillText(FEM ? "무기 교체, 완료!" : "스킬 변경 완료.",ls_width/2 - ls_width/10,50);
     }else {
         clearInterval(Tmp_Id);
     }
@@ -9529,7 +9567,7 @@ function player_collision(){
                             Context.globalAlpha = 1;
                             Context.font  = "30px Arial";  
                             Context.fillStyle = '#ffffff';
-                            Context.fillText(FEM ? "크게 한방 먹었네..." : "크게 한방 먹었군...",ls_width/2 - ls_width/10,50);
+                            Context.fillText(FEM ? "윽! 제대로 맞았어..." : "크게 한방 먹었군...",ls_width/2 - ls_width/10,50);
                             //Context.fill(); 
                         }                  
 
@@ -9545,7 +9583,7 @@ function player_collision(){
                         Context.globalAlpha = 1;
                         Context.font  = "30px Arial";  
                         Context.fillStyle = '#ffffff';
-                        Context.fillText(FEM ? "이제... 다 끝난 걸까?" : "이제 다 끝난건가...?",ls_width/2 - ls_width/10,50);
+                        Context.fillText(FEM ? "하아... 끝난 거야?" : "이제 다 끝난건가...?",ls_width/2 - ls_width/10,50);
                         //Context.fill();
                     }                         
                     
@@ -9567,7 +9605,7 @@ function player_collision(){
 
                     player_life = player_life - 1;
                     playerInvulUntil = gameTime + PLAYER_INVUL_FRAMES;   //맞은 뒤 잠깐 무적
-                    if (powerLevel > 0) powerLevel--;   //맞으면 파워 1단계 내려감
+                    if (powerLevel > mechaBasePower()) powerLevel--;   //맞으면 파워 1단계 내려감 (기체 기본 파워 아래로는 안 내려감)
                     player_collision_yn = 'Y'; 
 
                     //플레이어에 맞은 미사일은 않보이게 소멸
@@ -9586,7 +9624,7 @@ function player_collision(){
                                 Context.globalAlpha = 1;
                                 Context.font  = "30px Arial";  
                                 Context.fillStyle = '#ffffff';
-                                Context.fillText(FEM ? "앗! 위험해!" : "앗! 위험해.",ls_width/2 - ls_width/10,50);
+                                Context.fillText(FEM ? "위험해! 피해야 돼!" : "앗! 위험해.",ls_width/2 - ls_width/10,50);
                                 //Context.fill();
                             } 
                     }
@@ -9669,7 +9707,7 @@ function drawScreen(){
             Context.globalAlpha = 1;
             Context.font  = "30px Arial";  
             Context.fillStyle = '#ffffff';
-            Context.fillText("자! 출발하자.",ls_width/2 - ls_width/10,50);
+            Context.fillText(FEM ? "좋아, 간다!" : "자! 출발하자.",ls_width/2 - ls_width/10,50);
         }
     }   
 
@@ -9771,7 +9809,7 @@ function drawScreen(){
                 Context.globalAlpha = 1;
                 Context.font  = "30px Arial";  
                 Context.fillStyle = '#ffffff';
-                Context.fillText(FEM ? "여긴 이상 없어 보여." : "여긴 아무이상도 없는것같아...",ls_width/2 - ls_width/10,50);
+                Context.fillText(FEM ? "여긴 괜찮아, 계속 가자!" : "여긴 아무이상도 없는것같아...",ls_width/2 - ls_width/10,50);
                 //Context.fill();
             }   
         }
@@ -9784,7 +9822,7 @@ function drawScreen(){
                 Context.globalAlpha = 1;
                 Context.font  = "30px Arial";  
                 Context.fillStyle = '#ffffff';
-                Context.fillText("벌떼같은 녀석들!",ls_width/2 - ls_width/10,50);
+                Context.fillText(FEM ? "뭐야, 너무 많잖아!" : "벌떼같은 녀석들!",ls_width/2 - ls_width/10,50);
                 //Context.fill();
             }      
         }
@@ -9797,7 +9835,7 @@ function drawScreen(){
                 Context.globalAlpha = 1;
                 Context.font  = "30px Arial";  
                 Context.fillStyle = '#ffffff';
-                Context.fillText(FEM ? "사라져라! 괴물들!" : "죽어랏! 괴물들...",ls_width/2 - ls_width/10,50);
+                Context.fillText(FEM ? "비켜! 다 쓸어버릴 거야!" : "죽어랏! 괴물들...",ls_width/2 - ls_width/10,50);
                 //Context.fill();
             }else {
                 // Context.fillText("",ls_width/2 - ls_width/10,50);
@@ -9891,7 +9929,7 @@ function drawScreen(){
 
     if(gameTime<=50){
         Context.font = '100px Arial';
-        Context.fillText("Ready", (theCanvas.clientWidth - ini_player_width) / 2 - theCanvas.offsetLeft - 100, theCanvas.clientHeight / 2 - theCanvas.offsetTop);
+        drawCenterTitle("Ready", 0.42, 110);
         Context.font = '30px Arial';
     }
 }

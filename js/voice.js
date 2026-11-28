@@ -10,9 +10,10 @@ window.GDVoice = (function () {
   function score(v) {
     if (!/^ko/i.test(v.lang)) return -99;
     var n = v.name, s = 0;
-    if (/natural|neural|online|enhanced|premium/i.test(n)) s += 6;
+    if (/natural|neural|online|enhanced|premium|network/i.test(n)) s += 6;   //고품질(신경망/온라인) 음성 우선
     if (/sunhi|jimin|seohyeon|soonbok|yujin|yuna|sora|google/i.test(n)) s += 4;
-    if (/x-ism|x-kob|x-kod|ko-kr-x/i.test(n)) s += 3;           //안드로이드 Google 음성
+    if (/x-ism|x-kob/i.test(n)) s += 3;                       //안드로이드 Google 여성 음성
+    if (/x-koc|x-kod/i.test(n)) s -= 20;                      //안드로이드 Google 남성 음성 제외
     if (/injoon|bongjin|gookmin|hyunsu|male|minsu|jun/i.test(n) && !/female/i.test(n)) s -= 20;   //남성 음성 제외
     if (/heami/i.test(n)) s -= 4;                                //오래된 기본 음성(기계적) -> 파일 쓰는 편이 나음
     if (!v.localService) s += 1;

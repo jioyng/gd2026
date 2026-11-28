@@ -6,7 +6,7 @@
   <!--<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">-->
   <!--<meta name="viewport" content="width=device-width, user-scalable=no">  -->
   <meta name="viewport" content="width=device-width,height=device-height, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, target-densitydpi=medium-dpi" />
-  <link rel="stylesheet" href="./css/style.css?v=20261128v">
+  <link rel="stylesheet" href="./css/style.css?v=20261128w">
   <link rel="manifest" href="./manifest.json">
   <!--마지막으로 PWA가 Safari에서는 잘 인식하지 않는 경우 가 있습니다. 그것을 대비, 출처: https://uxgjs.tistory.com/225 [UX 공작소] -->
   <!-- <link rel="apple-touch-icon" href="touch-icon-iphone.png">
@@ -17,9 +17,9 @@
     <!--<script type="text/javascript" src="https://code.jquery.com/jquery-2.1.0.min.js" ></script>-->
     <script type="text/javascript" src="./js/jquery-3.3.1.min.js"></script>   
     <!-- <script type="text/javascript" src="./js/hammer.js"></script>   -->
-    <script type="text/javascript" src="./js/Common.js?v=20261128v"></script>
-    <script type="text/javascript" src="./js/audiofx.js?v=20261128v"></script>
-    <script type="text/javascript" src="./js/voice.js?v=20261128v"></script>
+    <script type="text/javascript" src="./js/Common.js?v=20261128w"></script>
+    <script type="text/javascript" src="./js/audiofx.js?v=20261128w"></script>
+    <script type="text/javascript" src="./js/voice.js?v=20261128w"></script>
   </head>
   <link rel="icon" href="img/v2/app-icon-96.png">
 <link rel="apple-touch-icon" href="img/v2/app-icon-180.png">
@@ -570,17 +570,17 @@
     };
     //목소리: 기체 01 = 원래 남성 목소리를 힘 있고 또렷하게, 기체 02 = 여성 목소리(sound/f_*.wav)
     var FEMV = (location.search.substring(1) == '2');
-    //기체 02 대사: 글(쉼표/느낌표로 억양), 음 높이(1=보통), 빠르기(1=보통)
+    //기체 02 대사: 젊은 여성 조종사의 긴박하고 급한 말투 (높은 음, 빠른 말, 짧고 끊어지는 문장)
     var FEM_LINES = {
-      vstart:  ['자, 출발하자!', 1.12, 1.05],
-      vboss:   ['저 녀석이... 보스인가?', 1.05, 0.95],
-      vskill:  ['무기 변경, 완료!', 1.1, 1.08],
-      vregret: ['윽... 크게 한 방 먹었네.', 0.98, 0.92],
-      vfinish: ['이제... 다 끝난 걸까?', 0.96, 0.85],
-      vdanger: ['앗! 위험해!', 1.25, 1.2],
-      vsafe:   ['여긴, 이상 없어 보여.', 1.05, 1.0],
-      vbee:    ['벌떼 같은 녀석들!', 1.15, 1.12],
-      vangry:  ['사라져라, 괴물들!', 1.18, 1.12]
+      vstart:  ['좋아, 간다!', 1.4, 1.3],
+      vboss:   ['잠깐, 저건... 보스야!', 1.38, 1.28],
+      vskill:  ['무기 교체, 완료!', 1.4, 1.35],
+      vregret: ['윽! 제대로 맞았어...', 1.32, 1.25],
+      vfinish: ['하아... 끝난 거야?', 1.28, 1.08],
+      vdanger: ['위험해! 피해야 돼!', 1.5, 1.42],
+      vsafe:   ['여긴 괜찮아, 계속 가자!', 1.36, 1.3],
+      vbee:    ['뭐야, 너무 많잖아!', 1.45, 1.38],
+      vangry:  ['비켜! 다 쓸어버릴 거야!', 1.45, 1.38]
     };
     for (var k in SFX) if (window[k]){
       var isVoice = /^(v[a-z]+|shout0[0-9])_sound$/.test(k);
@@ -590,7 +590,7 @@
           //기합: 사람 목소리(원래 기합)를 높여 여성 음색으로 (합성 음성 기합은 어색함)
           window[k] = GDAudio.sound(window[k], { volume: 0.85, voice: 'female', rate: 1.42, vary: 0.04 });
         } else {
-          var fb = GDAudio.sound(new Audio('./sound/f_' + nm + '.wav'), { volume: 1, voice: 'female', noSeek: true });
+          var fb = GDAudio.sound(new Audio('./sound/f_' + nm + '.wav'), { volume: 1, voice: 'female', noSeek: true, rate: 1.06 });
           var L = FEM_LINES[nm];
           //기기에 자연스러운 여성 음성이 있으면 그 음성으로 억양을 살려 말하고, 없으면 파일
           window[k] = L ? GDVoice.line(L[0], L[1], L[2], fb) : fb;
@@ -606,9 +606,9 @@
     for (var q in ES) window.eSfx[q] = GDAudio.sound(new Audio('./sound/' + ES[q][0] + '.ogg'), { volume: ES[q][1], vary: ES[q][2], maxDur: ES[q][3] });
   })();
   </script>
-  <script src="./js/spacebg.js?v=20261128v"></script>
-  <script src="./js/city.js?v=20261128v"></script>
-  <script src="stage01.js?v=20261128v"></script>
+  <script src="./js/spacebg.js?v=20261128w"></script>
+  <script src="./js/city.js?v=20261128w"></script>
+  <script src="stage01.js?v=20261128w"></script>
   </div>
  </body> 
 

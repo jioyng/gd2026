@@ -96,4 +96,6 @@ $crop.Save((Join-Path $out "main2.jpg"), $codec, $ep)
 $part.Dispose(); $red.Dispose(); $mix.Dispose(); $crop.Dispose()
 
 $back.Dispose(); $back34.Dispose(); $fly.Dispose(); $front.Dispose()
+# 메인 화면 기체 02: 색만 바꾼 그림 대신 칼을 휘두르며 돌진하는 장면으로 다시 그림
+& (Join-Path $PSScriptRoot "make_main2.ps1")
 Get-ChildItem $out | Measure-Object -Property Length -Sum | ForEach-Object { "img\v2: {0} files, {1:N0} KB" -f $_.Count, ($_.Sum / 1KB) }
