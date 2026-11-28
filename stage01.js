@@ -2033,7 +2033,7 @@ function drawOneHandControls(){
     Context2.textAlign = "center";
     Context2.textBaseline = "middle";
     Context2.font = "bold 32px Arial";
-    Context2.fillText(korean ? "특수무기" : "SPECIAL", btn03X, btn03Y);
+    Context2.fillText(korean ? "무기변경" : "WEAPON", btn03X, btn03Y);
 
     if (joy.active){
         Context2.globalAlpha = 0.5;
@@ -3275,6 +3275,7 @@ function addJavascript(jsname) {
 
 ////////////////// 게임 시작
 function gameStart(as_keycode) {
+    gdGameCount++;
  
     //최초 페이지 로드 여부
     //first_load_yn = "N";
@@ -7740,7 +7741,7 @@ function gameControl() {
         Context2.textAlign = "center";
         Context2.textBaseline = "middle";
         Context2.fillText(korean ? "공격" : "FIRE", btn01X, btn01Y);
-        Context2.fillText(korean ? "특수무기" : "SPECIAL", btn03X, btn03Y);
+        Context2.fillText(korean ? "무기변경" : "WEAPON", btn03X, btn03Y);
         Context2.restore();
     }
 
@@ -9583,7 +9584,7 @@ function player_collision(){
                         Context.globalAlpha = 1;
                         Context.font  = "30px Arial";  
                         Context.fillStyle = '#ffffff';
-                        Context.fillText(FEM ? "하아... 끝난 거야?" : "이제 다 끝난건가...?",ls_width/2 - ls_width/10,50);
+                        Context.fillText(FEM ? "이제 다... 끝난거야?" : "이제 다 끝난건가...?",ls_width/2 - ls_width/10,50);
                         //Context.fill();
                     }                         
                     
@@ -9927,7 +9928,7 @@ function drawScreen(){
         Context.fillText("Sword : " + swordMoveCnt,10,200);  
     }
 
-    if(gameTime<=50){
+    if(gameTime<=50 && gdGameCount > 1){   //첫 판은 시작 전에 READY/START 를 보여주므로 생략, 다시 하기 때는 표시
         Context.font = '100px Arial';
         drawCenterTitle("Ready", 0.42, 110);
         Context.font = '30px Arial';
@@ -10183,3 +10184,28 @@ function toggleFullScreen() {
       // }
     }
   }
+//////////////////시작 안내: 처음 들어오면 READY 가 잠깐 나온 뒤 START 가 떠 있음 -> 누르면 게임 시작 + 글자 사라짐
+var gdGameCount = 0;   //이번 접속에서 시작한 판 수 (첫 판은 READY 를 이미 보여줬으므로 게임 안 Ready 생략)
+(function(){
+    var ov = document.getElementById('startOverlay'), tx = document.getElementById('startText');
+    if (!ov || !tx) return;
+    function hide(){ ov.style.display = 'none'; }
+    setTimeout(function(){ tx.style.opacity = 1; tx.style.transform = 'scale(1)'; }, 60);                 //READY 등장
+    setTimeout(function(){ tx.style.opacity = 0; tx.style.transform = 'scale(1.3)'; }, 1300);              //READY 사라짐
+    setTimeout(function(){                                                                                 //START 등장(누를 때까지 유지)
+        if (ov.style.display == 'none') return;
+        tx.textContent = 'START'; tx.classList.add('go'); tx.style.transform = 'scale(.8)';
+        setTimeout(function(){ tx.style.opacity = 1; tx.style.transform = 'scale(1)'; }, 30);
+    }, 1650);
+    function begin(e){
+        if (e) e.preventDefault();
+        if (status == 2){ hide(); return; }
+        ov.style.pointerEvents = 'none';
+        tx.style.opacity = 0; tx.style.transform = 'scale(1.5)';
+        setTimeout(hide, 350);
+        if (first_load_yn == 'Y') gameStart(13);
+    }
+    ov.addEventListener('pointerdown', begin);
+    //키보드(엔터) 등 다른 방법으로 시작해도 글자는 사라지게
+    var watch = setInterval(function(){ if (status == 2){ hide(); clearInterval(watch); } }, 300);
+})();

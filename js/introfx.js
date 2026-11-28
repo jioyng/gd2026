@@ -1,0 +1,294 @@
+// ===== 건닷지 2026 : 인트로(스토리) 장면 - 코드로 그리는 큰 스케일 애니메이션 =====
+// 1) 지구를 감싼 거대 고리 콜로니 "스페이스링" + 이상 현상(붉은 경고)
+// 2) 지구 연합 작전 홀로그램: 추락 예상 궤도, 목표 M.A.I, 출격하는 함대
+// 3) 양자 이동: 빛의 터널을 꿰뚫고 콜로니로 뛰어드는 건닷(선택한 기체)
+// 4) 콜로니 내부: 도시 위로 몰려오는 A.I 병기들의 공격
+window.GDIntro = (function () {
+  var cv, ctx, W = 0, H = 0, dpr = 1, scene = 0, t0 = 0, raf = 0, mecha = null;
+  var stars = [], earthCache = null, enemyImgs = [], warpP = [], fleet = [], swarm = [], bolts = [], booms = [];
+
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function resize() {
+    dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    stars = [];
+    for (var i = 0; i < 260; i++) stars.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() < 0.9 ? rnd(0.4, 1.2) : rnd(1.2, 2.2), p: Math.random() * 6 });
+    earthCache = null;
+  }
+  function glow(x, y, r, rgb, a) {
+    var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  function drawStars(t, drift) {
+    ctx.fillStyle = '#02040a'; ctx.fillRect(0, 0, W, H);
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i], a = 0.45 + 0.55 * Math.abs(Math.sin(t * 0.8 + s.p));
+      ctx.fillStyle = 'rgba(220,235,255,' + a.toFixed(2) + ')';
+      ctx.fillRect((s.x + t * drift * s.r) % W, s.y, s.r, s.r);
+    }
+  }
+
+  // ---------- 1. 스페이스링 ----------
+  function makeEarth(R) {
+    var c = document.createElement('canvas'); c.width = c.height = Math.ceil(R * 2);
+    var g = c.getContext('2d');
+    var ocean = g.createRadialGradient(R * 1.35, R * 0.65, R * 0.1, R, R, R);
+    ocean.addColorStop(0, '#8cc8ff'); ocean.addColorStop(0.4, '#3a86e0'); ocean.addColorStop(1, '#0c2a5c');
+    g.fillStyle = ocean; g.beginPath(); g.arc(R, R, R, 0, Math.PI * 2); g.fill();
+    g.save(); g.beginPath(); g.arc(R, R, R, 0, Math.PI * 2); g.clip();
+    // 대륙: 작은 타원을 많이 겹쳐 자연스러운 해안선 (녹색/갈색, 옅게)
+    for (var i = 0; i < 9; i++) {
+      var ccx = Math.random() * R * 2, ccy = Math.random() * R * 2, spread = R * rnd(0.12, 0.3);
+      for (var k = 0; k < 70; k++) {
+        var ang = Math.random() * Math.PI * 2, dist = Math.pow(Math.random(), 0.7) * spread;
+        g.fillStyle = Math.random() < 0.6 ? 'rgba(70,104,62,0.22)' : 'rgba(128,112,78,0.2)';
+        g.beginPath(); g.ellipse(ccx + Math.cos(ang) * dist * 1.4, ccy + Math.sin(ang) * dist, R * rnd(0.02, 0.06), R * rnd(0.015, 0.04), Math.random() * 3, 0, Math.PI * 2); g.fill();
+      }
+    }
+    // 구름 띠
+    for (var j = 0; j < 160; j++) {
+      g.fillStyle = 'rgba(255,255,255,' + rnd(0.08, 0.3) + ')';
+      g.beginPath(); g.ellipse(Math.random() * R * 2, Math.random() * R * 2, R * rnd(0.04, 0.16), R * rnd(0.01, 0.035), rnd(-0.3, 0.3), 0, Math.PI * 2); g.fill();
+    }
+    // 밤쪽 그림자 + 도시 불빛
+    var sh = g.createLinearGradient(R * 1.9, R * 0.2, R * 0.2, R * 1.8);
+    sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(0.65, 'rgba(0,0,8,0.1)'); sh.addColorStop(1, 'rgba(0,0,10,0.45)');
+    g.fillStyle = sh; g.fillRect(0, 0, R * 2, R * 2);
+    for (var q = 0; q < 260; q++) {
+      var lx = rnd(0, R * 1.1), ly = rnd(R * 0.9, R * 2);
+      g.fillStyle = 'rgba(255,200,110,' + rnd(0.3, 0.8) + ')'; g.fillRect(lx, ly, 1.4, 1.4);
+    }
+    // 햇빛 받는 쪽 밝게
+    g.globalCompositeOperation = 'lighter';
+    var hl = g.createRadialGradient(R * 1.45, R * 0.55, 0, R * 1.45, R * 0.55, R * 1.2);
+    hl.addColorStop(0, 'rgba(140,190,255,0.55)'); hl.addColorStop(1, 'rgba(140,190,255,0)');
+    g.fillStyle = hl; g.fillRect(0, 0, R * 2, R * 2);
+    g.globalCompositeOperation = 'source-over';
+    g.restore();
+    return c;
+  }
+  function ringPoint(cx, cy, rx, ry, tilt, a) {
+    var x = Math.cos(a) * rx, y = Math.sin(a) * ry;
+    return { x: cx + x * Math.cos(tilt) - y * Math.sin(tilt), y: cy + x * Math.sin(tilt) + y * Math.cos(tilt) };
+  }
+  function drawRingHalf(cx, cy, rx, ry, tilt, a0, a1, t, front) {
+    var N = 140;
+    // 고리 본체 (두께 있는 띠: 아래 어두운 면 + 위 밝은 테)
+    for (var layer = 0; layer < 3; layer++) {
+      ctx.beginPath();
+      for (var i = 0; i <= N; i++) {
+        var a = a0 + (a1 - a0) * i / N, p = ringPoint(cx, cy, rx, ry + (layer - 1) * 3, tilt, a);
+        ctx[i ? 'lineTo' : 'moveTo'](p.x, p.y + layer * 4);
+      }
+      ctx.strokeStyle = layer == 0 ? 'rgba(235,245,255,1)' : (layer == 1 ? '#9aabc4' : '#3a4558');
+      ctx.lineWidth = (front ? 1 : 0.7) * (layer == 1 ? 20 : 7) * (W / 400);
+      ctx.shadowColor = 'rgba(150,210,255,0.8)'; ctx.shadowBlur = layer == 0 ? 14 : 0;
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+    // 구획 + 도시 불빛 + 움직이는 정거장 불빛
+    for (var j = 0; j < 90; j++) {
+      var aj = a0 + (a1 - a0) * j / 90, pj = ringPoint(cx, cy, rx, ry, tilt, aj);
+      ctx.fillStyle = (j % 6 == 0) ? 'rgba(150,220,255,0.9)' : 'rgba(255,214,140,0.75)';
+      var s = (front ? 2.2 : 1.4) * (W / 400);
+      ctx.fillRect(pj.x - s / 2, pj.y + 2, s, s);
+    }
+    for (var m = 0; m < 6; m++) {
+      var am = a0 + ((t * 0.04 + m / 6) % 1) * (a1 - a0), pm = ringPoint(cx, cy, rx, ry, tilt, am);
+      glow(pm.x, pm.y, 10 * (W / 400), '140,220,255', 0.9);
+    }
+    // 이상 현상: 한 구간이 붉게 깜빡이며 불꽃
+    var aw = a0 + (a1 - a0) * 0.68, pw = ringPoint(cx, cy, rx, ry, tilt, aw);
+    if (front) {
+      var pulse = 0.5 + 0.5 * Math.sin(t * 6);
+      glow(pw.x, pw.y, 60 * (W / 400) * (0.7 + pulse * 0.5), '255,50,40', 0.75);
+      for (var k = 0; k < 4; k++) glow(pw.x + rnd(-30, 30), pw.y + rnd(-12, 12), rnd(4, 12), '255,200,120', 0.9);
+    }
+  }
+  function sceneRing(t) {
+    drawStars(t, 0.6);
+    var z = 1 + Math.min(1, t / 7) * 0.12;
+    var R = Math.min(W * 0.4, H * 0.2) * z, cx = W * 0.5, cy = H * 0.36;   //아래쪽은 이야기 글상자가 덮으므로 위쪽에 배치
+    // 태양 + 렌즈 빛
+    glow(W * 0.86, H * 0.15, W * 0.8, '255,240,210', 0.4); glow(W * 0.86, H * 0.15, W * 0.1, '255,255,255', 1);
+    ctx.strokeStyle = 'rgba(255,240,220,0.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, H * 0.2); ctx.lineTo(W, -H * 0.04); ctx.stroke();
+    var rx = R * 2.05, ry = R * 0.46, tilt = -0.24;   //화면 밖까지 뻗는 거대한 고리
+    drawRingHalf(cx, cy, rx, ry, tilt, Math.PI, Math.PI * 2, t, false);       // 뒤쪽(지구 뒤)
+    if (!earthCache || Math.abs(earthCache.R - R) > R * 0.02) earthCache = { c: makeEarth(R), R: R };
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 0.01);
+    ctx.drawImage(earthCache.c, -R, -R, R * 2, R * 2); ctx.restore();
+    ctx.strokeStyle = 'rgba(110,180,255,0.55)'; ctx.lineWidth = R * 0.035;   // 대기
+    ctx.beginPath(); ctx.arc(cx, cy, R * 1.01, 0, Math.PI * 2); ctx.stroke();
+    glow(cx, cy, R * 1.12, '80,150,255', 0.12);
+    drawRingHalf(cx, cy, rx, ry, tilt, 0, Math.PI, t, true);                  // 앞쪽
+    // 작은 수송선들 (규모감)
+    for (var i = 0; i < 7; i++) {
+      var sx = (i * 137 + t * (12 + i * 3)) % (W + 80) - 40, sy = H * (0.18 + i * 0.05);
+      ctx.fillStyle = 'rgba(200,220,255,0.8)'; ctx.fillRect(sx, sy, 4, 1.5);
+      glow(sx - 3, sy + 0.7, 4, '140,200,255', 0.8);
+    }
+  }
+
+  // ---------- 2. 작전 홀로그램 + 함대 ----------
+  function sceneHolo(t) {
+    ctx.fillStyle = '#020812'; ctx.fillRect(0, 0, W, H);
+    // 바닥 격자(원근)
+    var vy = H * 0.42;
+    ctx.strokeStyle = 'rgba(60,160,255,0.22)'; ctx.lineWidth = 1;
+    for (var i = -12; i <= 12; i++) { ctx.beginPath(); ctx.moveTo(W / 2 + i * 8, vy); ctx.lineTo(W / 2 + i * W * 0.25, H); ctx.stroke(); }
+    for (var j = 0; j < 14; j++) { var u = (j + (t * 0.6) % 1) / 14, yy = vy + (H - vy) * u * u; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke(); }
+    // 홀로그램 지구 (와이어프레임) + 고리
+    var cx = W / 2, cy = H * 0.36, R = W * 0.3, spin = t * 0.4;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    glow(cx, cy, R * 1.5, '60,170,255', 0.18);
+    ctx.strokeStyle = 'rgba(110,200,255,0.55)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+    for (var k = 1; k < 6; k++) { var ly = cy - R + R * 2 * k / 6, lr = Math.sqrt(R * R - (ly - cy) * (ly - cy)); ctx.beginPath(); ctx.ellipse(cx, ly, lr, lr * 0.18, 0, 0, Math.PI * 2); ctx.stroke(); }
+    for (var m = 0; m < 8; m++) { var ph = spin + m * Math.PI / 8, ew = Math.abs(Math.cos(ph)) * R; ctx.beginPath(); ctx.ellipse(cx, cy, ew, R, 0, 0, Math.PI * 2); ctx.stroke(); }
+    var rx = R * 1.7, ry = R * 0.34, tilt = -0.2;
+    ctx.strokeStyle = 'rgba(160,230,255,0.85)'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, tilt, 0, Math.PI * 2); ctx.stroke();
+    // 추락 예상 궤도 (붉은 점선 나선) -> 충돌 지점
+    ctx.setLineDash([8, 6]); ctx.lineDashOffset = -t * 40;
+    ctx.strokeStyle = 'rgba(255,70,60,0.95)'; ctx.lineWidth = 2.5; ctx.beginPath();
+    for (var q = 0; q <= 60; q++) {
+      var u2 = q / 60, a = -0.6 + u2 * 4.2, rr = 1 - u2 * 0.62;
+      var p = ringPoint(cx, cy, rx * rr, ry * rr + R * 0.25 * u2, tilt, a);
+      ctx[q ? 'lineTo' : 'moveTo'](p.x, p.y);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+    var imp = ringPoint(cx, cy, rx * 0.38, ry * 0.38 + R * 0.25, tilt, 3.6);
+    var bl = 0.5 + 0.5 * Math.sin(t * 7);
+    glow(imp.x, imp.y, 26 + bl * 14, '255,60,50', 0.9);
+    // 목표: M.A.I (고리 위 한 점) 조준 표시
+    var tg = ringPoint(cx, cy, rx, ry, tilt, -1.1);
+    ctx.strokeStyle = 'rgba(255,220,90,0.95)'; ctx.lineWidth = 2;
+    var bs = 22 + Math.sin(t * 4) * 4;
+    ctx.strokeRect(tg.x - bs, tg.y - bs, bs * 2, bs * 2);
+    ctx.beginPath(); ctx.moveTo(tg.x - bs * 1.8, tg.y); ctx.lineTo(tg.x + bs * 1.8, tg.y); ctx.moveTo(tg.x, tg.y - bs * 1.8); ctx.lineTo(tg.x, tg.y + bs * 1.8); ctx.stroke();
+    ctx.restore();
+    ctx.font = 'bold ' + Math.round(W * 0.034) + 'px Orbitron, Arial'; ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255,220,90,0.95)';
+    var lab = 'TARGET : M.A.I', lw = ctx.measureText(lab).width;
+    ctx.fillText(lab, Math.min(tg.x + bs + 8, W - lw - 8), tg.y - bs - 6);
+    ctx.fillStyle = 'rgba(255,90,80,' + (0.6 + 0.4 * bl) + ')'; ctx.fillText('COLLISION COURSE', W * 0.06, H * 0.1);
+    ctx.fillStyle = 'rgba(140,210,255,0.9)'; ctx.fillText('EARTH FEDERATION  OP-RING', W * 0.06, H * 0.1 + W * 0.05);
+    // 함대: 아래에서 위(홀로그램 너머)로 날아가는 전함들 (멀수록 작게)
+    if (!fleet.length) for (var f = 0; f < 14; f++) fleet.push({ x: rnd(0.05, 0.95), d: Math.random(), s: rnd(0.7, 1.3) });
+    for (var n = 0; n < fleet.length; n++) {
+      var sh = fleet[n]; sh.d -= 0.0025 * sh.s; if (sh.d < 0) { sh.d = 1; sh.x = rnd(0.05, 0.95); }
+      var dd = sh.d, yy2 = vy + (H * 1.05 - vy) * dd * dd, sc = 0.15 + dd * 1.6;
+      var xx = W / 2 + (sh.x - 0.5) * W * (0.3 + dd * 1.2);
+      ctx.save(); ctx.translate(xx, yy2); ctx.scale(sc, sc);
+      ctx.fillStyle = '#3a4456'; ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(14, 10); ctx.lineTo(0, 4); ctx.lineTo(-14, 10); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(160,190,230,0.6)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.globalCompositeOperation = 'lighter'; glow(-6, 11, 8, '120,190,255', 0.9); glow(6, 11, 8, '120,190,255', 0.9);
+      ctx.restore();
+    }
+  }
+
+  // ---------- 3. 양자 이동 ----------
+  function sceneQuantum(t) {
+    ctx.fillStyle = '#03020c'; ctx.fillRect(0, 0, W, H);
+    var cx = W / 2, cy = H * 0.22;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    // 터널 고리들 (가운데에서 커지며 다가옴)
+    for (var i = 0; i < 14; i++) {
+      var u = ((t * 0.55 + i / 14) % 1), r = 6 + u * u * Math.max(W, H) * 1.1;
+      ctx.strokeStyle = 'rgba(' + (i % 3 == 0 ? '200,120,255' : '90,190,255') + ',' + (0.6 * u).toFixed(3) + ')';
+      ctx.lineWidth = 1 + u * 6;
+      ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.82, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    // 빛줄기
+    if (!warpP.length) for (var k = 0; k < 140; k++) warpP.push({ a: Math.random() * Math.PI * 2, d: Math.random() * 300, v: rnd(2, 6) });
+    ctx.lineCap = 'round';
+    for (var j = 0; j < warpP.length; j++) {
+      var p = warpP[j], d0 = p.d; p.d += p.v * (1 + p.d / 50);
+      if (p.d > Math.max(W, H) * 1.2) { p.d = rnd(2, 30); p.a = Math.random() * Math.PI * 2; }
+      var kk = Math.min(1, p.d / (W * 0.6));
+      ctx.strokeStyle = 'rgba(' + (j % 5 == 0 ? '255,170,240' : '190,230,255') + ',' + (0.2 + 0.7 * kk).toFixed(3) + ')';
+      ctx.lineWidth = 0.6 + 2.6 * kk;
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(p.a) * d0, cy + Math.sin(p.a) * d0); ctx.lineTo(cx + Math.cos(p.a) * p.d, cy + Math.sin(p.a) * p.d); ctx.stroke();
+    }
+    // 콜로니 입구(멀리 밝은 핵)
+    glow(cx, cy, W * 0.35, '120,180,255', 0.5); glow(cx, cy, W * 0.08, '255,255,255', 1);
+    // 양자 파문: 주기적으로 번쩍이는 원
+    var ph = (t * 0.7) % 1;
+    ctx.strokeStyle = 'rgba(255,255,255,' + (1 - ph).toFixed(3) + ')'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cx, H * 0.4, ph * W * 0.9, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    // 기체: 가운데 아래, 양자 잔상(시안/마젠타로 어긋난 복제) + 빛
+    if (mecha && mecha.complete && mecha.naturalWidth) {
+      var ms = Math.min(W * 0.62, H * 0.3), mx = cx - ms / 2, my = H * 0.26 + Math.sin(t * 2) * 6;   //글상자 위에 보이도록
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      glow(cx, my + ms * 0.5, ms * 0.6, '120,170,255', 0.35);
+      var off = 6 + 4 * Math.sin(t * 9);
+      ctx.globalAlpha = 0.35; ctx.drawImage(mecha, mx - off, my, ms, ms); ctx.drawImage(mecha, mx + off, my, ms, ms);
+      ctx.restore();
+      ctx.drawImage(mecha, mx, my, ms, ms);
+    }
+  }
+
+  // ---------- 4. 콜로니 내부 공격 ----------
+  function sceneAttack(t) {
+    ctx.fillStyle = '#05080f'; ctx.fillRect(0, 0, W, H);
+    var vx = W / 2 + Math.sin(t * 0.6) * W * 0.05, vy = H * 0.3;
+    if (window.GDCity) GDCity.draw(ctx, W, H, vx, vy, 0.08, t * 60, Math.sin(t * 0.5) * 0.05, 1);
+    // 적 무리: 소실점에서 튀어나와 커지며 다가옴
+    if (!swarm.length) for (var i = 0; i < 18; i++) swarm.push({ a: Math.random() * Math.PI * 2, d: Math.random(), s: rnd(0.6, 1.2), img: i % enemyImgs.length });
+    for (var j = 0; j < swarm.length; j++) {
+      var e = swarm[j]; e.d += 0.0035 * e.s;
+      if (e.d > 1) { e.d = 0; e.a = Math.random() * Math.PI * 2; }
+      var dd = e.d * e.d, x = vx + Math.cos(e.a) * W * 0.55 * dd, y = vy + Math.sin(e.a) * H * 0.35 * dd + dd * H * 0.15, sz = 10 + dd * W * 0.32;
+      var im = enemyImgs[e.img];
+      if (im && im.complete && im.naturalWidth) ctx.drawImage(im, x - sz / 2, y - sz / 2, sz, sz * im.naturalHeight / im.naturalWidth);
+      if (Math.random() < 0.015) bolts.push({ x: x, y: y + sz * 0.3, vx: (W / 2 - x) * 0.04, vy: (H * 0.95 - y) * 0.04, t: 0 });
+    }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    for (var b = bolts.length - 1; b >= 0; b--) {
+      var bo = bolts[b]; bo.t++; bo.x += bo.vx; bo.y += bo.vy;
+      if (bo.t > 30) { bolts.splice(b, 1); if (Math.random() < 0.4) booms.push({ x: bo.x, y: bo.y, t: 0 }); continue; }
+      ctx.strokeStyle = 'rgba(255,80,70,0.9)'; ctx.lineWidth = 2 + bo.t * 0.15;
+      ctx.beginPath(); ctx.moveTo(bo.x, bo.y); ctx.lineTo(bo.x - bo.vx * 2.5, bo.y - bo.vy * 2.5); ctx.stroke();
+    }
+    for (var q = booms.length - 1; q >= 0; q--) {
+      var bm = booms[q]; bm.t++;
+      if (bm.t > 22) { booms.splice(q, 1); continue; }
+      glow(bm.x, bm.y, 20 + bm.t * 4, '255,150,60', 1 - bm.t / 22);
+    }
+    ctx.restore();
+    // 경보: 붉은 테두리가 맥박치듯
+    var al = 0.18 + 0.14 * Math.sin(t * 5);
+    var vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+    vg.addColorStop(0, 'rgba(255,0,0,0)'); vg.addColorStop(1, 'rgba(255,20,20,' + al.toFixed(3) + ')');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    ctx.font = 'bold ' + Math.round(W * 0.05) + 'px Orbitron, Arial'; ctx.textAlign = 'center';
+    if (Math.sin(t * 5) > 0) { ctx.fillStyle = 'rgba(255,80,70,0.9)'; ctx.fillText('WARNING', W / 2, H * 0.12); }
+  }
+
+  var SCENES = [sceneRing, sceneHolo, sceneQuantum, sceneAttack];
+  var fade = 1;
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    var t = (now - t0) / 1000;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    SCENES[scene](t);
+    // 장면 바뀔 때 검은 화면에서 서서히
+    if (fade > 0) { ctx.fillStyle = 'rgba(0,0,0,' + fade.toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); fade = Math.max(0, fade - 0.035); }
+  }
+  return {
+    start: function (canvas, mechaNum) {
+      cv = canvas; ctx = cv.getContext('2d');
+      mecha = new Image(); mecha.src = './img/v2/' + (mechaNum == 2 ? 'p2' : 'p1') + '.png';
+      ['e01', 'e02', 'e03', 'e06', 'e07', 'e08'].forEach(function (n) { var im = new Image(); im.src = './img/v2/' + n + '.png'; enemyImgs.push(im); });
+      resize(); window.addEventListener('resize', resize);
+      t0 = performance.now(); raf = requestAnimationFrame(frame);
+    },
+    scene: function (n) { scene = Math.max(0, Math.min(SCENES.length - 1, n)); t0 = performance.now(); fade = 1; },
+    stop: function () { cancelAnimationFrame(raf); }
+  };
+})();

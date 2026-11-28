@@ -220,6 +220,10 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 }
 
 /* ---------- 인트로(스토리) ---------- */
+/* 인트로는 코드로 그린 장면이 잘 보이도록: 위쪽은 어둡게 덮지 않고, 글상자가 있는 아래쪽만 어둡게 */
+.screen-intro .bg-grade {
+  background: linear-gradient(180deg, rgba(5,7,13,0) 0%, rgba(5,7,13,0) 48%, rgba(5,7,13,0.55) 62%, rgba(5,7,13,0.92) 88%);
+}
 .screen-intro .slide {
   position: absolute; inset: 0;
   background-size: cover; background-position: center;

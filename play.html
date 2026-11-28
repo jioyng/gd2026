@@ -6,7 +6,7 @@
   <!--<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">-->
   <!--<meta name="viewport" content="width=device-width, user-scalable=no">  -->
   <meta name="viewport" content="width=device-width,height=device-height, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, target-densitydpi=medium-dpi" />
-  <link rel="stylesheet" href="./css/style.css?v=20261128w">
+  <link rel="stylesheet" href="./css/style.css?v=20261128x">
   <link rel="manifest" href="./manifest.json">
   <!--마지막으로 PWA가 Safari에서는 잘 인식하지 않는 경우 가 있습니다. 그것을 대비, 출처: https://uxgjs.tistory.com/225 [UX 공작소] -->
   <!-- <link rel="apple-touch-icon" href="touch-icon-iphone.png">
@@ -17,9 +17,9 @@
     <!--<script type="text/javascript" src="https://code.jquery.com/jquery-2.1.0.min.js" ></script>-->
     <script type="text/javascript" src="./js/jquery-3.3.1.min.js"></script>   
     <!-- <script type="text/javascript" src="./js/hammer.js"></script>   -->
-    <script type="text/javascript" src="./js/Common.js?v=20261128w"></script>
-    <script type="text/javascript" src="./js/audiofx.js?v=20261128w"></script>
-    <script type="text/javascript" src="./js/voice.js?v=20261128w"></script>
+    <script type="text/javascript" src="./js/Common.js?v=20261128x"></script>
+    <script type="text/javascript" src="./js/audiofx.js?v=20261128x"></script>
+    <script type="text/javascript" src="./js/voice.js?v=20261128x"></script>
   </head>
   <link rel="icon" href="img/v2/app-icon-96.png">
 <link rel="apple-touch-icon" href="img/v2/app-icon-180.png">
@@ -46,6 +46,14 @@
             HTML5 Canvas를 지원하지 않습니다.
         </canvas>
       </div>
+      <!-- 시작 안내: READY 가 잠깐 나온 뒤 START 가 떠 있고, 누르면 게임 시작 + 사라짐 -->
+      <div id="startOverlay" style="position:absolute;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;z-index:20;cursor:pointer;touch-action:none;">
+        <div id="startText" style="font:900 110px Arial,sans-serif;color:#fff;letter-spacing:8px;text-shadow:0 0 18px rgba(80,180,255,.95),0 0 46px rgba(60,140,255,.6);transform:scale(.6);opacity:0;transition:transform .35s ease-out,opacity .35s;">READY</div>
+      </div>
+      <style>
+        #startText.go{padding:22px 70px;border:4px solid rgba(160,225,255,.95);border-radius:26px;background:rgba(10,20,35,.55);animation:gdPulse 1.1s ease-in-out infinite;}
+        @keyframes gdPulse{0%,100%{box-shadow:0 0 18px rgba(80,180,255,.6)}50%{box-shadow:0 0 42px rgba(80,180,255,1)}}
+      </style>
      </div> 
  
 
@@ -576,7 +584,7 @@
       vboss:   ['잠깐, 저건... 보스야!', 1.38, 1.28],
       vskill:  ['무기 교체, 완료!', 1.4, 1.35],
       vregret: ['윽! 제대로 맞았어...', 1.32, 1.25],
-      vfinish: ['하아... 끝난 거야?', 1.28, 1.08],
+      vfinish: ['이제 다... 끝난거야?', 1.25, 1.0],
       vdanger: ['위험해! 피해야 돼!', 1.5, 1.42],
       vsafe:   ['여긴 괜찮아, 계속 가자!', 1.36, 1.3],
       vbee:    ['뭐야, 너무 많잖아!', 1.45, 1.38],
@@ -606,9 +614,9 @@
     for (var q in ES) window.eSfx[q] = GDAudio.sound(new Audio('./sound/' + ES[q][0] + '.ogg'), { volume: ES[q][1], vary: ES[q][2], maxDur: ES[q][3] });
   })();
   </script>
-  <script src="./js/spacebg.js?v=20261128w"></script>
-  <script src="./js/city.js?v=20261128w"></script>
-  <script src="stage01.js?v=20261128w"></script>
+  <script src="./js/spacebg.js?v=20261128x"></script>
+  <script src="./js/city.js?v=20261128x"></script>
+  <script src="stage01.js?v=20261128x"></script>
   </div>
  </body> 
 
