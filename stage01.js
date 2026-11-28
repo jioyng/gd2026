@@ -302,9 +302,11 @@ function joyUpdate(){
     }
 }
 
+//메인화면 상단 "버튼" 켜짐(기본) = 무기변경 버튼 보임/사용, 꺼짐 = 안 보이고 그 자리도 이동 조작으로 (무기는 아이템을 먹으면 자동으로 바뀜)
+function gdWeaponBtnOn(){ return ls_CColor != 'white'; }
 function inOneHandButton(p){
     return Context.isPointInPath(button02, p.x, p.y) ||
-           (ownedWeapons.length >= 2 && Context.isPointInPath(button03, p.x, p.y)) ||   //잠겨 있으면 그 자리도 조이스틱으로
+           (gdWeaponBtnOn() && ownedWeapons.length >= 2 && Context.isPointInPath(button03, p.x, p.y)) ||   //잠겨 있으면 그 자리도 조이스틱으로
            Context.isPointInPath(button04, p.x, p.y);
 }
 
@@ -1856,7 +1858,7 @@ var powerText = { until: 0, text: '' };
 //캡슐 색: [빛 안, 빛 밖, 몸 어두운, 몸 밝은, 글자, 고리]
 //무기 아이템 글자/이름: 1 레일건, 2 레이저, 3 폭열탄, 4 이온포, 5 미사일
 var WEAPON_LETTER = { 1: 'R', 2: 'L', 3: 'B', 4: 'I', 5: 'M' }, WEAPON_NAME = { 1: '레일건', 2: '레이저', 3: '폭열탄', 4: '이온포', 5: '미사일' };
-var nextWeaponItem = 0;
+var nextWeaponItem = 0, lastWeaponDrop = 0;
 var CAP_COL = {
     E: ['rgba(160,255,200,0.9)', 'rgba(60,255,160,0)', '#1d6b4c', '#7dffc4', '#05301f', 'rgba(120,255,190,0.8)'],
     S: ['rgba(210,170,255,0.9)', 'rgba(150,90,255,0)', '#3b1d6b', '#c9a6ff', '#1d0b3a', 'rgba(200,160,255,0.85)'],
@@ -1934,11 +1936,15 @@ function capsuleUpdate(){
         capsules.push({ x: home.x, y: home.y, tx: W * (0.2 + Math.random() * 0.6), ty: H * (0.55 + Math.random() * 0.15), t: 0, type: ctype });
     }
     //무기 아이템: 수시로 무작위 특수무기가 내려옴 (안 가진 무기가 더 잘 나옴). 먹으면 바로 그 무기로 바뀜
-    if (!nextWeaponItem || nextWeaponItem - gameTime > 3000) nextWeaponItem = gameTime + 360;
+    if (!nextWeaponItem || nextWeaponItem - gameTime > 3000) nextWeaponItem = gameTime + 240;
     if (gameTime > nextWeaponItem){
-        nextWeaponItem = gameTime + 650 + Math.floor(Math.random() * 450);   //약 13~22초마다
+        nextWeaponItem = gameTime + 330 + Math.floor(Math.random() * 270);   //(더 자주) 약 7~12초마다
         var notOwned = [1, 2, 3, 4, 5].filter(function(w){ return ownedWeapons.indexOf(w) < 0; });
-        var pickW = (notOwned.length && Math.random() < 0.75) ? notOwned[Math.floor(Math.random() * notOwned.length)] : 1 + Math.floor(Math.random() * 5);
+        //(각각 다른 것으로) 지금 무기/바로 전에 내려온 무기는 빼고 고름, 안 가진 무기를 더 자주
+        var pool = [1, 2, 3, 4, 5].filter(function(w){ return w != skill && w != lastWeaponDrop; });
+        var fresh = pool.filter(function(w){ return notOwned.indexOf(w) >= 0; });
+        var pickW = (fresh.length && Math.random() < 0.7) ? fresh[Math.floor(Math.random() * fresh.length)] : pool[Math.floor(Math.random() * pool.length)];
+        lastWeaponDrop = pickW;
         var hm = aimHome();
         capsules.push({ x: hm.x, y: hm.y, tx: W * (0.2 + Math.random() * 0.6), ty: H * (0.5 + Math.random() * 0.15), t: 0, type: 'W', weapon: pickW });
     }
@@ -2284,7 +2290,8 @@ function drawOneHandControls(){
     Context2.lineWidth = 2;
     Context2.strokeStyle = "rgba(160,225,255,0.9)";
     Context2.fillStyle = "rgba(10,20,35,0.35)";
-    [[btn03X,btn03Y,btn03R]].forEach(function(b){
+    var wShow = gdWeaponBtnOn();   //메인화면 상단 "버튼"이 켜져 있을 때만 무기변경 버튼을 보여줌
+    if (wShow) [[btn03X,btn03Y,btn03R]].forEach(function(b){
         Context2.beginPath(); Context2.arc(b[0], b[1], b[2], 0, Math.PI*2); Context2.fill(); Context2.stroke();
         Context2.beginPath(); Context2.arc(b[0], b[1], b[2] - 10, 0, Math.PI*2); Context2.strokeStyle = "rgba(160,225,255,0.35)"; Context2.stroke(); Context2.strokeStyle = "rgba(160,225,255,0.9)";
     });
@@ -2295,8 +2302,8 @@ function drawOneHandControls(){
     Context2.font = "bold 32px Arial";
     var wLock = ownedWeapons.length < 2;
 
-    Context2.fillText(korean ? "무기변경" : "WEAPON", btn03X, btn03Y - (wLock ? 12 : 0));
-    if (wLock){ Context2.font = "bold 20px Arial"; Context2.fillText(ownedWeapons.length + " / 2", btn03X, btn03Y + 22); }
+    if (wShow) Context2.fillText(korean ? "무기변경" : "WEAPON", btn03X, btn03Y - (wLock ? 12 : 0));
+    if (wShow && wLock){ Context2.font = "bold 20px Arial"; Context2.fillText(ownedWeapons.length + " / 2", btn03X, btn03Y + 22); }
     Context2.globalAlpha = (ls_CColor == 'red') ? 0.85 : 0.55;
 
     if (joy.active){
@@ -8601,7 +8608,7 @@ var FINAL_LIFE = 900;
 //최종 보스 (자체 디자인): 사람 크기의 진홍색 장갑 검투 기체. 매우 빠르고 강함.
 //양팔에 든 거대한 초승달 칼날 두 자루로 자주 달려들어 근접 공격 (칼을 들 때 먼저 베면 PARRY, 같이 휘두르면 CLASH)
 //멀리 있을 때는 칼날을 던지거나(돌아오는 부메랑) 칼바람(빛 칼날 파동)을 날림
-var FB_ATTACKS = ['melee', 'melee', 'throw', 'wave', 'blink'];
+var FB_ATTACKS = ['melee', 'melee', 'melee', 'throw', 'wave', 'laser', 'missile'];   //순간이동(blink)은 아주 가끔만 따로
 function fbPt(px, py){ var b = finalBoss; return { x: b.x + px * b.s * b.face, y: b.y + py * b.s }; }
 function finalBossStart(){
     var e = foeMakeEnemy(13); if (!e) return;
@@ -8622,6 +8629,7 @@ function finalBossStart(){
 }
 function finalBossDamage(dmg){
     var b = finalBoss; if (!b || b.dying || b.phase == 'rise') return;
+    if (gameTime < (b.dodgeInvulUntil || 0)) return;   //회피 중에는 안 맞음 (플레이어 회피처럼)
     b.life -= Math.max(0.5, dmg); b.hitFlash = 4;
     if (b.life <= 0){
         b.life = 0; b.dying = 1; b.atk = null; eLasers = []; fbLanes = null; fbBlades = []; b.e.gdState = null;
@@ -8750,7 +8758,8 @@ function drawFinalBoss(c, x, y, s, t, b){
     });
     c.restore();
     //---------- 6. 팔(골격 + 곡면 팔뚝 장갑) + 초승달 칼날 ----------
-    var armA = [0.35, -2.1, 1.25, 1.9][pose], bladeA = [0.9, -2.4, 0.4, 2.7][pose];
+    //포즈: 0 평소, 1 칼 들어올림, 2 베기, 3 질주(뒤로), 4 지켜보기(양팔을 앞으로 모아 칼을 X자로 겨눔)
+    var armA = [0.35, -2.1, 1.25, 1.9, 1.9][pose], bladeA = [0.9, -2.4, 0.4, 2.7, -3.0][pose];
     var sway = Math.sin(t * 0.08) * 0.08;
     [-1, 1].forEach(function(k){
         c.save(); c.translate(k * 0.26, -0.38 + crouch);
@@ -8774,7 +8783,8 @@ function finalBossUpdate(){
     b.t++;
     var rage = b.life < FINAL_LIFE / 2, spd = rage ? 1.35 : 1;
     //크기: 사람만 한 크기, 가까이(화면 아래) 올수록 크게
-    function sizeAt(yy){ var d = Math.max(0, Math.min(1, (yy - H * 0.25) / (H * 0.5))); return H * (0.1 + 0.13 * d); }
+    //(작게) 플레이어보다 조금 큰 정도: 멀면 약간 작게, 가까우면 플레이어의 약 1.2배
+    function sizeAt(yy){ var d = Math.max(0, Math.min(1, (yy - H * 0.25) / (H * 0.5))); return 105 + 60 * d; }
     if (b.phase == 'rise'){
         //도로 끝에서 빛과 함께 착지하듯 날아옴
         var k = Math.min(1, b.t / 120), ek = 1 - Math.pow(1 - k, 3), home = aimHome();
@@ -8828,12 +8838,14 @@ function finalBossUpdate(){
     }
     //잔상 (빠르게 움직일 때)
     b.trail.push({ x: b.x, y: b.y, s: b.s }); if (b.trail.length > 6) b.trail.shift();
-    var fast = b.atk == 'melee' || b.atk == 'blink' || b.dash;
+    var fast = b.atk == 'melee' || b.atk == 'blink' || b.dash || b.dodge;
     if (fast && !b.dying){
         c.save(); c.globalCompositeOperation = 'lighter';
         for (var ti = 0; ti < b.trail.length - 1; ti++){ var tr = b.trail[ti], ta = 0.12 + ti * 0.05; c.globalAlpha = ta; c.drawImage(bulletSprite('255,60,50'), tr.x - tr.s * 0.3, tr.y - tr.s * 0.6, tr.s * 0.6, tr.s * 1.1); }
         c.restore();
     }
+    //회피 잔상: 지나온 자리에 반투명한 몸이 남음 (플레이어 회피처럼)
+    if (b.dodge && !b.dying){ for (var gi = Math.max(0, b.trail.length - 4); gi < b.trail.length - 1; gi++){ var gt = b.trail[gi]; c.save(); c.globalAlpha = 0.18 + (gi - b.trail.length + 4) * 0.08; drawFinalBoss(c, gt.x, gt.y, gt.s, b.t, b); c.restore(); } }
     c.save(); c.globalAlpha = alpha;
     drawFinalBoss(c, b.x, b.y, b.s, b.t, b);
     c.restore();
@@ -8844,20 +8856,64 @@ function finalBossUpdate(){
     if (b.dying || b.phase != 'fight') return;
     //플레이어가 PARRY/CLASH 로 받아치면(기존 근접전 처리가 gdState 를 retreat 로 바꿈) -> 뒤로 튕겨남
     if (e.gdState == 'retreat' && b.atk == 'melee' && b.mState != 'retreat'){ b.mState = 'retreat'; b.mT = 0; b.pose = 3; }
+    //회피: 플레이어처럼 옆으로 순식간에 미끄러짐(잔상 + 잠깐 무적). 날아오는 탄을 보면 자주 피함
+    if (b.dodgeCool > 0) b.dodgeCool--;
+    if (b.dodge){
+        b.dodge.t++; b.x += b.dodge.vx; b.y += b.dodge.vy;
+        b.x = Math.max(W * 0.08, Math.min(W * 0.92, b.x)); b.y = Math.max(H * 0.24, Math.min(H * 0.62, b.y));
+        b.pose = 3; b.face = b.dodge.vx < 0 ? -1 : 1;
+        if (b.dodge.t >= 9) b.dodge = null;
+        return;
+    }
+    var canDodge = !b.dodgeCool && !(b.atk == 'melee' && (b.mState == 'windup' || b.mState == 'slash')) && b.atk != 'laser';
+    if (canDodge){
+        var threat = null, bc = { x: b.x, y: b.y - b.s * 0.3 };
+        [railShots, gunShots, pMissiles, bombs].forEach(function(arr){ if (!arr || threat) return; for (var ti = 0; ti < arr.length; ti++){ var sh = arr[ti]; if (sh && Math.hypot(sh.x - bc.x, sh.y - bc.y) < 170){ threat = sh; break; } } });
+        var randomDodge = !b.atk && Math.random() < (rage ? 0.012 : 0.007);
+        if ((threat && Math.random() < (rage ? 0.55 : 0.4)) || randomDodge){
+            var dir = threat ? (threat.x < b.x ? 1 : -1) : (Math.random() < 0.5 ? -1 : 1);
+            if (b.x < W * 0.2) dir = 1; if (b.x > W * 0.8) dir = -1;
+            b.dodge = { t: 0, vx: dir * 26, vy: (Math.random() - 0.5) * 6 };
+            b.dodgeCool = rage ? 28 : 42; b.dodgeInvulUntil = gameTime + 12;
+            try { warp_sound.currentTime = 0; warp_sound.play(); } catch (err) {}
+            popText.push({ x: b.x, y: b.y - b.s * 0.8, text: 'DODGE', t: 15, col: '#ff9a8a' });
+            if (b.atk == 'melee' && b.mState == 'charge') b.mT = 0;
+            return;
+        }
+    }
     //다음 공격 고르기
     if (!b.atk){
-        //공격 사이: 빠르게 다른 자리로 질주
-        if (!b.dash || Math.hypot(b.dash.x - b.x, b.dash.y - b.y) < 12){ b.dash = { x: W * (0.15 + Math.random() * 0.7), y: H * (0.28 + Math.random() * 0.16) }; }
+        //공격 사이: 다른 자리로 빠르게 이동, 도착하면 칼을 X자로 겨누고 지켜봄
+        if (!b.dash || (b.watchT && b.watchT > 40)){ b.dash = { x: W * (0.15 + Math.random() * 0.7), y: H * (0.28 + Math.random() * 0.16) }; b.watchT = 0; }
+        var dd = Math.hypot(b.dash.x - b.x, b.dash.y - b.y);
         b.x += (b.dash.x - b.x) * 0.09 * spd; b.y += (b.dash.y - b.y) * 0.09 * spd;
-        b.face = pc.x < b.x ? -1 : 1; b.pose = 3;
+        b.face = pc.x < b.x ? -1 : 1;
+        if (dd < 14){ b.pose = 4; b.watchT = (b.watchT || 0) + 1; } else b.pose = 3;
         e.gdState = null;
         if (--b.cool > 0) return;
-        var pool = FB_ATTACKS.filter(function(a){ return a != b.last || a == 'melee'; });
-        b.atk = pool[Math.floor(Math.random() * pool.length)]; b.last = b.atk; b.atkT = 0; b.dash = null;
+        //순간이동은 아주 가끔 (약 20초에 한 번 정도까지만)
+        if (gameTime - (b.lastBlink || -9999) > 1000 && Math.random() < 0.12){ b.atk = 'blink'; b.lastBlink = gameTime; }
+        else { var pool = FB_ATTACKS.filter(function(a){ return a != b.last || a == 'melee'; }); b.atk = pool[Math.floor(Math.random() * pool.length)]; }
+        b.last = b.atk; b.atkT = 0; b.dash = null;
         if (b.atk == 'melee'){ b.mState = 'charge'; b.mT = 0; b.side = pc.x < W / 2 ? 1 : -1; try { alam_sound.currentTime = 0; alam_sound.play(); setTimeout(function(){ try { alam_sound.pause(); } catch (e2) {} }, 350); } catch (err) {} }
     }
     b.atkT++;
     var done = false;
+    if (b.atk == 'laser'){
+        //원거리 레이저: 눈에서 붉은 광선을 충전 -> 발사 (화나면 연속 2번)
+        b.pose = 4; b.face = pc.x < b.x ? -1 : 1;
+        if (b.atkT == 1 || (rage && b.atkT == 70)){
+            eLasers.push({ owner: null, big: true, posFn: function(){ return finalBoss && !finalBoss.dying ? fbPt(0, -0.53) : null; }, t: 0, ang: null, hit: false, w: 26, ch: 55, fire: 26, rgb: '255,50,50' });
+            gdEnemySfx('lcharge');
+        }
+        if (b.atkT > (rage ? 150 : 90)) done = true;
+    } else if (b.atk == 'missile'){
+        //어깨에서 유도 미사일 연발 (공격으로 요격 가능)
+        b.pose = 4;
+        var nm = rage ? 6 : 4;
+        if (b.atkT % 9 == 0 && b.atkT / 9 <= nm){ var k3 = (b.atkT / 9) % 2 ? 1 : -1, mp = fbPt(k3 * 0.25, -0.42); eShoot(e, mp.x, mp.y, -Math.PI / 2 + k3 * (0.5 + Math.random() * 0.6), 3.4, 'homing'); gdEnemySfx('homing'); }
+        if (b.atkT > nm * 9 + 25) done = true;
+    }
     if (b.atk == 'melee'){
         //근접: 플레이어 옆으로 번개처럼 달려듦 -> 양손 칼 들어올림(예고: 이때 먼저 베면 PARRY) -> X자로 베기 -> 뒤로 물러남
         b.mT++;
@@ -9236,7 +9292,7 @@ function gameControl() {
 
     Context2.stroke(button01);
     Context2.stroke(button02);
-    Context2.stroke(button03);
+    if (gdWeaponBtnOn()) Context2.stroke(button03);
     Context2.stroke(button04);
 
     //버튼 이름 (터치 조작일 때만)
@@ -9249,7 +9305,7 @@ function gameControl() {
         Context2.textAlign = "center";
         Context2.textBaseline = "middle";
         Context2.fillText(korean ? "공격" : "FIRE", btn01X, btn01Y);
-        Context2.fillText(korean ? "무기변경" : "WEAPON", btn03X, btn03Y);
+        if (gdWeaponBtnOn()) Context2.fillText(korean ? "무기변경" : "WEAPON", btn03X, btn03Y);
         Context2.restore();
     }
 
@@ -9753,7 +9809,7 @@ function clickCanvas(event, as_gb) {
     } 
 
     //스킬체인지
-    if(Context.isPointInPath(button03, x,  y)) { 
+    if(gdWeaponBtnOn() && Context.isPointInPath(button03, x,  y)) {   //버튼이 꺼져 있으면(안 보이면) 누를 수 없음
 
         //폭멸탄 사운드 
         //appear_sound.currentTime = 2;
