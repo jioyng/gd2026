@@ -31,18 +31,24 @@ window.GDVoice = (function () {
   //대사 하나: 기존 소리(Sound)와 같은 사용법
   function Line(text, pitch, rate, fallback) {
     this.text = text; this.pitch = pitch; this.rate = rate; this.fb = fallback;
-    this.busy = false; this.paused = true; this.volume = 1;
+    this.busy = false; this.paused = true; this.volume = 1; this.lastEnd = 0;
   }
   Line.prototype.play = function () {
-    if (!usable()) return this.fb ? this.fb.play() : Promise.resolve();
+    if (!usable()) {
+      //파일로 말할 때도: 방금 말한 대사(시작 후 약 4.5초 안)는 다시 말하지 않음
+      if (!this.fb || Date.now() - (this.fbStart || 0) < 4500) return Promise.resolve();
+      this.fbStart = Date.now();
+      return this.fb.play();
+    }
     if (this.busy) return Promise.resolve();          //말하는 중에 또 부르면 무시(매 프레임 호출 대비)
+    if (Date.now() - this.lastEnd < 3000) return Promise.resolve();   //방금 끝난 대사를 곧바로 또 말하지 않음(같은 상황이 계속되어 두 번 말하던 문제)
     var self = this;
     this.busy = true; this.paused = false;
     try { synth.cancel(); } catch (e) {}              //다른 대사는 끊고 이 대사를
     var u = new SpeechSynthesisUtterance(this.text);
     u.lang = best.lang; u.voice = best;
     u.pitch = this.pitch; u.rate = this.rate; u.volume = 1;
-    var done = function () { self.busy = false; self.paused = true; };
+    var done = function () { if (self.busy) self.lastEnd = Date.now(); self.busy = false; self.paused = true; };
     u.onend = done; u.onerror = done;
     setTimeout(done, 6000);                           //혹시 끝 알림이 안 와도 풀어줌
     try { synth.speak(u); } catch (e) { done(); if (this.fb) return this.fb.play(); }

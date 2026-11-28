@@ -764,7 +764,7 @@ var lastDirTap = { code: null, t: -99 };
 var CODE_WAY = { 39:'R', 34:'RD', 40:'D', 35:'LD', 37:'L', 36:'LU', 38:'U', 33:'RU', 68:'R', 65:'L', 87:'U', 83:'D' };
 //방향 입력이 새로 들어올 때마다 호출: 직전과 같은 방향이 짧은 시간 안에 또 오면 회피
 function gdDirTap(code){
-    if (code == null || !CODE_WAY[code] || status != 2) return;
+    if (code == null || !CODE_WAY[code] || status != 2 || player_size > 140) return;   //출격 중에는 회피 안 함
     if (lastDirTap.code == code && gameTime - lastDirTap.t <= DASH_WINDOW){
         gdDash(CODE_WAY[code]);
         lastDirTap = { code: null, t: -99 };
@@ -2114,6 +2114,33 @@ function drawEndScreen(){
     drawEndButton(W / 2 + END_GAP / 2, y, END_BW, END_BH, 'Exit', false);
     if (ls_DColor == "green") drawEndButton(W / 2 - 200, y + END_BH + 40, 400, END_BH, 'Continue', false);
 }
+//대사 자막: 화면 위쪽 가운데 반투명 상자에 크고 선명하게, 2.6초 동안 (한 프레임만 불려도 읽을 수 있게)
+var gdCap = { text: '', until: 0, start: 0 };
+function gdCaption(text){
+    var now = Date.now();
+    if (gdCap.text != text || now > gdCap.until) gdCap.start = now;
+    gdCap.text = text; gdCap.until = now + 2600;
+}
+function drawCaption(){
+    var now = Date.now();
+    if (!gdCap.text || now > gdCap.until) return;
+    var c = Context, W = scrW();
+    var fin = Math.min(1, (now - gdCap.start) / 180), fout = Math.min(1, (gdCap.until - now) / 350), a = Math.min(fin, fout);
+    c.save();
+    c.globalAlpha = a; c.globalCompositeOperation = 'source-over';
+    c.font = 'bold 38px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    var tw = Math.min(W - 40, c.measureText(gdCap.text).width + 64), bh = 66, x = W / 2 - tw / 2, y = 238 - (1 - fin) * 12;
+    var r = 16;
+    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + tw, y, x + tw, y + bh, r); c.arcTo(x + tw, y + bh, x, y + bh, r); c.arcTo(x, y + bh, x, y, r); c.arcTo(x, y, x + tw, y, r); c.closePath();
+    c.fillStyle = 'rgba(4,10,22,0.72)'; c.fill();
+    c.lineWidth = 2.5; c.strokeStyle = FEM ? 'rgba(255,120,180,0.9)' : 'rgba(120,210,255,0.9)'; c.stroke();
+    //말하는 사람 표시(왼쪽 작은 막대)
+    c.fillStyle = FEM ? 'rgba(255,120,180,0.95)' : 'rgba(120,210,255,0.95)'; c.fillRect(x + 14, y + 16, 5, bh - 32);
+    c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineJoin = 'round';
+    c.strokeText(gdCap.text, W / 2 + 6, y + bh / 2 + 1, tw - 50);
+    c.fillStyle = '#ffffff'; c.fillText(gdCap.text, W / 2 + 6, y + bh / 2 + 1, tw - 50);
+    c.restore();
+}
 //가운데 큰 글자 (Ready / Pause / Game Over)
 function drawCenterTitle(text, yRatio, size){
     var c = Context;
@@ -3430,6 +3457,7 @@ function game_init(){
     gameTime = init_gameTime;
     gameScore = init_gameScore;
     window.__gdLaunchSnd = false;   //새 게임 출격 소리 다시 허용
+    window.__gdStartVoice = false;  //새 게임 출발 대사 다시 허용
     //새 게임: 파워/캡슐/레일건 탄 초기화
     powerLevel = mechaBasePower(); capsules = []; railShots = []; nextCapsule = 700; aimX = null;
     swordLevel = 0; slashes = []; sparks = []; popText = []; nextCharge = 1500;
@@ -3673,6 +3701,13 @@ function player_border(){
 function player_didtance(){
 
     //게임방향타겟(배경 중심점)으로부터의 거리
+    //출격 연출 중에는 시작 자리 기준 거리로 고정: 실제 위치로 계산하면 크기->위치->거리->크기가 서로 키워
+    //기체가 화면 밖 엄청난 크기로 튀고(연출이 안 보임) 시작 위치가 엉뚱해지던 문제
+    if (player_size > 140){
+        var sxp = maxX / 2 - 88, syp = maxY * PLAYER_START_Y - 88;
+        Pdistance = Math.sqrt(Math.pow(theCanvas.clientWidth / 2 + cityEnd_x - sxp, 2) + Math.pow(theCanvas.clientHeight / 4 - syp, 2));
+        return;
+    }
     Pdistance = Math.sqrt(Math.pow(Math.abs(parseInt(((theCanvas.clientWidth / 2  + cityEnd_x) - playerX))),2) + Math.pow(Math.abs(parseInt(theCanvas.clientHeight / 4 - playerY)),2));
 
 }
@@ -3941,6 +3976,9 @@ function player_move(){
         playerImage = player;
     }
 
+    //출격 연출 중(READY 전후)에는 조작을 받지 않음: 미리 누르고 있으면 이동 속도가 계속 쌓였다가
+    //연출이 끝나는 순간 한꺼번에 튀어 엉뚱한 위치에서 시작하던 문제
+    if (player_size > 140){ pmovex = 0; pmovey = 0; dash = null; }
     //이동좌표에 따른 플레이어 사이즈 조정
     playerX = playerX + pmovex;
     playerY = playerY + pmovey;
@@ -5052,7 +5090,7 @@ function enemy_init(index){
             Context.globalAlpha = 1;
             Context.font  = "30px Arial";  
             Context.fillStyle = '#ffffff';
-            Context.fillText(FEM ? "잠깐! 저게 보스야?" : "저 녀석이 보스인가?",ls_width/2 - ls_width/10,50);             
+            gdCaption(FEM ? "잠깐! 저게 보스야?" : "저 녀석이 보스인가?");             
         } 
         
         //alert("두번째 보스 출현(enemy_boss_02_status):"+enemy_boss_02_status )
@@ -5072,7 +5110,7 @@ function enemy_init(index){
             Context.globalAlpha = 1;
             Context.font  = "30px Arial";  
             Context.fillStyle = '#ffffff';
-            Context.fillText(FEM ? "잠깐! 저게 보스야?" : "저 녀석이 보스인가?",ls_width/2 - ls_width/10,50);
+            gdCaption(FEM ? "잠깐! 저게 보스야?" : "저 녀석이 보스인가?");
             //Context.fill(); 
         }  
     }else { 
@@ -6223,12 +6261,13 @@ function game_background(){
 
 
                     if (ls_VColor == "yellow") {
-                        vstart_sound.play();
+                        //출발 대사는 한 판에 한 번만 (매 프레임 호출되어 두 번 말하던 문제)
+                        if (!window.__gdStartVoice){ window.__gdStartVoice = true; vstart_sound.play(); }
                         // //대화
                         // Context.globalAlpha = 1;
                         // Context.font  = "30px Arial";  
                         // Context.fillStyle = '#ffffff';
-                        // Context.fillText(FEM ? "좋아, 간다!" : "자! 출발하자.",ls_width/2 - ls_width/10,50);
+                        // gdCaption(FEM ? "좋아, 간다!" : "자! 출발하자.");
                     }
                 }   
 
@@ -7991,7 +8030,7 @@ function skill_change2(){
 var tmp_time = 0;
 function tmp_text(){ 
     if(gameTime <= tmp_time){ 
-        Context.fillText(FEM ? "무기 교체, 완료!" : "스킬 변경 완료.",ls_width/2 - ls_width/10,50);
+        gdCaption(FEM ? "무기 교체, 완료!" : "스킬 변경 완료.");
     }else {
         clearInterval(Tmp_Id);
     }
@@ -9578,7 +9617,7 @@ function player_collision(){
                             Context.globalAlpha = 1;
                             Context.font  = "30px Arial";  
                             Context.fillStyle = '#ffffff';
-                            Context.fillText(FEM ? "윽! 제대로 맞았어..." : "크게 한방 먹었군...",ls_width/2 - ls_width/10,50);
+                            gdCaption(FEM ? "윽! 제대로 맞았어..." : "크게 한방 먹었군...");
                             //Context.fill(); 
                         }                  
 
@@ -9594,7 +9633,7 @@ function player_collision(){
                         Context.globalAlpha = 1;
                         Context.font  = "30px Arial";  
                         Context.fillStyle = '#ffffff';
-                        Context.fillText(FEM ? "이제 다... 끝난거야?" : "이제 다 끝난건가...?",ls_width/2 - ls_width/10,50);
+                        gdCaption(FEM ? "이제 다... 끝난거야?" : "이제 다 끝난건가...?");
                         //Context.fill();
                     }                         
                     
@@ -9635,7 +9674,7 @@ function player_collision(){
                                 Context.globalAlpha = 1;
                                 Context.font  = "30px Arial";  
                                 Context.fillStyle = '#ffffff';
-                                Context.fillText(FEM ? "위험해! 피해야 돼!" : "앗! 위험해.",ls_width/2 - ls_width/10,50);
+                                gdCaption(FEM ? "위험해! 피해야 돼!" : "앗! 위험해.");
                                 //Context.fill();
                             } 
                     }
@@ -9718,7 +9757,7 @@ function drawScreen(){
             Context.globalAlpha = 1;
             Context.font  = "30px Arial";  
             Context.fillStyle = '#ffffff';
-            Context.fillText(FEM ? "좋아, 간다!" : "자! 출발하자.",ls_width/2 - ls_width/10,50);
+            gdCaption(FEM ? "좋아, 간다!" : "자! 출발하자.");
         }
     }   
 
@@ -9820,7 +9859,7 @@ function drawScreen(){
                 Context.globalAlpha = 1;
                 Context.font  = "30px Arial";  
                 Context.fillStyle = '#ffffff';
-                Context.fillText(FEM ? "여긴 괜찮아, 계속 가자!" : "여긴 아무이상도 없는것같아...",ls_width/2 - ls_width/10,50);
+                gdCaption(FEM ? "여긴 괜찮아, 계속 가자!" : "여긴 아무이상도 없는것같아...");
                 //Context.fill();
             }   
         }
@@ -9833,7 +9872,7 @@ function drawScreen(){
                 Context.globalAlpha = 1;
                 Context.font  = "30px Arial";  
                 Context.fillStyle = '#ffffff';
-                Context.fillText(FEM ? "뭐야, 너무 많잖아!" : "벌떼같은 녀석들!",ls_width/2 - ls_width/10,50);
+                gdCaption(FEM ? "뭐야, 너무 많잖아!" : "벌떼같은 녀석들!");
                 //Context.fill();
             }      
         }
@@ -9846,7 +9885,7 @@ function drawScreen(){
                 Context.globalAlpha = 1;
                 Context.font  = "30px Arial";  
                 Context.fillStyle = '#ffffff';
-                Context.fillText(FEM ? "비켜! 다 쓸어버릴 거야!" : "죽어랏! 괴물들...",ls_width/2 - ls_width/10,50);
+                gdCaption(FEM ? "비켜! 다 쓸어버릴 거야!" : "죽어랏! 괴물들...");
                 //Context.fill();
             }else {
                 // Context.fillText("",ls_width/2 - ls_width/10,50);
@@ -9938,6 +9977,7 @@ function drawScreen(){
         Context.fillText("Sword : " + swordMoveCnt,10,200);  
     }
 
+    drawCaption();   //대사 자막
     if(gameTime<=50 && gdGameCount > 1){   //첫 판은 시작 전에 READY/START 를 보여주므로 생략, 다시 하기 때는 표시
         Context.font = '100px Arial';
         drawCenterTitle("Ready", 0.42, 110);
