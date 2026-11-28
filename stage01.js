@@ -1748,7 +1748,9 @@ function capsuleUpdate(){
         c.restore();
         //먹었는지 확인
         var pcx = playerX + playerWidth / 2, pcy = playerY + playerHeight / 2;
-        if (Math.abs(pcx - x) < playerWidth * 0.5 + s * 0.4 && Math.abs(pcy - y) < playerHeight * 0.5 + s * 0.4 && ease > 0.5){
+        //앞(수평선 쪽)으로 마중 나가도 먹을 수 있게: 다가오는 중(아직 작을 때)에도 판정, 작은 캡슐도 최소 판정 크기 보장
+        var cr = Math.max(s, 34) * 0.45;
+        if (Math.abs(pcx - x) < playerWidth * 0.5 + cr && Math.abs(pcy - y) < playerHeight * 0.5 + cr){
             capsules.splice(i, 1);
             gameScore += 50;
             try { bonus_sound.currentTime = 0; bonus_sound.play(); } catch (e) {}
@@ -4246,7 +4248,8 @@ function player_move(){
     //플레이어 에너지 표시
     //enemy_energe(player_life);
     player_energe();
-    Context.fillText(penerge_bar,playerX,playerY - 10);
+    //START 전(아직 기체가 없을 때)과 출격 연출 중에는 게이지를 그리지 않음
+    if ((status == 2 || status == 3) && player_size <= 140) Context.fillText(penerge_bar,playerX,playerY - 10);
 
 }
 
