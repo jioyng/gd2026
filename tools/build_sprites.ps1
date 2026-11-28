@@ -29,7 +29,8 @@ $S = 384   # 주인공 이미지 크기(정사각형)
 function Save($bmp, $name) { [SpriteTool]::SavePng($bmp, (Join-Path $out "$name.png")); $bmp.Dispose() }
 
 # ---- 주인공: 자세별 이미지 (게임 코드의 player, player_90 ... 에 대응) ----
-function MakePlayer($prefix, $b, $b34, $f) {
+function MakePlayer($prefix, $b, $b34, $f, $shieldCol) {
+  if (-not $shieldCol) { $shieldCol = [System.Drawing.Color]::FromArgb(255,90,220,255) }
   Save ([SpriteTool]::FitSquare($b,   $S, 0,   $false, 0.96)) "${prefix}"        # 기본
   Save ([SpriteTool]::FitSquare($b,   $S, 0,   $false, 0.96)) "${prefix}_90"     # 위(앞으로)
   Save ([SpriteTool]::FitSquare($b34, $S, 0,   $false, 0.96)) "${prefix}_270"    # 아래(뒤로)
@@ -38,15 +39,16 @@ function MakePlayer($prefix, $b, $b34, $f) {
   Save ([SpriteTool]::FitSquare($f,   $S, 10,  $false, 0.92)) "${prefix}_45"     # 오른쪽 대각선
   Save ([SpriteTool]::FitSquare($f,   $S, -10, $true,  0.92)) "${prefix}_135"    # 왼쪽 대각선
   $sq = [SpriteTool]::FitSquare($b, ($S - 48), 0, $false, 0.96)
-  Save ([SpriteTool]::Glow($sq, [System.Drawing.Color]::FromArgb(255,90,220,255), 24, 2.2)) "${prefix}_shield"  # 방어막
+  Save ([SpriteTool]::Glow($sq, $shieldCol, 24, 2.2)) "${prefix}_shield"  # 방어막
   Save ([SpriteTool]::Glow($sq, [System.Drawing.Color]::FromArgb(255,235,250,255), 24, 3.5)) "${prefix}_warp"   # 워프
   $sq.Dispose()
 }
 MakePlayer "p1" $back $back34 $fly                                  # 기체 01: 컨셉 그대로(파랑)
-$rb   = [SpriteTool]::Recolor($back,   356, 1.05, 0.95, $false)     # 기체 02: JohnRed 레드
-$rb34 = [SpriteTool]::Recolor($back34, 356, 1.05, 0.95, $false)
-$rf   = [SpriteTool]::Recolor($fly,    356, 1.05, 0.95, $false)
-MakePlayer "p2" $rb $rb34 $rf
+# 기체 02: 여성형 레드 (진홍 장갑 + 분홍빛 흰색 + 핫핑크 발광, 잘록한 허리/날씬한 실루엣)
+$t1 = [SpriteTool]::Rose($back);   $rb   = [SpriteTool]::Hourglass($t1, $true);  $t1.Dispose()
+$t2 = [SpriteTool]::Rose($back34); $rb34 = [SpriteTool]::Hourglass($t2, $true);  $t2.Dispose()
+$t3 = [SpriteTool]::Rose($fly);    $rf   = [SpriteTool]::Hourglass($t3, $false); $t3.Dispose()
+MakePlayer "p2" $rb $rb34 $rf ([System.Drawing.Color]::FromArgb(255,255,110,190))
 $rb.Dispose(); $rb34.Dispose(); $rf.Dispose()
 
 # ---- 적: 앞모습을 색만 바꿔서 (가로 42 : 세로 50 비율) ----

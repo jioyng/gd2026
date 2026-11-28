@@ -214,6 +214,77 @@ public static class SpriteTool
         return Write(p, w, h);
     }
 
+    // 기체 02 (여성형 레드): 진홍 장갑 + 분홍빛 흰 하이라이트 + 핫핑크 발광
+    public static Bitmap Rose(Bitmap src)
+    {
+        int w = src.Width, h = src.Height; var p = Read(src);
+        for (int i = 0; i < p.Length; i++) {
+            int c = p[i]; int a = A(c); if (a == 0) continue;
+            double r = R(c) / 255.0, g = G(c) / 255.0, b = B(c) / 255.0;
+            double mx = Math.Max(r, Math.Max(g, b)), mn = Math.Min(r, Math.Min(g, b));
+            double v = mx, s = mx == 0 ? 0 : (mx - mn) / mx, hh = 0;
+            if (mx != mn) {
+                if (mx == r) hh = 60 * (((g - b) / (mx - mn)) % 6);
+                else if (mx == g) hh = 60 * ((b - r) / (mx - mn) + 2);
+                else hh = 60 * ((r - g) / (mx - mn) + 4);
+            }
+            if (hh < 0) hh += 360;
+            double nh, ns, nv;
+            bool blueish = hh > 165 && hh < 275;
+            if (blueish && v > 0.82 && s > 0.25) { nh = 325; ns = Math.Min(1, s * 1.1 + 0.15); nv = v; }        // 발광부 -> 핫핑크
+            else if (blueish && s > 0.13) { nh = 350 + (hh - 222) * 0.15; ns = Math.Min(1, Math.Max(0.62, s * 1.08)); nv = Math.Min(1, v * 0.97); } // 장갑 -> 진홍
+            else if (hh > 15 && hh < 75 && s > 0.25 && v > 0.35) { nh = 338; ns = 0.28; nv = Math.Min(1, v * 1.2 + 0.08); }  // 금색 장식 -> 연분홍 펄
+            else if (s < 0.22 && v > 0.55) { nh = 345; ns = 0.10 + (1 - v) * 0.25; nv = Math.Min(1, v * 1.02); }  // 흰 장갑 -> 분홍빛 흰색
+            else { nh = 352; ns = Math.Min(1, s * 0.6 + 0.18); nv = v; }                                         // 어두운 기계부 -> 따뜻한 검붉은색
+            if (nh < 0) nh += 360; if (nh >= 360) nh -= 360;
+            double C = nv * ns, X = C * (1 - Math.Abs((nh / 60) % 2 - 1)), m = nv - C;
+            double rr = 0, gg = 0, bb = 0;
+            if (nh < 60) { rr = C; gg = X; } else if (nh < 120) { rr = X; gg = C; } else if (nh < 180) { gg = C; bb = X; }
+            else if (nh < 240) { gg = X; bb = C; } else if (nh < 300) { rr = X; bb = C; } else { rr = C; bb = X; }
+            p[i] = Pack(a, (int)((rr + m) * 255), (int)((gg + m) * 255), (int)((bb + m) * 255));
+        }
+        return Write(p, w, h);
+    }
+
+    // 잘록한 허리 실루엣: 세로 위치마다 가로 폭을 다르게 (어깨 좁게, 허리 잘록, 골반 살짝, 다리 날씬)
+    // upright=false 면 (옆으로 나는 자세) 전체를 위아래로 조금 날씬하게만
+    public static Bitmap Hourglass(Bitmap src, bool upright)
+    {
+        int w = src.Width, h = src.Height; var p = Read(src);
+        int x0 = w, x1 = -1, y0 = h, y1 = -1;
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (A(p[y * w + x]) > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        if (x1 < 0) return Write(p, w, h);
+        var o = new int[w * h];
+        double cx = (x0 + x1) / 2.0, cy = (y0 + y1) / 2.0;
+        double[] ks = { 0.0, 0.88, 0.18, 0.86, 0.32, 0.84, 0.48, 0.70, 0.62, 0.80, 0.80, 0.74, 1.0, 0.72 };
+        for (int y = 0; y < h; y++) {
+            double t = (y - y0) / (double)Math.Max(1, y1 - y0); if (t < 0) t = 0; if (t > 1) t = 1;
+            double k = 0.82;
+            if (upright) {
+                for (int j = 0; j < ks.Length - 2; j += 2) if (t >= ks[j] && t <= ks[j + 2]) {
+                    double u = (t - ks[j]) / (ks[j + 2] - ks[j]); u = u * u * (3 - 2 * u);
+                    k = ks[j + 1] + (ks[j + 3] - ks[j + 1]) * u; break; }
+            }
+            for (int x = 0; x < w; x++) {
+                double sx, sy;
+                if (upright) { sx = cx + (x - cx) / k; sy = y; }
+                else { sx = x; sy = cy + (y - cy) / 0.86; }
+                o[y * w + x] = Sample(p, w, h, sx, sy);
+            }
+        }
+        return Write(o, w, h);
+    }
+    static int Sample(int[] p, int w, int h, double x, double y) {
+        int ix = (int)Math.Floor(x), iy = (int)Math.Floor(y); double fx = x - ix, fy = y - iy;
+        double sa = 0, sr = 0, sg = 0, sb = 0;
+        for (int dy = 0; dy < 2; dy++) for (int dx = 0; dx < 2; dx++) {
+            int xx = ix + dx, yy = iy + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+            double wt = (dx == 1 ? fx : 1 - fx) * (dy == 1 ? fy : 1 - fy); int c = p[yy * w + xx]; double a = A(c) * wt;
+            sa += a; sr += R(c) * a; sg += G(c) * a; sb += B(c) * a; }
+        if (sa <= 0.5) return 0;
+        return Pack((int)Math.Min(255, sa), (int)(sr / sa), (int)(sg / sa), (int)(sb / sa));
+    }
+
     // 바깥쪽 빛 테두리 (방어막/워프)
     public static Bitmap Glow(Bitmap src, Color col, int radius, double strength)
     {

@@ -99,6 +99,7 @@ window.GDAudio = (function () {
     this.music = !!opts.music;
     this.loop = !!opts.loop || this.music;
     this.vary = opts.vary || 0;
+    this.maxDur = opts.maxDur || 0;   //긴 효과음은 이 길이(초)에서 부드럽게 끊음
     this._vol = opts.volume == null ? 1 : opts.volume;
     this._offset = 0;
     this._voices = [];
@@ -149,6 +150,7 @@ window.GDAudio = (function () {
     s.connect(g); g.connect(this.music ? musicIn : sfxIn);
     var off = Math.max(0, Math.min(this._offset, this._buf.duration - 0.01));
     s.start(0, off);
+    if (this.maxDur && !this.loop){ var md = this.maxDur; g.gain.setValueAtTime(this._vol, now + md * 0.7); g.gain.linearRampToValueAtTime(0.0001, now + md); try { s.stop(now + md + 0.02); } catch (e) {} }
     var voice = { s: s, g: g };
     this._voices.push(voice);
     this._startedAt = now - off;
@@ -222,9 +224,33 @@ window.GDAudio = (function () {
 
   ensure();
 
+  //칼끼리 부딪히는 금속음: 어긋난 배음 여러 개 + 짧은 쇳소리 잡음
+  function clang() {
+    if (!ctx) ensure();
+    if (!ctx || ctx.state !== 'running') return;
+    var t = ctx.currentTime;
+    var out = ctx.createGain(); out.gain.value = 0.55; out.connect(sfxIn);
+    var base = 0.92 + Math.random() * 0.16;
+    [[1180, 0.5, 0.9], [1730, 0.35, 0.7], [2590, 0.3, 0.55], [3810, 0.2, 0.4], [5230, 0.12, 0.3], [620, 0.25, 0.5]].forEach(function (p) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = p[0] < 1000 ? 'triangle' : 'sine';
+      o.frequency.setValueAtTime(p[0] * base, t);
+      o.frequency.exponentialRampToValueAtTime(p[0] * base * 0.985, t + p[2]);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(p[1], t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + p[2]);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + p[2] + 0.05);
+    });
+    var len = Math.floor(ctx.sampleRate * 0.12), nb = ctx.createBuffer(1, len, ctx.sampleRate), d = nb.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    var ns = ctx.createBufferSource(); ns.buffer = nb;
+    var hp = biquad('highpass', 2500), ng = ctx.createGain(); ng.gain.value = 0.8;
+    ns.connect(hp); hp.connect(ng); ng.connect(out); ns.start(t);
+  }
+
   return {
     //게임용 소리 만들기: GDAudio.sound(<audio>, {music, volume, vary})
     sound: function (el, opts) { return new Sound(el, opts || {}); },
+    clang: clang,
 
     //화면용 배경음악 (start: 시작 위치(초), volume, fade)
     music: function (el, opts) {

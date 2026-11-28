@@ -178,7 +178,7 @@ function layoutControls(){
         //오른쪽 끝에 세로로 정렬, 크게 (검 버튼은 숨김: 근접 시 자동 검)
         //회피 버튼은 숨김(같은 방향 두 번 밀기로 회피), 특수무기 버튼만 오른쪽 아래에 크게
         btn02X = -999; btn02Y = -999; btn02R = 0;
-        btn03X = maxX - 100; btn03Y = maxY - 130; btn03R = 78;    //특수무기(무기 변경)
+        btn03X = maxX - 118; btn03Y = maxY - 280; btn03R = 98;    //특수무기(무기 변경): 크게, 엄지 닿는 조금 위쪽
         btn04X = -999; btn04Y = -999; btn04R = 0;
         button02 = new Path2D();
         button03 = new Path2D(); button03.arc(btn03X, btn03Y, btn03R, 0, 2*Math.PI, true);
@@ -220,7 +220,7 @@ function layoutControls(){
     //공격 버튼들(오른쪽 아래)
     btn01X = maxX - 130; btn01Y = maxY - 175; btn01R = 100;   //메인공격
     btn02X = maxX - 300; btn02Y = maxY - 75;  btn02R = 58;    //와프(회피)
-    btn03X = maxX - 300; btn03Y = maxY - 235; btn03R = 58;    //스킬(무기)변경
+    btn03X = maxX - 300; btn03Y = maxY - 290; btn03R = 72;    //스킬(무기)변경
     btn04X = maxX - 130; btn04Y = maxY - 345; btn04R = 62;    //기본스킬(검)
 
     button01 = new Path2D();
@@ -509,6 +509,11 @@ function eShoot(owner, x, y, ang, spd, kind){
     eBullets.push({ owner: owner, x: x, y: y, a: ang, s: spd, kind: kind, t: 0, px: x, py: y, smoke: [] });
 }
 function angTo(x, y, tx, ty){ return Math.atan2(ty - y, tx - x); }
+//무기 종류마다 다른 발사음
+function gdEnemySfx(kind){
+    var s = (window.eSfx && eSfx[kind]) || beam_sound;
+    try { s.currentTime = 0; s.play(); } catch (err) {}
+}
 //적 한 기가 쏘기: 레벨에 따라 고를 수 있는 패턴이 늘어남
 function gdEnemyFire(e){
     var r = enemyRect(e); if (!r) return;
@@ -517,7 +522,7 @@ function gdEnemyFire(e){
     var unlocked = Math.min(EB_PATTERNS.length, 1 + lv + (boss ? 2 : 0));
     var kind = EB_PATTERNS[Math.floor(Math.random() * unlocked)];
     var a = angTo(x, y, pc.x, pc.y), sp = 3.2 + lv * 0.45;   //초반엔 느린 총알
-    try { beam_sound.currentTime = 0; beam_sound.play(); } catch (err) {}
+    gdEnemySfx(kind);
     if (kind == 'aim'){
         eShoot(e, x, y, a, sp, 'aim');
         if (lv >= 2) setTimeout(function(){ if (status == 2) eShoot(e, x, y, angTo(x, y, playerCenter().x, playerCenter().y), sp, 'aim'); }, 180);
@@ -724,7 +729,7 @@ function gdJetUpdate(e){
     if (j.t > 40 && p < 0.85 && j.t % gap == 0){
         var pc = playerCenter();
         eShoot(e, x, y + h * 0.2, angTo(x, y, pc.x, pc.y), 5 + gdLevel() * 0.3, 'jet');
-        try { beam_sound.currentTime = 0; beam_sound.play(); } catch (err) {}   //짧은 소리(긴 연사음이 겹쳐 시끄럽던 문제)
+        gdEnemySfx('jet');   //짧은 소리(긴 연사음이 겹쳐 시끄럽던 문제)
     }
     if (p >= 1){ e.enemyy = null; e.gdJet = null; e.gdRect = null; }
 }
@@ -772,6 +777,15 @@ function gdDash(way){
     popText.push({ x: playerX + playerWidth / 2, y: playerY - 10, text: 'DODGE', t: 15, col: '#a8ecff' });
 }
 function dashUpdate(){
+    //베기 내딛기: 앞으로 빠르게 4프레임, 천천히 되돌아옴 (잔상 남김)
+    if (playerLunge){
+        var lt = playerLunge.t++;
+        if (lt < 4){ playerX += playerLunge.dir * 18; dashGhosts.push({ img: playerImage, x: playerX, y: playerY, w: playerWidth, h: playerHeight, a: 0.4 }); }
+        else if (lt < 12) playerX -= playerLunge.dir * 9;   //내딛은 만큼(72) 되돌아옴
+        else playerLunge = null;
+    }
+    //칼 부딪힘 반동
+    if (playerKnock){ playerX += playerKnock.vx; playerKnock.vx *= 0.8; if (Math.abs(playerKnock.vx) < 0.5) playerKnock = null; }
     //잔상 그리기
     for (var i = dashGhosts.length - 1; i >= 0; i--){
         var g = dashGhosts[i]; g.a -= 0.07;
@@ -802,6 +816,7 @@ function damageEnemy(e, dmg){
 
 //내 베기: dir -1 왼쪽, +1 오른쪽
 function gdSlash(dir){
+    dir = (dir < 0) ? -1 : 1;   //방향 값이 비어 있어도 안전하게
     if (status != 2 || gameTime - lastSlash < 10) return;
     lastSlash = gameTime;
     lastSwipeDir = dir;
@@ -809,6 +824,8 @@ function gdSlash(dir){
     var R = 190 + swordLevel * 35;
     var dmg = 3 + swordLevel * 2.5 + powerLevel * 0.5;
     slashes.push({ x: pc.x, y: pc.y, dir: dir, R: R, t: 0, life: 16, cross: swordLevel >= 2 });
+    playerLunge = { dir: dir, t: 0 };   //베는 방향으로 힘차게 내딛음
+    shakeUntil = Math.max(shakeUntil, gameTime + 4);
     try { sword_sound.currentTime = 0; sword_sound.play(); } catch (e) {}
     if (Math.random() < 0.4){ try { var s = [shout01_sound, shout02_sound, shout03_sound][Math.floor(Math.random() * 3)]; s.currentTime = 0; s.play(); } catch (e) {} }
     //맞은 적
@@ -817,6 +834,8 @@ function gdSlash(dir){
         var dx = ec.x - pc.x, dy = ec.y - pc.y;
         var inFront = dir > 0 ? dx > -60 : dx < 60;
         if (inFront && Math.abs(dx) < R + ec.r.w / 2 && Math.abs(dy) < R * 0.8 + ec.r.h / 2){
+            //적이 칼을 휘두르는 중 -> 칼끼리 부딪힘(CLASH)
+            if (e.gdState == 'slash' && e.gdStateT < ENEMY_HIT_FRAME){ gdClash(e); continue; }
             var parry = (e.gdState == 'windup');
             damageEnemy(e, parry ? dmg * 2 : dmg);
             burst(ec.x, ec.y, parry ? '255,240,160' : '160,230,255', parry ? 26 : 16);
@@ -828,6 +847,28 @@ function gdSlash(dir){
     if (swordLevel >= 3){
         slashes.push({ x: pc.x, y: pc.y, dir: dir, R: 70, t: 0, life: 40, wave: true, vx: dir * 22 });
     }
+}
+
+//적이 칼을 휘두를 때 칼이 닿는 프레임(이 전에 내가 휘두르면 칼끼리 부딪힘)
+var ENEMY_HIT_FRAME = 7;
+var clashFx = [];          //칼 부딪힘 번쩍임
+var playerLunge = null;    //베기 때 앞으로 내딛기
+var playerKnock = null;    //칼 부딪힘 때 살짝 밀려남
+
+//칼끼리 부딪힘: 금속 소리 + 큰 불꽃 + 서로 튕겨남 (나는 피해 없음, 적은 약간 피해 후 물러남)
+function gdClash(e){
+    var ec = enemyCenter(e), pc = playerCenter(); if (!ec) return;
+    var mx = (ec.x + pc.x) / 2, my = (ec.y + pc.y) / 2 - 20;
+    try { if (GDAudio.clang) GDAudio.clang(); } catch (err) {}
+    burst(mx, my, '255,245,210', 34); burst(mx, my, '150,230,255', 18);
+    clashFx.push({ x: mx, y: my, t: 0 });
+    popText.push({ x: mx, y: my - 40, text: 'CLASH!', t: 0, col: '#ffffff' });
+    shakeUntil = gameTime + 10;
+    camKick = Math.max(camKick, 0.1);
+    damageEnemy(e, 2);
+    e.gdState = 'retreat'; e.gdStateT = 0;
+    if (e.enemyx != null) e.enemyx += (ec.x > pc.x ? 1 : -1) * 60;
+    playerKnock = { vx: (pc.x < ec.x ? -1 : 1) * 12 };
 }
 
 function burst(x, y, rgb, n){
@@ -881,9 +922,14 @@ function gdEnemyPosition(e){
         if (e.gdStateT > 300){ e.gdState = 'retreat'; e.gdStateT = 0; }
     } else if (e.gdState == 'windup'){
         //검을 들어올리며 잠깐 멈춤 (이때 베면 PARRY)
-        if (e.gdStateT > gdWindupFrames()){ e.gdState = 'slash'; e.gdStateT = 0; enemySlashHit(e); }
+        if (e.gdStateT > gdWindupFrames()){ e.gdState = 'slash'; e.gdStateT = 0; }
     } else if (e.gdState == 'slash'){
-        if (e.gdStateT > 16){ e.gdState = 'retreat'; e.gdStateT = 0; }
+        //칼을 휘두르며 플레이어에게 돌진, ENEMY_HIT_FRAME 째에 칼이 닿음
+        var ecs = enemyCenter(e);
+        if (ecs && e.gdStateT <= ENEMY_HIT_FRAME){ e.enemyx += (pc.x - ecs.x) * 0.1; e.enemyy += (pc.y - 70 - ecs.y) * 0.07; }
+        if (e.gdStateT == 1 && gameTime - lastSlash < 8){ gdClash(e); return; }   //거의 동시에 휘두름 -> 칼끼리 부딪힘
+        if (e.gdStateT == ENEMY_HIT_FRAME) enemySlashHit(e);
+        if (e.gdStateT > 18){ e.gdState = 'retreat'; e.gdStateT = 0; }
     } else if (e.gdState == 'retreat'){
         e.enemyy += (H * 0.24 - e.enemyy) * 0.04;
         e.enemyx += (e.gdFarX - e.enemyx) * 0.02;
@@ -954,23 +1000,39 @@ function meleeUpdate(){
             });
             c.restore();
         } else if (e.gdState == 'windup'){
-            //검을 들어올림: 붉은 칼날이 점점 밝아짐
+            //검을 크게 뒤로 젖히며 힘을 모음(끝으로 갈수록 떨림 + 칼끝 번쩍)
             var k = Math.min(1, e.gdStateT / gdWindupFrames());
             var dir = ec.x < pc.x ? 1 : -1;
-            c.translate(ec.x, ec.y);
-            c.rotate(-dir * (0.6 + k * 0.9));
-            var len = ec.r.h * 1.3;
-            var g = c.createLinearGradient(0, 0, 0, -len);
-            g.addColorStop(0, 'rgba(255,80,60,0.2)'); g.addColorStop(1, 'rgba(255,200,180,' + (0.4 + 0.6 * k) + ')');
-            c.strokeStyle = g; c.lineWidth = 10 + 10 * k; c.lineCap = 'round';
-            c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -len); c.stroke();
-            c.strokeStyle = 'rgba(255,255,255,' + (0.5 * k) + ')'; c.lineWidth = 3;
-            c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -len); c.stroke();
+            var tremble = k > 0.6 ? (Math.random() - 0.5) * 0.12 * k : 0;
+            c.translate(ec.x - dir * 10 * k, ec.y);
+            c.rotate(-dir * (0.5 + k * 1.6) + tremble);
+            var len = ec.r.h * (1.2 + 0.3 * k);
+            [[22, 'rgba(255,50,40,' + (0.15 + 0.25 * k) + ')'], [10 + 8 * k, 'rgba(255,110,90,' + (0.5 + 0.4 * k) + ')'], [3, 'rgba(255,240,230,' + (0.4 + 0.6 * k) + ')']].forEach(function(s){
+                c.strokeStyle = s[1]; c.lineWidth = s[0]; c.lineCap = 'round';
+                c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -len); c.stroke();
+            });
+            if (k > 0.75){   //휘두르기 직전 칼끝 번쩍(타이밍 신호)
+                var gl = (k - 0.75) / 0.25 * 46;
+                c.drawImage(bulletSprite('255,90,80'), -gl / 2, -len - gl / 2, gl, gl);
+            }
         } else if (e.gdState == 'slash'){
-            //적의 베기: 붉은 초승달
-            var t2 = e.gdStateT / 16, dir2 = ec.x < pc.x ? 1 : -1;
-            c.strokeStyle = 'rgba(255,90,70,' + (1 - t2) + ')'; c.lineWidth = 26 * (1 - t2) + 4;
-            c.beginPath(); c.arc(ec.x, ec.y, MELEE_RANGE * 0.8, dir2 > 0 ? -1.2 : Math.PI - 0.6, dir2 > 0 ? 0.6 : Math.PI + 1.2); c.stroke();
+            //적의 베기: 플레이어에게 돌진하며 크게 휘두르는 붉은 초승달 + 잔상 + 칼날
+            var t2 = Math.min(1, e.gdStateT / 12), dir2 = ec.x < pc.x ? 1 : -1;
+            var ease2 = 1 - Math.pow(1 - t2, 3);
+            var rr2 = MELEE_RANGE * 0.85, st2 = dir2 > 0 ? -2.1 : Math.PI + 2.1, sw2 = dir2 > 0 ? 2.9 : -2.9;
+            var head2 = st2 + sw2 * ease2, fade2 = 1 - Math.max(0, (e.gdStateT - 12) / 6);
+            for (var gh2 = 0; gh2 < 4; gh2++){
+                var hh = head2 - sw2 * 0.1 * gh2, ff = fade2 * (1 - gh2 * 0.23);
+                [[40, 'rgba(255,40,40,' + (0.3 * ff) + ')'], [18, 'rgba(255,110,80,' + (0.85 * ff) + ')'], [6, 'rgba(255,240,220,' + ff + ')']].forEach(function(s){
+                    c.strokeStyle = s[1]; c.lineWidth = s[0] * (1 - gh2 * 0.15);
+                    c.beginPath();
+                    if (dir2 > 0) c.arc(ec.x, ec.y, rr2, Math.max(st2, hh - 1.0), hh); else c.arc(ec.x, ec.y, rr2, hh, Math.min(st2, hh + 1.0));
+                    c.stroke();
+                });
+            }
+            //칼날
+            c.strokeStyle = 'rgba(255,220,210,' + fade2 + ')'; c.lineWidth = 5;
+            c.beginPath(); c.moveTo(ec.x + Math.cos(head2) * rr2 * 0.25, ec.y + Math.sin(head2) * rr2 * 0.25); c.lineTo(ec.x + Math.cos(head2) * rr2 * 1.05, ec.y + Math.sin(head2) * rr2 * 1.05); c.stroke();
         }
         c.restore();
     }
@@ -1018,8 +1080,18 @@ function meleeUpdate(){
                 }
             }
         } else {
-            var start = sl.dir > 0 ? -1.9 : Math.PI + 1.9, sweep = sl.dir > 0 ? 2.6 : -2.6;
-            var head = start + sweep * Math.min(1, p * 1.6);
+            //기체를 따라가며, 머리 위 뒤쪽에서 아래 앞쪽까지 크게 휘두름(처음 빠르고 끝에 감속)
+            var pcs = playerCenter(); sl.x = pcs.x; sl.y = pcs.y;
+            var start = sl.dir > 0 ? -2.4 : Math.PI + 2.4, sweep = sl.dir > 0 ? 3.2 : -3.2;
+            var sp2 = Math.min(1, p * 1.7), head = start + sweep * (1 - Math.pow(1 - sp2, 3));
+            //칼날 + 칼끝 번쩍
+            var bx0 = sl.x + Math.cos(head) * sl.R * 0.2, by0 = sl.y + Math.sin(head) * sl.R * 0.2;
+            var bx1 = sl.x + Math.cos(head) * sl.R * 1.08, by1 = sl.y + Math.sin(head) * sl.R * 1.08;
+            [[16, 'rgba(150,90,255,' + (0.45 * (1 - p)) + ')'], [7, 'rgba(140,230,255,' + (0.95 * (1 - p)) + ')'], [2.5, 'rgba(255,255,255,' + (1 - p) + ')']].forEach(function(st){
+                c.strokeStyle = st[1]; c.lineWidth = st[0];
+                c.beginPath(); c.moveTo(bx0, by0); c.lineTo(bx1, by1); c.stroke();
+            });
+            if (p < 0.6){ var tg2 = 50 * (1 - p); c.drawImage(bulletSprite('190,240,255'), bx1 - tg2 / 2, by1 - tg2 / 2, tg2, tg2); }
             for (var ghost = 0; ghost < 4; ghost++){
                 var gh = head - sweep * 0.12 * ghost;
                 var fade = (1 - p) * (1 - ghost * 0.22);
@@ -1042,6 +1114,20 @@ function meleeUpdate(){
         }
         c.restore();
         if (sl.t >= sl.life || (sl.wave && (sl.x < -150 || sl.x > W + 150))) slashes.splice(s, 1);
+    }
+
+    //칼 부딪힘 번쩍임: 하얀 십자 섬광 + 퍼지는 고리
+    for (var cf = clashFx.length - 1; cf >= 0; cf--){
+        var fx = clashFx[cf]; fx.t++;
+        var fa2 = 1 - fx.t / 14;
+        if (fa2 <= 0){ clashFx.splice(cf, 1); continue; }
+        c.save(); c.globalCompositeOperation = 'lighter'; c.translate(fx.x, fx.y);
+        c.drawImage(bulletSprite('255,250,230'), -90 * fa2, -90 * fa2, 180 * fa2, 180 * fa2);
+        c.strokeStyle = 'rgba(255,255,255,' + fa2 + ')'; c.lineWidth = 4 * fa2 + 1;
+        c.beginPath(); c.moveTo(-120 * (1 - fa2 * 0.3), 0); c.lineTo(120 * (1 - fa2 * 0.3), 0); c.moveTo(0, -70); c.lineTo(0, 70); c.stroke();
+        c.strokeStyle = 'rgba(200,240,255,' + (0.8 * fa2) + ')'; c.lineWidth = 3;
+        c.beginPath(); c.arc(0, 0, 30 + fx.t * 9, 0, Math.PI * 2); c.stroke();
+        c.restore();
     }
 
     //불꽃 파편
@@ -1515,9 +1601,9 @@ function drawThrusters(x, y, w, h){
         Context.translate(px, py);
         Context.rotate(ang);
         var gr = Context.createLinearGradient(0, 0, 0, len);
-        gr.addColorStop(0, 'rgba(235,250,255,0.95)');
-        gr.addColorStop(0.22, 'rgba(120,210,255,0.75)');
-        gr.addColorStop(1, 'rgba(30,110,255,0)');
+        gr.addColorStop(0, FEM ? 'rgba(255,240,250,0.95)' : 'rgba(235,250,255,0.95)');
+        gr.addColorStop(0.22, FEM ? 'rgba(255,120,200,0.75)' : 'rgba(120,210,255,0.75)');
+        gr.addColorStop(1, FEM ? 'rgba(255,40,140,0)' : 'rgba(30,110,255,0)');
         Context.fillStyle = gr;
         Context.beginPath();
         Context.moveTo(-wid / 2, 0);
@@ -1527,7 +1613,7 @@ function drawThrusters(x, y, w, h){
         Context.fill();
         var core = Context.createRadialGradient(0, 0, 0, 0, 0, wid * 1.3);
         core.addColorStop(0, 'rgba(255,255,255,0.9)');
-        core.addColorStop(1, 'rgba(90,190,255,0)');
+        core.addColorStop(1, FEM ? 'rgba(255,110,200,0)' : 'rgba(90,190,255,0)');
         Context.fillStyle = core;
         Context.beginPath(); Context.arc(0, 0, wid * 1.3, 0, Math.PI * 2); Context.fill();
         Context.restore();
@@ -1544,12 +1630,13 @@ function drawOneHandControls(){
     Context2.fillStyle = "rgba(10,20,35,0.35)";
     [[btn03X,btn03Y,btn03R]].forEach(function(b){
         Context2.beginPath(); Context2.arc(b[0], b[1], b[2], 0, Math.PI*2); Context2.fill(); Context2.stroke();
+        Context2.beginPath(); Context2.arc(b[0], b[1], b[2] - 10, 0, Math.PI*2); Context2.strokeStyle = "rgba(160,225,255,0.35)"; Context2.stroke(); Context2.strokeStyle = "rgba(160,225,255,0.9)";
     });
     var korean = (ls_VColor == "yellow");
     Context2.fillStyle = "#ffffff";
     Context2.textAlign = "center";
     Context2.textBaseline = "middle";
-    Context2.font = "bold 26px Arial";
+    Context2.font = "bold 32px Arial";
     Context2.fillText(korean ? "특수무기" : "SPECIAL", btn03X, btn03Y);
 
     if (joy.active){
@@ -1847,6 +1934,55 @@ riverImage.addEventListener("load",drawScreen, false);
 
 ///////////////////////////////////플레이어 초기 설정///////////////////////////////////////////////////////
 var mNum = window.location.search.substring(1);
+var FEM = (mNum == 2);   //기체 02: 여성형 레드 로봇 (분홍 불꽃, 리본, 반짝이)
+
+//기체 02 전용: 머리에서 흩날리는 두 갈래 리본 + 반짝이는 별가루 꼬리
+var femSparks = [];
+function drawFemDetails(x, y, w, h, front){
+    if (!FEM || status != 2) return;
+    if (playerImage == noneImage || playerImage == explosionImage01 || playerImage == player_warp) return;
+    var side = (playerImage == player_360 || playerImage == player_45) ? 1 : (playerImage == player_180 || playerImage == player_135) ? -1 : 0;
+    var hx = x + w * (0.5 - side * 0.05), hy = y + h * 0.13;
+    var jd = (joy && joy.dir) ? String(joy.dir) : '';
+    var mvx = jd.indexOf('R') >= 0 ? 1 : jd.indexOf('L') >= 0 ? -1 : (pmovex > 0 ? 1 : pmovex < 0 ? -1 : 0);
+    var c = Context;
+    if (!front){
+        //리본: 움직이는 반대쪽으로 흩날림
+        c.save();
+        for (var k = -1; k <= 1; k += 2){
+            var t = gameTime * 0.12 + k;
+            var L = h * 0.55;
+            var bx = hx + k * w * 0.07, by = hy;
+            var ex = bx + k * w * 0.18 - mvx * w * 0.25 + Math.sin(t) * w * 0.06, ey = by + L;
+            var m1x = bx + k * w * 0.16 - mvx * w * 0.1 + Math.sin(t + 1.2) * w * 0.08, m1y = by + L * 0.35;
+            var m2x = ex - k * w * 0.05 + Math.sin(t + 2.1) * w * 0.07, m2y = by + L * 0.7;
+            var wd = w * 0.045;
+            var gr = c.createLinearGradient(bx, by, ex, ey);
+            gr.addColorStop(0, 'rgba(255,90,160,0.95)'); gr.addColorStop(0.6, 'rgba(255,150,205,0.75)'); gr.addColorStop(1, 'rgba(255,200,235,0)');
+            c.fillStyle = gr;
+            c.beginPath(); c.moveTo(bx - wd / 2, by);
+            c.bezierCurveTo(m1x - wd, m1y, m2x - wd * 0.6, m2y, ex, ey);
+            c.bezierCurveTo(m2x + wd * 0.6, m2y, m1x + wd, m1y, bx + wd / 2, by);
+            c.closePath(); c.fill();
+        }
+        c.restore();
+        //별가루
+        if (gameTime % 2 == 0) femSparks.push({ x: x + w * (0.3 + Math.random() * 0.4), y: y + h * (0.55 + Math.random() * 0.4), vx: -mvx * 1.5 + (Math.random() - 0.5), vy: 1.5 + Math.random() * 2, t: 0 });
+        if (femSparks.length > 40) femSparks.shift();
+        return;
+    }
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (var i = femSparks.length - 1; i >= 0; i--){
+        var s = femSparks[i]; s.t++; s.x += s.vx; s.y += s.vy;
+        var a = 1 - s.t / 26; if (a <= 0){ femSparks.splice(i, 1); continue; }
+        var r = 3 + 4 * a;
+        c.globalAlpha = a;
+        c.drawImage(bulletSprite('255,140,210'), s.x - r * 2, s.y - r * 2, r * 4, r * 4);
+        c.strokeStyle = 'rgba(255,230,245,' + a + ')'; c.lineWidth = 1.5;
+        c.beginPath(); c.moveTo(s.x - r * 1.6, s.y); c.lineTo(s.x + r * 1.6, s.y); c.moveTo(s.x, s.y - r * 1.6); c.lineTo(s.x, s.y + r * 1.6); c.stroke();
+    }
+    c.restore();
+}
 
 if (mNum==1){
     var playerImage = new Image();
@@ -3279,10 +3415,12 @@ function player_move(){
     Context.save();
     if (gameTime < playerInvulUntil && Math.floor(gameTime / 4) % 2 == 0) Context.globalAlpha = 0.3;
     //(최적화) 매 프레임 빛 번짐 계산 대신 미리 그려둔 빛 테두리 그림 사용
-    drawGlowImage(playerImage, '120,210,255', 16, playerX, playerY, playerWidth, playerHeight);   //(떨림 수정) 크기 무작위 흔들림 제거
+    drawFemDetails(playerX, playerY, playerWidth, playerHeight, false);   //(기체 02) 리본은 몸 뒤에
+    drawGlowImage(playerImage, FEM ? '255,110,190' : '120,210,255', 16, playerX, playerY, playerWidth, playerHeight);   //(떨림 수정) 크기 무작위 흔들림 제거
     Context.restore();
     //새 기체: 등/다리 추진기 불꽃(움직임에 따라 세기와 방향이 바뀜)
     drawThrusters(playerX, playerY, playerWidth, playerHeight);
+    drawFemDetails(playerX, playerY, playerWidth, playerHeight, true);    //(기체 02) 반짝이 별가루
     //무기 장착 모습(기체 어깨/등에 붙는 장비)
     drawWeaponGear(playerX, playerY, playerWidth, playerHeight);
   
