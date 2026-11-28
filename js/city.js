@@ -107,7 +107,7 @@ window.GDCity = (function () {
       var R = RIB_RAD / zz * f;
       if (R > Math.max(W, H) * 3) continue;
       var fog = Math.min(1, Math.max(0, (zz - 3) / 28));
-      var near = Math.min(1, Math.max(0, (zz - 0.3) / 1.2));      //아주 가까운 링은 서서히 투명
+      var near = Math.min(1, Math.max(0, (zz - 0.8) / 2.4));      //가까운 링은 일찍부터 서서히 투명(지나갈 때 번쩍이지 않도록)
       var th = Math.max(2, 0.35 / zz * f);                        //링 두께
       ctx.globalAlpha = near;
       //링 본체(금속)
@@ -115,8 +115,8 @@ window.GDCity = (function () {
       ctx.lineWidth = th;
       ctx.beginPath(); ctx.arc(vx, vy, R, Math.PI, Math.PI * 2); ctx.stroke();
       //링 안쪽 네온 띠
-      ctx.strokeStyle = 'rgba(120,220,255,' + (0.85 * (1 - fog)).toFixed(3) + ')';
-      ctx.lineWidth = Math.max(1, th * 0.18);
+      ctx.strokeStyle = 'rgba(120,220,255,' + (0.7 * (1 - fog)).toFixed(3) + ')';
+      ctx.lineWidth = Math.min(6, Math.max(1, th * 0.18));   //네온 띠 두께 제한
       ctx.beginPath(); ctx.arc(vx, vy, R - th * 0.32, Math.PI, Math.PI * 2); ctx.stroke();
       //링 바깥 테두리
       ctx.strokeStyle = 'rgba(170,200,235,' + (0.5 * (1 - fog)).toFixed(3) + ')';
@@ -128,9 +128,9 @@ window.GDCity = (function () {
         for (var L = 1; L < 8; L++) {
           var la = Math.PI + L * Math.PI / 8;
           var lx = vx + Math.cos(la) * (R - th * 0.32), ly = vy + Math.sin(la) * (R - th * 0.32);
-          var lr = Math.max(1.5, th * 0.35);
+          var lr = Math.min(7, Math.max(1.5, th * 0.35));   //조명 크기 제한(가까이 와도 커지지 않음)
           var lg = ctx.createRadialGradient(lx, ly, 0, lx, ly, lr * 2.2);
-          lg.addColorStop(0, 'rgba(230,250,255,' + (0.9 * (1 - fog)).toFixed(3) + ')'); lg.addColorStop(1, 'rgba(120,220,255,0)');
+          lg.addColorStop(0, 'rgba(230,250,255,' + (0.75 * (1 - fog)).toFixed(3) + ')'); lg.addColorStop(1, 'rgba(120,220,255,0)');
           ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly, lr * 2.2, 0, Math.PI * 2); ctx.fill();
         }
         ctx.globalCompositeOperation = 'source-over';
@@ -158,7 +158,7 @@ window.GDCity = (function () {
     ctx.globalCompositeOperation = 'lighter';
     var hr = Math.max(26, W * 0.05);
     var hg = ctx.createRadialGradient(vx, vy, 0, vx, vy, hr * 2.4);
-    hg.addColorStop(0, 'rgba(200,240,255,0.9)'); hg.addColorStop(0.3, 'rgba(110,200,255,0.45)'); hg.addColorStop(1, 'rgba(60,140,255,0)');
+    hg.addColorStop(0, 'rgba(200,240,255,0.55)'); hg.addColorStop(0.3, 'rgba(110,200,255,0.25)'); hg.addColorStop(1, 'rgba(60,140,255,0)');
     ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(vx, vy, hr * 2.4, 0, Math.PI * 2); ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
     ctx.lineWidth = 2;

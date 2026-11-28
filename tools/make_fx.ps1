@@ -71,16 +71,16 @@ Bomb "fx_bomb2" 1.0
 
 # 폭발: 하얀 중심 + 주황 불꽃 + 빛줄기
 $x = NewBmp 128 128; $g = $x[1]
-Glow $g 64 64 64 64 (C 200 255 120 30) (C 0 255 60 10)
+Glow $g 64 64 64 64 (C 95 255 120 30) (C 0 255 60 10)   # 여러 번 겹쳐 그려지므로 은은하게
 $rnd = New-Object System.Random 7
 for ($i = 0; $i -lt 10; $i++) {
   $a = $i * 36 + $rnd.Next(18); $len = 40 + $rnd.Next(22)
   $g.TranslateTransform(64, 64); $g.RotateTransform($a)
-  Glow $g ($len/2) 0 ($len/2) 4 (C 220 255 230 170) (C 0 255 150 40)
+  Glow $g ($len/2) 0 ($len/2) 4 (C 120 255 220 150) (C 0 255 150 40)
   $g.ResetTransform()
 }
-Glow $g 64 64 34 34 (C 255 255 220 140) (C 0 255 140 40)
-Glow $g 64 64 16 16 (C 255 255 255 255) (C 200 255 240 200)
+Glow $g 64 64 30 30 (C 150 255 200 120) (C 0 255 140 40)
+Glow $g 64 64 12 12 (C 170 255 245 220) (C 60 255 220 160)
 Save $x "fx_explosion"
 
 # 빔사벨 베기: 시안 초승달 모양 (위로 베기 기준, 다른 방향은 회전)
