@@ -55,14 +55,23 @@ window.GDVoice = (function () {
     var self = this;
     this.busy = true; this.paused = false;
     try { synth.cancel(); } catch (e) {}              //다른 대사는 끊고 이 대사를
-    var u = new SpeechSynthesisUtterance(this.text);
     var vv = this.male ? bestM : best;
-    u.lang = vv.lang; u.voice = vv;
-    u.pitch = this.pitch; u.rate = this.rate; u.volume = 1;
     var done = function () { if (self.busy) self.lastEnd = Date.now(); self.busy = false; self.paused = true; };
-    u.onend = done; u.onerror = done;
     setTimeout(done, 6000);                           //혹시 끝 알림이 안 와도 풀어줌
-    try { synth.speak(u); } catch (e) { done(); if (this.fb) return this.fb.play(); }
+    //감정(억양): 구절(! ? , ...)마다 나눠 말함 - 첫 구절은 높고 힘차게, "!" 더 세게, "?" 올리고, "..." 낮고 느리게
+    var parts = this.text.match(/[^!?,.…]+[!?,.…]*/g) || [this.text];
+    try {
+      for (var k = 0; k < parts.length; k++) {
+        var p = parts[k].trim(); if (!p) continue;
+        var u = new SpeechSynthesisUtterance(p), pt = this.pitch * (k == 0 ? 1.08 : 1 - 0.04 * k), rt = this.rate;
+        if (/!$/.test(p)) { pt *= 1.06; rt *= 1.06; }
+        else if (/\?$/.test(p)) pt *= 1.14;
+        else if (/(\.\.\.|…)$/.test(p)) { pt *= 0.9; rt *= 0.8; }
+        u.lang = vv.lang; u.voice = vv; u.pitch = Math.min(2, pt); u.rate = Math.min(2, rt); u.volume = 1;
+        if (k == parts.length - 1) { u.onend = done; u.onerror = done; }
+        synth.speak(u);
+      }
+    } catch (e) { done(); if (this.fb) return this.fb.play(); }
     return Promise.resolve();
   };
   Line.prototype.pause = function () { if (usable(this.male) && this.busy) { try { synth.cancel(); } catch (e) {} } if (this.fb) this.fb.pause(); this.busy = false; this.paused = true; };

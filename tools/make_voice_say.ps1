@@ -76,7 +76,7 @@ function Say($file, $text, $pitch, $rate, $vol) {
 }
 foreach ($l in $LINES) {
   Say (Join-Path $out ("f_" + $l[0] + ".wav")) $l[1] "+18%" "+35%" "x-loud"     # 젊은 여성 관제: 높고 빠르게
-  Say (Join-Path $out ("m_" + $l[0] + ".wav")) $l[1] "-28%" "+30%" "x-loud"     # 젊은 남성 관제: 낮게(게임에서 조금 더 낮춤), 빠르게
+  Say (Join-Path $out ("m_" + $l[0] + ".wav")) $l[1] "-38%" "+55%" "x-loud"     # 젊은 남성 관제: 아주 빠르고 낮게 만든 뒤, 게임에서 0.8배로 재생 -> 목소리 울림까지 낮아져 남성 음색
   Write-Host ($l[0] + " ok")
 }
 $syn.Dispose()

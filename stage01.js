@@ -2200,8 +2200,8 @@ function gdSayVoice(vk, text){
     //관제 목소리는 플레이어와 반대 성별: 기체 01 -> 젊은 여성 관제(f_), 기체 02 -> 젊은 남성 관제(m_, 조금 낮춰 재생)
     var opFemale = !FEM;
     var fb = GDAudio.sound(new Audio('./sound/say/' + (opFemale ? 'f_' : 'm_') + vk + '.wav'),
-        opFemale ? { volume: 1, voice: 'female', noSeek: true, rate: 1.04 } : { volume: 1, voice: 'male', noSeek: true, rate: 0.9 });
-    return (gdSayVoices[vk] = GDVoice.line(text, opFemale ? 1.3 : 0.95, 1.4, fb, !opFemale));
+        opFemale ? { volume: 1, voice: 'female', noSeek: true, rate: 1.04 } : { volume: 1.1, voice: 'male', noSeek: true, rate: 0.8 });
+    return (gdSayVoices[vk] = GDVoice.line(text, opFemale ? 1.3 : 0.8, 1.4, fb, !opFemale));
 }
 //첫 대사가 늦지 않게 목소리 파일을 미리 불러둠
 setTimeout(function(){ try { GD_SAY_KEYS.forEach(function(k){ gdSayVoice(k, ''); }); } catch (e) {} }, 1500);
