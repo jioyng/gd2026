@@ -5395,8 +5395,12 @@ function create_enemy(index){
     if (gdFinalStage && !all) return;   //최종 보스 단계에는 일반 적이 다시 나오지 않음
     if (enemy_boss_02_status == 1 || enemy_boss_01_status == 1) enemy_cnt = 0;   //(원래대로) 보스전 중에는 번호를 처음부터
     if (enemy_boss_02_status == 1 && enemy_boss_01_status == 1) return;
+    if (all && gdFinalStage) return;   //최종 보스 단계에서 부활해도 일반 적을 새로 만들지 않음
     var mk = function(i){
         var old = enemy_array[i];
+        //(버그 수정) 부활할 때 전체 새로 만들기가 수송함/최종 보스/드론/탱크 칸을 덮어써서,
+        //화면엔 보이는데 아무리 쏴도 안 맞던 문제(게이지가 1/5 쯤에서 멈춤) -> 살아 있는 특수 적 칸은 건드리지 않음
+        if (all && old && old.enemyy != null && (old.enemy_type == 4 || old.enemy_type >= 9)) return;
         if (!all && old && old.enemyy != null && old.enemyx != null && old.enemy_collision_yn != 'Y') return;   //살아 있는 적(날고 있는 비행기 포함)은 그대로
         enemy_array[i] = new enemy_init(i);
         enemy_array[i].weappon_create();
@@ -8089,19 +8093,37 @@ function drawWarship(c, x, y, s, roll, t, alpha, foe){
     c.strokeStyle = 'rgba(160,190,230,0.4)'; c.lineWidth = 0.004; c.stroke();
     c.fillStyle = 'rgba(200,40,50,0.85)'; c.fillRect(-0.42, 0.055, 0.84, 0.012);   //선미 붉은 띠
     var EN = [[-0.32, 0.13, 0.045], [-0.19, 0.135, 0.055], [-0.065, 0.14, 0.06], [0.065, 0.14, 0.06], [0.19, 0.135, 0.055], [0.32, 0.13, 0.045], [-0.56, 0.13, 0.035], [0.56, 0.13, 0.035]];
-    c.globalCompositeOperation = 'lighter';
+    //(세련되게) 엔진: 금속 테두리가 있는 노즐 + 안쪽 냉각 날개 + 겹겹의 빛 고리 + 바깥/안쪽 두 겹 분사(안쪽은 하얗고 짧게)
+    var EC = foe ? { hot: '255,150,80', mid: '255,90,40', far: '255,40,20', core: '255,235,210' } : { hot: '140,205,255', mid: '90,170,255', far: '40,80,255', core: '225,245,255' };
     for (var e = 0; e < EN.length; e++){
-        var ex = EN[e][0], ey = EN[e][1], er = EN[e][2] * (0.92 + Math.random() * 0.16);
-        //분사 불꽃: 우리 쪽(화면 아래)으로 길게
-        var fl = er * (5 + Math.random() * 1.5);
+        var ex = EN[e][0], ey = EN[e][1], er0 = EN[e][2], fk = 0.94 + Math.random() * 0.12, er = er0 * fk;
+        //노즐 몸체 (금속 링, 위쪽은 밝고 아래는 어둡게)
+        c.globalCompositeOperation = 'source-over';
+        var rg = c.createLinearGradient(ex, ey - er0 * 1.4, ex, ey + er0 * 1.2);
+        rg.addColorStop(0, '#8d97a8'); rg.addColorStop(0.5, '#454d5b'); rg.addColorStop(1, '#1c2028');
+        c.fillStyle = rg; c.beginPath(); c.ellipse(ex, ey, er0 * 1.38, er0 * 1.08, 0, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(200,215,235,0.55)'; c.lineWidth = 0.004; c.beginPath(); c.ellipse(ex, ey, er0 * 1.38, er0 * 1.08, 0, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
+        c.fillStyle = '#0b0d12'; c.beginPath(); c.ellipse(ex, ey, er0 * 1.06, er0 * 0.8, 0, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(70,78,92,0.9)'; c.lineWidth = 0.003;   //안쪽 냉각 날개
+        for (var v = 0; v < 8; v++){ var va = v * Math.PI / 4; c.beginPath(); c.moveTo(ex + Math.cos(va) * er0 * 0.45, ey + Math.sin(va) * er0 * 0.34); c.lineTo(ex + Math.cos(va) * er0 * 1.0, ey + Math.sin(va) * er0 * 0.76); c.stroke(); }
+        c.globalCompositeOperation = 'lighter';
+        //빛 고리 (바깥 -> 안쪽으로 밝게)
+        c.strokeStyle = 'rgba(' + EC.hot + ',0.7)'; c.lineWidth = er0 * 0.18; c.beginPath(); c.ellipse(ex, ey, er0 * 0.88, er0 * 0.66, 0, 0, Math.PI * 2); c.stroke();
+        var ng = c.createRadialGradient(ex, ey, 0, ex, ey, er * 1.7);
+        ng.addColorStop(0, 'rgba(255,255,255,1)'); ng.addColorStop(0.3, 'rgba(' + EC.core + ',0.95)'); ng.addColorStop(0.6, 'rgba(' + EC.hot + ',0.55)'); ng.addColorStop(1, 'rgba(' + EC.far + ',0)');
+        c.fillStyle = ng; c.beginPath(); c.ellipse(ex, ey, er * 1.7, er * 1.3, 0, 0, Math.PI * 2); c.fill();
+        //바깥 분사 (길고 은은하게)
+        var fl = er * (6 + Math.random() * 1.2);
         var fg = c.createLinearGradient(ex, ey, ex, ey + fl);
-        if (foe){ fg.addColorStop(0, 'rgba(255,240,220,0.9)'); fg.addColorStop(0.25, 'rgba(255,120,60,0.6)'); fg.addColorStop(1, 'rgba(255,40,20,0)'); }   //적 전함: 붉은 분사
-        else { fg.addColorStop(0, 'rgba(220,245,255,0.9)'); fg.addColorStop(0.25, 'rgba(90,170,255,0.6)'); fg.addColorStop(1, 'rgba(40,80,255,0)'); }
+        fg.addColorStop(0, 'rgba(' + EC.hot + ',0.75)'); fg.addColorStop(0.35, 'rgba(' + EC.mid + ',0.4)'); fg.addColorStop(1, 'rgba(' + EC.far + ',0)');
         c.fillStyle = fg;
-        c.beginPath(); c.moveTo(ex - er, ey); c.quadraticCurveTo(ex - er * 0.6, ey + fl * 0.6, ex, ey + fl); c.quadraticCurveTo(ex + er * 0.6, ey + fl * 0.6, ex + er, ey); c.closePath(); c.fill();
-        var ng = c.createRadialGradient(ex, ey, 0, ex, ey, er * 2.2);
-        ng.addColorStop(0, 'rgba(255,255,255,1)'); ng.addColorStop(0.35, foe ? 'rgba(255,150,90,0.85)' : 'rgba(130,200,255,0.85)'); ng.addColorStop(1, foe ? 'rgba(255,50,20,0)' : 'rgba(40,90,255,0)');
-        c.fillStyle = ng; c.beginPath(); c.arc(ex, ey, er * 2.2, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.moveTo(ex - er * 0.95, ey); c.quadraticCurveTo(ex - er * 0.7, ey + fl * 0.55, ex, ey + fl); c.quadraticCurveTo(ex + er * 0.7, ey + fl * 0.55, ex + er * 0.95, ey); c.closePath(); c.fill();
+        //안쪽 분사 (하얗고 짧은 심 + 충격파 마디 2개)
+        var fl2 = fl * 0.45, cg = c.createLinearGradient(ex, ey, ex, ey + fl2);
+        cg.addColorStop(0, 'rgba(255,255,255,0.95)'); cg.addColorStop(1, 'rgba(' + EC.core + ',0)');
+        c.fillStyle = cg;
+        c.beginPath(); c.moveTo(ex - er * 0.42, ey); c.quadraticCurveTo(ex - er * 0.25, ey + fl2 * 0.6, ex, ey + fl2); c.quadraticCurveTo(ex + er * 0.25, ey + fl2 * 0.6, ex + er * 0.42, ey); c.closePath(); c.fill();
+        for (var dm = 1; dm <= 2; dm++){ var dy2 = ey + fl * (0.18 + dm * 0.14), dr = er * (0.5 - dm * 0.1); c.fillStyle = 'rgba(' + EC.core + ',' + (0.5 - dm * 0.15) + ')'; c.beginPath(); c.ellipse(ex, dy2, dr, dr * 0.45, 0, 0, Math.PI * 2); c.fill(); }
     }
     //항법등: 왼쪽 빨강, 오른쪽 초록, 함교 꼭대기 하얀 섬광
     var blink = Math.sin(t * 0.25) > 0.6;
@@ -8208,8 +8230,71 @@ function foeShipDamage(dmg){
 }
 //수송함(적 전함) 움직임: 도로 끝에서 다가옴(로봇 탑승) -> 앞에 떠서 공격 -> 앞으로(도로 끝으로) 날아가 사라짐 -> 잠시 뒤 로봇을 다시 싣고 나타남 (반복)
 var FOE_IN = 240, FOE_HOLD = 820, FOE_OUT = 200, FOE_AWAY = 260;
+//함포 포신 방향(플레이어 쪽, 부드럽게 따라감)과 포구 위치
+function foeGunAim(f, gi){
+    var base = foePt(FOE_GUNS[gi][0], FOE_GUNS[gi][1]), pc = playerCenter();
+    var want = angTo(base.x, base.y, pc.x, pc.y);
+    if (!f.gunAng) f.gunAng = [want, want];
+    var d = Math.atan2(Math.sin(want - f.gunAng[gi]), Math.cos(want - f.gunAng[gi]));
+    f.gunAng[gi] += d * 0.08;
+    return f.gunAng[gi];
+}
+function foeMuzzle(gi){
+    var f = foeShip, base = foePt(FOE_GUNS[gi][0], FOE_GUNS[gi][1]), a = (f.gunAng ? f.gunAng[gi] : Math.PI / 2), L = f.s * 1.7 * 0.085;
+    return { x: base.x + Math.cos(a) * L, y: base.y + Math.sin(a) * L };
+}
+//함포 그리기: 장갑 받침 + 회전 포탑(돔) + 두 줄 포신(포구 제동기) + 충전 중이면 포구에 붉은 빛이 모임
+function drawFoeTurret(c, f, gi, alpha){
+    var base = foePt(FOE_GUNS[gi][0], FOE_GUNS[gi][1]), u = f.s * 1.7, a = foeGunAim(f, gi);   //(크게) 잘 보이도록
+    var charging = eLasers.some(function(l){ return l.gun === gi && l.t < l.ch; }), firing = eLasers.some(function(l){ return l.gun === gi && l.t >= l.ch; });
+    c.save(); c.globalAlpha = alpha; c.translate(base.x, base.y);
+    //받침 (사다리꼴 장갑 + 붉은 띠)
+    c.fillStyle = '#262b35'; c.beginPath(); c.moveTo(-u * 0.06, u * 0.02); c.lineTo(u * 0.06, u * 0.02); c.lineTo(u * 0.045, -u * 0.025); c.lineTo(-u * 0.045, -u * 0.025); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(200,40,50,0.8)'; c.fillRect(-u * 0.05, u * 0.006, u * 0.1, u * 0.006);
+    //포탑 돔 (금속 그라데이션)
+    var dg = c.createRadialGradient(-u * 0.012, -u * 0.02, 0, 0, -u * 0.01, u * 0.045);
+    dg.addColorStop(0, '#9aa3b4'); dg.addColorStop(0.6, '#4a5160'); dg.addColorStop(1, '#1f232b');
+    c.fillStyle = dg; c.beginPath(); c.ellipse(0, -u * 0.012, u * 0.042, u * 0.03, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(190,205,225,0.5)'; c.lineWidth = Math.max(1, u * 0.002); c.stroke();
+    //두 줄 포신 (반동: 발사 중엔 살짝 뒤로)
+    c.rotate(a);
+    var rec = firing ? -u * 0.008 : 0;
+    [-1, 1].forEach(function(k){
+        var bg = c.createLinearGradient(0, k * u * 0.012 - u * 0.006, 0, k * u * 0.012 + u * 0.006);
+        bg.addColorStop(0, '#7d8798'); bg.addColorStop(0.5, '#3a404c'); bg.addColorStop(1, '#171a20');
+        c.fillStyle = bg; c.fillRect(u * 0.015 + rec, k * u * 0.012 - u * 0.006, u * 0.07, u * 0.012);
+        c.fillStyle = '#2b3039'; c.fillRect(u * 0.075 + rec, k * u * 0.012 - u * 0.008, u * 0.014, u * 0.016);   //포구 제동기
+    });
+    //포구 빛 (평소 은은 / 충전 중 커지며 깜빡 / 발사 중 강하게)
+    c.globalCompositeOperation = 'lighter';
+    var gr = u * (charging ? 0.03 + 0.012 * Math.sin(gameTime * 0.5) : (firing ? 0.045 : 0.014));
+    c.drawImage(bulletSprite('255,70,50'), u * 0.085 - gr, -gr, gr * 2, gr * 2);
+    c.restore();
+}
+//파동포 발사구 (선미 가운데): 체력 1/3 아래부터 보랏빛 고리가 돌며 빛남
+function drawFoeWaveEmitter(c, f, alpha){
+    var p = foePt(0, 0.12), u = f.s, on = f.life < FOE_SHIP_LIFE / 3;
+    c.save(); c.globalAlpha = alpha;
+    c.fillStyle = '#15171d'; c.beginPath(); c.ellipse(p.x, p.y, u * 0.05, u * 0.035, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = on ? 'rgba(200,150,255,0.9)' : 'rgba(120,130,150,0.6)'; c.lineWidth = Math.max(1, u * 0.004);
+    c.beginPath(); c.ellipse(p.x, p.y, u * 0.05, u * 0.035, 0, 0, Math.PI * 2); c.stroke();
+    if (on){
+        c.globalCompositeOperation = 'lighter';
+        for (var i = 0; i < 3; i++){ var a0 = gameTime * 0.12 + i * 2.09; c.beginPath(); c.ellipse(p.x, p.y, u * 0.04, u * 0.027, 0, a0, a0 + 1.2); c.stroke(); }
+        var gr = u * (0.02 + 0.008 * Math.sin(gameTime * 0.3)); c.drawImage(bulletSprite('190,130,255'), p.x - gr, p.y - gr, gr * 2, gr * 2);
+    }
+    c.restore();
+}
+//수송함/최종 보스가 적 목록(enemy_array)에서 빠지면 맞출 수 없게 되므로, 빠져 있으면 빈 칸(또는 끝)에 다시 넣음
+function gdEnsureListed(e, dying){
+    if (!e || dying || enemy_array[e.enemy_index] === e) return;
+    var slot = enemy_array.indexOf(e);
+    if (slot < 0){ slot = foeFreeSlot(); enemy_array[slot] = e; }
+    e.enemy_index = slot; e.enemy_collision_yn = 'N';
+}
 function foeShipUpdate(){
     var f = foeShip; if (!f) return;
+    gdEnsureListed(f.e, f.dying);   //(안전) 적 목록에서 빠져 있으면 다시 넣음 -> 항상 맞을 수 있게
     if (status != 2) return;
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight, c = Context3;
     f.t++; f.pt++;
@@ -8251,12 +8336,9 @@ function foeShipUpdate(){
     drawWarship(c, f.x, f.y, f.s, roll, f.t, alpha, true);
     //맞을 때 붉게 번쩍
     if (f.hitFlash > 0){ f.hitFlash--; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25; c.drawImage(bulletSprite('255,90,60'), f.x - f.s * 0.5, f.y - f.s * 0.6, f.s, f.s * 0.75); c.restore(); }
-    //대공 레이저 함포 (포구 빛)
-    for (var g = 0; g < FOE_GUNS.length; g++){
-        var gp = foePt(FOE_GUNS[g][0], FOE_GUNS[g][1]), gr = f.s * 0.03;
-        c.save(); c.globalAlpha = alpha; c.fillStyle = '#4a2a2e'; c.beginPath(); c.arc(gp.x, gp.y, gr * 1.4, 0, Math.PI * 2); c.fill();
-        c.globalCompositeOperation = 'lighter'; c.drawImage(bulletSprite('255,70,50'), gp.x - gr, gp.y - gr, gr * 2, gr * 2); c.restore();
-    }
+    //대공 레이저 함포 2문 (플레이어 쪽으로 포신을 돌림) + 파동포 발사구
+    for (var g = 0; g < FOE_GUNS.length; g++) drawFoeTurret(c, f, g, alpha);
+    drawFoeWaveEmitter(c, f, alpha);
     //맞는 영역(선체) + 자동 조준용 위치
     var hx = f.x - f.s * 0.42, hy = f.y - f.s * 0.6, hw = f.s * 0.84, hh = f.s * 0.8;
     f.e.gdRect = f.dying ? null : { x: hx, y: hy, w: hw, h: hh };
@@ -8271,7 +8353,7 @@ function foeShipUpdate(){
         var both = f.cycle >= 1 || f.life < FOE_SHIP_LIFE / 2;
         var guns = both ? [0, 1] : [Math.floor(Math.random() * 2)];
         guns.forEach(function(gi){
-            eLasers.push({ owner: null, posFn: function(){ return foeShip && !foeShip.dying && foeShip.phase == 'hold' ? foePt(FOE_GUNS[gi][0], FOE_GUNS[gi][1]) : null; },
+            eLasers.push({ owner: null, gun: gi, posFn: function(){ return foeShip && !foeShip.dying && foeShip.phase == 'hold' ? foeMuzzle(gi) : null; },
                            t: 0, ang: null, hit: false, w: 58, ch: 100, fire: 42, big: true, rgb: '255,60,40' });
         });
         gdEnemySfx('lcharge');
@@ -8495,6 +8577,7 @@ function drawFinalBoss(c, x, y, s, t, b){
 }
 function finalBossUpdate(){
     var b = finalBoss; if (!b || status != 2) return;
+    gdEnsureListed(b.e, b.dying);
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight, c = Context3, pc = playerCenter();
     b.t++;
     var vx = W / 2 + cityEnd_x, vy = H / 4 + cityEnd_y, RISE = 200;
