@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+KR:wght@400;700&display=block">
-<link rel="stylesheet" href="./css/screens.css?v=20261129k">
+<link rel="stylesheet" href="./css/screens.css?v=20261129l">
 <link rel="icon" href="img/v2/app-icon-96.png">
 <link rel="apple-touch-icon" href="img/v2/app-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,8 +33,8 @@
   <header class="topbar">
     <div class="chips">
       <button type="button" class="chip" id="VColor" aria-pressed="false">음성</button>
-      <button type="button" class="chip" id="CColor" aria-pressed="false">버튼 진하게</button>
-      <button type="button" class="chip" id="MColor" aria-pressed="false">한손 조작</button>
+      <button type="button" class="chip" id="CColor" aria-pressed="false">버튼</button>
+      <button type="button" class="chip" id="VibBtn" aria-pressed="false">진동</button>
       <button type="button" class="chip chip-dev" id="DColor" aria-pressed="false">DEV</button>
       <button type="button" class="chip chip-install" id="installBtn" hidden>앱 설치</button>
     </div>
@@ -75,10 +75,10 @@
 <audio id="stmount" src="./sound/mount.ogg"></audio>
 
 <script src="js/jquery-3.3.1.min.js"></script>
-<script src="js/Common.js?v=20261129k"></script>
-<script src="js/audiofx.js?v=20261129k"></script>
-<script src="js/music.js?v=20261129k"></script>
-<script src="js/stars.js?v=20261129k"></script>
+<script src="js/Common.js?v=20261129l"></script>
+<script src="js/audiofx.js?v=20261129l"></script>
+<script src="js/music.js?v=20261129l"></script>
+<script src="js/stars.js?v=20261129l"></script>
 <script>
 //뒤로가기방지
 history.pushState(null, null, location.href);
@@ -177,7 +177,10 @@ $(function(){
   }
   bindToggle('VColor', 'voice_color',   'yellow',  'white',   'yellow');   //음성(한글) 모드
   bindToggle('CColor', 'control_color', 'red',     'white',   'red');      //조작 버튼 진하게
-  bindToggle('MColor', 'control_mode',  'onehand', 'classic', 'onehand');  //한손 조작 / 방향키 조작
+  //조작은 한손 조작으로 고정 (상단 선택 버튼은 진동으로 바뀜)
+  localStorage.setItem('control_mode', 'onehand');
+  bindToggle('VibBtn', 'vibrate_mode', 'on', 'off', 'on');           //진동 켜기/끄기 (켜면 게임 중 맞을 때 등 진동)
+  $("#VibBtn").on('click', function(){ if (localStorage.getItem('vibrate_mode') == 'on' && navigator.vibrate) { try { navigator.vibrate(120); } catch(e){} } });   //켤 때 살짝 진동으로 알려줌
   bindToggle('DColor', 'dev_color',     'green',   'white',   null);       //개발 모드
 
   //앱 설치(PWA): 설치할 수 있는 휴대폰에서만 버튼 표시

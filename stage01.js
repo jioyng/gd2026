@@ -9630,6 +9630,11 @@ function weappon_move(){
 
 //브라우져마다 작동되는 진동 메소드가 다르므로 통합
 navigator.vibrate = navigator.vibrate || navigator.webkitVibrate || navigator.mozVibrate || navigator.msVibrate; 
+//진동: 메인 화면의 "진동" 버튼이 켜져 있을 때만 (예전엔 음성 모드에 묶여 있었음)
+function gdVibrate(ms){
+    if (localStorage.getItem('vibrate_mode') == 'off') return;
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
+}
 ////////////////// 플레이어 폭파(미사일 충돌)
 function player_collision(){
 
@@ -9652,16 +9657,12 @@ function player_collision(){
             //console.log("Pdistance",Pdistance)  
                                 
                 //1초간 진동 
-                if (ls_VColor == "yellow"){
-                    navigator.vibrate(500); // 진동을 울리게 한다. 1000ms = 1s 이다.
-                }
+                gdVibrate(300);   //맞으면 진동 (메인 화면 "진동" 버튼이 켜져 있을 때만)
 
                 //충돌시 폭파이미지로 변경
                 if (player_life <= 1){  
                     //2초간 진동 
-                    if (ls_VColor == "yellow"){                    
-                        navigator.vibrate(1000); // 진동을 울리게 한다. 1000ms = 1s 이다.
-                    }
+                    gdVibrate(700);   //격추 진동
                     // explosion_sound.currentTime  = 4;
                     // explosion_sound.play();  
                     Context.drawImage(explosionImage01,playerX-Math.floor(Math.random()*40),playerY+Math.floor(Math.random()*40),35,25);
@@ -9781,8 +9782,7 @@ function player_collision(){
                      
                     //목소리 재생모드일경우만 실행  
                     if (ls_VColor == "yellow") {
-                        //2초간 진동 
-                        navigator.vibrate(2000); // 진동을 울리게 한다. 1000ms = 1s 이다.
+                        gdVibrate(1200);   //게임 오버 진동
                         vfinish_sound.play(); 
                         //대화
                         Context.globalAlpha = 1;

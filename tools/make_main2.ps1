@@ -70,7 +70,10 @@ for ($i = 0; $i -lt 46; $i++) {
 }
 
 # 5) 기체 02 (비행 자세)를 크게, 적 쪽으로 기울여 돌진
-$mecha = [System.Drawing.Image]::FromFile((Join-Path $v2 "p2_45.png"))
+Add-Type -Path (Join-Path $PSScriptRoot "SpriteTool.cs") -ReferencedAssemblies System.Drawing -ErrorAction SilentlyContinue
+$raw = New-Object System.Drawing.Bitmap (Join-Path $v2 "p2_45.png")
+# 더 가녀리게: 허리를 한 번 더 잘록하게 (세로 위치마다 폭을 다르게)
+$mecha = [SpriteTool]::Hourglass($raw, $true); $raw.Dispose()
 $ms = 500 * $sx; $mx = 230 * $sx; $my = 700 * $sy
 $st = $g.Save()
 $g.TranslateTransform([float]$mx, [float]$my); $g.RotateTransform(-12)
@@ -120,10 +123,10 @@ foreach ($k in @(@(0, 1.0), @(1, 0.8))) {
   $lb = New-Object System.Drawing.Drawing2D.LinearGradientBrush (New-Object System.Drawing.PointF ([float]$hx), ([float]$hy)), (New-Object System.Drawing.PointF ([float]($hx - 0.62 * $ms)), ([float]($hy + 0.05 * $ms))), (C 235 255 70 140), (C 40 255 170 215)
   $g.FillPath($lb, $p); $lb.Dispose(); $p.Dispose()
 }
-# 몸은 조금 더 날씬하게 (가로 86%)
-$g.DrawImage($mecha, [float](-$ms * 0.43), [float](-$ms / 2), [float]($ms * 0.86), [float]$ms)
+# 몸은 더 날씬하고 길게 (가로 76%, 세로 106%) - 가녀린 실루엣
+$g.DrawImage($mecha, [float](-$ms * 0.38), [float](-$ms * 0.53), [float]($ms * 0.76), [float]($ms * 1.06))
 # 에너지 칼: 오른손(앞으로 뻗은 팔)에서 적 쪽 위로
-$hx = 0.31 * $ms; $hy = -0.04 * $ms; $bx = $hx + 0.40 * $ms; $by = $hy - 0.36 * $ms
+$hx = 0.205 * $ms; $hy = -0.075 * $ms; $bx = $hx + 0.40 * $ms; $by = $hy - 0.36 * $ms   # 가녀려진 몸에 맞춘 손 위치
 foreach ($layer in @(@(30, 50, 255, 40, 90), @(16, 120, 255, 90, 150), @(7, 220, 255, 190, 220), @(2.5, 255, 255, 255, 255))) {
   $pen = New-Object System.Drawing.Pen (C $layer[1] $layer[2] $layer[3] $layer[4]), ([float]($layer[0] * $sx))
   $pen.StartCap = 'Round'; $pen.EndCap = 'Round'
@@ -133,8 +136,8 @@ $br = New-Object System.Drawing.SolidBrush (C 255 60 64 78); $g.FillEllipse($br,
 $g.Restore($st); $mecha.Dispose()
 
 # 6) 칼끝 섬광
-$tipX = $mx + ([Math]::Cos(-12 * [Math]::PI / 180) * (0.71 * $ms) - [Math]::Sin(-12 * [Math]::PI / 180) * (-0.40 * $ms))
-$tipY = $my + ([Math]::Sin(-12 * [Math]::PI / 180) * (0.71 * $ms) + [Math]::Cos(-12 * [Math]::PI / 180) * (-0.40 * $ms))
+$tipX = $mx + ([Math]::Cos(-12 * [Math]::PI / 180) * (0.605 * $ms) - [Math]::Sin(-12 * [Math]::PI / 180) * (-0.435 * $ms))
+$tipY = $my + ([Math]::Sin(-12 * [Math]::PI / 180) * (0.605 * $ms) + [Math]::Cos(-12 * [Math]::PI / 180) * (-0.435 * $ms))
 $p = New-Object System.Drawing.Drawing2D.GraphicsPath
 $p.AddEllipse([float]($tipX - 34*$sx), [float]($tipY - 34*$sx), [float](68*$sx), [float](68*$sx))
 $pb = New-Object System.Drawing.Drawing2D.PathGradientBrush $p
