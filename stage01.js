@@ -3027,7 +3027,8 @@ var ini_player_height = 160;
 var ini_player_size = 5000;    //플레이어 초기 크기 배율
 var PLAYER_SCALE = 0.85;       //플레이어 화면 크기 배율(거리 비례)
 var PLAYER_MIN_SIZE = 175;     //플레이어 최소 크기(멀리 가도 이보다 작아지지 않음)
-var PLAYER_FAR_SCALE = 0.7;     //화면 맨 위(앞)로 갔을 때 크기 비율 (원근감, 너무 작아지지 않게)
+var PLAYER_FAR_SCALE = 0.7;     //화면 맨 위로 갔을 때 크기 비율
+var PLAYER_HORIZON_SCALE = 0.6; //목표가 있는 도로 끝 수평선에 있을 때 크기 비율(가장 작음, 원근감)
 var PLAYER_START_Y = 0.8;      //시작 위치: 화면 높이의 80% 지점(중앙 하단)
 
 //플레이어크기
@@ -4165,9 +4166,12 @@ function player_move(){
     if (playerWidth < PLAYER_MIN_SIZE) {
         //원근감: 화면 위(앞, 소실점 쪽)로 전진할수록 조금씩 작아짐 -> 앞의 총알 사이로 피하기 쉬움
         //시작 위치(아래)에서는 원래 크기, 맨 위에서는 PLAYER_FAR_SCALE 까지만 (너무 작아지지 않게)
-        var pcy = playerY + oldPH / 2, topY = minY + PLAYER_MIN_SIZE * 0.3, baseY = maxY * PLAYER_START_Y;
-        var pt = Math.max(0, Math.min(1, (pcy - topY) / (baseY - topY)));
-        var ps = PLAYER_MIN_SIZE * (PLAYER_FAR_SCALE + (1 - PLAYER_FAR_SCALE) * pt);
+        //가장 작은 곳은 목표가 있는 도로 끝 수평선(소실점 높이), 그보다 위로 가면 다시 조금 커짐
+        var pcy = playerY + oldPH / 2, topY = minY + PLAYER_MIN_SIZE * 0.3, baseY = maxY * PLAYER_START_Y, hzY = theCanvas.clientHeight / 4;
+        var sc;
+        if (pcy >= hzY) sc = PLAYER_HORIZON_SCALE + (1 - PLAYER_HORIZON_SCALE) * Math.min(1, (pcy - hzY) / (baseY - hzY));
+        else sc = PLAYER_FAR_SCALE + (PLAYER_HORIZON_SCALE - PLAYER_FAR_SCALE) * Math.max(0, (pcy - topY) / (hzY - topY));
+        var ps = PLAYER_MIN_SIZE * sc;
         playerWidth = ps; playerHeight = ps;
         //크기가 바뀌어도 기체 중심은 그대로 (작아지며 옆으로 밀리지 않게)
         if (oldPW > 0 && oldPW <= PLAYER_MIN_SIZE + 1) { playerX += (oldPW - ps) / 2; playerY += (oldPH - ps) / 2; }
