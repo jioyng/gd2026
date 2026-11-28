@@ -1998,7 +1998,7 @@ function capsuleUpdate(){
                 if (skill != nw){ timmer_sound.pause(); laser_charge_total_time = 0; laser_charge_start_time = gameTime; skill = nw; }
                 powerText = { until: gameTime + 80, text: WEAPON_NAME[nw] + (isNew ? ' 획득!' : ' 장착!') + (isNew && ownedWeapons.length == 2 ? '  무기변경 가능!' : '') };
                 try { mount_sound.currentTime = 0; mount_sound.play(); } catch (e) {}
-                if (ls_VColor == 'yellow'){ try { vskill_sound.play(); } catch (e) {} }
+                gdSayWeapon(nw);   //관제: 어떤 무기를 장착했는지 말함
                 burst(x, y, '150,220,255', 24);
             } else if (p.type == 'G'){
                 if (gunLevel < GUN_MAX) gunLevel++;
@@ -2449,7 +2449,9 @@ var GD_OPS = {
     tip_weapon: '무기변경 버튼으로 특수무기를 바꿀 수 있습니다!',
     tip_capsule: '에너지 캡슐을 먹으면 출력이 올라갑니다!',
     tip_missile: '적 미사일은 공격으로 요격할 수 있습니다!',
-    mission: '미션 성공! 정말 훌륭합니다!'
+    mission: '미션 성공! 정말 훌륭합니다!',
+    wrail: '레일건 장착! 관통탄 사격 가능합니다!', wlaser: '레이저 장착! 드론 레이저 지원합니다!', wbomb: '폭열탄 장착! 강력한 폭발 공격입니다!',
+    wion: '이온포 장착! 충전 후 발사하세요!', wmissile: '미사일 장착! 유도 미사일 발사 가능!'
 };
 var GD_TIPS = ['tip_move', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_weapon', 'tip_capsule', 'tip_missile'];
 function gdSay(key, maleText, femText, cool){
@@ -2479,7 +2481,16 @@ function gdSay(key, maleText, femText, cool){
     }
 }
 var GD_SAY_KEYS = ['pup', 'pmax', 'sword', 'melee', 'jet', 'intercept', 'clash', 'parry', 'lock', 'dash', 'lv', 'boss1', 'boss2', 'crit', 'score',
-    'tip_move', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_weapon', 'tip_capsule', 'tip_missile', 'mission'];
+    'tip_move', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_weapon', 'tip_capsule', 'tip_missile', 'mission', 'wrail', 'wlaser', 'wbomb', 'wion', 'wmissile'];
+//무기 아이템을 먹으면 관제가 장착한 무기를 알려줌 (다른 대사 대기/쿨타임과 상관없이 바로)
+var WEAPON_SAY = { 1: 'wrail', 2: 'wlaser', 3: 'wbomb', 4: 'wion', 5: 'wmissile' };
+function gdSayWeapon(w){
+    var k = WEAPON_SAY[w]; if (!k) return;
+    gdCap.until = 0; gdSayAny = 0; delete gdSayLast[k];
+    window.__voiceBusyUntil = 0; gdCap.text = '';   //하던 말/자막보다 새 무기 안내를 먼저
+
+    gdSay(k, '', '', 1);
+}
 function gdSayVoice(vk, text){
     if (!window.GDVoice || !window.GDAudio || GD_SAY_KEYS.indexOf(vk) < 0) return null;
     if (gdSayVoices[vk]){ if (text) gdSayVoices[vk].text = text; return gdSayVoices[vk]; }   //미리 불러둔 것에 실제 대사 글을 넣음
@@ -11488,7 +11499,7 @@ function drawScreen(){
         Context.fillText("무기 : " + skill_text,10,150);  
         //Context.fillText("속도 : " + Pspeed,10,200);  
         //Context.fillText("FPS : " + ini_gameFrame,10,200); 
-        Context.fillText("검기 : " + swordMoveCnt,10,200);        
+        //Context.fillText("검기 : " + swordMoveCnt,10,200);   //(숨김) 플레이 중 왼쪽 위 검기 표시 안 함        
         
   
         //버튼 이름은 gameControl()에서 버튼 위치에 맞춰 표시
