@@ -109,7 +109,7 @@ window.GDCity = (function () {
     if (!beamLayer || beamKey != key) { beamLayer = makeBeamLayer(W, H, f); beamKey = key; }
     ctx.save();
     //지평선 위쪽만
-    ctx.beginPath(); ctx.rect(0, 0, W, vy + 2); ctx.clip();
+    ctx.beginPath(); ctx.rect(-W, -H, W * 3, H + vy + 2); ctx.clip();   //(기울어져도 빈 곳 없도록 넓게)
     //천장 어둡게 + 들보 + 배관 (미리 그려둔 그림)
     ctx.drawImage(beamLayer, vx - W, vy - H);
 
@@ -188,9 +188,12 @@ window.GDCity = (function () {
     ctx.restore();
   }
 
-  function draw(ctx, W, H, vx, vy, speed, t) {
+  function draw(ctx, W, H, vx, vy, speed, t, roll, zoom) {
     if (!ready) init(W);
-    var f = W * 0.62;
+    var f = W * 0.62 * (zoom || 1);   //화각(카메라 줌)
+    //카메라 기울기: 소실점을 중심으로 배경 전체를 살짝 회전
+    ctx.save();
+    if (roll) { ctx.translate(vx, vy); ctx.rotate(roll); ctx.translate(-vx, -vy); }
     function sx(x, z) { return vx + x / z * f; }
     function sy(y, z) { return vy + (CAM_H - y) / z * f; }
 
@@ -215,7 +218,7 @@ window.GDCity = (function () {
     g.addColorStop(0.5, 'rgb(14,28,56)');
     g.addColorStop(1, 'rgb(8,16,34)');
     ctx.fillStyle = g;
-    ctx.fillRect(0, vy, W, H - vy);
+    ctx.fillRect(-W, vy, W * 3, H * 2);   //(기울어져도 빈 곳 없도록 넓게)
 
     // 바닥 격자
     ctx.lineWidth = 1;
@@ -225,7 +228,7 @@ window.GDCity = (function () {
     var off = (t * speed) % 1.0;
     for (var zz = 1 - off; zz < Z_FAR; zz += 1.0) {
       if (zz < Z_NEAR * 0.5) continue;
-      var yy = sy(0, zz); ctx.moveTo(0, yy); ctx.lineTo(W, yy);
+      var yy = sy(0, zz); ctx.moveTo(-W, yy); ctx.lineTo(W * 2, yy);
     }
     ctx.stroke();
 
@@ -347,9 +350,10 @@ window.GDCity = (function () {
     hz.addColorStop(0.4, 'rgba(120,190,255,0.28)');
     hz.addColorStop(1, 'rgba(120,190,255,0)');
     ctx.fillStyle = hz;
-    ctx.fillRect(0, vy - 40, W, H * 0.1 + 40);
+    ctx.fillRect(-W, vy - 40, W * 3, H * 0.1 + 40);
 
     ctx.restore();
+    ctx.restore();   //카메라 기울기 끝
   }
 
   return { draw: draw, init: init };

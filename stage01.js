@@ -170,10 +170,11 @@ function layoutControls(){
         button01 = none;
         btn01X = maxX / 2; btn01Y = maxY - 200; btn01R = 0;       //(자동 공격이라 버튼 없음)
         //오른쪽 끝에 세로로 정렬, 크게 (검 버튼은 숨김: 근접 시 자동 검)
-        btn02X = maxX - 95; btn02Y = maxY - 120; btn02R = 80;    //회피(워프)
-        btn03X = maxX - 95; btn03Y = maxY - 300; btn03R = 64;    //무기 변경
+        //회피 버튼은 숨김(같은 방향 두 번 밀기로 회피), 특수무기 버튼만 오른쪽 아래에 크게
+        btn02X = -999; btn02Y = -999; btn02R = 0;
+        btn03X = maxX - 100; btn03Y = maxY - 130; btn03R = 78;    //특수무기(무기 변경)
         btn04X = -999; btn04Y = -999; btn04R = 0;
-        button02 = new Path2D(); button02.arc(btn02X, btn02Y, btn02R, 0, 2*Math.PI, true);
+        button02 = new Path2D();
         button03 = new Path2D(); button03.arc(btn03X, btn03Y, btn03R, 0, 2*Math.PI, true);
         button04 = new Path2D();
         return;
@@ -219,14 +220,14 @@ function layoutControls(){
     button01 = new Path2D();
     button01.arc(btn01X, btn01Y, btn01R, 0, 2*Math.PI, true);
 
+    //회피 버튼 숨김(같은 방향 두 번으로 회피)
     button02 = new Path2D();
-    button02.arc(btn02X, btn02Y, btn02R, 0, 2*Math.PI, true);
 
     button03 = new Path2D();
     button03.arc(btn03X, btn03Y, btn03R, 0, 2*Math.PI, true);
 
+    //검 버튼 숨김(적이 다가오면 자동 검)
     button04 = new Path2D();
-    button04.arc(btn04X, btn04Y, btn04R, 0, 2*Math.PI, true);
 }
 
 //PC(키보드/마우스) 조작 여부: 윈도우이면서 터치스크린이 없는 경우
@@ -759,6 +760,7 @@ function gdDash(way){
     var v = DIR_VEC[way]; if (!v || dash) return;
     dash = { vx: v[0] * DASH_DIST / DASH_FRAMES, vy: v[1] * DASH_DIST / DASH_FRAMES, t: 0 };
     dashInvulUntil = gameTime + DASH_FRAMES + 10;   //회피 중 총알 무적(검 공격은 못 피함)
+    camKick = 0.18;   //회피 순간 화각이 잠깐 넓어짐
     try { warp_sound.currentTime = 0; warp_sound.play(); } catch (e) {}
     popText.push({ x: playerX + playerWidth / 2, y: playerY - 10, text: 'DODGE', t: 15, col: '#a8ecff' });
 }
@@ -1262,6 +1264,7 @@ function capsuleUpdate(){
             capsules.splice(i, 1);
             gameScore += 50;
             try { bonus_sound.currentTime = 0; bonus_sound.play(); } catch (e) {}
+            camKick = 0.15;
             if (p.type == 'S'){
                 if (swordLevel < SWORD_MAX) swordLevel++;
                 powerText = { until: gameTime + 70, text: swordLevel >= SWORD_MAX ? 'SWORD MAX!' : 'SWORD UP!  Lv.' + swordLevel };
@@ -1399,10 +1402,35 @@ function drawWeaponGear(x, y, w, h){
 
 //////////////////카메라(시점): 평소엔 도로 가운데를 보고 날다가,
 //적이 가까이 다가오면 그 적이 있는 쪽 건물을 바라보듯 시점이 돌아가고, 가끔은 스스로 좌우를 살핌
-var camX = 0, camY = 0, nextGlance = 900, glanceDir = 1;
+var camX = 0, camY = 0, camRoll = 0, camZoom = 1, camKick = 0;
+//카메라 장면: 일정 시간마다 바뀜 (x: 좌우 시선, y: 위아래 시선, roll: 기울기, zoom: 화각)
+var CAM_SHOTS = [
+    { name: 'center', x: 0,    y: 0,   roll: 0,     zoom: 1.0 },
+    { name: 'sweep',  x: 'sw', y: 10,  roll: 'sw',  zoom: 1.0 },   //좌우로 천천히 훑음
+    { name: 'left',   x: 140,  y: 0,   roll: 0.06,  zoom: 1.0 },   //왼쪽 건물 바라보기
+    { name: 'right',  x: -140, y: 0,   roll: -0.06, zoom: 1.0 },   //오른쪽 건물 바라보기
+    { name: 'low',    x: 0,    y: 110, roll: 0,     zoom: 1.05 },  //낮은 시선(하늘/천장이 넓게)
+    { name: 'high',   x: 0,    y: -90, roll: 0,     zoom: 0.95 },  //높은 시선(바닥 도시가 넓게)
+    { name: 'roll',   x: 40,   y: 0,   roll: 'rl',  zoom: 1.0 },   //천천히 기우뚱
+    { name: 'speed',  x: 0,    y: 20,  roll: 0,     zoom: 1.25 }   //속도감(화각 넓게)
+];
+var camShot = CAM_SHOTS[0], camShotUntil = 600;
 function gdCamera(){
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight;
-    var target = 0, best = null, bestSize = 0;
+    //장면 바꾸기 (약 6~10초마다, 같은 장면 연속 안 함)
+    if (gameTime > camShotUntil){
+        var next = camShot;
+        while (next == camShot) next = CAM_SHOTS[Math.floor(Math.random() * CAM_SHOTS.length)];
+        camShot = next;
+        camShotUntil = gameTime + 300 + Math.floor(Math.random() * 200);
+    }
+    var tx = camShot.x, ty = camShot.y, tr = camShot.roll, tz = camShot.zoom;
+    if (tx == 'sw') tx = Math.sin(gameTime / 90) * 160;
+    if (tr == 'sw') tr = -Math.sin(gameTime / 90) * 0.07;
+    if (tr == 'rl') tr = Math.sin(gameTime / 70) * 0.1;
+
+    //가까이 다가온 적이 있으면 그쪽을 바라봄(최우선)
+    var best = null, bestSize = 0;
     for (var i = 0; i < enemy_array.length; i++){
         var e = enemy_array[i];
         if (!e || e.enemyx == null || e.enemyy == null || e.enemy_type == 4 || e.enemy_type == 5) continue;
@@ -1412,14 +1440,20 @@ function gdCamera(){
     }
     if (best){
         var ex = best.enemyx + (best.enemyw || 0) / 2;
-        if (ex < W * 0.42) target = 170;          //적이 왼쪽 -> 왼쪽을 바라봄(소실점이 오른쪽으로)
-        else if (ex > W * 0.58) target = -170;    //적이 오른쪽 -> 오른쪽을 바라봄
-    } else if (gameTime > nextGlance){
-        target = glanceDir * 110;                 //가끔 좌우 살피기
-        if (gameTime > nextGlance + 170){ nextGlance = gameTime + 700 + Math.random() * 700; glanceDir = Math.random() < 0.5 ? -1 : 1; }
+        if (ex < W * 0.42){ tx = 170; tr = 0.05; }
+        else if (ex > W * 0.58){ tx = -170; tr = -0.05; }
+        ty = 0; tz = 1.0;
     }
-    camX += (target - camX) * 0.03;
-    camY += (14 * Math.sin(gameTime / 150) - camY) * 0.03;
+    //좌우로 움직이면 그 방향으로 기울어짐(비행기 선회 느낌)
+    tr += Math.max(-0.08, Math.min(0.08, -pmovex * 0.012));
+    //회피/파워업 순간 화각이 잠깐 넓어짐
+    camKick *= 0.9;
+    tz += camKick;
+
+    camX += (tx - camX) * 0.025;
+    camY += (ty + 12 * Math.sin(gameTime / 150) - camY) * 0.025;
+    camRoll += (tr - camRoll) * 0.04;
+    camZoom += (tz - camZoom) * 0.04;
     cityEnd_x = camX;
     cityEnd_y = camY;
 }
@@ -1501,17 +1535,15 @@ function drawOneHandControls(){
     Context2.lineWidth = 2;
     Context2.strokeStyle = "rgba(160,225,255,0.9)";
     Context2.fillStyle = "rgba(10,20,35,0.35)";
-    [[btn02X,btn02Y,btn02R],[btn03X,btn03Y,btn03R]].forEach(function(b){
+    [[btn03X,btn03Y,btn03R]].forEach(function(b){
         Context2.beginPath(); Context2.arc(b[0], b[1], b[2], 0, Math.PI*2); Context2.fill(); Context2.stroke();
     });
     var korean = (ls_VColor == "yellow");
     Context2.fillStyle = "#ffffff";
     Context2.textAlign = "center";
     Context2.textBaseline = "middle";
-    Context2.font = "bold 32px Arial";
-    Context2.fillText(korean ? "회피" : "WARP", btn02X, btn02Y);
     Context2.font = "bold 26px Arial";
-    Context2.fillText(korean ? "무기" : "SKILL", btn03X, btn03Y);
+    Context2.fillText(korean ? "특수무기" : "SPECIAL", btn03X, btn03Y);
 
     if (joy.active){
         Context2.globalAlpha = 0.5;
@@ -6194,7 +6226,7 @@ function game_background(){
 
         //새 도시: 코드로 그리는 3D 파괴된 도시(예전 사진 조각 도시 대신)
         if (window.GDCity){
-            GDCity.draw(Context3, theCanvas.clientWidth, theCanvas.clientHeight, theCanvas.clientWidth / 2 + cityEnd_x, theCanvas.clientHeight / 4 + cityEnd_y, 0.05, gameTime);
+            GDCity.draw(Context3, theCanvas.clientWidth, theCanvas.clientHeight, theCanvas.clientWidth / 2 + cityEnd_x, theCanvas.clientHeight / 4 + cityEnd_y, 0.05 * camZoom, gameTime, camRoll, camZoom);   //카메라 기울기/화각 적용
             //전진감: 소실점에서 쏟아져 나오는 별빛 (앞으로 갈 때 더 빠르게)
             if (window.GDWarp) GDWarp.draw(Context3, theCanvas.clientWidth, theCanvas.clientHeight, theCanvas.clientWidth / 2 + cityEnd_x, theCanvas.clientHeight / 4 + cityEnd_y, (wayBefore == "U" || wayBefore == "LU" || wayBefore == "RU") ? 1.8 : 1);
         } else {
@@ -6933,9 +6965,7 @@ function gameControl() {
         Context2.textAlign = "center";
         Context2.textBaseline = "middle";
         Context2.fillText(korean ? "공격" : "FIRE", btn01X, btn01Y);
-        Context2.fillText(korean ? "회피" : "WARP", btn02X, btn02Y);
-        Context2.fillText(korean ? "무기" : "SKILL", btn03X, btn03Y);
-        Context2.fillText(korean ? "검" : "SWORD", btn04X, btn04Y);
+        Context2.fillText(korean ? "특수무기" : "SPECIAL", btn03X, btn03Y);
         Context2.restore();
     }
 
