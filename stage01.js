@@ -2163,11 +2163,21 @@ function gdSay(key, maleText, femText, cool){
     if (text == gdCap.text) return;
     gdSayLast[key] = now; gdSayAny = now;
     gdCaption(text);
-    if (FEM && window.GDVoice && GDVoice.available()){
-        if (!gdSayVoices[key]) gdSayVoices[key] = GDVoice.line(femText, 1.38, 1.28, null);
-        try { gdSayVoices[key].play(); } catch (e) {}
-    }
+    //목소리: 기기에 자연스러운 음성(여성/남성)이 있으면 그 음성, 없으면 미리 만든 파일(sound/say/)
+    var v = gdSayVoice(key.replace(/[0-9]+$/, ''), text);
+    if (v) { try { v.play(); } catch (e) {} }
 }
+var GD_SAY_KEYS = ['pup', 'pmax', 'sword', 'melee', 'jet', 'intercept', 'clash', 'parry', 'lock', 'dash', 'lv', 'boss1', 'boss2', 'crit', 'score'];
+function gdSayVoice(vk, text){
+    if (!window.GDVoice || !window.GDAudio || GD_SAY_KEYS.indexOf(vk) < 0) return null;
+    if (gdSayVoices[vk]){ if (text) gdSayVoices[vk].text = text; return gdSayVoices[vk]; }   //미리 불러둔 것에 실제 대사 글을 넣음
+    //기체 01: 낮게(재생 속도 0.86 = 음도 함께 낮아져 남성 음색) + 남성 음색 처리, 기체 02: 여성 음색 처리
+    var fb = GDAudio.sound(new Audio('./sound/say/' + (FEM ? 'f_' : 'm_') + vk + '.wav'),
+        FEM ? { volume: 1, voice: 'female', noSeek: true, rate: 1.05 } : { volume: 1, voice: 'male', noSeek: true, rate: 0.86 });
+    return (gdSayVoices[vk] = GDVoice.line(text, FEM ? 1.38 : 0.9, FEM ? 1.28 : 1.05, fb, !FEM));
+}
+//첫 대사가 늦지 않게 목소리 파일을 미리 불러둠
+setTimeout(function(){ try { GD_SAY_KEYS.forEach(function(k){ gdSayVoice(k, ''); }); } catch (e) {} }, 1500);
 //매 프레임: 상황 변화를 보고 대사 (레벨 상승, 근접전 시작, 전투기 출현, 보스 격파, 위기, 점수)
 var gdStory = { lv: 0, melee: false, jets: false, b1: 0, b2: 0, life: 99, score: 0 };
 function gdStoryTick(){
