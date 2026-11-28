@@ -381,7 +381,8 @@ window.GDMusic = (function () {
     }).then(function () {
       T1 = performance.now(); api._lastTimes = { notes: Math.round(T1 - T0) };
       //2) 공간감(잔향) + 압축 + 고음 정리를 한 번에
-      var oc = new OfflineAudioContext(2, N, sr);
+      var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;   //(아이폰 예전 버전 대비)
+      var oc = new OAC(2, N, sr);
       function mk(a, b) { var x = oc.createBuffer(2, N, sr); x.getChannelData(0).set(a); x.getChannelData(1).set(b); return x; }
       var dry = oc.createBufferSource(); dry.buffer = mk(c.L, c.R);
       var snd = oc.createBufferSource(); snd.buffer = mk(c.VL, c.VR);
@@ -394,7 +395,8 @@ window.GDMusic = (function () {
       dry.connect(mix); snd.connect(conv); conv.connect(wet); wet.connect(mix);
       mix.connect(comp); comp.connect(tone); tone.connect(oc.destination);
       dry.start(0); snd.start(0);
-      return oc.startRendering();
+      //(예전 사파리는 startRendering 이 결과를 돌려주지 않고 oncomplete 로 알려줌)
+      return new Promise(function (res, rej) { oc.oncomplete = function (ev) { res(ev.renderedBuffer); }; var p = oc.startRendering(); if (p && p.then) p.then(res, rej); });
     }).then(function (buf) {
       if (api._lastTimes) api._lastTimes.fx = Math.round(performance.now() - T1);
       //3) 끝의 울림을 앞에 겹쳐 이음새 없이 반복 + 최대 음량을 0.75 로 맞춤(깨짐 없이 충분히 크게)

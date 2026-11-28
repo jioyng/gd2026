@@ -36,6 +36,16 @@ window.GDVoice = (function () {
     for (var j = 0; j < vs.length; j++) { var sm = scoreM(vs[j]); if (sm > bestMScore) { bestMScore = sm; bestM = vs[j]; } }
   }
   if (synth) { pick(); if (synth.addEventListener) synth.addEventListener('voiceschanged', pick); else synth.onvoiceschanged = pick; }
+  //(아이폰 대비) iOS 는 사용자가 처음 터치할 때 한 번 말을 시켜야 이후 대사가 나옴 -> 첫 터치 때 소리 없는 짧은 말로 깨워 둠
+  if (synth) {
+    var wakeEvs = ['touchend', 'click', 'keydown'];
+    var wake = function () {
+      wakeEvs.forEach(function (t) { document.removeEventListener(t, wake, true); });
+      try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ko-KR'; synth.speak(u); } catch (e) {}
+      try { if (!best) pick(); } catch (e) {}
+    };
+    wakeEvs.forEach(function (t) { document.addEventListener(t, wake, true); });
+  }
   function usable(male) { return male ? !!(synth && bestM && bestMScore > 0) : !!(synth && best && bestScore > 0); }
 
   //대사 하나: 기존 소리(Sound)와 같은 사용법

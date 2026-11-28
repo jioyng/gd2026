@@ -95,18 +95,29 @@ window.GDAudio = (function () {
 
   // ---------- 미리 불러온 소리로 재생하는 효과음/배경음악 ----------
   var cache = {};
+  //(아이폰 대비) .ogg 를 못 읽는 기기(예전 iOS 사파리 등)는 같은 소리를 sound/ios/*.wav 로 대신 읽음
+  var OGG_OK = (function () {
+    try { var a = document.createElement('audio'); return !!(a.canPlayType && a.canPlayType('audio/ogg; codecs="vorbis"').replace(/^no$/, '')); } catch (e) { return false; }
+  })();
+  function iosUrl(u) { return String(u).replace(/sound\/([A-Za-z0-9_]+)\.ogg(\?.*)?$/, 'sound/ios/$1.wav'); }
+  function fetchDecode(u) {
+    return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(function (ab) {
+        return new Promise(function (res, rej) {
+          var p = ctx.decodeAudioData(ab, res, rej);
+          if (p && p.then) p.then(res, rej);
+        });
+      });
+  }
   function load(url, cb) {
     if (cache[url]) { if (cache[url].buf || cache[url].fail) cb(cache[url]); else cache[url].cbs.push(cb); return; }
     var entry = cache[url] = { buf: null, fail: false, cbs: [cb] };
     var done = function () { entry.cbs.forEach(function (f) { f(entry); }); entry.cbs = []; };
+    var isOgg = /\.ogg(\?.*)?$/.test(url), alt = iosUrl(url);
     try {
-      fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-        .then(function (ab) {
-          return new Promise(function (res, rej) {
-            var p = ctx.decodeAudioData(ab, res, rej);
-            if (p && p.then) p.then(res, rej);
-          });
-        })
+      (isOgg && !OGG_OK ? fetchDecode(alt) : fetchDecode(url))
+        //ogg 를 읽다가 실패하면(지원한다고 했지만 실제로는 못 읽는 경우) wav 로 한 번 더
+        .catch(function (err) { if (isOgg && OGG_OK) return fetchDecode(alt); throw err; })
         .then(function (buf) { entry.buf = buf; done(); })
         .catch(function () { entry.fail = true; done(); });
     } catch (e) { entry.fail = true; done(); }
@@ -115,6 +126,7 @@ window.GDAudio = (function () {
   function Sound(el, opts) {
     this.el = el;
     this.src = el.src;
+    if (!OGG_OK && /\.ogg(\?.*)?$/.test(this.src)) { try { el.src = iosUrl(this.src); } catch (e) {} }   //(아이폰) 예비 재생도 wav 로
     this.music = !!opts.music;
     this.loop = !!opts.loop || this.music;
     this.vary = opts.vary || 0;
