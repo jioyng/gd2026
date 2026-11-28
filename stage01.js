@@ -8262,24 +8262,26 @@ function foePt(px, py){ var f = foeShip; return { x: f.x + px * f.s, y: f.y + py
 //갑판 위에 적 로봇들을 태움 (빈 자리만, 최대 5기). 나타난 뒤 하나씩 시간차로 뛰어내려 공격
 var FOE_ROBOT_IMGS = null;
 function foeLoadRobots(){
+    //(변경) 적 로봇 2~3기가 갑판에 올라타 있다가 그대로 갑판 위에서 계속 공격함. 그중 한 기만 가끔 뛰어내려 덤벼듦
     if (!FOE_ROBOT_IMGS) FOE_ROBOT_IMGS = [enemy01Image, enemy02Image].filter(function(im){ return im; });
-    var used = {};
-    for (var i = 0; i < enemy_array.length; i++){ var d = enemy_array[i]; if (d && d.enemy_type == 10 && d.enemyy != null && d.gdDrone && d.gdDrone.st == 'deck') used[d.gdDrone.spot] = true; }
+    var used = {}, onDeck = 0;
+    for (var i = 0; i < enemy_array.length; i++){ var d = enemy_array[i]; if (d && d.enemy_type == 10 && d.enemyy != null && d.gdDrone && d.gdDrone.st == 'deck'){ used[d.gdDrone.spot] = true; onDeck++; } }
+    var want = 2 + (Math.random() < 0.5 ? 1 : 0);
     var order = [];
     for (var q = 0; q < FOE_DECK.length; q++) if (!used[q]) order.push(q);
     order.sort(function(){ return Math.random() - 0.5; });
-    for (var n = 0; n < order.length; n++){
+    for (var n = 0; n < order.length && onDeck < want; n++, onDeck++){
         var nd = foeMakeEnemy(10); if (!nd) break;
-        //등장(약 240프레임) 뒤 시간차로 하나씩 뛰어내림
-        nd.gdDrone = { st: 'deck', t: 0, spot: order[n], life: 5, nextShot: 280 + Math.floor(Math.random() * 80), deckFor: 300 + n * 130 + Math.floor(Math.random() * 70), x: 0, y: 0,
-                       img: FOE_ROBOT_IMGS[n % FOE_ROBOT_IMGS.length] };
-        nd.enemyx = foeShip.x; nd.enemyy = foeShip.y; nd.enemyw = 40; nd.enemyh = 40; nd.enemy_life = 5;
+        nd.gdDrone = { st: 'deck', t: 0, spot: order[n], life: 6, nextShot: 0, deckFor: 1e9, x: 0, y: 0, rider: true, img: FOE_ROBOT_IMGS[n % FOE_ROBOT_IMGS.length] };
+        nd.enemyx = foeShip.x; nd.enemyy = foeShip.y; nd.enemyw = 40; nd.enemyh = 40; nd.enemy_life = 6;
     }
-    //(지난번에 남아 있던 로봇 포함) 갑판 위 로봇 모두 다시 시간차를 줌 -> 한꺼번에 뛰어내리지 않게
-    var idx = 0;
+    //갑판 위 로봇 모두: 사격 시간차 + (50% 확률로) 한 기만 늦게 뛰어내림
+    var idx = 0, jumper = Math.random() < 0.5;
     for (var j = 0; j < enemy_array.length; j++){
         var dd = enemy_array[j]; if (!(dd && dd.enemy_type == 10 && dd.enemyy != null && dd.gdDrone && dd.gdDrone.st == 'deck')) continue;
-        dd.gdDrone.t = 0; dd.gdDrone.deckFor = 300 + idx * 130 + Math.floor(Math.random() * 70); dd.gdDrone.nextShot = 280 + Math.floor(Math.random() * 80); idx++;
+        dd.gdDrone.t = 0; dd.gdDrone.nextShot = 270 + idx * 40 + Math.floor(Math.random() * 60);
+        dd.gdDrone.deckFor = (jumper && idx == 0) ? 520 + Math.floor(Math.random() * 200) : 1e9;
+        idx++;
     }
 }
 function foeShipDamage(dmg){
@@ -9067,10 +9069,13 @@ function foeDroneUpdate(e){
         if (!f || f.dying){ e.enemyy = null; e.gdRect = null; return; }
         if (f.phase == 'away'){ e.gdRect = null; return; }   //수송함과 함께 사라져 있음
         var dp = foePt(FOE_DECK[d.spot][0], FOE_DECK[d.spot][1] - 0.04);
-        d.x = dp.x; d.y = dp.y + Math.sin(d.t * 0.2 + d.spot) * 2; r = f.s * 0.05;
+        d.x = dp.x; d.y = dp.y + Math.sin(d.t * 0.2 + d.spot) * 2; r = f.s * 0.075;   //(크게) 갑판 위 로봇이 잘 보이게
         if (f.phase == 'hold' && d.t >= d.nextShot){
-            d.nextShot = d.t + 160 + Math.floor(Math.random() * 110);
-            eShoot(e, d.x, d.y, angTo(d.x, d.y, pc.x, pc.y), 3.4 + gdLevel() * 0.3, 'aim'); gdEnemySfx('drone');
+            //갑판 위에서 계속 공격: 2연발 조준탄 (가끔 직선 미사일)
+            d.nextShot = d.t + 120 + Math.floor(Math.random() * 70);
+            var sx0 = d.x, sy0 = d.y - r * 0.3, useRocket = Math.random() < 0.25;
+            for (var sb = 0; sb < 2; sb++){ (function(kk){ setTimeout(function(){ if (status != 2 || e.enemyy == null || !e.gdDrone || e.gdDrone.st != 'deck') return; var p2 = playerCenter(); eShoot(e, sx0, sy0, angTo(sx0, sy0, p2.x, p2.y) + (kk - 0.5) * 0.05, useRocket ? 4.4 : 3.8 + gdLevel() * 0.25, useRocket ? 'rocket' : 'aim'); }, kk * 140); })(sb); }
+            gdEnemySfx(useRocket ? 'rocket' : 'drone'); d.flash = 5;
         }
         if (f.phase == 'hold' && d.t >= d.deckFor){ d.st = 'jump'; d.t = 0; d.jx = d.x; d.jy = d.y; d.tx = W * (0.2 + Math.random() * 0.6); d.ty = H * (0.45 + Math.random() * 0.12); try { warp_sound.currentTime = 0; warp_sound.play(); } catch (err) {} }
     } else if (d.st == 'enter'){
@@ -9113,23 +9118,40 @@ function foeDroneUpdate(e){
         if (moving){ c.save(); c.globalCompositeOperation = 'lighter'; c.drawImage(bulletSprite('255,170,80'), d.x - r * 0.6, d.y + r * 0.6, r * 1.2, r * 1.6); c.restore(); }
         var fa = (f && d.st == 'deck' && f.phase == 'out') ? Math.max(0, 1 - f.pt / FOE_OUT) : 1;
         c.save(); c.globalAlpha = fa; drawGlowImage(d.img, '255,90,90', 12, d.x - r, d.y - r * 1.2, r * 2, r * 2.4); c.restore();
+        if (d.flash > 0){ d.flash--; c.save(); c.globalCompositeOperation = 'lighter'; c.drawImage(bulletSprite('255,200,120'), d.x - r * 0.5, d.y - r * 0.8, r, r); c.restore(); }   //쏠 때 총구 불꽃
     } else drawFoeDrone(c, d.x, d.y, r, d.t, moving, d.robo);
     e.gdRect = { x: d.x - r, y: d.y - r, w: r * 2, h: r * 2 };
     e.enemyx = d.x - r; e.enemyy = d.y - r; e.enemyw = r * 2; e.enemyh = r * 2; e.enemy_life = d.life;
 }
 //////////////////잡몹: 초반에는 작은 드론 + 도로 위 탱크(총알만), 진행되면(2단계~) 로봇형 드론도 나타남
-var nextMinor = 0;
+var nextMinor = 0, nextTank = 0;
+function gdTankCount(){ var n = 0; for (var i = 0; i < enemy_array.length; i++){ var q = enemy_array[i]; if (q && q.enemy_type == 11 && q.enemyy != null) n++; } return n; }
 function minorCount(){ var n = 0; for (var i = 0; i < enemy_array.length; i++){ var q = enemy_array[i]; if (q && q.enemyy != null && (q.enemy_type == 11 || q.enemy_type == 12 || (q.enemy_type == 10 && q.gdDrone && q.gdDrone.robo))) n++; } return n; }
 function gdMinorSpawner(){
     if (status != 2 || player_size > 140 || gdFinalStage) return;
     if (!nextMinor || nextMinor - gameTime > 2000) nextMinor = gameTime + 120;
+    //(많이) 도로 위 탱크 행렬: 약 3~6초마다 1~2대씩(줄지어), 동시에 최대 3대(초반) ~ 6대
+    if (!nextTank || nextTank - gameTime > 2000) nextTank = gameTime + 90;
+    if (gameTime >= nextTank && !foeShip){
+        nextTank = gameTime + 130 + Math.floor(Math.random() * 170);
+        var tc = 0; for (var ti = 0; ti < enemy_array.length; ti++){ var tq = enemy_array[ti]; if (tq && tq.enemy_type == 11 && tq.enemyy != null) tc++; }
+        var maxT = gdLevel() == 0 ? 3 : (gdLevel() == 1 ? 5 : 6);
+        if (tc < maxT){
+            var tn = (Math.random() < 0.5 && tc + 2 <= maxT) ? 2 : 1, tl = (Math.random() - 0.5) * 1.3, hm0 = aimHome();
+            for (var tk2 = 0; tk2 < tn; tk2++){
+                var te = foeMakeEnemy(11); if (!te) break;
+                te.gdTank = { t: -tk2 * 45, lane: Math.max(-0.75, Math.min(0.75, tl + (tk2 ? (tl > 0 ? -0.4 : 0.4) : 0))), life: 2, nextShot: 70 + Math.floor(Math.random() * 60), dur: 600 + Math.floor(Math.random() * 200) };
+                te.enemyx = hm0.x; te.enemyy = hm0.y; te.enemyw = 20; te.enemyh = 20; te.enemy_life = 2;
+            }
+        }
+    }
     if (gameTime < nextMinor) return;
     var lv = gdLevel();
     nextMinor = gameTime + 150 + Math.floor(Math.random() * 200);
     if (foeShip) return;   //수송함 결전 중에는 잡몹 안 나옴
-    if (minorCount() >= (lv == 0 ? 3 : 4)) return;
+    if (minorCount() - gdTankCount() >= (lv == 0 ? 2 : 3)) return;   //(탱크는 위에서 따로)
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight, home = aimHome();
-    var r = Math.random(), kind = lv >= 2 ? (r < 0.4 ? 'robo' : (r < 0.7 ? 'tank' : 'mini')) : (r < 0.45 ? 'tank' : 'mini');
+    var r = Math.random(), kind = lv >= 2 ? (r < 0.55 ? 'robo' : 'mini') : 'mini';
     var e;
     if (kind == 'tank'){
         e = foeMakeEnemy(11); if (!e) return;
@@ -9148,6 +9170,7 @@ function tankUpdate(e){
     var tk = e.gdTank; if (!tk || e.enemyy == null){ e.gdRect = null; return; }
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight, c = Context, home = aimHome(), pc = playerCenter();
     tk.t++;
+    if (tk.t <= 0){ e.gdRect = null; return; }   //줄지어 오는 뒤 탱크는 조금 늦게 출발
     var k = Math.min(1, tk.t / tk.dur), kk = k * k;
     var y = home.y + 8 + (H + 120 - home.y) * kk, depth = Math.max(0, (y - home.y) / (H - home.y));
     var x = home.x + tk.lane * (y - home.y) * 0.75;
