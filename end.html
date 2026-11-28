@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+KR:wght@400;700&display=block">
-<link rel="stylesheet" href="./css/screens.css?v=20261129a">
+<link rel="stylesheet" href="./css/screens.css?v=20261129b">
 <link rel="icon" href="img/v2/app-icon-96.png">
 <link rel="apple-touch-icon" href="img/v2/app-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,8 +19,7 @@
 <body class="screen-end" oncontextmenu="return false">
 
 <div class="bg">
-  <div class="bg-mecha" style="background-image:url('./img/end.jpg')"></div>
-  <canvas id="stars"></canvas>
+  <canvas id="endFx" style="position:absolute;inset:0;display:block"></canvas>
   <div class="bg-grade"></div>
   <div class="scanlines"></div>
 </div>
@@ -49,9 +48,9 @@
 
 <audio id="endsound" src="./sound/end.ogg"></audio>
 
-<script src="js/Common.js?v=20261129a"></script>
-<script src="js/audiofx.js?v=20261129a"></script>
-<script src="js/stars.js?v=20261129a"></script>
+<script src="js/Common.js?v=20261129b"></script>
+<script src="js/audiofx.js?v=20261129b"></script>
+<script src="js/introfx.js?v=20261129b"></script>
 <script>
 //뒤로가기방지
 history.pushState(null, null, location.href);
@@ -60,7 +59,9 @@ window.onpopstate = function() { history.go(1); };
 (function(){
   var endsound = document.getElementById('endsound');
   GDAudio.music(endsound, { start: 10, volume: 0.85 });
-  GDStars.start(document.getElementById('stars'));
+  //배경: 작전이 끝난 뒤의 새벽 (해 뜨는 지구 + 궤도를 되찾은 띠 + 마지막으로 탄 기체)
+  GDIntro.start(document.getElementById('endFx'), localStorage.getItem('mecha_num') || '1');
+  GDIntro.scene(4);
 
   function num(v){ v = parseInt(v); return isNaN(v) ? 0 : v; }
   var cur = num(localStorage.getItem('current_score'));

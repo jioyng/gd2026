@@ -276,6 +276,10 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 }
 
 /* ---------- 종료 화면 ---------- */
+/* 엔딩 배경(코드로 그린 새벽 장면)이 보이도록 덮개를 옅게 */
+.screen-end .bg-grade {
+  background: linear-gradient(180deg, rgba(5,7,13,0.35) 0%, rgba(5,7,13,0.15) 30%, rgba(5,7,13,0.25) 60%, rgba(5,7,13,0.1) 100%);
+}
 .end-wrap {
   position: fixed; inset: 0; z-index: 1;
   display: flex; flex-direction: column; align-items: center; justify-content: center;

@@ -3,8 +3,10 @@
 // 2) 지구 연합 작전 홀로그램: 추락 예상 궤도, 목표 M.A.I, 출격하는 함대
 // 3) 양자 이동: 빛의 터널을 꿰뚫고 콜로니로 뛰어드는 건닷(선택한 기체)
 // 4) 콜로니 내부: 도시 위로 몰려오는 A.I 병기들의 공격
+// 5) 엔딩: 해 뜨는 지구와 궤도를 되찾은 띠, 조용히 떠 있는 기체 (end.html)
 window.GDIntro = (function () {
   var cv, ctx, W = 0, H = 0, dpr = 1, scene = 0, t0 = 0, raf = 0, mecha = null;
+  var mechaNum2 = false;
   var stars = [], earthCache = null, enemyImgs = [], warpP = [], fleet = [], swarm = [], bolts = [], booms = [];
 
   function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -269,7 +271,82 @@ window.GDIntro = (function () {
     if (Math.sin(t * 5) > 0) { ctx.fillStyle = 'rgba(255,80,70,0.9)'; ctx.fillText('WARNING', W / 2, H * 0.12); }
   }
 
-  var SCENES = [sceneRing, sceneHolo, sceneQuantum, sceneAttack];
+  // ---------- 5. 엔딩: 작전이 끝난 뒤의 새벽 ----------
+  // 지구 지평선 위로 해가 떠오르고, 궤도를 되찾은 "지구의 띠"(스페이스링)가 지평선에서 하늘로 고요히 솟아 있음.
+  // 선택한 기체가 햇빛을 받으며 조용히 떠 있고, 전투의 잔해가 천천히 흘러감.
+  var debris = [];
+  function sceneEnd(t) {
+    drawStars(t, 0.15);
+    var R = W * 1.15, cx = W * 0.5, cy = H * 0.8 + R;               // 지구: 화면 아래쪽 넓은 지평선 (지평선 = 화면 80% 높이)
+    var limbY = cy - R;
+    // 띠(스페이스링): 지평선 양쪽에서 하늘로 솟는 거대한 고리 (위쪽 절반만 보임)
+    var rx = W * 1.25, ry = H * 0.78;
+    for (var layer = 0; layer < 3; layer++) {
+      ctx.beginPath();
+      for (var i = 0; i <= 120; i++) {
+        var a = Math.PI + Math.PI * i / 120;
+        ctx[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * rx, limbY + 6 + Math.sin(a) * ry + layer * 3);
+      }
+      ctx.strokeStyle = layer == 0 ? 'rgba(220,235,255,0.75)' : (layer == 1 ? 'rgba(110,130,160,0.7)' : 'rgba(40,50,70,0.8)');
+      ctx.lineWidth = (layer == 1 ? 9 : 3) * (W / 400);
+      ctx.stroke();
+    }
+    // 고리 위 도시 불빛 + 천천히 흐르는 정거장 불빛 (평온한 하늘색, 경고 없음)
+    for (var j = 0; j < 70; j++) {
+      var aj = Math.PI + Math.PI * (j + 0.5) / 70, px = cx + Math.cos(aj) * rx, py = limbY + 8 + Math.sin(aj) * ry;
+      ctx.fillStyle = (j % 5 == 0) ? 'rgba(150,220,255,0.85)' : 'rgba(255,214,150,0.6)';
+      ctx.fillRect(px - 1, py - 1, 2.2, 2.2);
+    }
+    for (var m = 0; m < 4; m++) {
+      var am = Math.PI + Math.PI * ((t * 0.015 + m / 4) % 1), pm = { x: cx + Math.cos(am) * rx, y: limbY + 8 + Math.sin(am) * ry };
+      glow(pm.x, pm.y, 9 * (W / 400), '150,220,255', 0.8);
+    }
+    // 지구
+    if (!earthCache || Math.abs(earthCache.R - R) > R * 0.02) earthCache = { c: makeEarth(R), R: R };
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.4 + t * 0.004);
+    ctx.drawImage(earthCache.c, -R, -R, R * 2, R * 2); ctx.restore();
+    // 대기권: 지평선을 따라 푸른 띠 + 해 뜨는 쪽 황금빛
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = 'rgba(90,170,255,0.55)'; ctx.lineWidth = 10 * (W / 400);
+    ctx.beginPath(); ctx.arc(cx, cy, R + 3, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    var sunX = W * 0.68, sunY = limbY + 4, rise = Math.min(1, t / 6);
+    glow(sunX, sunY, W * (0.9 + 0.3 * rise), '255,170,90', 0.35 + 0.2 * rise);
+    glow(sunX, sunY, W * 0.35, '255,220,160', 0.55 + 0.3 * rise);
+    glow(sunX, sunY - 4, W * 0.06, '255,255,255', 1);
+    // 해에서 지평선을 따라 퍼지는 빛줄기
+    var lg = ctx.createLinearGradient(0, sunY, W, sunY);
+    lg.addColorStop(0, 'rgba(255,160,80,0)'); lg.addColorStop(0.68, 'rgba(255,230,190,0.9)'); lg.addColorStop(1, 'rgba(255,160,80,0)');
+    ctx.fillStyle = lg; ctx.fillRect(0, sunY - 2, W, 4);
+    ctx.restore();
+    // 떠다니는 잔해
+    if (!debris.length) for (var d = 0; d < 14; d++) debris.push({ x: Math.random() * W, y: rnd(0.1, 0.7) * H, s: rnd(2, 7), v: rnd(0.05, 0.25), r: Math.random() * 6, vr: rnd(-0.01, 0.01) });
+    for (var k = 0; k < debris.length; k++) {
+      var db = debris[k]; db.x -= db.v; db.r += db.vr; if (db.x < -20) db.x = W + 20;
+      ctx.save(); ctx.translate(db.x, db.y); ctx.rotate(db.r);
+      ctx.fillStyle = 'rgba(90,100,120,0.9)'; ctx.fillRect(-db.s, -db.s * 0.4, db.s * 2, db.s * 0.8);
+      ctx.fillStyle = 'rgba(255,190,120,0.6)'; ctx.fillRect(db.s * 0.4, -db.s * 0.4, db.s * 0.6, db.s * 0.8);   // 햇빛 받은 면
+      ctx.restore();
+    }
+    // 기체: 오른쪽 위에서 해를 바라보며 조용히 떠 있음 (햇빛 테두리)
+    if (mecha && mecha.complete && mecha.naturalWidth) {
+      var ms = Math.min(W * 0.3, H * 0.15), mx = W * 0.76 - ms / 2, my = H * 0.035 + Math.sin(t * 0.8) * 5;   //제목(GAME END) 위쪽 빈 하늘에
+      ctx.save();
+      ctx.translate(mx + ms / 2, my + ms / 2); ctx.rotate(-0.08 + Math.sin(t * 0.5) * 0.03);
+      ctx.globalCompositeOperation = 'lighter';
+      glow(0, 0, ms * 0.75, '255,170,100', 0.22);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.shadowColor = 'rgba(255,190,120,0.9)'; ctx.shadowBlur = 14;
+      ctx.globalAlpha = 0.95;
+      ctx.drawImage(mecha, -ms / 2, -ms / 2, ms, ms);
+      ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'lighter';
+      var tc = mechaNum2 ? '255,120,190' : '120,190,255';
+      glow(-ms * 0.06, ms * 0.25, ms * 0.09, tc, 0.9); glow(ms * 0.06, ms * 0.25, ms * 0.09, tc, 0.9);   // 등 추진기 불빛
+      ctx.restore();
+    }
+  }
+
+  var SCENES = [sceneRing, sceneHolo, sceneQuantum, sceneAttack, sceneEnd];
   var fade = 1;
   function frame(now) {
     raf = requestAnimationFrame(frame);
@@ -283,6 +360,7 @@ window.GDIntro = (function () {
   return {
     start: function (canvas, mechaNum) {
       cv = canvas; ctx = cv.getContext('2d');
+      mechaNum2 = (mechaNum == 2);
       mecha = new Image(); mecha.src = './img/v2/' + (mechaNum == 2 ? 'p2' : 'p1') + '.png';
       ['e01', 'e02', 'e03', 'e06', 'e07', 'e08'].forEach(function (n) { var im = new Image(); im.src = './img/v2/' + n + '.png'; enemyImgs.push(im); });
       resize(); window.addEventListener('resize', resize);
