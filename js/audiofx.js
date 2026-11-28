@@ -33,8 +33,9 @@ window.GDAudio = (function () {
       comp.threshold.value = -20; comp.knee.value = 14; comp.ratio.value = 3;
       comp.attack.value = 0.008; comp.release.value = 0.3;
       var limiter = ctx.createDynamicsCompressor();
-      limiter.threshold.value = -2; limiter.knee.value = 0; limiter.ratio.value = 20;
-      limiter.attack.value = 0.002; limiter.release.value = 0.1;
+      //마지막 리미터: 너무 빠르게 누르면 저음이 찌그러져 소리가 깨짐 -> 조금 부드럽게
+      limiter.threshold.value = -3; limiter.knee.value = 4; limiter.ratio.value = 12;
+      limiter.attack.value = 0.004; limiter.release.value = 0.25;
       bus = ctx.createGain(); bus.gain.value = 1;
       chain([bus, comp, limiter, ctx.destination]);
 
@@ -46,7 +47,7 @@ window.GDAudio = (function () {
       //음악용 음색: 저음 웅웅거림 정리, 탁한 중저음 줄이고, 고음 선명하게 + 공간감
       musicIn = ctx.createGain();
       var mOut = ctx.createGain();
-      chain([musicIn, biquad('highpass', 38, 0.7), biquad('peaking', 320, 0.9, -3), biquad('peaking', 2800, 0.8, 1.5), biquad('highshelf', 9500, null, 3.5), mOut]);
+      chain([musicIn, biquad('highpass', 38, 0.7), biquad('peaking', 320, 0.9, -3), biquad('peaking', 2800, 0.8, 1.5), biquad('highshelf', 9500, null, 1.5), mOut]);
       mOut.connect(bus);
       var mSend = ctx.createGain(); mSend.gain.value = 0.55; mOut.connect(mSend); mSend.connect(reverbIn);
 

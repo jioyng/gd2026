@@ -34,91 +34,118 @@ window.GDMusic = (function () {
     return t + a + d + 0.05;
   }
 
-  // ---------- 악기 ----------
+  // ---------- 악기 (자바스크립트로 직접 소리 파형을 계산) ----------
+  //(빠르고 깨끗하게) 브라우저 오디오 노드를 음마다 만들면 휴대폰이 버거워 소리가 깨지고 녹음도 느렸음.
+  //이제 각 음을 "울리는 동안만" 직접 계산해 버퍼에 더함. 톱니파는 polyBLEP 로 계산해 고음이 찢어지는(앨리어싱) 소리도 없앰.
+  function cents(f, c) { return f * Math.pow(2, c / 1200); }
+  function blep(t, dt) {
+    if (t < dt) { t /= dt; return t + t - t * t - 1; }
+    if (t > 1 - dt) { t = (t - 1) / dt; return t * t + t + t + 1; }
+    return 0;
+  }
+  //음 하나 그리기: p = { t, dur, att, rel, v, exp(지수 감쇠), oscs:[{f, w:'saw'|'sine', a, f1(끝 주파수), tau}], noise,
+  //                    filt:'lp'|'hp'|'bp2', cut(time)->Hz, q, pan, rev }
+  function note(c, p) {
+    var sr = c.sr, s0 = Math.floor(p.t * sr), total = p.dur + (p.rel || 0);
+    var n = Math.min(Math.floor(total * sr), c.n - s0); if (n <= 0 || s0 < 0) return;
+    var ph = [], k, i;
+    for (k = 0; k < p.oscs.length; k++) ph.push(Math.random());
+    var low = 0, band = 0, low2 = 0, band2 = 0, nseed = 12345 + s0;
+    var q = 1 / (p.q || 0.7), gl = Math.cos((p.pan || 0) * 0.5 * Math.PI / 2 + Math.PI / 4), gr = Math.sin((p.pan || 0) * 0.5 * Math.PI / 2 + Math.PI / 4);
+    var send = p.rev ? 0.55 : 0, L = c.L, R = c.R, VL = c.VL, VR = c.VR;
+    var cutNow = p.cut ? p.cut(0) : 1800, fc = 2 * Math.sin(Math.PI * Math.min(cutNow, sr / 6) / sr);
+    for (i = 0; i < n; i++) {
+      var tt = i / sr, env;
+      // 음량 모양
+      if (p.exp) env = tt < p.att ? (tt / p.att) : Math.exp(-(tt - p.att) / (p.dur * 0.3));
+      else if (tt < p.att) env = tt / p.att;
+      else if (tt < p.dur) env = 1;
+      else env = Math.max(0, 1 - (tt - p.dur) / (p.rel || 0.01));
+      if (env < 0.0005 && tt > p.att) { if (p.exp || tt > p.dur) continue; }
+      // 발진기 합
+      var x = 0;
+      for (k = 0; k < p.oscs.length; k++) {
+        var o = p.oscs[k], f = o.f1 ? o.f1 + (o.f - o.f1) * Math.exp(-tt / o.tau) : o.f, dt = f / sr;
+        var y = o.w == 'sine' ? Math.sin(2 * Math.PI * ph[k]) : (2 * ph[k] - 1 - blep(ph[k], dt));
+        x += y * (o.a || 1);
+        ph[k] += dt; if (ph[k] >= 1) ph[k] -= 1;
+      }
+      if (p.noise) { nseed = (nseed * 1103515245 + 12345) & 0x7fffffff; x += (nseed / 0x3fffffff - 1) * p.noise; }
+      // 필터 (상태변수 필터, 16샘플마다 차단주파수 갱신)
+      if (p.cut && (i & 15) == 0) fc = 2 * Math.sin(Math.PI * Math.min(p.cut(tt), sr / 6) / sr);
+      var out;
+      if (p.filt == 'bp2') {          // 합창: 두 모음 대역
+        var f2 = 2 * Math.sin(Math.PI * 1150 / sr);
+        low += fc * band; var hi = x - low - q * band; band += fc * hi;
+        low2 += f2 * band2; var hi2 = x - low2 - 0.2 * band2; band2 += f2 * hi2;
+        out = band * 0.6 + band2 * 0.5;
+      } else if (p.filt) {
+        low += fc * band; var h = x - low - q * band; band += fc * h;
+        out = p.filt == 'hp' ? h : low;
+      } else out = x;
+      out *= env * p.v;
+      L[s0 + i] += out * gl; R[s0 + i] += out * gr;
+      if (send) { VL[s0 + i] += out * gl * send; VR[s0 + i] += out * gr * send; }
+    }
+  }
+  var panSeq = 0;
+  function nextPan() { panSeq++; return ((panSeq * 0.37) % 1) * 1.2 - 0.6; }
   var I = {
-    //현악 합주: 음마다 톱니파 3개(살짝 어긋나게) + 은은한 떨림, 천천히 부풀었다 사라짐
+    //현악 합주: 두 줄을 살짝 어긋나게 맞춰 넓게, 천천히 부풀었다 사라짐
     strings: function (c, o, t, freqs, dur, v, rev, bright) {
-      var f1 = lp(c, bright || 1700, 0.3), f2 = hp(c, 90), g = c.createGain();
-      f1.connect(f2); f2.connect(g); g.connect(o); if (rev) g.connect(rev);
-      var end = swell(g, t, Math.min(0.5, dur * 0.3), v, dur - Math.min(0.5, dur * 0.3) - 0.2, 0.7);
-      var vib = c.createOscillator(), vg = c.createGain(); vib.frequency.value = 5.2; vg.gain.value = 7; vib.connect(vg);
       freqs.forEach(function (f) {
-        [-11, 0, 11].forEach(function (dt) {
-          var os = c.createOscillator(); os.type = 'sawtooth'; os.frequency.value = f; os.detune.value = dt;
-          vg.connect(os.detune); os.connect(f1); os.start(t); os.stop(end);
-        });
+        note(c, { t: t, dur: dur, att: Math.min(0.5, dur * 0.3), rel: 0.7, v: v, oscs: [{ f: cents(f, -12) }, { f: cents(f, 12) }],
+          filt: 'lp', cut: function () { return bright || 1700; }, q: 0.7, pan: nextPan(), rev: rev });
       });
-      vib.start(t); vib.stop(end);
     },
-    //현악 스피카토: 짧게 끊어 치는 음 (전투 음악의 몰아치는 반복)
+    //현악 스피카토: 짧게 끊어 치는 음
     spic: function (c, o, t, f, dur, v, rev) {
-      var f1 = c.createBiquadFilter(), g = c.createGain();
-      f1.type = 'lowpass'; f1.Q.value = 1.2; f1.frequency.setValueAtTime(2600, t); f1.frequency.exponentialRampToValueAtTime(700, t + dur);
-      f1.connect(g); g.connect(o); if (rev) g.connect(rev);
-      var end = hit(g, t, 0.006, v, dur);
-      [-7, 7].forEach(function (dt) { var os = c.createOscillator(); os.type = 'sawtooth'; os.frequency.value = f; os.detune.value = dt; os.connect(f1); os.start(t); os.stop(end); });
+      note(c, { t: t, dur: dur, att: 0.006, rel: 0, exp: true, v: v, oscs: [{ f: cents(f, -7) }, { f: cents(f, 7) }],
+        filt: 'lp', cut: function (tt) { return 700 + 1900 * Math.exp(-tt / (dur * 0.5)); }, q: 1.2, pan: nextPan() * 0.6, rev: rev });
     },
-    //금관: 필터가 열리며 "빠앙" 하고 커지는 소리
+    //금관: 필터가 열리며 "빠앙"
     brass: function (c, o, t, freqs, dur, v, rev) {
-      var f1 = c.createBiquadFilter(), g = c.createGain();
-      f1.type = 'lowpass'; f1.Q.value = 2;
-      f1.frequency.setValueAtTime(350, t); f1.frequency.linearRampToValueAtTime(2200, t + 0.18); f1.frequency.linearRampToValueAtTime(1300, t + Math.min(dur, 0.8));
-      f1.connect(g); g.connect(o); if (rev) g.connect(rev);
-      var end = swell(g, t, 0.07, v, dur - 0.25, 0.35);
       freqs.forEach(function (f) {
-        var a = c.createOscillator(); a.type = 'sawtooth'; a.frequency.value = f; a.detune.value = -5; a.connect(f1); a.start(t); a.stop(end);
-        var b = c.createOscillator(); b.type = 'sawtooth'; b.frequency.value = f; b.detune.value = 6; b.connect(f1); b.start(t); b.stop(end);
+        note(c, { t: t, dur: dur, att: 0.07, rel: 0.35, v: v, oscs: [{ f: cents(f, -5) }, { f: cents(f, 6) }],
+          filt: 'lp', cut: function (tt) { return tt < 0.18 ? 350 + 1850 * tt / 0.18 : Math.max(1300, 2200 - 900 * (tt - 0.18) / 0.6); }, q: 2, pan: nextPan() * 0.5, rev: rev });
       });
     },
-    //타이코(큰 북): 낮게 꺼지는 울림 + 가죽 치는 소리
+    //타이코: 낮게 꺼지는 울림 + 가죽 치는 소리
     taiko: function (c, o, t, v, rev, f0) {
-      var os = c.createOscillator(), g = c.createGain();
-      os.frequency.setValueAtTime(f0 || 95, t); os.frequency.exponentialRampToValueAtTime((f0 || 95) * 0.45, t + 0.3);
-      os.connect(g); g.connect(o); if (rev) g.connect(rev);
-      os.start(t); os.stop(hit(g, t, 0.004, v, 0.75));
-      var n = c.createBufferSource(), f1 = lp(c, 900, 1), g2 = c.createGain();
-      n.buffer = noise(c); n.connect(f1); f1.connect(g2); g2.connect(o); if (rev) g2.connect(rev);
-      n.start(t); n.stop(hit(g2, t, 0.002, v * 0.5, 0.12));
+      f0 = f0 || 95;
+      note(c, { t: t, dur: 0.75, att: 0.004, exp: true, v: v, oscs: [{ f: f0, f1: f0 * 0.45, tau: 0.12, w: 'sine' }], rev: rev });
+      note(c, { t: t, dur: 0.12, att: 0.002, exp: true, v: v * 0.5, oscs: [], noise: 1, filt: 'lp', cut: function () { return 900; }, q: 1, rev: rev });
     },
-    //합창 "아—": 톱니파를 모음 대역(700/1150Hz)으로 걸러 사람 목소리 느낌
+    //합창 "아—"
     choir: function (c, o, t, freqs, dur, v, rev) {
-      var mix = c.createGain(), g = c.createGain(), f1 = bp(c, 700, 4), f2 = bp(c, 1150, 5), f3 = lp(c, 2400);
-      mix.connect(f1); mix.connect(f2); f1.connect(f3); f2.connect(f3); f3.connect(g); g.connect(o); if (rev) g.connect(rev);
-      var end = swell(g, t, Math.min(1, dur * 0.35), v, dur - Math.min(1, dur * 0.35) - 0.3, 1.0);
-      var vib = c.createOscillator(), vg = c.createGain(); vib.frequency.value = 4.6; vg.gain.value = 10; vib.connect(vg);
-      freqs.forEach(function (f) { [-9, 9].forEach(function (dt) { var os = c.createOscillator(); os.type = 'sawtooth'; os.frequency.value = f; os.detune.value = dt; vg.connect(os.detune); os.connect(mix); os.start(t); os.stop(end); }); });
-      vib.start(t); vib.stop(end);
+      freqs.forEach(function (f) {
+        note(c, { t: t, dur: dur, att: Math.min(1, dur * 0.35), rel: 1.0, v: v * 2.2, oscs: [{ f: cents(f, -10) }, { f: cents(f, 10) }],
+          filt: 'bp2', cut: function () { return 700; }, q: 4, pan: nextPan(), rev: rev });
+      });
     },
-    //역방향 심벌: 점점 커지다 뚝 끊김 (다음 마디로 몰아가는 느낌)
+    //역방향 심벌: 점점 커지다 뚝
     riser: function (c, o, t, dur, v, rev) {
-      var n = c.createBufferSource(), f1 = hp(c, 3000), g = c.createGain();
-      n.buffer = noise(c); n.loop = true; n.connect(f1); f1.connect(g); g.connect(o); if (rev) g.connect(rev);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + dur); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.03);
-      n.start(t); n.stop(t + dur + 0.05);
+      var sr = c.sr, s0 = Math.floor(t * sr), n = Math.min(Math.floor(dur * sr), c.n - s0), seed = 777 + s0, prev = 0;
+      for (var i = 0; i < n; i++) {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff; var x = seed / 0x3fffffff - 1, h = x - prev; prev = x;   //고음만 (차분)
+        var e = v * Math.pow(i / n, 3) * 0.5;
+        c.L[s0 + i] += h * e; c.R[s0 + i] += h * e * 0.9;
+        if (rev) { c.VL[s0 + i] += h * e * 0.5; c.VR[s0 + i] += h * e * 0.5; }
+      }
     },
-    //현악 베이스(콘트라베이스): 낮고 굵게
+    //콘트라베이스
     cbass: function (c, o, t, f, dur, v) {
-      var f1 = lp(c, 420, 1), g = c.createGain();
-      f1.connect(g); g.connect(o);
-      var end = swell(g, t, 0.04, v, dur - 0.2, 0.25);
-      [-6, 6].forEach(function (dt) { var os = c.createOscillator(); os.type = 'sawtooth'; os.frequency.value = f; os.detune.value = dt; os.connect(f1); os.start(t); os.stop(end); });
-      var s = c.createOscillator(); s.type = 'sine'; s.frequency.value = f / 2; var sg = c.createGain(); sg.gain.value = 0.6; s.connect(sg); sg.connect(g); s.start(t); s.stop(end);
+      note(c, { t: t, dur: dur, att: 0.04, rel: 0.25, v: v, oscs: [{ f: cents(f, -6) }, { f: cents(f, 6) }, { f: f / 2, w: 'sine', a: 0.6 }],
+        filt: 'lp', cut: function () { return 420; }, q: 1 });
     },
     //낮게 깔리는 드론
     drone: function (c, o, t, f, dur, v) {
-      var f1 = lp(c, 220, 3), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
-      lfo.frequency.value = 0.1; lg.gain.value = 90; lfo.connect(lg); lg.connect(f1.frequency);
-      f1.connect(g); g.connect(o);
-      var end = swell(g, t, 1.5, v, dur - 2, 1.2);
-      [[f, -8], [f, 8]].forEach(function (p) { var os = c.createOscillator(); os.type = 'sawtooth'; os.frequency.value = p[0]; os.detune.value = p[1]; os.connect(f1); os.start(t); os.stop(end); });
-      lfo.start(t); lfo.stop(end);
+      note(c, { t: t, dur: dur, att: 1.5, rel: 1.2, v: v, oscs: [{ f: cents(f, -8) }, { f: cents(f, 8) }], filt: 'lp', cut: function () { return 240; }, q: 2 });
     },
-    //종/첼레스타: 반짝이는 음
+    //종
     bell: function (c, o, t, f, v, rev) {
       [[1, 1], [2.76, 0.3], [5.4, 0.1]].forEach(function (p) {
-        var os = c.createOscillator(), g = c.createGain(); os.type = 'sine'; os.frequency.value = f * p[0];
-        os.connect(g); g.connect(o); if (rev) g.connect(rev);
-        os.start(t); os.stop(hit(g, t, 0.003, v * p[1], 1.4 / p[0] + 0.2));
+        note(c, { t: t, dur: 1.4 / p[0] + 0.2, att: 0.003, exp: true, v: v * p[1], oscs: [{ f: f * p[0], w: 'sine' }], pan: nextPan() * 0.8, rev: rev });
       });
     }
   };
@@ -218,39 +245,138 @@ window.GDMusic = (function () {
   };
 
   // ---------- 재생기 (Audio 요소와 같은 사용법) ----------
-  //곡 출력 체인: 악기 -> 곡 음량 -> 전용 압축기(겹쳐도 안 찢어지게) -> 고음 정리 -> 페이드 -> 음악 출구
+  //(음 끊김 수정) 예전엔 악기 수십 개를 실시간으로 계산해 휴대폰이 따라가지 못해 소리가 깨졌음.
+  //이제는 곡 한 바퀴를 처음에 한 번만 조용히 "녹음"(미리 연주)해 두고, 그 녹음을 반복 재생 -> 재생 부담 거의 없음.
+  var LOOP_BARS = { battle: 16, menu: 8, intro: 16, end: 8 };
+  var RENDER_RATE = 24000;   //음악 고음은 7kHz 아래로 정리하므로 충분
+  //곡 출력 체인: 악기 -> 곡 음량 -> 전용 압축기(겹쳐도 안 찢어지게) -> 고음 정리 -> 출구
   function buildChain(c, song, out, rev) {
     var mix = c.createGain(); mix.gain.value = song.vol;
     var comp = c.createDynamicsCompressor();
     comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.012; comp.release.value = 0.25;
     var tone = lp(c, song.tone || 6000, 0.5);
-    var fade = c.createGain(); fade.gain.value = 0.0001;
+    var fade = c.createGain(); fade.gain.value = 1;
     mix.connect(comp); comp.connect(tone); tone.connect(fade); fade.connect(out);
     var rs = c.createGain(); rs.gain.value = 0.55; rs.connect(rev || mix);
     return { mix: mix, fade: fade, rev: rs };
   }
+  function reverbBuf(c, sec) {
+    var len = Math.floor(c.sampleRate * sec), b = c.createBuffer(2, len, c.sampleRate);
+    for (var ch = 0; ch < 2; ch++) { var d = b.getChannelData(ch); for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+    return b;
+  }
+  //녹음해 둔 곡을 기기에 저장(IndexedDB): 다음부터는 바로 재생. 곡 내용이 바뀌면 자동으로 다시 녹음
+  function songKey(name) {
+    var s = SONGS[name], src = s.step.toString() + JSON.stringify(s.chords) + s.bpm + s.vol + s.tone + (LOOP_BARS[name] || 8) + RENDER_RATE + I.strings.toString().length + I.brass.toString().length + I.spic.toString().length + I.choir.toString().length, h = 0;
+    for (var i = 0; i < src.length; i++) h = (h * 31 + src.charCodeAt(i)) | 0;
+    return name + '@' + h;
+  }
+  function idb() {
+    return new Promise(function (res, rej) {
+      var r = indexedDB.open('gdMusic', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('s'); };
+      r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); };
+    });
+  }
+  function cacheGet(key) {
+    return idb().then(function (db) { return new Promise(function (res) { var q = db.transaction('s').objectStore('s').get(key); q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { res(null); }; }); }).catch(function () { return null; });
+  }
+  function cachePut(key, buf) {
+    try {
+      var v = { sr: buf.sampleRate, ch: [] };
+      for (var c = 0; c < buf.numberOfChannels; c++) { var d = buf.getChannelData(c), a = new Int16Array(d.length); for (var i = 0; i < d.length; i++) a[i] = Math.max(-1, Math.min(1, d[i])) * 32767; v.ch.push(a); }
+      idb().then(function (db) { var tx = db.transaction('s', 'readwrite'), st = tx.objectStore('s'); st.put(v, key); }).catch(function () {});
+    } catch (e) {}
+  }
+  function fromCache(v) {
+    var b = new AudioBuffer({ length: v.ch[0].length, numberOfChannels: v.ch.length, sampleRate: v.sr });
+    for (var c = 0; c < v.ch.length; c++) { var a = v.ch[c], d = b.getChannelData(c); for (var i = 0; i < a.length; i++) d[i] = a[i] / 32767; }
+    return b;
+  }
+  //곡 한 바퀴를 미리 연주해 녹음 (끝에 남는 울림은 앞부분에 겹쳐 넣어 이음새 없이 반복되게)
+  var rendered = {};
+  function renderSong(name) {
+    if (rendered[name]) return rendered[name];
+    var key = songKey(name);
+    rendered[name] = cacheGet(key).then(function (v) { return v ? fromCache(v) : renderNow(name).then(function (b) { cachePut(key, b); return b; }); });
+    return rendered[name];
+  }
+  //잠깐 화면에 양보했다가 이어서 계산 (setTimeout 은 숨겨진 화면에서 1초씩 늦어지므로 MessageChannel 사용)
+  var yq = [], ych = null;
+  function yieldNext(fn) {
+    if (!ych && window.MessageChannel) { ych = new MessageChannel(); ych.port1.onmessage = function () { var f = yq.shift(); if (f) f(); }; }
+    if (ych) { yq.push(fn); ych.port2.postMessage(0); } else setTimeout(fn, 0);
+  }
+  function renderNow(name) {
+    var song = SONGS[name], sd = 60 / song.bpm / 4, steps = (LOOP_BARS[name] || 8) * 16, sr = RENDER_RATE;
+    var L = Math.round(steps * sd * sr), tail = Math.round(3 * sr), N = L + tail;
+    var c = { sr: sr, n: N, L: new Float32Array(N), R: new Float32Array(N), VL: new Float32Array(N), VR: new Float32Array(N) };
+    panSeq = 0; var T0 = performance.now(), T1 = 0;
+    //1) 음 계산: 두 마디씩 나눠 계산하며 중간중간 화면에 양보(멈춤 없이)
+    return new Promise(function (res) {
+      var bar = 0, bars = steps / 16;
+      (function chunk() {
+        var end = Math.min(bars, bar + 2);
+        for (; bar < end; bar++) for (var s = bar * 16; s < bar * 16 + 16; s++) song.step(c, c, true, s * sd + 0.001, s, sd);
+        if (bar < bars) yieldNext(chunk); else res();
+      })();
+    }).then(function () {
+      T1 = performance.now(); api._lastTimes = { notes: Math.round(T1 - T0) };
+      //2) 공간감(잔향) + 압축 + 고음 정리를 한 번에
+      var oc = new OfflineAudioContext(2, N, sr);
+      function mk(a, b) { var x = oc.createBuffer(2, N, sr); x.getChannelData(0).set(a); x.getChannelData(1).set(b); return x; }
+      var dry = oc.createBufferSource(); dry.buffer = mk(c.L, c.R);
+      var snd = oc.createBufferSource(); snd.buffer = mk(c.VL, c.VR);
+      var conv = oc.createConvolver(); conv.buffer = reverbBuf(oc, 2.4);
+      var wet = oc.createGain(); wet.gain.value = 0.3;
+      var mix = oc.createGain(); mix.gain.value = song.vol;
+      var comp = oc.createDynamicsCompressor();
+      comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.012; comp.release.value = 0.25;
+      var tone = lp(oc, song.tone || 6000, 0.5);
+      dry.connect(mix); snd.connect(conv); conv.connect(wet); wet.connect(mix);
+      mix.connect(comp); comp.connect(tone); tone.connect(oc.destination);
+      dry.start(0); snd.start(0);
+      return oc.startRendering();
+    }).then(function (buf) {
+      if (api._lastTimes) api._lastTimes.fx = Math.round(performance.now() - T1);
+      //3) 끝의 울림을 앞에 겹쳐 이음새 없이 반복 + 최대 음량을 0.75 로 맞춤(깨짐 없이 충분히 크게)
+      var out = new AudioBuffer({ length: L, numberOfChannels: 2, sampleRate: sr }), pk = 0, ch, i;
+      for (ch = 0; ch < 2; ch++) {
+        var src = buf.getChannelData(ch), dst = out.getChannelData(ch);
+        dst.set(src.subarray(0, L));
+        for (i = 0; i < tail; i++) dst[i] += src[L + i];
+        for (i = 0; i < L; i++) { var a = Math.abs(dst[i]); if (a > pk) pk = a; }
+      }
+      if (pk > 0) { var g = 0.75 / pk; for (ch = 0; ch < 2; ch++) { var d = out.getChannelData(ch); for (i = 0; i < L; i++) d[i] *= g; } }
+      return out;
+    });
+  }
   function Track(name, opts) {
     this._synth = true; this.name = name; this.song = SONGS[name] || SONGS.menu;
     this._vol = opts && opts.volume != null ? opts.volume : 0.85;
-    this.paused = true; this._step = 0; this._next = 0; this._timer = null; this._g = null;
+    this.paused = true; this._g = null; this._src = null; this._buf = null; this._offset = 0;
+    try { renderSong(this.name); } catch (e) {}   //화면이 열리자마자 미리 녹음 시작 (첫 재생이 늦지 않게)
   }
   Track.prototype._build = function () {
     if (this._g) return true;
     var E = window.GDAudio && GDAudio._engine(); if (!E) return false;
     this._c = E.ctx;
-    var ch = buildChain(this._c, this.song, E.out, E.rev);
-    this._mix = ch.mix; this._g = ch.fade; this._rv = ch.rev;
+    this._g = this._c.createGain(); this._g.gain.value = 0.0001; this._g.connect(E.out);
     return true;
   };
-  Track.prototype._tick = function () {
-    var c = this._c; if (!c) return;
-    if (c.state !== 'running') { this._next = 0; return; }           // 소리가 막혀 있는 동안은 쌓아두지 않음
-    var sd = 60 / this.song.bpm / 4, now = c.currentTime;
-    if (this._next < now) this._next = now + 0.06;
-    while (this._next < now + 0.2) {
-      try { this.song.step(c, this._mix, this._rv, this._next, this._step, sd); } catch (e) {}
-      this._step++; this._next += sd;
-    }
+  Track.prototype._startSource = function () {
+    if (!this._buf || this.paused || this._src) return;
+    var c = this._c, s = c.createBufferSource();
+    s.buffer = this._buf; s.loop = true; s.connect(this._g);
+    s.start(c.currentTime + 0.02, this._offset % this._buf.duration);
+    this._src = s; this._startedAt = c.currentTime - this._offset;
+    this._ramp(this._vol, 1.2);
+  };
+  Track.prototype._stopSource = function () {
+    if (!this._src) return;
+    var s = this._src; this._src = null;
+    if (this._buf) this._offset = (this._c.currentTime - this._startedAt) % this._buf.duration;
+    try { s.stop(this._c.currentTime + 0.3); } catch (e) {}
   };
   Track.prototype._ramp = function (v, sec) {
     if (!this._g) return;
@@ -262,20 +388,17 @@ window.GDMusic = (function () {
     if (!this._build()) return Promise.resolve();
     var self = this;
     this._stopped = false;
-    if (this.paused) {
-      this.paused = false;
-      if (!this._timer) this._timer = setInterval(function () { self._tick(); }, 30);
-      this._ramp(this._vol, 1.2);
-    }
     if (this._c.state !== 'running') { var p = this._c.resume(); if (p && p.catch) p.catch(function () {}); }
-    return Promise.resolve();
+    if (!this.paused) return Promise.resolve();
+    this.paused = false;
+    if (this._buf) { this._startSource(); return Promise.resolve(); }
+    return renderSong(this.name).then(function (buf) { self._buf = buf; self._startSource(); }).catch(function () {});
   };
   Track.prototype.pause = function () {
     if (this.paused) return;
     this.paused = true;
     this._ramp(0.0001, 0.25);
-    var self = this;
-    setTimeout(function () { if (self.paused && self._timer) { clearInterval(self._timer); self._timer = null; } }, 300);
+    this._stopSource();
   };
   Track.prototype.fadeOut = function (sec, then) {
     var self = this;
@@ -284,8 +407,11 @@ window.GDMusic = (function () {
     setTimeout(function () { self.pause(); if (then) then(); }, (sec || 0.8) * 1000 + 50);
   };
   Object.defineProperty(Track.prototype, 'currentTime', {
-    get: function () { return this._c ? this._step * 60 / this.song.bpm / 4 : 0; },
-    set: function (v) { if (!v) { this._step = 0; this._next = 0; } }   //0 이면 처음부터
+    get: function () { return this._src ? (this._c.currentTime - this._startedAt) : this._offset; },
+    set: function (v) {                                   //0 이면 처음부터
+      this._offset = v || 0;
+      if (this._src) { var s = this._src; this._src = null; try { s.stop(); } catch (e) {} this._startSource(); }
+    }
   });
   Object.defineProperty(Track.prototype, 'volume', {
     get: function () { return this._vol; },
@@ -308,19 +434,11 @@ window.GDMusic = (function () {
       return tr;
     },
     //(점검용) 곡을 소리 없이 미리 연주해 보고 최대 음량/평균 음량을 잼: 음 깨짐(1 이상) 확인
-    _render: function (name, seconds) {
-      var song = SONGS[name], sr = 22050, len = Math.floor(sr * seconds);
-      var oc = new OfflineAudioContext(1, len, sr);
-      var conv = oc.createConvolver(), ib = oc.createBuffer(2, sr * 2, sr);
-      for (var ch = 0; ch < 2; ch++) { var d = ib.getChannelData(ch); for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.8); }
-      conv.buffer = ib; var wet = oc.createGain(); wet.gain.value = 0.22; conv.connect(wet); wet.connect(oc.destination);
-      var chn = buildChain(oc, song, oc.destination, conv); chn.fade.gain.value = 0.8;
-      var sd = 60 / song.bpm / 4, steps = Math.floor(seconds / sd);
-      for (var s = 0; s < steps; s++) song.step(oc, chn.mix, chn.rev, s * sd + 0.05, s, sd);
-      return oc.startRendering().then(function (buf) {
-        var d = buf.getChannelData(0), pk = 0, sum = 0, clip = 0;
-        for (var i = 0; i < d.length; i++) { var a = Math.abs(d[i]); if (a > pk) pk = a; sum += a * a; if (a >= 0.99) clip++; }
-        return { song: name, peak: +pk.toFixed(3), rms: +Math.sqrt(sum / d.length).toFixed(3), clippedSamples: clip };
+    _render: function (name) {
+      return renderNow(name).then(function (buf) {
+        var pk = 0, sum = 0, clip = 0, n = 0;
+        for (var ch = 0; ch < 2; ch++) { var d = buf.getChannelData(ch); for (var i = 0; i < d.length; i++) { var a = Math.abs(d[i]); if (a > pk) pk = a; sum += a * a; n++; if (a >= 0.99) clip++; } }
+        return { song: name, seconds: +buf.duration.toFixed(1), peak: +pk.toFixed(3), rms: +Math.sqrt(sum / n).toFixed(3), clippedSamples: clip };
       });
     }
   };
