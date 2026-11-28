@@ -5716,6 +5716,8 @@ function game_background(){
 
     //콜로니끝
     //콜로니 끝 근처는 어둡다.
+    //예전 천장 선/원 그림은 새 콜로니 천장(GDCity)이 대신 그림
+    if (!window.GDCity) {
     Context3.beginPath();
     Context3.arc(theCanvas.clientWidth / 2  - cityEnd_size + cityEnd_x + 50 ,theCanvas.clientHeight / 4 + cityEnd_y +  Math.floor(Math.random() * 3) ,100 +  Math.floor(Math.random() * 5) ,0,2*Math.PI);
 
@@ -6139,6 +6141,7 @@ function game_background(){
              Context3.globalAlpha = 0.4;
              Context3.fill();
         } 
+    }   //(새 콜로니 천장을 못 쓰는 경우의 예전 선 그림 끝)
 
         //새 도시: 코드로 그리는 3D 파괴된 도시(예전 사진 조각 도시 대신)
         if (window.GDCity){

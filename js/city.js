@@ -61,11 +61,125 @@ window.GDCity = (function () {
   function rgb(c, a) { return 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + (a == null ? 1 : a) + ')'; }
   function mixc(c1, c2, t) { return [c1[0] + (c2[0] - c1[0]) * t, c1[1] + (c2[1] - c1[1]) * t, c1[2] + (c2[2] - c1[2]) * t]; }
 
+  // ---------- 콜로니 내부 천장: 아치형 링 기둥 + 들보 + 배관 + 장치 + 끝부분 회전 허브 ----------
+  var RIB_GAP = 2.2, RIB_RAD = 7.5;   //링 기둥 간격(깊이), 반지름
+  var BEAMS = 14;                     //소실점에서 뻗어 나가는 들보 수(위쪽 반원)
+  function drawCeiling(ctx, W, H, vx, vy, speed, t, f) {
+    ctx.save();
+    //지평선 위쪽만
+    ctx.beginPath(); ctx.rect(0, 0, W, vy + 2); ctx.clip();
+
+    //천장 전체를 살짝 어둡게(유리 천장 너머로 우주가 비침)
+    var cg = ctx.createRadialGradient(vx, vy, 10, vx, vy, Math.max(W, H));
+    cg.addColorStop(0, 'rgba(10,20,40,0.15)'); cg.addColorStop(1, 'rgba(6,12,26,0.55)');
+    ctx.fillStyle = cg; ctx.fillRect(0, 0, W, vy + 2);
+
+    //들보(세로 구조물): 소실점에서 위쪽 반원으로 퍼짐
+    for (var b = 0; b <= BEAMS; b++) {
+      var a = Math.PI + (b / BEAMS) * Math.PI;           //PI(왼쪽) ~ 2PI(오른쪽)
+      var ca = Math.cos(a), sa = Math.sin(a);
+      var r0 = RIB_RAD / 40 * f, r1 = RIB_RAD / 0.35 * f;
+      var x0 = vx + ca * r0, y0 = vy + sa * r0, x1 = vx + ca * r1, y1 = vy + sa * r1;
+      var bg = ctx.createLinearGradient(x0, y0, x1, y1);
+      bg.addColorStop(0, 'rgba(70,100,140,0.15)'); bg.addColorStop(1, 'rgba(70,100,140,0.85)');
+      ctx.strokeStyle = bg; ctx.lineWidth = (b % 2 == 0) ? 14 : 6;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      //들보 가장자리 하이라이트
+      ctx.strokeStyle = 'rgba(160,210,255,0.35)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      //큰 들보 옆 배관 2줄
+      if (b % 2 == 0) {
+        var nx = -sa, ny = ca;
+        ctx.strokeStyle = 'rgba(120,150,190,0.55)'; ctx.lineWidth = 2.5;
+        [-11, 11].forEach(function (o) {
+          ctx.beginPath(); ctx.moveTo(x0 + nx * o * 0.15, y0 + ny * o * 0.15); ctx.lineTo(x1 + nx * o, y1 + ny * o); ctx.stroke();
+        });
+      }
+    }
+
+    //링 기둥(아치): 앞으로 다가오며 지나감
+    var phase = (t * speed) % RIB_GAP;
+    var ribs = [];
+    for (var z = RIB_GAP - phase + 0.25; z < 34; z += RIB_GAP) ribs.push(z);
+    ribs.sort(function (p, q) { return q - p; });   //먼 것부터
+    for (var i = 0; i < ribs.length; i++) {
+      var zz = ribs[i];
+      var R = RIB_RAD / zz * f;
+      if (R > Math.max(W, H) * 3) continue;
+      var fog = Math.min(1, Math.max(0, (zz - 3) / 28));
+      var near = Math.min(1, Math.max(0, (zz - 0.3) / 1.2));      //아주 가까운 링은 서서히 투명
+      var th = Math.max(2, 0.35 / zz * f);                        //링 두께
+      ctx.globalAlpha = near;
+      //링 본체(금속)
+      ctx.strokeStyle = 'rgba(' + Math.round(48 + 40 * fog) + ',' + Math.round(66 + 50 * fog) + ',' + Math.round(96 + 60 * fog) + ',' + (0.95 - fog * 0.5).toFixed(3) + ')';
+      ctx.lineWidth = th;
+      ctx.beginPath(); ctx.arc(vx, vy, R, Math.PI, Math.PI * 2); ctx.stroke();
+      //링 안쪽 네온 띠
+      ctx.strokeStyle = 'rgba(120,220,255,' + (0.85 * (1 - fog)).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(1, th * 0.18);
+      ctx.beginPath(); ctx.arc(vx, vy, R - th * 0.32, Math.PI, Math.PI * 2); ctx.stroke();
+      //링 바깥 테두리
+      ctx.strokeStyle = 'rgba(170,200,235,' + (0.5 * (1 - fog)).toFixed(3) + ')';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(vx, vy, R + th * 0.5, Math.PI, Math.PI * 2); ctx.stroke();
+      //링 위 조명등
+      if (fog < 0.85) {
+        ctx.globalCompositeOperation = 'lighter';
+        for (var L = 1; L < 8; L++) {
+          var la = Math.PI + L * Math.PI / 8;
+          var lx = vx + Math.cos(la) * (R - th * 0.32), ly = vy + Math.sin(la) * (R - th * 0.32);
+          var lr = Math.max(1.5, th * 0.35);
+          var lg = ctx.createRadialGradient(lx, ly, 0, lx, ly, lr * 2.2);
+          lg.addColorStop(0, 'rgba(230,250,255,' + (0.9 * (1 - fog)).toFixed(3) + ')'); lg.addColorStop(1, 'rgba(120,220,255,0)');
+          ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly, lr * 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      //링에 달린 장치(깜빡이는 모듈): 링마다 위치가 다름
+      if (fog < 0.7) {
+        var seedA = Math.floor(zz * 7 + Math.floor((t * speed) / RIB_GAP) * 3) % 5;
+        var ma = Math.PI + (0.22 + seedA * 0.14) * Math.PI;
+        var mx = vx + Math.cos(ma) * R, my = vy + Math.sin(ma) * R;
+        var mw = th * 1.6, mh = th * 1.0;
+        ctx.save(); ctx.translate(mx, my); ctx.rotate(ma + Math.PI / 2);
+        var mg = ctx.createLinearGradient(0, -mh, 0, mh); mg.addColorStop(0, '#5d6d88'); mg.addColorStop(1, '#1b2232');
+        ctx.fillStyle = mg; ctx.fillRect(-mw / 2, -mh / 2, mw, mh);
+        ctx.strokeStyle = 'rgba(140,200,255,0.6)'; ctx.lineWidth = 1; ctx.strokeRect(-mw / 2, -mh / 2, mw, mh);
+        if (Math.sin(t * 0.15 + zz) > 0) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = 'rgba(255,90,90,0.95)'; ctx.beginPath(); ctx.arc(mw * 0.3, 0, Math.max(1.5, mh * 0.18), 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    //콜로니 끝 회전 허브(장치)
+    ctx.globalCompositeOperation = 'lighter';
+    var hr = Math.max(26, W * 0.05);
+    var hg = ctx.createRadialGradient(vx, vy, 0, vx, vy, hr * 2.4);
+    hg.addColorStop(0, 'rgba(200,240,255,0.9)'); hg.addColorStop(0.3, 'rgba(110,200,255,0.45)'); hg.addColorStop(1, 'rgba(60,140,255,0)');
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(vx, vy, hr * 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.lineWidth = 2;
+    for (var s = 0; s < 3; s++) {
+      var rr = hr * (0.5 + s * 0.35), rot = t * (0.01 + s * 0.006) * (s % 2 ? -1 : 1);
+      ctx.strokeStyle = 'rgba(170,225,255,' + (0.8 - s * 0.2) + ')';
+      for (var k = 0; k < 6; k++) {
+        ctx.beginPath(); ctx.arc(vx, vy, rr, rot + k * Math.PI / 3, rot + k * Math.PI / 3 + 0.7); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   function draw(ctx, W, H, vx, vy, speed, t) {
     if (!ready) init(W);
     var f = W * 0.62;
     function sx(x, z) { return vx + x / z * f; }
     function sy(y, z) { return vy + (CAM_H - y) / z * f; }
+
+    //콜로니 내부 천장(가장 먼저: 아래쪽은 도시 바닥이 덮음)
+    drawCeiling(ctx, W, H, vx, vy, speed, t, f);
 
     ctx.save();
     ctx.globalAlpha = 1;
