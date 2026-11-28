@@ -3027,6 +3027,7 @@ var ini_player_height = 160;
 var ini_player_size = 5000;    //플레이어 초기 크기 배율
 var PLAYER_SCALE = 0.85;       //플레이어 화면 크기 배율(거리 비례)
 var PLAYER_MIN_SIZE = 175;     //플레이어 최소 크기(멀리 가도 이보다 작아지지 않음)
+var PLAYER_FAR_SCALE = 0.7;     //화면 맨 위(앞)로 갔을 때 크기 비율 (원근감, 너무 작아지지 않게)
 var PLAYER_START_Y = 0.8;      //시작 위치: 화면 높이의 80% 지점(중앙 하단)
 
 //플레이어크기
@@ -4158,9 +4159,19 @@ function player_move(){
     // playerHeight = ini_player_height * player_size/100000*Pdistance*0.8
     // playerWidth = ini_player_width * player_size/100000*Pdistance*0.6;
     // playerHeight = ini_player_height * player_size/100000*Pdistance*0.6;
+    var oldPW = playerWidth, oldPH = playerHeight;
     playerWidth = ini_player_width * player_size/100000*Pdistance*PLAYER_SCALE;   //세로모드: 새 기체가 잘 보이도록 키움(원래 0.4)
     playerHeight = ini_player_height * player_size/100000*Pdistance*PLAYER_SCALE;
-    if (playerWidth < PLAYER_MIN_SIZE) { playerWidth = PLAYER_MIN_SIZE; playerHeight = PLAYER_MIN_SIZE; }
+    if (playerWidth < PLAYER_MIN_SIZE) {
+        //원근감: 화면 위(앞, 소실점 쪽)로 전진할수록 조금씩 작아짐 -> 앞의 총알 사이로 피하기 쉬움
+        //시작 위치(아래)에서는 원래 크기, 맨 위에서는 PLAYER_FAR_SCALE 까지만 (너무 작아지지 않게)
+        var pcy = playerY + oldPH / 2, topY = minY + PLAYER_MIN_SIZE * 0.3, baseY = maxY * PLAYER_START_Y;
+        var pt = Math.max(0, Math.min(1, (pcy - topY) / (baseY - topY)));
+        var ps = PLAYER_MIN_SIZE * (PLAYER_FAR_SCALE + (1 - PLAYER_FAR_SCALE) * pt);
+        playerWidth = ps; playerHeight = ps;
+        //크기가 바뀌어도 기체 중심은 그대로 (작아지며 옆으로 밀리지 않게)
+        if (oldPW > 0 && oldPW <= PLAYER_MIN_SIZE + 1) { playerX += (oldPW - ps) / 2; playerY += (oldPH - ps) / 2; }
+    }
     
     //멀리 가도 플레이어 최소크기는 유지
     if (parseInt(playerWidth) <= parseInt(ini_player_width/3)){
