@@ -89,7 +89,39 @@ function Flame($fx, $fy, $len, $wid) {
 Flame (-0.25 * $ms) (0.30 * $ms) (0.16 * $ms) (0.025 * $ms)
 Flame (-0.06 * $ms) (0.34 * $ms) (0.15 * $ms) (0.025 * $ms)
 Flame (-0.04 * $ms) (-0.08 * $ms) (0.2 * $ms) (0.03 * $ms)
-$g.DrawImage($mecha, [float](-$ms / 2), [float](-$ms / 2), [float]$ms, [float]$ms)
+# --- 여성스러운 장식 (몸 뒤에 먼저 그림) ---
+# 등에서 펼쳐지는 반투명 분홍 에너지 날개 (깃털 3장씩, 위/아래로 부채꼴)
+function Feather($ox, $oy, $ang, $len, $wid, $alpha) {
+  $ux = [Math]::Cos($ang); $uy = [Math]::Sin($ang); $nx = -$uy; $ny = $ux
+  $p = New-Object System.Drawing.Drawing2D.GraphicsPath
+  $pts = @(
+    (New-Object System.Drawing.PointF ([float]$ox), ([float]$oy)),
+    (New-Object System.Drawing.PointF ([float]($ox + $ux * $len * 0.35 + $nx * $wid)), ([float]($oy + $uy * $len * 0.35 + $ny * $wid))),
+    (New-Object System.Drawing.PointF ([float]($ox + $ux * $len * 0.8 + $nx * $wid * 0.6)), ([float]($oy + $uy * $len * 0.8 + $ny * $wid * 0.6))),
+    (New-Object System.Drawing.PointF ([float]($ox + $ux * $len)), ([float]($oy + $uy * $len))),
+    (New-Object System.Drawing.PointF ([float]($ox + $ux * $len * 0.6 - $nx * $wid * 0.15)), ([float]($oy + $uy * $len * 0.6 - $ny * $wid * 0.15))))
+  $p.AddClosedCurve($pts, 0.5)
+  $lb = New-Object System.Drawing.Drawing2D.LinearGradientBrush (New-Object System.Drawing.PointF ([float]$ox), ([float]$oy)), (New-Object System.Drawing.PointF ([float]($ox + $ux * $len)), ([float]($oy + $uy * $len))), (C $alpha 255 120 190), (C 10 255 200 235)
+  $g.FillPath($lb, $p); $lb.Dispose()
+  $pen = New-Object System.Drawing.Pen (C ([int]($alpha * 1.6)) 255 210 235), ([float](1.6 * $sx))
+  $g.DrawPath($pen, $p); $pen.Dispose(); $p.Dispose()
+}
+$wx = 0.06 * $ms; $wy = -0.16 * $ms     # 등(백팩) 위치
+foreach ($f in @(@(-2.35, 0.62, 0.10, 95), @(-2.75, 0.55, 0.09, 80), @(-3.1, 0.45, 0.08, 65), @(2.55, 0.5, 0.085, 80), @(2.9, 0.42, 0.075, 65))) {
+  Feather $wx $wy $f[0] ($f[1] * $ms) ($f[2] * $ms) $f[3]
+}
+# 머리에서 뒤로 흩날리는 두 갈래 리본
+$hx = -0.03 * $ms; $hy = -0.30 * $ms
+foreach ($k in @(@(0, 1.0), @(1, 0.8))) {
+  $o = $k[0]; $s = $k[1]
+  $p = New-Object System.Drawing.Drawing2D.GraphicsPath
+  $p.AddBezier([float]($hx), [float]($hy - $o * 8 * $sx), [float]($hx - 0.25 * $ms * $s), [float]($hy - 0.12 * $ms + $o * 30 * $sx), [float]($hx - 0.42 * $ms * $s), [float]($hy + 0.12 * $ms), [float]($hx - 0.62 * $ms * $s), [float]($hy + 0.02 * $ms + $o * 40 * $sx))
+  $p.AddBezier([float]($hx - 0.62 * $ms * $s), [float]($hy + 0.02 * $ms + $o * 40 * $sx), [float]($hx - 0.44 * $ms * $s), [float]($hy + 0.16 * $ms), [float]($hx - 0.24 * $ms * $s), [float]($hy - 0.06 * $ms + $o * 30 * $sx), [float]($hx + 6 * $sx), [float]($hy + 10 * $sx - $o * 8 * $sx))
+  $lb = New-Object System.Drawing.Drawing2D.LinearGradientBrush (New-Object System.Drawing.PointF ([float]$hx), ([float]$hy)), (New-Object System.Drawing.PointF ([float]($hx - 0.62 * $ms)), ([float]($hy + 0.05 * $ms))), (C 235 255 70 140), (C 40 255 170 215)
+  $g.FillPath($lb, $p); $lb.Dispose(); $p.Dispose()
+}
+# 몸은 조금 더 날씬하게 (가로 86%)
+$g.DrawImage($mecha, [float](-$ms * 0.43), [float](-$ms / 2), [float]($ms * 0.86), [float]$ms)
 # 에너지 칼: 오른손(앞으로 뻗은 팔)에서 적 쪽 위로
 $hx = 0.31 * $ms; $hy = -0.04 * $ms; $bx = $hx + 0.40 * $ms; $by = $hy - 0.36 * $ms
 foreach ($layer in @(@(30, 50, 255, 40, 90), @(16, 120, 255, 90, 150), @(7, 220, 255, 190, 220), @(2.5, 255, 255, 255, 255))) {
@@ -108,6 +140,19 @@ $p.AddEllipse([float]($tipX - 34*$sx), [float]($tipY - 34*$sx), [float](68*$sx),
 $pb = New-Object System.Drawing.Drawing2D.PathGradientBrush $p
 $pb.CenterColor = C 255 255 235 245; $pb.SurroundColors = @(C 0 255 60 130); $pb.SetSigmaBellShape(0.3, 1.0)
 $g.FillPath($pb, $p); $pb.Dispose(); $p.Dispose()
+
+# 7) 반짝이는 별 (분홍/흰 네 갈래 빛)
+function Star($x, $y, $r, $a) {
+  $pen = New-Object System.Drawing.Pen (C $a 255 235 245), ([float](1.4 * $sx))
+  $g.DrawLine($pen, [float]($x - $r), [float]$y, [float]($x + $r), [float]$y); $g.DrawLine($pen, [float]$x, [float]($y - $r), [float]$x, [float]($y + $r)); $pen.Dispose()
+  $br = New-Object System.Drawing.SolidBrush (C $a 255 150 210); $g.FillEllipse($br, [float]($x - $r * 0.25), [float]($y - $r * 0.25), [float]($r * 0.5), [float]($r * 0.5)); $br.Dispose()
+}
+for ($i = 0; $i -lt 22; $i++) {
+  # 날개/리본 주변(왼쪽)과 베기 궤적 바깥쪽에만 (기체 몸 위는 피함)
+  if ($i % 2 -eq 0) { $px = (5 + $rnd.NextDouble() * 110) * $sx; $py = (430 + $rnd.NextDouble() * 300) * $sy }
+  else { $ta = (130 + $rnd.NextDouble() * 160) * [Math]::PI / 180; $px = $acx + [Math]::Cos($ta) * $R0 * 1.12; $py = $acy + [Math]::Sin($ta) * $R0 * 1.12 }
+  Star $px $py ((4 + $rnd.NextDouble() * 12) * $sx) ([int](120 + $rnd.NextDouble() * 135))
+}
 
 $g.Dispose()
 $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }

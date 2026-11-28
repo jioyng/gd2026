@@ -14,7 +14,7 @@ $fmt = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(22050, [System
 $LINES = @(
   # 젊은 여성 조종사의 긴박하고 급한 말투: 높은 음, 빠른 말
   @("vstart",  "좋아, 간다!",                "+30%", "+25%", "x-loud"),
-  @("vboss",   "잠깐, 저건... 보스야!",       "+28%", "+22%", "loud"),
+  @("vboss",   "잠깐! 저게... 보스야?",       "+42%", "+24%", "x-loud"),
   @("vskill",  "무기 교체, 완료!",            "+30%", "+28%", "loud"),
   @("vregret", "윽! 제대로 맞았어...",        "+22%", "+18%", "loud"),
   @("vfinish", "이제 다... 끝난거야?",         "+18%", "+0%",  "medium"),

@@ -6,7 +6,7 @@
   <!--<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">-->
   <!--<meta name="viewport" content="width=device-width, user-scalable=no">  -->
   <meta name="viewport" content="width=device-width,height=device-height, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, target-densitydpi=medium-dpi" />
-  <link rel="stylesheet" href="./css/style.css?v=20261128x">
+  <link rel="stylesheet" href="./css/style.css?v=20261128y">
   <link rel="manifest" href="./manifest.json">
   <!--마지막으로 PWA가 Safari에서는 잘 인식하지 않는 경우 가 있습니다. 그것을 대비, 출처: https://uxgjs.tistory.com/225 [UX 공작소] -->
   <!-- <link rel="apple-touch-icon" href="touch-icon-iphone.png">
@@ -17,9 +17,9 @@
     <!--<script type="text/javascript" src="https://code.jquery.com/jquery-2.1.0.min.js" ></script>-->
     <script type="text/javascript" src="./js/jquery-3.3.1.min.js"></script>   
     <!-- <script type="text/javascript" src="./js/hammer.js"></script>   -->
-    <script type="text/javascript" src="./js/Common.js?v=20261128x"></script>
-    <script type="text/javascript" src="./js/audiofx.js?v=20261128x"></script>
-    <script type="text/javascript" src="./js/voice.js?v=20261128x"></script>
+    <script type="text/javascript" src="./js/Common.js?v=20261128y"></script>
+    <script type="text/javascript" src="./js/audiofx.js?v=20261128y"></script>
+    <script type="text/javascript" src="./js/voice.js?v=20261128y"></script>
   </head>
   <link rel="icon" href="img/v2/app-icon-96.png">
 <link rel="apple-touch-icon" href="img/v2/app-icon-180.png">
@@ -581,7 +581,7 @@
     //기체 02 대사: 젊은 여성 조종사의 긴박하고 급한 말투 (높은 음, 빠른 말, 짧고 끊어지는 문장)
     var FEM_LINES = {
       vstart:  ['좋아, 간다!', 1.4, 1.3],
-      vboss:   ['잠깐, 저건... 보스야!', 1.38, 1.28],
+      vboss:   ['잠깐! 저게... 보스야?!', 1.52, 1.3],   //놀란 말투: 높은 음 + 끝을 올림
       vskill:  ['무기 교체, 완료!', 1.4, 1.35],
       vregret: ['윽! 제대로 맞았어...', 1.32, 1.25],
       vfinish: ['이제 다... 끝난거야?', 1.25, 1.0],
@@ -614,9 +614,9 @@
     for (var q in ES) window.eSfx[q] = GDAudio.sound(new Audio('./sound/' + ES[q][0] + '.ogg'), { volume: ES[q][1], vary: ES[q][2], maxDur: ES[q][3] });
   })();
   </script>
-  <script src="./js/spacebg.js?v=20261128x"></script>
-  <script src="./js/city.js?v=20261128x"></script>
-  <script src="stage01.js?v=20261128x"></script>
+  <script src="./js/spacebg.js?v=20261128y"></script>
+  <script src="./js/city.js?v=20261128y"></script>
+  <script src="stage01.js?v=20261128y"></script>
   </div>
  </body> 
 

@@ -3276,6 +3276,8 @@ function addJavascript(jsname) {
 ////////////////// 게임 시작
 function gameStart(as_keycode) {
     gdGameCount++;
+    //이전 판 화면 갱신 타이머를 먼저 멈춤 (game_init 이 타이머 번호를 덮어써서 예전 타이머가 남아 두 번씩 그려지던 문제)
+    if (Timer_Id) { clearInterval(Timer_Id); Timer_Id = null; }
  
     //최초 페이지 로드 여부
     //first_load_yn = "N";
@@ -3432,6 +3434,14 @@ function game_init(){
     powerLevel = mechaBasePower(); capsules = []; railShots = []; nextCapsule = 700; aimX = null;
     swordLevel = 0; slashes = []; sparks = []; popText = []; nextCharge = 1500;
     eBullets = [];
+    //(다시 하기 버그 수정) gameTime 이 0 부터 다시 시작하므로, 지난 판 시간 기록이 남아 있으면
+    //화면이 계속 흔들리고(shakeUntil) 총이 안 나감(lastRailShot/lastAutoFire 등이 미래 시각) -> 모두 초기화
+    shakeUntil = 0; playerInvulUntil = 0; dashInvulUntil = 0; gearFlashUntil = 0; camShotUntil = 600; camKick = 0;
+    lastAutoFire = -999; lastRailShot = -99; lastWeaponFire = -99; lastSlash = -99; lastDirTap = { code: null, t: -99 };
+    laser_charge_start_time = 0; swordStrttime = 0; swordChargetime = 0;
+    dash = null; dashGhosts = []; playerLunge = null; playerKnock = null; clashFx = [];
+    droneBeams = []; bombs = []; blasts = []; ionShots = []; pMissiles = []; dmgParts = []; motionTrail = []; leanPrevX = null; playerLean = 0;
+    introSettled = false;
     Timer_Id = init_Timer_Id;
     cityEnd_size = init_cityEnd_size;
     cityEnd_x = init_cityEnd_x;
@@ -5042,7 +5052,7 @@ function enemy_init(index){
             Context.globalAlpha = 1;
             Context.font  = "30px Arial";  
             Context.fillStyle = '#ffffff';
-            Context.fillText(FEM ? "잠깐, 저건... 보스야!" : "저 녀석이 보스인가?",ls_width/2 - ls_width/10,50);             
+            Context.fillText(FEM ? "잠깐! 저게 보스야?" : "저 녀석이 보스인가?",ls_width/2 - ls_width/10,50);             
         } 
         
         //alert("두번째 보스 출현(enemy_boss_02_status):"+enemy_boss_02_status )
@@ -5062,7 +5072,7 @@ function enemy_init(index){
             Context.globalAlpha = 1;
             Context.font  = "30px Arial";  
             Context.fillStyle = '#ffffff';
-            Context.fillText(FEM ? "잠깐, 저건... 보스야!" : "저 녀석이 보스인가?",ls_width/2 - ls_width/10,50);
+            Context.fillText(FEM ? "잠깐! 저게 보스야?" : "저 녀석이 보스인가?",ls_width/2 - ls_width/10,50);
             //Context.fill(); 
         }  
     }else { 
