@@ -237,3 +237,46 @@ if ('serviceWorker' in navigator) {
     });
   } catch (e) {}
 }
+
+// ===== 세로 모드 전용 + 전체 화면 =====
+(function () {
+  var isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+  var installed = (window.matchMedia && (matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches)) || navigator.standalone;
+
+  //휴대폰을 가로로 돌리면 안내 화면
+  function overlay() {
+    var o = document.getElementById('gdRotate');
+    if (!o) {
+      o = document.createElement('div');
+      o.id = 'gdRotate';
+      o.innerHTML = '<div style="width:46px;height:78px;border:4px solid #3fd3ff;border-radius:10px;box-shadow:0 0 18px rgba(63,211,255,.5)"></div>' +
+                    '<div>세로로 돌려주세요</div><div style="font-size:12px;opacity:.7;letter-spacing:.2em">PORTRAIT ONLY</div>';
+      o.style.cssText = 'position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;' +
+                        'background:#05070d;color:#e8f1ff;font:700 20px "Noto Sans KR",sans-serif;text-align:center';
+      document.body.appendChild(o);
+    }
+    return o;
+  }
+  function check() {
+    if (!isTouch || !document.body) return;
+    overlay().style.display = (window.innerWidth > window.innerHeight) ? 'flex' : 'none';
+  }
+  window.addEventListener('resize', check);
+  window.addEventListener('orientationchange', function () { setTimeout(check, 250); });
+  if (document.readyState != 'loading') check(); else document.addEventListener('DOMContentLoaded', check);
+
+  //첫 터치 때 전체 화면 + 세로 고정 (설치한 앱은 이미 전체 화면)
+  function goFull() {
+    document.removeEventListener('pointerdown', goFull, true);
+    if (!isTouch) return;
+    var lock = function () {
+      try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(function () {}); } catch (e) {}
+    };
+    var el = document.documentElement, p = null;
+    if (!installed && !document.fullscreenElement && el.requestFullscreen) {
+      try { p = el.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
+    }
+    if (p && p.then) p.then(lock).catch(function () {}); else lock();
+  }
+  document.addEventListener('pointerdown', goFull, true);
+})();

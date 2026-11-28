@@ -6,7 +6,12 @@
 <meta name="theme-color" content="#05070d">
 <link rel="manifest" href="./manifest.json">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+KR:wght@400;700&display=swap">
-<link rel="stylesheet" href="./css/screens.css?v=20261128o">
+<link rel="stylesheet" href="./css/screens.css?v=20261128p">
+<link rel="icon" href="img/v2/app-icon-96.png">
+<link rel="apple-touch-icon" href="img/v2/app-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>건닷지 2026</title>
 </head>
 <body class="screen-main">
@@ -29,6 +34,7 @@
       <button type="button" class="chip" id="CColor" aria-pressed="false">버튼 진하게</button>
       <button type="button" class="chip" id="MColor" aria-pressed="false">한손 조작</button>
       <button type="button" class="chip chip-dev" id="DColor" aria-pressed="false">DEV</button>
+      <button type="button" class="chip chip-install" id="installBtn" hidden>앱 설치</button>
     </div>
   </header>
 
@@ -68,9 +74,9 @@
 <audio id="stmount" src="./sound/mount.ogg"></audio>
 
 <script src="js/jquery-3.3.1.min.js"></script>
-<script src="js/Common.js?v=20261128o"></script>
-<script src="js/audiofx.js?v=20261128o"></script>
-<script src="js/stars.js?v=20261128o"></script>
+<script src="js/Common.js?v=20261128p"></script>
+<script src="js/audiofx.js?v=20261128p"></script>
+<script src="js/stars.js?v=20261128p"></script>
 <script>
 //뒤로가기방지
 history.pushState(null, null, location.href);
@@ -128,7 +134,7 @@ $(function(){
   var toastTimer = null;
   $("#multi").on('click', function(){
     try { stmount.currentTime = 5; stmount.play(); } catch(e){}
-    $("#toast").addClass('show');
+    $("#toast").text("MULTI PLAY 준비 중이에요 · Coming soon").addClass("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function(){ $("#toast").removeClass('show'); }, 2200);
   });
@@ -170,6 +176,34 @@ $(function(){
   bindToggle('CColor', 'control_color', 'red',     'white',   'red');      //조작 버튼 진하게
   bindToggle('MColor', 'control_mode',  'onehand', 'classic', 'onehand');  //한손 조작 / 방향키 조작
   bindToggle('DColor', 'dev_color',     'green',   'white',   null);       //개발 모드
+
+  //앱 설치(PWA): 설치할 수 있는 휴대폰에서만 버튼 표시
+  var deferredPrompt = null;
+  var installed = (window.matchMedia && (matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches)) || navigator.standalone;
+  var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  function toast(msg){
+    var t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 3200);
+  }
+  if (!installed && isIOS) $("#installBtn").prop('hidden', false);
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault();
+    deferredPrompt = e;
+    if (!installed) $("#installBtn").prop('hidden', false);
+  });
+  window.addEventListener('appinstalled', function(){
+    $("#installBtn").prop('hidden', true);
+    toast('설치 완료! 홈 화면의 건닷지 아이콘으로 실행하세요');
+  });
+  $("#installBtn").on('click', function(){
+    if (deferredPrompt){
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function(){ deferredPrompt = null; });
+    } else if (isIOS){
+      toast('공유 버튼 → "홈 화면에 추가"를 눌러 설치하세요');
+    }
+  });
 });
 </script>
 </body>

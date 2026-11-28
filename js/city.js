@@ -64,6 +64,15 @@ window.GDCity = (function () {
   // ---------- 콜로니 내부 천장: 아치형 링 기둥 + 들보 + 배관 + 장치 + 끝부분 회전 허브 ----------
   var RIB_GAP = 2.2, RIB_RAD = 7.5;   //링 기둥 간격(깊이), 반지름
   var BEAMS = 14;                     //소실점에서 뻗어 나가는 들보 수(위쪽 반원)
+  //기둥 구역 스타일: 진행할수록 차례로 바뀜
+  var SECTORS = [
+    { neon: '120,220,255', gate: '255,200,80', metal: [48, 66, 96],  shape: 'single', lamps: 8 },
+    { neon: '255,120,220', gate: '120,220,255', metal: [58, 52, 92],  shape: 'double', lamps: 6 },
+    { neon: '255,180,80',  gate: '255,90,90',   metal: [70, 60, 56],  shape: 'strut',  lamps: 10 },
+    { neon: '110,255,170', gate: '255,230,120', metal: [44, 72, 70],  shape: 'dash',   lamps: 7 }
+  ];
+  var lampSprites = {};
+  function lampFor(rgb) { return lampSprites[rgb] || (lampSprites[rgb] = glowSprite(rgb, 32)); }
   //(최적화) 매 프레임 같은 모양인 것은 미리 한 번만 그려두고 재사용
   var beamLayer = null, beamKey = '', lampSprite = null, beaconSprite = null;
   function glowSprite(rgb, size) {
@@ -104,6 +113,7 @@ window.GDCity = (function () {
   }
 
   function drawCeiling(ctx, W, H, vx, vy, speed, t, f) {
+    var travelNow = travel;
     if (!lampSprite) { lampSprite = glowSprite('120,220,255', 32); beaconSprite = glowSprite('255,70,70', 32); }
     var key = W + 'x' + H;
     if (!beamLayer || beamKey != key) { beamLayer = makeBeamLayer(W, H, f); beamKey = key; }
@@ -114,7 +124,7 @@ window.GDCity = (function () {
     ctx.drawImage(beamLayer, vx - W, vy - H);
 
     //링 기둥(아치): 앞으로 다가오며 지나감
-    var phase = (t * speed) % RIB_GAP;
+    var phase = travel % RIB_GAP;
     var ribs = [];
     for (var z = RIB_GAP - phase + 0.25; z < 34; z += RIB_GAP) ribs.push(z);
     ribs.sort(function (p, q) { return q - p; });   //먼 것부터
@@ -126,35 +136,56 @@ window.GDCity = (function () {
       var near = Math.min(1, Math.max(0, (zz - 0.8) / 2.4));      //가까운 링은 일찍부터 서서히 투명(지나갈 때 번쩍이지 않도록)
       var th = Math.max(2, 0.35 / zz * f);                        //링 두께
       ctx.globalAlpha = near;
+      //구역(섹터): 진행할수록 16개 기둥마다 기둥 모양/색이 바뀜, 8번째마다 '게이트' 기둥
+      var ribIdx = Math.round((travel + zz) / RIB_GAP);
+      var sector = Math.floor(ribIdx / 16) % SECTORS.length;
+      var sc = SECTORS[sector], gate = (ribIdx % 8 == 0);
+      var neonRGB = gate ? sc.gate : sc.neon;
       //링 본체(금속)
-      ctx.strokeStyle = 'rgba(' + Math.round(48 + 40 * fog) + ',' + Math.round(66 + 50 * fog) + ',' + Math.round(96 + 60 * fog) + ',' + (0.95 - fog * 0.5).toFixed(3) + ')';
-      ctx.lineWidth = th;
+      ctx.strokeStyle = 'rgba(' + Math.round(sc.metal[0] + 40 * fog) + ',' + Math.round(sc.metal[1] + 50 * fog) + ',' + Math.round(sc.metal[2] + 60 * fog) + ',' + (0.95 - fog * 0.5).toFixed(3) + ')';
+      ctx.lineWidth = th * (gate ? 1.5 : 1);
+      if (sc.shape == 'dash') ctx.setLineDash([th * 2.2, th * 0.9]);
       ctx.beginPath(); ctx.arc(vx, vy, R, Math.PI, Math.PI * 2); ctx.stroke();
-      //링 안쪽 네온 띠
-      ctx.strokeStyle = 'rgba(120,220,255,' + (0.7 * (1 - fog)).toFixed(3) + ')';
-      ctx.lineWidth = Math.min(6, Math.max(1, th * 0.18));   //네온 띠 두께 제한
+      ctx.setLineDash([]);
+      if (sc.shape == 'double') {   //두 겹 기둥
+        ctx.lineWidth = th * 0.45;
+        ctx.beginPath(); ctx.arc(vx, vy, R * 1.06, Math.PI, Math.PI * 2); ctx.stroke();
+      }
+      if (sc.shape == 'strut') {    //안쪽으로 뻗은 버팀대
+        ctx.lineWidth = Math.max(1, th * 0.35);
+        ctx.beginPath();
+        for (var sI = 1; sI < 6; sI++) { var sa2 = Math.PI + sI * Math.PI / 6; ctx.moveTo(vx + Math.cos(sa2) * R, vy + Math.sin(sa2) * R); ctx.lineTo(vx + Math.cos(sa2) * R * 0.86, vy + Math.sin(sa2) * R * 0.86); }
+        ctx.stroke();
+        ctx.beginPath(); ctx.arc(vx, vy, R * 0.86, Math.PI, Math.PI * 2); ctx.lineWidth = Math.max(1, th * 0.2); ctx.stroke();
+      }
+      //링 안쪽 네온 띠 (게이트는 경고 줄무늬)
+      ctx.strokeStyle = 'rgba(' + neonRGB + ',' + (0.7 * (1 - fog)).toFixed(3) + ')';
+      ctx.lineWidth = Math.min(gate ? 9 : 6, Math.max(1, th * (gate ? 0.3 : 0.18)));   //두께 제한
+      if (gate) ctx.setLineDash([Math.max(4, th * 0.6), Math.max(4, th * 0.6)]);
       ctx.beginPath(); ctx.arc(vx, vy, R - th * 0.32, Math.PI, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
       //링 바깥 테두리
       ctx.strokeStyle = 'rgba(170,200,235,' + (0.5 * (1 - fog)).toFixed(3) + ')';
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(vx, vy, R + th * 0.5, Math.PI, Math.PI * 2); ctx.stroke();
-      //링 위 조명등
+      //링 위 조명등 (구역 색)
       if (fog < 0.85) {
         ctx.globalCompositeOperation = 'lighter';
         var la0 = ctx.globalAlpha;
         ctx.globalAlpha = la0 * 0.75 * (1 - fog);
         var lr = Math.min(7, Math.max(1.5, th * 0.35)) * 2.2;   //조명 크기 제한(가까이 와도 커지지 않음)
-        for (var L = 1; L < 8; L++) {
-          var la = Math.PI + L * Math.PI / 8;
+        var spr = lampFor(neonRGB), lampN = sc.lamps;
+        for (var L = 1; L < lampN; L++) {
+          var la = Math.PI + L * Math.PI / lampN;
           var lx = vx + Math.cos(la) * (R - th * 0.32), ly = vy + Math.sin(la) * (R - th * 0.32);
-          ctx.drawImage(lampSprite, lx - lr, ly - lr, lr * 2, lr * 2);   //미리 그려둔 빛 그림 사용
+          ctx.drawImage(spr, lx - lr, ly - lr, lr * 2, lr * 2);   //미리 그려둔 빛 그림 사용
         }
         ctx.globalAlpha = la0;
         ctx.globalCompositeOperation = 'source-over';
       }
       //링에 달린 장치(깜빡이는 모듈): 링마다 위치가 다름
       if (fog < 0.7) {
-        var seedA = Math.floor(zz * 7 + Math.floor((t * speed) / RIB_GAP) * 3) % 5;
+        var seedA = Math.floor(zz * 7 + Math.floor(travel / RIB_GAP) * 3) % 5;
         var ma = Math.PI + (0.22 + seedA * 0.14) * Math.PI;
         var mx = vx + Math.cos(ma) * R, my = vy + Math.sin(ma) * R;
         var mw = th * 1.6, mh = th * 1.0;
@@ -188,8 +219,10 @@ window.GDCity = (function () {
     ctx.restore();
   }
 
+  var travel = 0;   //누적 이동 거리(속도가 바뀌어도 기둥/바닥이 튀지 않도록 시간×속도 대신 사용)
   function draw(ctx, W, H, vx, vy, speed, t, roll, zoom) {
     if (!ready) init(W);
+    travel += speed;
     var f = W * 0.62 * (zoom || 1);   //화각(카메라 줌)
     //카메라 기울기: 소실점을 중심으로 배경 전체를 살짝 회전
     ctx.save();
@@ -225,7 +258,7 @@ window.GDCity = (function () {
     ctx.strokeStyle = 'rgba(110,200,255,0.16)';
     ctx.beginPath();
     for (var k = -16; k <= 16; k++) { ctx.moveTo(vx, vy); ctx.lineTo(sx(k * 1.0, 0.16), sy(0, 0.16)); }
-    var off = (t * speed) % 1.0;
+    var off = travel % 1.0;
     for (var zz = 1 - off; zz < Z_FAR; zz += 1.0) {
       if (zz < Z_NEAR * 0.5) continue;
       var yy = sy(0, zz); ctx.moveTo(-W, yy); ctx.lineTo(W * 2, yy);
@@ -240,7 +273,7 @@ window.GDCity = (function () {
     ctx.moveTo(vx, vy); ctx.lineTo(sx(LANE, 0.16), sy(0, 0.16));
     ctx.stroke();
     ctx.fillStyle = 'rgba(200,245,255,0.95)';
-    for (var zl = 1 - ((t * speed * 3) % 2) / 2; zl < Z_FAR; zl += 1.2) {
+    for (var zl = 1 - ((travel * 3) % 2) / 2; zl < Z_FAR; zl += 1.2) {
       if (zl < Z_NEAR) continue;
       var s = Math.max(1.2, 7 / zl);
       ctx.fillRect(sx(-LANE, zl) - s / 2, sy(0, zl) - s / 3, s, s / 1.5);

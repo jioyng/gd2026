@@ -325,3 +325,8 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
   transition: opacity 0.25s, transform 0.25s;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* 앱 설치 버튼 */
+.chip-install { color: #0b0d12; background: var(--gold); border-color: var(--gold); font-weight: 700; }
+.chip-install::before { background: #0b0d12; }
+.chip[hidden] { display: none; }

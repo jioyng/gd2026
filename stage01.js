@@ -38,7 +38,13 @@ var view_scale = 1;
 
 function calcVirtualSize(){
     if (VIRTUAL_H == 0){
-        var h = Math.round(VIRTUAL_W * window.innerHeight / window.innerWidth);
+        //휴대폰: 브라우저 창이 아니라 휴대폰 화면 전체 비율 사용(전체 화면/설치 앱에서 꽉 차게)
+        var touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+        var ratio = window.innerHeight / window.innerWidth;
+        if (touch && screen.width && screen.height){
+            ratio = Math.max(screen.width, screen.height) / Math.min(screen.width, screen.height);
+        }
+        var h = Math.round(VIRTUAL_W * ratio);
         if (h < VIRTUAL_MIN_H) h = VIRTUAL_MIN_H;
         if (h > VIRTUAL_MAX_H) h = VIRTUAL_MAX_H;
         VIRTUAL_H = h;
@@ -622,6 +628,7 @@ function eBulletsUpdate(){
         var rr = b._size * 0.45;
         var yLo = Math.min(b.py, b.y) - rr, yHi = Math.max(b.py, b.y) + rr;
         if (gameTime >= playerInvulUntil && gameTime >= dashInvulUntil &&
+            ready_time <= 0 &&   //시작/부활 방어막 중에는 맞지 않음
             yHi >= dY - dTol && yLo <= dY + dTol &&
             b.x + rr > hx0 && b.x - rr < hx1){
             eBullets.splice(i, 1);
@@ -2952,6 +2959,7 @@ function player_init(){
 
 ////////////////// 플레이어 경계 이탈 방지
 function player_border(){
+    if (player_size > 140) return;   //출격 연출 중에는 가장자리 제한 안 함(떨림 방지)
 
     ////플레이어 켐퍼스 배경 이탈방지 => 키다운 이벤트에서 선언하면 경계를 빠져나가는 경향이 있어서 스크린 로드에 선언///////
     if (playerX + playerWidth >= maxX){
@@ -3271,7 +3279,7 @@ function player_move(){
     Context.save();
     if (gameTime < playerInvulUntil && Math.floor(gameTime / 4) % 2 == 0) Context.globalAlpha = 0.3;
     //(최적화) 매 프레임 빛 번짐 계산 대신 미리 그려둔 빛 테두리 그림 사용
-    drawGlowImage(playerImage, '120,210,255', 16, playerX, playerY, playerWidth + Math.floor(Math.random() * 2), playerHeight + Math.floor(Math.random() * 3));
+    drawGlowImage(playerImage, '120,210,255', 16, playerX, playerY, playerWidth, playerHeight);   //(떨림 수정) 크기 무작위 흔들림 제거
     Context.restore();
     //새 기체: 등/다리 추진기 불꽃(움직임에 따라 세기와 방향이 바뀜)
     drawThrusters(playerX, playerY, playerWidth, playerHeight);
@@ -5525,17 +5533,20 @@ function game_background(){
                     }
                 }   
 
-                ini_player_size = ini_player_size - 60;
+                ini_player_size = Math.max(140, ini_player_size - 45);   //(조금 천천히 줄어듦)
                 player_size = ini_player_size;
                 //alert(ls_width)
                 //playerX = playerX + parseInt(ls_width)/1800;
                 //playerY = playerY + parseInt(ls_height)/100;
                 
                 //세로모드: 출격 연출이 끝나면 화면 아래쪽 가운데(조작 버튼 위)에 자리잡도록 부드럽게 이동
-                var introTargetX = (maxX - playerWidth) / 2;
-                var introTargetY = maxY * PLAYER_START_Y - playerHeight / 2;   //화면 가운데 조금 아래
-                playerX = playerX + (introTargetX - playerX) * 0.08;
-                playerY = playerY + (introTargetY - playerY) * 0.08;
+                //(떨림 수정) 기체 중심이 화면 아래쪽에서 시작 위치까지 부드러운 곡선으로 이동 (가장자리 제한 없이)
+                var ip = Math.min(1, (5000 - ini_player_size) / (5000 - 140));
+                var ie = 1 - Math.pow(1 - ip, 3);
+                var icx = maxX / 2, icy = maxY * 1.05 + (maxY * PLAYER_START_Y - maxY * 1.05) * ie;
+                var iw = ini_player_width * ini_player_size / 100000 * Math.max(1, Pdistance) * PLAYER_SCALE;
+                playerX = icx - Math.max(PLAYER_MIN_SIZE, iw) / 2;
+                playerY = icy - Math.max(PLAYER_MIN_SIZE, iw) / 2;
 
                 //enemy_cnt = 8;
                 //strKeyEventValue = "ArrowUp";
@@ -6226,7 +6237,7 @@ function game_background(){
 
         //새 도시: 코드로 그리는 3D 파괴된 도시(예전 사진 조각 도시 대신)
         if (window.GDCity){
-            GDCity.draw(Context3, theCanvas.clientWidth, theCanvas.clientHeight, theCanvas.clientWidth / 2 + cityEnd_x, theCanvas.clientHeight / 4 + cityEnd_y, 0.05 * camZoom, gameTime, camRoll, camZoom);   //카메라 기울기/화각 적용
+            GDCity.draw(Context3, theCanvas.clientWidth, theCanvas.clientHeight, theCanvas.clientWidth / 2 + cityEnd_x, theCanvas.clientHeight / 4 + cityEnd_y, 0.05, gameTime, camRoll, camZoom);   //카메라 기울기/화각 적용
             //전진감: 소실점에서 쏟아져 나오는 별빛 (앞으로 갈 때 더 빠르게)
             if (window.GDWarp) GDWarp.draw(Context3, theCanvas.clientWidth, theCanvas.clientHeight, theCanvas.clientWidth / 2 + cityEnd_x, theCanvas.clientHeight / 4 + cityEnd_y, (wayBefore == "U" || wayBefore == "LU" || wayBefore == "RU") ? 1.8 : 1);
         } else {
