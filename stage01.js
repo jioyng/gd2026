@@ -504,7 +504,9 @@ function bulletSprite(rgb){
 var eBullets = [];
 var EB_COLOR = { rocket:'255,200,90', aim:'255,90,70', spread:'255,150,60', wave:'220,100,255', ring:'255,80,170', spiral:'110,200,255', homing:'255,170,60', jet:'255,120,90' };
 //aim 조준탄, rocket 직선 미사일 연발, laser 충전 후 직선 레이저, spread 3갈래, wave 물결, ring 원형, spiral 회전, homing 유도
-var EB_PATTERNS = ['aim', 'rocket', 'laser', 'spread', 'wave', 'ring', 'spiral', 'homing'];
+var EB_PATTERNS = ['aim', 'spread', 'rocket', 'laser', 'wave', 'ring', 'spiral', 'homing'];
+//레벨별로 쓸 수 있는 공격 수: 초반(0)은 조준탄만, 1단계 3갈래+직선 미사일, 2단계부터 (얇은) 레이저, 이후 하나씩
+function gdUnlockedPatterns(lv, boss){ var n = lv <= 0 ? 1 : (lv == 1 ? 3 : 2 + lv); if (boss) n = Math.max(5, n + 2); return Math.min(EB_PATTERNS.length, n); }
 function gdMaxBullets(){ return 14 + gdLevel() * 14; }
 function eShoot(owner, x, y, ang, spd, kind){
     if (eBullets.length >= gdMaxBullets()) return;
@@ -521,7 +523,7 @@ function gdEnemyFire(e){
     var r = enemyRect(e); if (!r) return;
     var x = r.x + r.w / 2, y = r.y + r.h * 0.55, pc = playerCenter();
     var lv = gdLevel(), boss = (e.enemy_type == 3);
-    var unlocked = Math.min(EB_PATTERNS.length, 3 + lv + (boss ? 2 : 0));   //처음부터 조준탄/직선 미사일/레이저 섞어서
+    var unlocked = gdUnlockedPatterns(lv, boss);
     var kind = EB_PATTERNS[Math.floor(Math.random() * unlocked)];
     var a = angTo(x, y, pc.x, pc.y), sp = 3.2 + lv * 0.45;   //초반엔 느린 총알
     if (kind == 'laser'){ gdEnemyLaser(e, boss); return; }   //레이저는 충전음 -> 발사음을 따로 냄
@@ -553,7 +555,9 @@ var eLasers = [];
 var EL_CHARGE = 50, EL_FIRE = 20;
 function gdEnemyLaser(e, big){
     if (eLasers.length >= 3 || eLasers.some(function(l){ return l.owner === e; })) return;
-    eLasers.push({ owner: e, t: 0, ang: null, hit: false, w: big ? 30 : 18, ch: EL_CHARGE, fire: EL_FIRE, rgb: '255,70,70' });
+    //일반 로봇: 가늘고 짧게(약하게) / 보스: 굵고 길게, 충전도 크게
+    if (big) eLasers.push({ owner: e, t: 0, ang: null, hit: false, w: 38, ch: 70, fire: 30, big: true, rgb: '255,60,60' });
+    else eLasers.push({ owner: e, t: 0, ang: null, hit: false, w: 7, ch: EL_CHARGE, fire: 12, rgb: '255,110,110' });
     gdEnemySfx('lcharge');
 }
 //레이저 한 줄 그리기 (충전 중: 깜빡이는 가는 선 + 포구로 모이는 빛 / 발사: 굵은 빛줄기)
@@ -729,7 +733,7 @@ function eBulletsDrawFront(){
 function gdMaxEnemies(){ return Math.min(8, 2 + gdLevel()); }
 function gdActiveEnemies(){
     var n = 0;
-    for (var i = 0; i < enemy_array.length; i++){ var e = enemy_array[i]; if (e && e.enemy_type != 4 && e.enemyy != null && e.enemy_collision_yn != 'Y') n++; }   //뒤 비행기 편대는 따로 셈
+    for (var i = 0; i < enemy_array.length; i++){ var e = enemy_array[i]; if (e && e.enemy_type != 4 && e.enemy_type < 10 && e.enemyy != null && e.enemy_collision_yn != 'Y') n++; }   //뒤 비행기 편대/드론/탱크는 따로 셈
     return n;
 }
 //////////////////뒤 비행기 편대: 무작위 시간에 1~여러 기가 편대(V자/일렬/나란히)로 출몰. 동시에 최대 5기
@@ -747,20 +751,22 @@ function gdJetSpawner(){
     var room = JET_MAX - alive, maxN = Math.min(room, 3 + lv);   //편대 크기 1~5기 무작위 (화면에 동시 최대 5기)
     var n = 1 + Math.floor(Math.random() * maxN);
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight;
-    var cx = W * (0.3 + Math.random() * 0.4), shape = Math.floor(Math.random() * 3), wob = Math.random() * 6;
+    var cx = W * (0.3 + Math.random() * 0.4), wob = Math.random() * 6;
+    //서로 떨어진 자리(화면 폭을 나눠 무작위로 섞음)에서, 시간차를 두고 하나씩 나타남
+    var lanes = []; for (var ln = 0; ln < 5; ln++) lanes.push(W * (0.14 + ln * 0.18) + (Math.random() - 0.5) * W * 0.06);
+    lanes.sort(function(){ return Math.random() - 0.5; });
+    var delayAcc = 0;
     for (var k = 0; k < n; k++){
         //빈 칸(끝난 비행기 칸) 재사용, 없으면 뒤에 추가
         var slot = -1;
         for (var s = 0; s < enemy_array.length; s++){ var o = enemy_array[s]; if (o && o.gdJetSlot && o.enemyy == null){ slot = s; break; } }
         if (slot < 0) slot = enemy_array.length;
         var e = Object.assign(Object.create(Object.getPrototypeOf(proto)), proto);   //다른 적의 기능(함수)을 그대로 빌려 씀
-        e.enemy_index = slot; e.enemy_type = 4; e.gdJetSlot = true; e.gdFoeSlot = false; e.gdDrone = null; e.enemy_boss_01_yn = 'N'; e.enemy_boss_02_yn = 'N';
+        e.enemy_index = slot; e.enemy_type = 4; e.gdJetSlot = true; e.gdFoeSlot = false; e.gdDrone = null; e.gdTank = null; e.gdMini = null; e.enemy_boss_01_yn = 'N'; e.enemy_boss_02_yn = 'N';
         e.enemy_collision_yn = 'N'; e.weapponArray = []; e.gdState = null; e.gdSpiral = null; e.gdRect = null;
         e.enemyx = cx; e.enemyy = H;
-        //편대 모양: 0 V자, 1 일렬(뒤따름), 2 나란히
-        var side = (k == 0) ? 0 : ((k % 2) ? -1 : 1) * Math.ceil(k / 2);
-        var ox = shape == 1 ? side * 18 : side * 95, delay = shape == 2 ? 0 : (shape == 1 ? k * 16 : Math.abs(side) * 10);
-        e.gdJet = { t: -delay, sx: cx + ox, sy: H + 80 + (shape == 0 ? Math.abs(side) * 40 : 0), life: 2 + Math.floor(lv / 2), dur: 190 - Math.min(60, lv * 10), wob: wob };
+        var delay = delayAcc; delayAcc += 22 + Math.floor(Math.random() * 30);
+        e.gdJet = { t: -delay, sx: lanes[k], sy: H + 80 + Math.random() * 60, life: 2 + Math.floor(lv / 2), wob: wob + k * 1.7 };
         enemy_array[slot] = e;
     }
 }
@@ -806,16 +812,31 @@ function gdJetUpdate(e){
     }
     var j = e.gdJet; j.t++;
     if (j.t <= 0){ e.gdRect = null; return; }   //편대: 뒤따르는 기체는 조금 늦게 나타남
-    var p = Math.min(1, j.t / j.dur), ease = 1 - (1 - p) * (1 - p);
-    var home = aimHome();
-    var x = j.sx + (home.x - j.sx) * ease + Math.sin(j.t * 0.07 + j.wob) * 50 * (1 - p);
-    var y = j.sy + (home.y - j.sy) * ease;
-    var sc = 2.3 * (1 - ease) + 0.12;
+    //움직임: 뒤(화면 아래)에서 솟아올라 -> 제자리에서 총알/미사일 다발 한 번 -> 옆으로 꺾어 도로 끝으로 도망
+    var home = aimHome(), RISE = 70, HOLD = 44, ESC = 95;
+    if (j.hx == null){ j.hx = j.sx; j.hy = H * (0.4 + Math.random() * 0.12); j.side = (j.sx < W / 2 ? -1 : 1) * (Math.random() < 0.75 ? 1 : -1); }
+    var x, y, sc, tilt = 0, done = false;
+    if (j.t <= RISE){
+        var k1 = j.t / RISE, e1 = 1 - Math.pow(1 - k1, 3);
+        x = j.sx + (j.hx - j.sx) * e1 + Math.sin(j.t * 0.07 + j.wob) * 30 * (1 - k1);
+        y = j.sy + (j.hy - j.sy) * e1; sc = 2.3 + (0.75 - 2.3) * e1;
+    } else if (j.t <= RISE + HOLD){
+        var k2 = (j.t - RISE) / HOLD;
+        x = j.hx + Math.sin(j.t * 0.09 + j.wob) * 10; y = j.hy - k2 * 12; sc = 0.75 - k2 * 0.05;
+        if (!j.fired && j.t >= RISE + 10){ j.fired = true; gdJetVolley(e, x, y); }
+    } else {
+        var k3 = Math.min(1, (j.t - RISE - HOLD) / ESC), e3 = k3 * k3;
+        var ex = home.x + j.side * W * 0.55, ey = home.y - H * 0.03;
+        x = j.hx + (ex - j.hx) * e3; y = (j.hy - 12) + (ey - j.hy + 12) * e3; sc = 0.7 + (0.06 - 0.7) * Math.sqrt(k3);
+        tilt = j.side * 0.45 * Math.sin(k3 * Math.PI);
+        if (k3 >= 1) done = true;
+    }
+    var p = Math.min(1, j.t / (RISE + HOLD + ESC));
     var w = 150 * sc, h = 94 * sc;
     //몸체 + 엔진 불꽃
     Context.save();
     Context.translate(x, y);
-    Context.rotate(Math.sin(j.t * 0.07 + j.wob) * 0.25 * (1 - p));
+    Context.rotate(Math.sin(j.t * 0.07 + j.wob) * 0.25 * (1 - p) + tilt);
     Context.drawImage(JET_SPRITE, -w / 2, -h / 2, w, h);   //(최적화) 빛 번짐 계산 없이
     Context.globalCompositeOperation = 'lighter';
     [-0.13, 0.13].forEach(function(o){
@@ -824,14 +845,20 @@ function gdJetUpdate(e){
     });
     Context.restore();
     e.gdRect = { x: x - w / 2, y: y - h / 2, w: w, h: h };
-    //뒤(플레이어 쪽)로 사격
-    var gap = Math.max(16, 42 - gdLevel() * 4);   //초반엔 드물게 사격
-    if (j.t > 40 && p < 0.85 && j.t % gap == 0){
-        var pc = playerCenter();
-        eShoot(e, x, y + h * 0.2, angTo(x, y, pc.x, pc.y), 5 + gdLevel() * 0.3, 'jet');
-        gdEnemySfx('jet');   //짧은 소리(긴 연사음이 겹쳐 시끄럽던 문제)
+    if (done){ e.enemyy = null; e.gdJet = null; e.gdRect = null; }
+}
+//뒤 비행기의 한 번 사격: 총알 다발(부채꼴) 또는 미사일 다발(초반엔 총알만)
+function gdJetVolley(e, x, y){
+    var pc = playerCenter(), a = angTo(x, y, pc.x, pc.y), lv = gdLevel();
+    if (lv >= 1 && Math.random() < 0.45){
+        var nm = 2 + (lv >= 3 ? 1 : 0);
+        for (var i = 0; i < nm; i++){ (function(k){ setTimeout(function(){ if (status == 2) eShoot(e, x + (k - 1) * 16, y, a + (k - (nm - 1) / 2) * 0.12, 4.2, 'rocket'); }, k * 120); })(i); }
+        gdEnemySfx('rocket');
+    } else {
+        var nb = 3 + Math.min(2, lv);
+        for (var b = 0; b < nb; b++) eShoot(e, x, y, a + (b - (nb - 1) / 2) * 0.16, 4.6 + lv * 0.3, 'jet');
+        gdEnemySfx('jet');
     }
-    if (p >= 1){ e.enemyy = null; e.gdJet = null; e.gdRect = null; }
 }
 //뒤 비행기가 맞았을 때 (원래 처리 대신 간단히 체력 감소 + 폭발)
 function jetDamage(e, dmg){
@@ -912,7 +939,8 @@ function enemyCenter(e){ var r = enemyRect(e); return r ? { x: r.x + r.w / 2, y:
 function damageEnemy(e, dmg){
     if (e && e.enemy_type == 4){ jetDamage(e, dmg); return; }
     if (e && e.enemy_type == 9){ foeShipDamage(dmg); return; }      //적 전함
-    if (e && e.enemy_type == 10){ foeDroneDamage(e, dmg); return; } //전함 드론
+    if (e && e.enemy_type == 10){ foeDroneDamage(e, dmg); return; } //전함 로봇/로봇형 드론
+    if (e && (e.enemy_type == 11 || e.enemy_type == 12)){ minorDamage(e, dmg); return; }   //탱크/작은 드론
     if (!e || e.enemy_life == null) return;
     if (dmg > 1) e.enemy_life -= (dmg - 1);
     var keep = [lmovex, lmovey, l_width, l_height, laser_yn, skill];
@@ -997,6 +1025,8 @@ function gdEnemyPosition(e){
     if (e.enemy_type == 4){ gdJetUpdate(e); return 'handled'; }
     if (e.enemy_type == 9) return 'handled';                         //적 전함은 배경 단계(foeShipUpdate)에서 그림
     if (e.enemy_type == 10){ foeDroneUpdate(e); return 'handled'; }
+    if (e.enemy_type == 11){ tankUpdate(e); return 'handled'; }
+    if (e.enemy_type == 12){ miniDroneUpdate(e); return 'handled'; }
     if (e.enemy_type == 5 || e.enemyy == null || e.enemyx == null) return;
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight;
     var pc = playerCenter();
@@ -1347,7 +1377,7 @@ function drawReticle(){
 }
 //적이 화면에 그려지는 영역(대략)
 function enemyRect(e){
-    if (e && (e.enemy_type == 4 || e.enemy_type == 9 || e.enemy_type == 10)) return (e.gdRect && e.enemyy != null) ? e.gdRect : null;   //뒤 비행기/적 전함/드론
+    if (e && (e.enemy_type == 4 || e.enemy_type >= 9)) return (e.gdRect && e.enemyy != null) ? e.gdRect : null;   //뒤 비행기/적 전함/드론/탱크
     if (!e || e.enemyx == null || e.enemyy == null || e.enemy_collision_yn == 'Y') return null;
     var s = Math.max(1, (e.Edistance || 5) / 5);
     var w = Math.max(e.enemyw || 40, (e.enemyw || 40) * s), h = Math.max(e.enemyh || 50, (e.enemyh || 50) * s);
@@ -8044,7 +8074,7 @@ function foeMakeEnemy(type){
     if (!proto) return null;
     var slot = foeFreeSlot();
     var e = Object.assign(Object.create(Object.getPrototypeOf(proto)), proto);   //다른 적의 기능(함수)을 빌려 씀
-    e.enemy_index = slot; e.enemy_type = type; e.gdFoeSlot = true; e.gdJetSlot = false; e.gdJet = null; e.enemy_boss_01_yn = 'N'; e.enemy_boss_02_yn = 'N';
+    e.enemy_index = slot; e.enemy_type = type; e.gdFoeSlot = true; e.gdJetSlot = false; e.gdJet = null; e.gdTank = null; e.gdMini = null; e.gdDrone = null; e.enemy_boss_01_yn = 'N'; e.enemy_boss_02_yn = 'N';
     e.enemy_collision_yn = 'N'; e.weapponArray = []; e.gdState = null; e.gdSpiral = null; e.gdRect = null;
     enemy_array[slot] = e;
     return e;
@@ -8052,38 +8082,75 @@ function foeMakeEnemy(type){
 function foeShipStart(){
     var e = foeMakeEnemy(9); if (!e) return;
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight;
-    foeShip = { e: e, t: 0, life: FOE_SHIP_LIFE, x: W / 2, y: H / 4, s: 10, hitFlash: 0, nextLaser: 260, nextDrone: 60, dying: 0, deck: [] };
+    foeShip = { e: e, t: 0, life: FOE_SHIP_LIFE, x: W / 2, y: H / 4, s: 10, hitFlash: 0, dying: 0, phase: 'in', pt: 0, cycle: 0, nextLaser: 0, nextRocket: 0 };
     e.enemyx = W / 2; e.enemyy = H / 4; e.enemyw = 10; e.enemyh = 10; e.enemy_life = FOE_SHIP_LIFE;
-    gdCaption(FEM ? '저건... 적 전함이야! 드론까지 잔뜩!' : '적 전함이다... 이게 마지막이다!');
+    foeLoadRobots();
+    gdCaption(FEM ? '저건... 적 수송함이야! 로봇들이 타고 있어!' : '적 수송함이다... 로봇들을 싣고 온다!');
     popText.push({ x: W / 2, y: H * 0.2, text: 'WARNING!  ENEMY WARSHIP', t: 0, col: '#ff6a5a' });
     try { alam_sound.currentTime = 0; alam_sound.play(); setTimeout(function(){ try { alam_sound.pause(); } catch (e2) {} }, 1600); } catch (err) {}
     try { appear_sound.currentTime = 0; appear_sound.play(); } catch (err) {}
 }
 //배 위 한 점(배 기준 좌표) -> 화면 좌표
 function foePt(px, py){ var f = foeShip; return { x: f.x + px * f.s, y: f.y + py * f.s }; }
+//갑판 위에 적 로봇들을 태움 (빈 자리만, 최대 5기). 나타난 뒤 하나씩 시간차로 뛰어내려 공격
+var FOE_ROBOT_IMGS = null;
+function foeLoadRobots(){
+    if (!FOE_ROBOT_IMGS) FOE_ROBOT_IMGS = [enemy01Image, enemy02Image].filter(function(im){ return im; });
+    var used = {};
+    for (var i = 0; i < enemy_array.length; i++){ var d = enemy_array[i]; if (d && d.enemy_type == 10 && d.enemyy != null && d.gdDrone && d.gdDrone.st == 'deck') used[d.gdDrone.spot] = true; }
+    var order = [];
+    for (var q = 0; q < FOE_DECK.length; q++) if (!used[q]) order.push(q);
+    order.sort(function(){ return Math.random() - 0.5; });
+    for (var n = 0; n < order.length; n++){
+        var nd = foeMakeEnemy(10); if (!nd) break;
+        //등장(약 240프레임) 뒤 시간차로 하나씩 뛰어내림
+        nd.gdDrone = { st: 'deck', t: 0, spot: order[n], life: 5, nextShot: 280 + Math.floor(Math.random() * 80), deckFor: 300 + n * 130 + Math.floor(Math.random() * 70), x: 0, y: 0,
+                       img: FOE_ROBOT_IMGS[n % FOE_ROBOT_IMGS.length] };
+        nd.enemyx = foeShip.x; nd.enemyy = foeShip.y; nd.enemyw = 40; nd.enemyh = 40; nd.enemy_life = 5;
+    }
+    //(지난번에 남아 있던 로봇 포함) 갑판 위 로봇 모두 다시 시간차를 줌 -> 한꺼번에 뛰어내리지 않게
+    var idx = 0;
+    for (var j = 0; j < enemy_array.length; j++){
+        var dd = enemy_array[j]; if (!(dd && dd.enemy_type == 10 && dd.enemyy != null && dd.gdDrone && dd.gdDrone.st == 'deck')) continue;
+        dd.gdDrone.t = 0; dd.gdDrone.deckFor = 300 + idx * 130 + Math.floor(Math.random() * 70); dd.gdDrone.nextShot = 280 + Math.floor(Math.random() * 80); idx++;
+    }
+}
 function foeShipDamage(dmg){
-    var f = foeShip; if (!f || f.dying) return;
+    var f = foeShip; if (!f || f.dying || f.phase == 'away') return;
     f.life -= Math.max(0.5, dmg); f.hitFlash = 4;
     if (f.life <= 0){
         f.life = 0; f.dying = 1;
         gameScore = parseInt(gameScore) + 3000;
-        gdCaption(FEM ? '해냈어! 적 전함 격침!' : '적 전함 격침. 끝났다.');
-        //갑판 위 드론도 함께 폭발
+        gdCaption(FEM ? '해냈어! 적 수송함 격침!' : '적 수송함 격침. 끝났다.');
+        //갑판 위 로봇도 함께 폭발
         for (var i = 0; i < enemy_array.length; i++){ var d = enemy_array[i]; if (d && d.enemy_type == 10 && d.enemyy != null && d.gdDrone && d.gdDrone.st == 'deck'){ var dr = d.gdRect; if (dr) burst(dr.x + dr.w / 2, dr.y + dr.h / 2, '255,190,120', 14); d.enemyy = null; d.gdRect = null; } }
     }
 }
+//수송함(적 전함) 움직임: 도로 끝에서 다가옴(로봇 탑승) -> 앞에 떠서 공격 -> 앞으로(도로 끝으로) 날아가 사라짐 -> 잠시 뒤 로봇을 다시 싣고 나타남 (반복)
+var FOE_IN = 240, FOE_HOLD = 820, FOE_OUT = 200, FOE_AWAY = 260;
 function foeShipUpdate(){
     var f = foeShip; if (!f) return;
     if (status != 2) return;
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight, c = Context3;
-    f.t++;
-    //등장: 도로 끝(소실점)에서 작게 -> 앞쪽 위에 크게 떠 있음, 이후 좌우로 천천히 움직임
-    var vx = W / 2 + cityEnd_x, vy = H / 4 + cityEnd_y, IN = 240;
+    f.t++; f.pt++;
+    var vx = W / 2 + cityEnd_x, vy = H / 4 + cityEnd_y;
     var fx = W / 2 + Math.sin(f.t * 0.006) * W * 0.12, fy = H * 0.36 + Math.sin(f.t * 0.011) * H * 0.015, fs = W * 0.7;
-    if (f.t < IN){ var k = f.t / IN, e = 1 - Math.pow(1 - k, 3); f.x = vx + (fx - vx) * e; f.y = vy + (fy - vy) * e; f.s = 20 + (fs - 20) * e * e; }
+    var alpha = 1;
+    if (!f.dying){
+        if (f.phase == 'in' && f.pt >= FOE_IN){ f.phase = 'hold'; f.pt = 0; f.nextLaser = 60; f.nextRocket = 140; }
+        else if (f.phase == 'hold' && f.pt >= FOE_HOLD){ f.phase = 'out'; f.pt = 0; try { appear_sound.currentTime = 0; appear_sound.play(); } catch (err) {} }
+        else if (f.phase == 'out' && f.pt >= FOE_OUT){ f.phase = 'away'; f.pt = 0; }
+        else if (f.phase == 'away' && f.pt >= FOE_AWAY){
+            f.phase = 'in'; f.pt = 0; f.cycle++; foeLoadRobots();
+            popText.push({ x: W / 2, y: H * 0.2, text: 'ENEMY WARSHIP RETURNING', t: 0, col: '#ff6a5a' });
+            try { alam_sound.currentTime = 0; alam_sound.play(); setTimeout(function(){ try { alam_sound.pause(); } catch (e2) {} }, 900); } catch (err) {}
+        }
+    }
+    if (f.phase == 'in'){ var k = f.pt / FOE_IN, e = 1 - Math.pow(1 - k, 3); f.x = vx + (fx - vx) * e; f.y = vy + (fy - vy) * e; f.s = 20 + (fs - 20) * e * e; }
+    else if (f.phase == 'out'){ var k2 = f.pt / FOE_OUT, e2 = k2 * k2; f.x = fx + (vx - fx) * e2; f.y = fy + (vy - fy) * e2; f.s = fs + (16 - fs) * Math.sqrt(k2); if (k2 > 0.8) alpha = (1 - k2) / 0.2; }
+    else if (f.phase == 'away'){ f.x = vx; f.y = vy; f.s = 10; }
     else { f.x = fx; f.y = fy; f.s = fs; }
     //격침 연출: 여기저기 연쇄 폭발 후 사라짐
-    var alpha = 1;
     if (f.dying){
         f.dying++;
         if (f.dying % 6 == 0){
@@ -8096,6 +8163,7 @@ function foeShipUpdate(){
         f.y += f.dying * 0.25; alpha = Math.max(0, 1 - f.dying / 150);
         if (f.dying > 150){ f.e.enemyy = null; f.e.gdRect = null; foeShip = null; return; }
     }
+    if (f.phase == 'away' && !f.dying){ f.e.gdRect = null; return; }   //안 보이는 동안은 맞지도 않음
     var roll = Math.sin(f.t * 0.02) * 0.03 + camRoll * 0.5;
     drawWarship(c, f.x, f.y, f.s, roll, f.t, alpha, true);
     //맞을 때 붉게 번쩍
@@ -8103,46 +8171,52 @@ function foeShipUpdate(){
     //대공 레이저 함포 (포구 빛)
     for (var g = 0; g < FOE_GUNS.length; g++){
         var gp = foePt(FOE_GUNS[g][0], FOE_GUNS[g][1]), gr = f.s * 0.03;
-        c.save(); c.fillStyle = '#4a2a2e'; c.beginPath(); c.arc(gp.x, gp.y, gr * 1.4, 0, Math.PI * 2); c.fill();
+        c.save(); c.globalAlpha = alpha; c.fillStyle = '#4a2a2e'; c.beginPath(); c.arc(gp.x, gp.y, gr * 1.4, 0, Math.PI * 2); c.fill();
         c.globalCompositeOperation = 'lighter'; c.drawImage(bulletSprite('255,70,50'), gp.x - gr, gp.y - gr, gr * 2, gr * 2); c.restore();
     }
     //맞는 영역(선체) + 자동 조준용 위치
     var hx = f.x - f.s * 0.42, hy = f.y - f.s * 0.6, hw = f.s * 0.84, hh = f.s * 0.8;
     f.e.gdRect = f.dying ? null : { x: hx, y: hy, w: hw, h: hh };
     f.e.enemyx = hx; f.e.enemyy = f.dying ? f.e.enemyy : hy; f.e.enemyw = hw; f.e.enemyh = hh; f.e.enemy_life = f.life;
-    if (f.dying || f.t < IN) return;
-    //대공 레이저: 약 5~8초마다, 함포 2문이 번갈아(체력이 반 아래면 둘 다) 충전 -> 발사
-    if (f.t >= f.nextLaser){
-        f.nextLaser = f.t + 260 + Math.floor(Math.random() * 150);
-        var guns = (f.life < FOE_SHIP_LIFE / 2) ? [0, 1] : [Math.floor(Math.random() * 2)];
+    if (f.dying || f.phase != 'hold') return;
+    //강한 대공 레이저: 함포 2문(두 번째 등장부터/체력 반 아래면 둘 다), 굵고 오래
+    if (f.pt >= f.nextLaser){
+        f.nextLaser = f.pt + 230 + Math.floor(Math.random() * 120);
+        var both = f.cycle >= 1 || f.life < FOE_SHIP_LIFE / 2;
+        var guns = both ? [0, 1] : [Math.floor(Math.random() * 2)];
         guns.forEach(function(gi){
-            eLasers.push({ owner: null, posFn: function(){ return foeShip && !foeShip.dying ? foePt(FOE_GUNS[gi][0], FOE_GUNS[gi][1]) : null; },
-                           t: 0, ang: null, hit: false, w: 46, ch: 110, fire: 34, big: true, rgb: '255,60,40' });
+            eLasers.push({ owner: null, posFn: function(){ return foeShip && !foeShip.dying && foeShip.phase == 'hold' ? foePt(FOE_GUNS[gi][0], FOE_GUNS[gi][1]) : null; },
+                           t: 0, ang: null, hit: false, w: 58, ch: 100, fire: 42, big: true, rgb: '255,60,40' });
         });
         gdEnemySfx('lcharge');
         popText.push({ x: f.x, y: f.y - f.s * 0.66, text: 'AA LASER CHARGING', t: 0, col: '#ff7a6a' });
     }
-    //갑판 위 드론 채우기 (최대 4기 대기)
-    if (f.t >= f.nextDrone){
-        f.nextDrone = f.t + 150 + Math.floor(Math.random() * 120);
-        var onDeck = 0, used = {};
-        for (var i = 0; i < enemy_array.length; i++){ var d = enemy_array[i]; if (d && d.enemy_type == 10 && d.enemyy != null && d.gdDrone){ onDeck++; if (d.gdDrone.st == 'deck') used[d.gdDrone.spot] = true; } }
-        if (onDeck < 4){
-            var free = []; for (var q = 0; q < FOE_DECK.length; q++) if (!used[q]) free.push(q);
-            if (free.length){
-                var nd = foeMakeEnemy(10);
-                if (nd){ nd.gdDrone = { st: 'deck', t: 0, spot: free[Math.floor(Math.random() * free.length)], life: 3, nextShot: 60 + Math.floor(Math.random() * 60), deckFor: 220 + Math.floor(Math.random() * 300), x: 0, y: 0 }; nd.enemyx = f.x; nd.enemyy = f.y; nd.enemyw = 40; nd.enemyh = 40; nd.enemy_life = 3; }
-            }
-        }
+    //미사일 다발: 갑판 앞쪽에서 4~6발 부채꼴로
+    if (f.pt >= f.nextRocket){
+        f.nextRocket = f.pt + 190 + Math.floor(Math.random() * 90);
+        var pc = playerCenter(), nm = 4 + Math.min(2, f.cycle);
+        for (var m = 0; m < nm; m++){ (function(k){ setTimeout(function(){ if (status != 2 || !foeShip || foeShip.dying) return; var sp = foePt(-0.3 + 0.6 * k / (nm - 1), 0.02); eShoot(f.e, sp.x, sp.y, angTo(sp.x, sp.y, pc.x, pc.y) + (k - (nm - 1) / 2) * 0.05, 4.6, 'rocket'); }, k * 90); })(m); }
+        gdEnemySfx('rocket');
     }
 }
-//AI 드론 그리기: 둥근 몸체 + 붉은 눈 + 양쪽 추진기 + 회전 고리
-function drawFoeDrone(c, x, y, r, t, jumping){
+//AI 드론 그리기: 둥근 몸체 + 붉은 눈 + 양쪽 추진기 + 회전 고리 (robo: 로봇형 - 머리/팔/총)
+function drawFoeDrone(c, x, y, r, t, jumping, robo){
     c.save(); c.translate(x, y);
     c.globalCompositeOperation = 'lighter';
     [-1, 1].forEach(function(k){ c.drawImage(bulletSprite(jumping ? '255,170,80' : '255,110,70'), k * r * 0.95 - r * 0.45, r * 0.25, r * 0.9, r * (jumping ? 1.6 : 0.9)); });
     c.globalCompositeOperation = 'source-over';
     var g = c.createLinearGradient(0, -r, 0, r); g.addColorStop(0, '#7a8395'); g.addColorStop(0.5, '#363d4b'); g.addColorStop(1, '#151922');
+    if (robo){
+        //로봇형 드론: 어깨 + 팔 끝 총 + 머리(가로 눈 띠)
+        c.fillStyle = '#2b313d'; c.fillRect(-r * 1.2, -r * 0.35, r * 2.4, r * 0.4);
+        c.fillStyle = '#4a5263'; c.fillRect(-r * 1.25, -r * 0.1, r * 0.3, r * 0.9); c.fillRect(r * 0.95, -r * 0.1, r * 0.3, r * 0.9);
+        c.fillStyle = g; c.beginPath(); c.moveTo(-r * 0.6, -r * 0.4); c.lineTo(r * 0.6, -r * 0.4); c.lineTo(r * 0.45, r * 0.7); c.lineTo(-r * 0.45, r * 0.7); c.closePath(); c.fill();
+        c.fillStyle = '#596276'; c.fillRect(-r * 0.32, -r * 0.95, r * 0.64, r * 0.55);
+        c.globalCompositeOperation = 'lighter';
+        c.fillStyle = 'rgba(255,70,70,0.95)'; c.fillRect(-r * 0.26, -r * 0.74, r * 0.52, r * 0.12);
+        c.drawImage(bulletSprite('255,60,60'), -r * 0.35, -r * 0.9, r * 0.7, r * 0.45);
+        c.restore(); return;
+    }
     c.fillStyle = '#20252f'; c.fillRect(-r * 1.15, -r * 0.18, r * 2.3, r * 0.36);   //양 팔(추진기 받침)
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 0.72, 0, Math.PI * 2); c.fill();
     c.strokeStyle = 'rgba(255,120,100,0.7)'; c.lineWidth = Math.max(1, r * 0.08);
@@ -8152,7 +8226,8 @@ function drawFoeDrone(c, x, y, r, t, jumping){
     c.drawImage(bulletSprite('255,60,60'), -r * 0.4, -r * 0.4, r * 0.8, r * 0.8);   //붉은 눈
     c.restore();
 }
-//드론 행동: 갑판 위(배와 함께 움직이며 사격) -> 뛰어오름 -> 플레이어 근처에서 옆으로 움직이며 사격 -> 돌진 -> 빠져나감
+//수송함 로봇 / 로봇형 드론 행동:
+// deck(갑판 위, 배와 함께 움직이며 사격) -> jump(뛰어내림) / enter(도로 끝에서 날아옴) -> attack(옆으로 움직이며 사격) -> ram(돌진) -> 빠져나감
 function foeDroneUpdate(e){
     var d = e.gdDrone; if (!d || e.enemyy == null){ e.gdRect = null; return; }
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight, pc = playerCenter(), c = Context;
@@ -8160,32 +8235,39 @@ function foeDroneUpdate(e){
     var f = foeShip, r;
     if (d.st == 'deck'){
         if (!f || f.dying){ e.enemyy = null; e.gdRect = null; return; }
+        if (f.phase == 'away'){ e.gdRect = null; return; }   //수송함과 함께 사라져 있음
         var dp = foePt(FOE_DECK[d.spot][0], FOE_DECK[d.spot][1] - 0.04);
-        d.x = dp.x; d.y = dp.y + Math.sin(d.t * 0.2 + d.spot) * 2; r = f.s * 0.035;
-        if (d.t >= d.nextShot){
-            d.nextShot = d.t + 70 + Math.floor(Math.random() * 70);
+        d.x = dp.x; d.y = dp.y + Math.sin(d.t * 0.2 + d.spot) * 2; r = f.s * 0.05;
+        if (f.phase == 'hold' && d.t >= d.nextShot){
+            d.nextShot = d.t + 80 + Math.floor(Math.random() * 70);
             eShoot(e, d.x, d.y, angTo(d.x, d.y, pc.x, pc.y), 3.4 + gdLevel() * 0.3, 'aim'); gdEnemySfx('drone');
         }
-        if (d.t >= d.deckFor){ d.st = 'jump'; d.t = 0; d.jx = d.x; d.jy = d.y; d.tx = W * (0.2 + Math.random() * 0.6); d.ty = H * (0.45 + Math.random() * 0.12); try { warp_sound.currentTime = 0; warp_sound.play(); } catch (err) {} }
+        if (f.phase == 'hold' && d.t >= d.deckFor){ d.st = 'jump'; d.t = 0; d.jx = d.x; d.jy = d.y; d.tx = W * (0.2 + Math.random() * 0.6); d.ty = H * (0.45 + Math.random() * 0.12); try { warp_sound.currentTime = 0; warp_sound.play(); } catch (err) {} }
+    } else if (d.st == 'enter'){
+        //로봇형 드론: 도로 끝(멀리)에서 작게 나타나 플레이어 앞쪽으로 날아옴
+        var ET = 90, ke = Math.min(1, d.t / ET), ee = 1 - Math.pow(1 - ke, 2);
+        d.x = d.jx + (d.tx - d.jx) * ee + Math.sin(d.t * 0.1) * 20 * (1 - ke); d.y = d.jy + (d.ty - d.jy) * ee;
+        r = 8 + 26 * depthScale(d.y) * ee;
+        if (ke >= 1){ d.st = 'attack'; d.t = 0; d.nextShot = 30; d.ox = d.x; }
     } else if (d.st == 'jump'){
         //갑판에서 뛰어올라 포물선을 그리며 플레이어 앞쪽으로
         var JT = 45, k = Math.min(1, d.t / JT);
         d.x = d.jx + (d.tx - d.jx) * k; d.y = d.jy + (d.ty - d.jy) * k - Math.sin(k * Math.PI) * H * 0.12;
-        r = 14 + 22 * depthScale(d.y);
+        r = 18 + 26 * depthScale(d.y);
         if (k >= 1){ d.st = 'attack'; d.t = 0; d.nextShot = 20; d.ox = d.x; }
     } else if (d.st == 'attack'){
-        //옆으로 미끄러지며 3연발 사격
+        //옆으로 미끄러지며 연발 사격
         d.x = d.ox + Math.sin(d.t * 0.035) * W * 0.22; d.y = d.ty + Math.sin(d.t * 0.07) * 20;
-        r = 14 + 22 * depthScale(d.y);
+        r = (d.img ? 18 : 14) + 26 * depthScale(d.y);
         if (d.t >= d.nextShot){
-            d.nextShot = d.t + 75; var sx = d.x, sy = d.y;
-            for (var b = 0; b < 3; b++){ (function(kk){ setTimeout(function(){ if (status == 2 && e.enemyy != null){ var p2 = playerCenter(); eShoot(e, sx, sy, angTo(sx, sy, p2.x, p2.y), 4.2, 'aim'); } }, kk * 110); })(b); }
+            d.nextShot = d.t + (d.img ? 70 : 85); var sx = d.x, sy = d.y, nb = d.img ? 3 : 2;
+            for (var b = 0; b < nb; b++){ (function(kk){ setTimeout(function(){ if (status == 2 && e.enemyy != null){ var p2 = playerCenter(); eShoot(e, sx, sy, angTo(sx, sy, p2.x, p2.y), 4.2, 'aim'); } }, kk * 110); })(b); }
             gdEnemySfx('drone');
         }
-        if (d.t > 300){ d.st = 'ram'; d.t = 0; d.rx = pc.x; d.ry = pc.y; try { alam_sound.currentTime = 0; alam_sound.play(); setTimeout(function(){ try { alam_sound.pause(); } catch (e2) {} }, 400); } catch (err) {} }
+        if (d.t > (d.img ? 330 : 280)){ d.st = 'ram'; d.t = 0; d.rx = pc.x; d.ry = pc.y; try { alam_sound.currentTime = 0; alam_sound.play(); setTimeout(function(){ try { alam_sound.pause(); } catch (e2) {} }, 400); } catch (err) {} }
     } else if (d.st == 'ram'){
         //잠깐 떨며 겨눈 뒤 플레이어 쪽으로 돌진, 지나가면 화면 밖으로
-        r = 14 + 22 * depthScale(d.y);
+        r = (d.img ? 18 : 14) + 26 * depthScale(d.y);
         if (d.t < 25){ d.x += (Math.random() - 0.5) * 6; }
         else {
             var a = angTo(d.x, d.y, d.rx, d.ry + 200); d.vx = d.vx || Math.cos(a) * 16; d.vy = d.vy || Math.sin(a) * 16;
@@ -8195,9 +8277,105 @@ function foeDroneUpdate(e){
             if (d.y > H + 60 || d.x < -60 || d.x > W + 60){ e.enemyy = null; e.gdRect = null; return; }
         }
     }
-    drawFoeDrone(c, d.x, d.y, r, d.t, d.st == 'jump' || d.st == 'ram');
+    var moving = d.st == 'jump' || d.st == 'ram';
+    if (d.img){
+        //수송함 로봇: 적 로봇 그림(붉은 빛 테두리) + 뛰어내릴 때 등 뒤 분사
+        if (moving){ c.save(); c.globalCompositeOperation = 'lighter'; c.drawImage(bulletSprite('255,170,80'), d.x - r * 0.6, d.y + r * 0.6, r * 1.2, r * 1.6); c.restore(); }
+        var fa = (f && d.st == 'deck' && f.phase == 'out') ? Math.max(0, 1 - f.pt / FOE_OUT) : 1;
+        c.save(); c.globalAlpha = fa; drawGlowImage(d.img, '255,90,90', 12, d.x - r, d.y - r * 1.2, r * 2, r * 2.4); c.restore();
+    } else drawFoeDrone(c, d.x, d.y, r, d.t, moving, d.robo);
     e.gdRect = { x: d.x - r, y: d.y - r, w: r * 2, h: r * 2 };
     e.enemyx = d.x - r; e.enemyy = d.y - r; e.enemyw = r * 2; e.enemyh = r * 2; e.enemy_life = d.life;
+}
+//////////////////잡몹: 초반에는 작은 드론 + 도로 위 탱크(총알만), 진행되면(2단계~) 로봇형 드론도 나타남
+var nextMinor = 0;
+function minorCount(){ var n = 0; for (var i = 0; i < enemy_array.length; i++){ var q = enemy_array[i]; if (q && q.enemyy != null && (q.enemy_type == 11 || q.enemy_type == 12 || (q.enemy_type == 10 && q.gdDrone && q.gdDrone.robo))) n++; } return n; }
+function gdMinorSpawner(){
+    if (status != 2 || player_size > 140) return;
+    if (!nextMinor || nextMinor - gameTime > 2000) nextMinor = gameTime + 120;
+    if (gameTime < nextMinor) return;
+    var lv = gdLevel();
+    nextMinor = gameTime + 150 + Math.floor(Math.random() * 200);
+    if (foeShip) return;   //수송함 결전 중에는 잡몹 안 나옴
+    if (minorCount() >= (lv == 0 ? 3 : 4)) return;
+    var W = theCanvas.clientWidth, H = theCanvas.clientHeight, home = aimHome();
+    var r = Math.random(), kind = lv >= 2 ? (r < 0.4 ? 'robo' : (r < 0.7 ? 'tank' : 'mini')) : (r < 0.45 ? 'tank' : 'mini');
+    var e;
+    if (kind == 'tank'){
+        e = foeMakeEnemy(11); if (!e) return;
+        e.gdTank = { t: 0, lane: (Math.random() - 0.5) * 1.3, life: 2, nextShot: 90 + Math.floor(Math.random() * 60), dur: 620 + Math.floor(Math.random() * 200) };
+    } else if (kind == 'mini'){
+        e = foeMakeEnemy(12); if (!e) return;
+        e.gdMini = { t: 0, sx: home.x + (Math.random() - 0.5) * W * 0.3, tx: W * (0.15 + Math.random() * 0.7), ty: H * (0.32 + Math.random() * 0.14), life: 1, nextShot: 110 + Math.floor(Math.random() * 60), wob: Math.random() * 6, side: Math.random() < 0.5 ? -1 : 1 };
+    } else {
+        e = foeMakeEnemy(10); if (!e) return;
+        e.gdDrone = { st: 'enter', t: 0, robo: true, life: 3, jx: home.x + (Math.random() - 0.5) * W * 0.2, jy: home.y, tx: W * (0.2 + Math.random() * 0.6), ty: H * (0.42 + Math.random() * 0.12), x: home.x, y: home.y };
+    }
+    e.enemyx = home.x; e.enemyy = home.y; e.enemyw = 20; e.enemyh = 20; e.enemy_life = 2;
+}
+//도로 위 탱크: 도로 끝에서 도로를 따라 다가오며 포탑을 돌려 포탄(총알) 사격, 지나가면 사라짐
+function tankUpdate(e){
+    var tk = e.gdTank; if (!tk || e.enemyy == null){ e.gdRect = null; return; }
+    var W = theCanvas.clientWidth, H = theCanvas.clientHeight, c = Context, home = aimHome(), pc = playerCenter();
+    tk.t++;
+    var k = Math.min(1, tk.t / tk.dur), kk = k * k;
+    var y = home.y + 8 + (H + 120 - home.y) * kk, depth = Math.max(0, (y - home.y) / (H - home.y));
+    var x = home.x + tk.lane * (y - home.y) * 0.75;
+    var s = 16 + 150 * depth;   //원근: 멀리 작게, 가까이 크게
+    if (k >= 1){ e.enemyy = null; e.gdRect = null; return; }
+    //포탑 조준 + 사격 (가까이 와서 화면 아래쪽이면 그만 쏨)
+    var ta = angTo(x, y - s * 0.35, pc.x, pc.y);
+    if (tk.t >= tk.nextShot && depth < 0.75){
+        tk.nextShot = tk.t + 120 + Math.floor(Math.random() * 60);
+        eShoot(e, x + Math.cos(ta) * s * 0.5, y - s * 0.35 + Math.sin(ta) * s * 0.5, ta, 3 + gdLevel() * 0.3, 'aim');
+        gdEnemySfx('aim'); tk.flash = 5;
+    }
+    c.save(); c.translate(x, y);
+    //바닥 그림자 + 무한궤도 2줄 + 차체 + 포탑 + 포신
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(0, s * 0.05, s * 0.75, s * 0.14, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#1a1d22'; c.fillRect(-s * 0.62, -s * 0.28, s * 0.24, s * 0.32); c.fillRect(s * 0.38, -s * 0.28, s * 0.24, s * 0.32);
+    c.fillStyle = '#3a3f2e';
+    c.beginPath(); c.moveTo(-s * 0.42, 0); c.lineTo(s * 0.42, 0); c.lineTo(s * 0.34, -s * 0.34); c.lineTo(-s * 0.34, -s * 0.34); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(170,180,140,0.5)'; c.lineWidth = Math.max(1, s * 0.02); c.stroke();
+    c.fillStyle = '#4b5139'; c.beginPath(); c.ellipse(0, -s * 0.38, s * 0.22, s * 0.13, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#2a2e22'; c.lineWidth = Math.max(2, s * 0.07); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(0, -s * 0.38); c.lineTo(Math.cos(ta) * s * 0.45, -s * 0.38 + Math.sin(ta) * s * 0.3); c.stroke();
+    c.globalCompositeOperation = 'lighter';
+    c.drawImage(bulletSprite('255,80,60'), -s * 0.06, -s * 0.47, s * 0.12, s * 0.12);   //붉은 센서
+    if (tk.flash > 0){ tk.flash--; var mx = Math.cos(ta) * s * 0.5, my = -s * 0.38 + Math.sin(ta) * s * 0.33; c.drawImage(bulletSprite('255,220,140'), mx - s * 0.15, my - s * 0.15, s * 0.3, s * 0.3); }
+    c.restore();
+    e.gdRect = { x: x - s * 0.5, y: y - s * 0.5, w: s, h: s * 0.55 };
+    e.enemyx = x - s * 0.5; e.enemyy = y - s * 0.5; e.enemyw = s; e.enemyh = s * 0.55; e.enemy_life = tk.life;
+}
+//작은 드론(조무래기): 도로 끝에서 날아와 흔들리며 가끔 한 발씩, 한동안 있다가 옆으로 빠져나감
+function miniDroneUpdate(e){
+    var m = e.gdMini; if (!m || e.enemyy == null){ e.gdRect = null; return; }
+    var W = theCanvas.clientWidth, H = theCanvas.clientHeight, c = Context, home = aimHome(), pc = playerCenter();
+    m.t++;
+    var x, y, IN = 100, STAY = 420;
+    if (m.t < IN){ var k = m.t / IN, ek = 1 - Math.pow(1 - k, 2); x = m.sx + (m.tx - m.sx) * ek; y = home.y + (m.ty - home.y) * ek; }
+    else if (m.t < IN + STAY){ x = m.tx + Math.sin(m.t * 0.03 + m.wob) * W * 0.12; y = m.ty + Math.sin(m.t * 0.05 + m.wob) * 18; }
+    else { var k2 = (m.t - IN - STAY) / 80; x = m.tx + Math.sin(m.t * 0.03 + m.wob) * W * 0.12 + m.side * k2 * k2 * W * 0.8; y = m.ty - k2 * 60; if (k2 >= 1){ e.enemyy = null; e.gdRect = null; return; } }
+    var r = 6 + 16 * depthScale(y);
+    if (m.t > IN && m.t < IN + STAY && m.t >= m.nextShot){
+        m.nextShot = m.t + 130 + Math.floor(Math.random() * 70);
+        eShoot(e, x, y, angTo(x, y, pc.x, pc.y), 3 + gdLevel() * 0.3, 'aim'); gdEnemySfx('drone');
+    }
+    drawFoeDrone(c, x, y, r, m.t, false);
+    e.gdRect = { x: x - r * 1.1, y: y - r * 1.1, w: r * 2.2, h: r * 2.2 };
+    e.enemyx = x - r; e.enemyy = y - r; e.enemyw = r * 2; e.enemyh = r * 2; e.enemy_life = m.life;
+}
+function minorDamage(e, dmg){
+    var o = e.gdTank || e.gdMini; if (!o || !e.gdRect) return;
+    o.life -= dmg;
+    var r = e.gdRect; burst(r.x + r.w / 2, r.y + r.h / 2, '255,170,90', 6);
+    if (o.life <= 0){
+        burst(r.x + r.w / 2, r.y + r.h / 2, '255,220,140', 18);
+        try { explosion_sound.currentTime = 0; explosion_sound.play(); } catch (err) {}
+        try { Context.drawImage(explosionImage01, r.x - r.w * 0.4, r.y - r.h * 0.6, r.w * 1.8, r.w * 1.8); } catch (err) {}
+        gameScore = parseInt(gameScore) + (e.gdTank ? 60 : 30);
+        e.enemyy = null; e.gdRect = null; e.gdTank = null; e.gdMini = null;
+    }
 }
 function foeDroneDamage(e, dmg){
     var d = e.gdDrone; if (!d || !e.gdRect) return;
@@ -10328,6 +10506,7 @@ function drawScreen(){
     }
  
     gdJetSpawner();   //뒤 비행기 편대 (동시 최대 5기, 무작위 출몰)
+    gdMinorSpawner(); //잡몹: 작은 드론/도로 탱크(초반), 로봇형 드론(진행 후)
     //출격 직후 시작 위치로 이동
     settleIntro();
     //이동 속도(파워에 따라 빨라짐) + 회피 대시
@@ -10511,7 +10690,7 @@ function drawScreen(){
         drawCenterTitle("Ready", 0.42, 110);
         Context.font = '30px Arial';
     }
-    //시작하면 지역 이름(도시 13구역)을 잠깐 띄움: 서서히 나타났다 사라짐
+    //시작하면 지역 이름(R-13 도시구역)을 잠깐 띄움: 서서히 나타났다 사라짐
     var st0 = 58, stT = gameTime - st0;   //출격 연출(약 50프레임)이 끝난 직후
     if (status == 2 && stT >= 0 && stT < 170){
         var sa = Math.min(1, stT / 20, (170 - stT) / 30), c2 = Context;
@@ -10521,7 +10700,7 @@ function drawScreen(){
         c2.beginPath(); c2.moveTo(scrW() / 2 - lw, sy - 48); c2.lineTo(scrW() / 2 + lw, sy - 48); c2.moveTo(scrW() / 2 - lw, sy + 44); c2.lineTo(scrW() / 2 + lw, sy + 44); c2.stroke();
         c2.font = 'bold 26px Arial'; c2.fillStyle = 'rgba(160,220,255,0.95)'; c2.fillText('COLONY  ·  STAGE 01', scrW() / 2, sy - 22);
         c2.font = 'bold 60px Arial'; c2.shadowColor = 'rgba(80,180,255,0.9)'; c2.shadowBlur = 24; c2.fillStyle = '#ffffff';
-        c2.fillText('도시 13구역', scrW() / 2, sy + 14);
+        c2.fillText('R-13 도시구역', scrW() / 2, sy + 14);
         c2.restore();
     }
 }
