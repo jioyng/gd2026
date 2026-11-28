@@ -270,13 +270,42 @@ window.GDMusic = (function () {
         }
         if (bar % 8 >= 4 && pos == 0) I.choir(c, o, t, F(tones(ch, 12)), sd * 16, 0.03, rv);
       }
+    },
+    //최종 보스: D단조 172bpm, 어둡고 육중하게. 매 박 킥 + 큰북(타이코), 반음 섞인 불길한 16분 현악,
+    //낮은 금관 강타, 처음부터 합창(공포감), 끝 두 마디는 몰아치기. 8마디 반복
+    final: {
+      bpm: 172, vol: 0.52, tone: 4800,
+      chords: [[50, 'm'], [50, 'm'], [46, 'M'], [45, 'M'], [50, 'm'], [43, 'm'], [46, 'M'], [45, 'M']],   // Dm Dm Bb A Dm Gm Bb A
+      step: function (c, o, rv, t, s, sd) {
+        var bar = Math.floor(s / 16), pos = s % 16, sec = bar % 8, ch = this.chords[sec], r0 = ch[0] - 12;
+        var drive = sec >= 6;
+        if (pos % 4 == 0) I.kick(c, o, t, 0.95);
+        if (pos == 3 || pos == 10) I.kick(c, o, t, 0.6);
+        if (pos == 4 || pos == 12) I.snare(c, o, t, 0.5, rv);
+        if (pos == 0 || pos == 8) I.taiko(c, o, t, 0.6, rv, 62);
+        if (drive && pos % 2 == 1) I.tom(c, o, t, 0.25 + pos * 0.015, rv, 90 + pos * 6);
+        // 불길한 16분 현악: 근음-반음 위-근음-5도 (반음이 섞여 긴장감)
+        var pat = [0, 1, 0, 7, 0, 1, 0, 6, 0, 1, 0, 7, 12, 11, 7, 6];
+        I.spic(c, o, t, midi(r0 + pat[pos]), sd * 1.1, pos % 4 == 0 ? 0.12 : 0.085, null);
+        if (pos % 2 == 0) I.cbass(c, o, t, midi(r0 - 12), sd * 1.7, pos % 4 == 0 ? 0.22 : 0.15);
+        if (pos == 0) I.strings(c, o, t, F(tones(ch, 0)), sd * 16, 0.032, rv, 1500);
+        if (pos == 0) I.choir(c, o, t, F(tones(ch, 12)), sd * 16, 0.055, rv);
+        // 낮은 금관: 1박, 2.5박, 4박 강타 (몰아치기에선 8분마다)
+        if ((!drive && (pos == 0 || pos == 6 || pos == 12)) || (drive && pos % 2 == 0)) I.brass(c, o, t, F(tones(ch, -12)), sd * (drive ? 1.8 : 3), 0.05, rv);
+        // 높은 금관 주제 (3~6마디): 하강하는 불길한 선율
+        if (sec >= 2 && sec < 6) {
+          var mel = { 0: 12, 4: 10, 8: 8, 10: 7, 12: 5 };
+          if (mel[pos] != null) I.brass(c, o, t, [midi(ch[0] + 12 + mel[pos] - 5)], sd * 3, 0.05, rv);
+        }
+        if (sec == 7 && pos == 8) I.riser(c, o, t, sd * 8, 0.14, rv);
+      }
     }
   };
 
   // ---------- 재생기 (Audio 요소와 같은 사용법) ----------
   //(음 끊김 수정) 예전엔 악기 수십 개를 실시간으로 계산해 휴대폰이 따라가지 못해 소리가 깨졌음.
   //이제는 곡 한 바퀴를 처음에 한 번만 조용히 "녹음"(미리 연주)해 두고, 그 녹음을 반복 재생 -> 재생 부담 거의 없음.
-  var LOOP_BARS = { battle: 16, menu: 16, intro: 16, end: 8 };
+  var LOOP_BARS = { battle: 16, menu: 16, intro: 16, end: 8, final: 8 };
   var RENDER_RATE = 24000;   //음악 고음은 7kHz 아래로 정리하므로 충분
   //곡 출력 체인: 악기 -> 곡 음량 -> 전용 압축기(겹쳐도 안 찢어지게) -> 고음 정리 -> 출구
   function buildChain(c, song, out, rev) {
