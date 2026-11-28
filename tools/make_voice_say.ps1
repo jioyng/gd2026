@@ -6,6 +6,8 @@
 #   - 대사 글은 stage01.js 의 gdSay(...) 호출과 같게 맞춰 두세요.
 #   - 기기에 더 자연스러운 음성이 있으면 게임은 그 음성을 먼저 씁니다(js\voice.js).
 
+#   - 일부만 다시 만들기:  .\tools\make_voice_say.ps1 -Only mission,pclear
+param([string[]]$Only)
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
 $out = Join-Path $root "sound\say"
 New-Item -ItemType Directory -Force $out | Out-Null
@@ -39,7 +41,14 @@ $LINES = @(
   @("tip_parry",   "적이 칼을 들 때! 먼저 베면 받아칠 수 있습니다!"),
   @("tip_weapon",  "무기변경 버튼으로! 특수무기를 바꿀 수 있습니다!"),
   @("tip_capsule", "에너지 캡슐을 먹으면! 출력이 올라갑니다!"),
-  @("tip_missile", "적 미사일은! 공격으로 요격할 수 있습니다!")
+  @("tip_missile", "적 미사일은! 공격으로 요격할 수 있습니다!"),
+  # 스테이지 클리어 (최종 보스 격파)
+  @("mission",     "미션 성공! 정말 훌륭합니다!")
+)
+# 플레이어 대사 (클리어 기쁨): 이름, 남성 조종사(기체 01) 대사, 여성 조종사(기체 02) 대사
+#   m_<이름> 은 남성 조종사 목소리, f_<이름> 은 여성 조종사 목소리
+$PLAYER = @(
+  ,@("pclear", "해냈다! 우리가 이겼다!", "해냈어! 우리가 이겼어!")   # (앞의 쉼표: 하나뿐이어도 목록으로)
 )
 
 function Trim-Wav($path, $dst) {
@@ -82,7 +91,14 @@ function Say($file, $text, $pitch, $rate, $vol) {
   Trim-Wav $tmp $file
   Remove-Item $tmp -ErrorAction SilentlyContinue
 }
+foreach ($l in $PLAYER) {
+  if ($Only -and ($Only -notcontains $l[0])) { continue }
+  Say (Join-Path $out ("m_" + $l[0] + ".wav")) $l[1] "-38%" "+50%" "x-loud"     # 남성 조종사: 게임에서 0.8배로 재생
+  Say (Join-Path $out ("f_" + $l[0] + ".wav")) $l[2] "+24%" "+30%" "x-loud"     # 여성 조종사: 높고 생기 있게
+  Write-Host ($l[0] + " (player) ok")
+}
 foreach ($l in $LINES) {
+  if ($Only -and ($Only -notcontains $l[0])) { continue }
   Say (Join-Path $out ("f_" + $l[0] + ".wav")) $l[1] "+18%" "+35%" "x-loud"     # 젊은 여성 관제: 높고 빠르게
   Say (Join-Path $out ("m_" + $l[0] + ".wav")) $l[1] "-38%" "+55%" "x-loud"     # 젊은 남성 관제: 아주 빠르고 낮게 만든 뒤, 게임에서 0.8배로 재생 -> 목소리 울림까지 낮아져 남성 음색
   Write-Host ($l[0] + " ok")
