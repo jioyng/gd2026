@@ -2389,7 +2389,7 @@ var GD_OPS = {
     jet: '경고! 전투기 편대가 접근합니다!', intercept: '미사일 요격 성공! 좋습니다!',
     clash: '칼날 충돌! 밀리면 안 됩니다!', parry: '막아냈습니다! 지금 반격하세요!',
     lock: '폭열탄 부착! 곧 폭발합니다!', dash: '회피 성공! 아슬아슬했습니다!',
-    lv: '적 전력 증가! 집중하세요!', boss1: '보스 격파 확인! 아군 전함이 엄호합니다!',
+    lv: '적 전력 증가! 집중하세요!', boss1: '보스 격파 확인! 적 수송함이 앞으로 도주합니다!',
     boss2: '두 번째 보스 격파! 조금만 더 버티세요!', crit: '위험합니다! 기체 손상이 심각합니다!',
     score: '좋습니다! 이대로 M.A.I까지 돌파하세요!',
     //초반 조작 안내 (게임 시작 후 약 1분 반 동안 랜덤 순서로 하나씩)
@@ -2461,7 +2461,7 @@ function gdStoryTick(){
     var jets = enemy_array.some(function(q){ return q && q.enemy_type == 4 && enemyCenter(q); });
     if (jets && !gdStory.jets) gdSay('jet', '전투기 편대 접근!', '전투기가 몰려와!', 40000);
     gdStory.jets = jets;
-    if (enemy_boss_01_status == 2 && gdStory.b1 != 2) gdSay('boss1', '보스 격파! 아군 전함이 엄호한다.', '해냈어! 아군 전함이야!', 1);
+    if (enemy_boss_01_status == 2 && gdStory.b1 != 2) gdSay('boss1', '보스 격파! 적 수송함이 도주한다.', '해냈어! 저 수송함, 도망간다!', 1);
     if (enemy_boss_02_status == 2 && gdStory.b2 != 2) gdSay('boss2', '두 번째 보스도 끝이다!', '또 이겼어! 조금만 더!', 1);
     gdStory.b1 = enemy_boss_01_status; gdStory.b2 = enemy_boss_02_status;
     if (player_life == 1 && gdStory.life > 1) gdSay('crit', '기체 손상 심각... 버텨야 해!', '안 돼... 기체가 못 버텨!', 1);
@@ -5511,12 +5511,12 @@ function enemy_init(index){
         //목소리 재생모드일경우만 실행  
         if (ls_VColor == "yellow") {
             crash01_sound.currentTime = 4;
-            vboss_sound.play();
+            //(최종 보스 때만 "저 녀석이 보스인가?" 음성) 중간 보스는 음성/자막 없음
             //대화
             Context.globalAlpha = 1;
             Context.font  = "30px Arial";  
             Context.fillStyle = '#ffffff';
-            gdCaption(FEM ? "잠깐! 저게 보스야?" : "저 녀석이 보스인가?");             
+            //(자막도 최종 보스 때만)
         } 
         
         //alert("두번째 보스 출현(enemy_boss_02_status):"+enemy_boss_02_status )
@@ -5531,12 +5531,12 @@ function enemy_init(index){
         //목소리 재생모드일경우만 실행  
         if (ls_VColor == "yellow") {
             crash01_sound.currentTime = 4;
-            vboss_sound.play();
+            //(최종 보스 때만 "저 녀석이 보스인가?" 음성) 중간 보스는 음성/자막 없음
             //대화
             Context.globalAlpha = 1;
             Context.font  = "30px Arial";  
             Context.fillStyle = '#ffffff';
-            gdCaption(FEM ? "잠깐! 저게 보스야?" : "저 녀석이 보스인가?");
+            //(자막도 최종 보스 때만)
             //Context.fill(); 
         }  
     }else { 
@@ -8154,12 +8154,13 @@ function warshipUpdate(){
     } else {
         //소실점으로 멀어짐 (점점 빨리 작아짐)
         var k2 = Math.min(1, (w.t - RISE) / AWAY), e2 = 1 - Math.pow(1 - k2, 2.2);
-        x = W * 0.5 + (vx - W * 0.5) * e2; y = H * 0.6 + (vy + H * 0.02 - H * 0.6) * e2; s = W * 0.8 * Math.pow(0.04 / 0.8, e2);
+        x = W * 0.5 + (vx - W * 0.5) * e2 + Math.sin((w.t - RISE) * 0.045) * W * 0.16 * (1 - e2); y = H * 0.6 + (vy + H * 0.02 - H * 0.6) * e2; s = W * 0.8 * Math.pow(0.04 / 0.8, e2);   //좌우로 흔들며 도주
         if (k2 > 0.85) a = (1 - k2) / 0.15;
         if (k2 >= 1){ warship = null; return; }
     }
     var roll = Math.sin(w.t * 0.02) * 0.04 + camRoll * 0.5;
-    drawWarship(Context3, x, y, s, roll, w.t, a);
+    if (w.t > RISE) roll += Math.cos((w.t - RISE) * 0.045) * 0.14;   //흔들 때 기울기
+    drawWarship(Context3, x, y, s, roll, w.t, a, true);   //(색 통일) 첫 등장도 적 수송함(붉은 엔진)
 }
 
 //////////////////적 전함 (마지막 결전): 도로 끝에서 다가와 앞에 떠 있음. 체력 = 보스 로봇의 5배
@@ -8318,7 +8319,7 @@ function foeShipUpdate(){
         }
     }
     if (f.phase == 'in'){ var k = f.pt / FOE_IN, e = 1 - Math.pow(1 - k, 3); f.x = vx + (fx - vx) * e; f.y = vy + (fy - vy) * e; f.s = 20 + (fs - 20) * e * e; }
-    else if (f.phase == 'out'){ var k2 = f.pt / FOE_OUT, e2 = k2 * k2; f.x = fx + (vx - fx) * e2; f.y = fy + (vy - fy) * e2; f.s = fs + (16 - fs) * Math.sqrt(k2); if (k2 > 0.8) alpha = (1 - k2) / 0.2; }
+    else if (f.phase == 'out'){ var k2 = f.pt / FOE_OUT, e2 = k2 * k2; f.x = fx + (vx - fx) * e2 + Math.sin(f.pt * 0.06) * W * 0.18 * (1 - e2);   /*좌우로 크게 흔들며 날아감*/ f.y = fy + (vy - fy) * e2; f.s = fs + (16 - fs) * Math.sqrt(k2); if (k2 > 0.8) alpha = (1 - k2) / 0.2; }
     else if (f.phase == 'away'){ f.x = vx; f.y = vy; f.s = 10; }
     else { f.x = fx; f.y = fy; f.s = fs; }
     //격침 연출: 여기저기 연쇄 폭발 후 사라짐
@@ -8335,7 +8336,7 @@ function foeShipUpdate(){
         if (f.dying > 150){ f.e.enemyy = null; f.e.gdRect = null; foeShip = null; return; }
     }
     if (f.phase == 'away' && !f.dying){ f.e.gdRect = null; return; }   //안 보이는 동안은 맞지도 않음
-    var roll = Math.sin(f.t * 0.02) * 0.03 + camRoll * 0.5;
+    var roll = Math.sin(f.t * 0.02) * 0.03 + camRoll * 0.5 + (f.phase == 'out' ? Math.cos(f.pt * 0.06) * 0.16 : 0);   //날아갈 때 흔들림에 맞춰 기울기
     drawWarship(c, f.x, f.y, f.s, roll, f.t, alpha, true);
     //맞을 때 붉게 번쩍
     if (f.hitFlash > 0){ f.hitFlash--; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25; c.drawImage(bulletSprite('255,90,60'), f.x - f.s * 0.5, f.y - f.s * 0.6, f.s, f.s * 0.75); c.restore(); }
@@ -8538,259 +8539,281 @@ function gdNextStage(){
 }
 //다시 시작하면 원래 상태/전투 곡으로
 function gdFinalReset(){
-    gdFinalStage = false; gdFinalBlast = null; finalBoss = null; fbLanes = null; gdProto = null;
+    gdFinalStage = false; gdFinalBlast = null; finalBoss = null; fbLanes = null; fbBlades = []; gdProto = null;
     if (window.__battleAudio && audio !== window.__battleAudio){ try { audio.pause(); } catch (e) {} audio = window.__battleAudio; }
 }
 
 //////////////////최종 보스: 거대하고 무섭게 생긴 중장갑 로봇 (자체 디자인)
 // 뿔 달린 투구 + 붉은 세 줄 눈, 가슴 반응로(붉게 맥동), 거대한 어깨 장갑(왼쪽 미사일 포드/오른쪽 포신),
 // 오른팔 회전 개틀링, 왼팔 거대한 갈퀴 칼날. 다가왔다 물러났다 하며 여러 공격을 번갈아 씀
-var finalBoss = null, fbLanes = null;
-var FINAL_LIFE = 1000;
-var FB_ATTACKS = ['gatling', 'missiles', 'core', 'ring', 'slam', 'summon'];
-function fbPt(px, py){ var b = finalBoss; return { x: b.x + px * b.s, y: b.y + py * b.s }; }
+var finalBoss = null, fbLanes = null, fbBlades = [];
+var FINAL_LIFE = 900;
+//최종 보스 (자체 디자인): 사람 크기의 진홍색 장갑 검투 기체. 매우 빠르고 강함.
+//양팔에 든 거대한 초승달 칼날 두 자루로 자주 달려들어 근접 공격 (칼을 들 때 먼저 베면 PARRY, 같이 휘두르면 CLASH)
+//멀리 있을 때는 칼날을 던지거나(돌아오는 부메랑) 칼바람(빛 칼날 파동)을 날림
+var FB_ATTACKS = ['melee', 'melee', 'throw', 'wave', 'blink'];
+function fbPt(px, py){ var b = finalBoss; return { x: b.x + px * b.s * b.face, y: b.y + py * b.s }; }
 function finalBossStart(){
     var e = foeMakeEnemy(13); if (!e) return;
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight;
-    finalBoss = { e: e, t: 0, life: FINAL_LIFE, x: W / 2, y: H / 4, s: 10, phase: 'rise', atk: null, atkT: 0, cool: 90, last: null, hitFlash: 0, dying: 0, aim: 0 };
-    e.enemyx = W / 2; e.enemyy = H / 4; e.enemyw = 10; e.enemyh = 10; e.enemy_life = FINAL_LIFE;
+    var home = aimHome();
+    finalBoss = { e: e, t: 0, life: FINAL_LIFE, x: home.x, y: home.y, s: 20, face: 1, phase: 'rise', atk: null, atkT: 0, cool: 60, last: null, hitFlash: 0, dying: 0,
+                  tx: W / 2, ty: H * 0.38, trail: [], pose: 0 };
+    fbBlades = [];
+    e.enemyx = home.x; e.enemyy = home.y; e.enemyw = 10; e.enemyh = 10; e.enemy_life = FINAL_LIFE;
     popText.push({ x: W / 2, y: H * 0.2, text: 'WARNING!!  FINAL BOSS', t: 0, col: '#ff4a4a' });
-    try { alam_sound.currentTime = 0; alam_sound.play(); setTimeout(function(){ try { alam_sound.pause(); } catch (e2) {} }, 2400); } catch (err) {}
-    setTimeout(function(){ if (finalBoss) gdCaption(FEM ? '저... 저게 뭐야?! 너무 커...!' : '...저것이 놈들의 최종 병기인가.'); }, 2600);
+    try { alam_sound.currentTime = 0; alam_sound.play(); setTimeout(function(){ try { alam_sound.pause(); } catch (e2) {} }, 2000); } catch (err) {}
+    //플레이어: "저 녀석이 보스인가?" (최종 보스 때만)
+    setTimeout(function(){
+        if (!finalBoss) return;
+        gdCaption(FEM ? '잠깐! 저게 보스야?' : '저 녀석이 보스인가?');
+        if (ls_VColor == 'yellow'){ try { vboss_sound.currentTime = 0; vboss_sound.play(); } catch (e3) {} }
+    }, 1800);
 }
 function finalBossDamage(dmg){
     var b = finalBoss; if (!b || b.dying || b.phase == 'rise') return;
     b.life -= Math.max(0.5, dmg); b.hitFlash = 4;
     if (b.life <= 0){
-        b.life = 0; b.dying = 1; b.atk = null; eLasers = []; fbLanes = null;
+        b.life = 0; b.dying = 1; b.atk = null; eLasers = []; fbLanes = null; fbBlades = []; b.e.gdState = null;
         gameScore = parseInt(gameScore) + 10000;
         gdCaption(FEM ? '쓰러뜨렸어...! 우리가 이겼어!' : '끝났다. 우리가 이겼다.');
     }
 }
-//보스 그리기 (u = 몸 높이 단위, 원점 = 골반)
-function drawFinalBoss(c, x, y, s, t, b){
-    //(새 디자인) 날렵하고 위압적인 포식자형 거대 기체: 역관절 다리, 역삼각형 장갑 가슴, 위로 솟은 칼날 어깨,
-    //V자 붉은 눈의 볏 투구, 등 뒤 에너지 날개 + 후광 고리, 다이아몬드 반응로, 낫 칼날 팔 + 포신 팔
-    var breathe = Math.sin(t * 0.05) * 0.006, pulse = 0.5 + 0.5 * Math.sin(t * 0.09);
-    var rage = b && b.life < FINAL_LIFE / 2;
-    var RED = rage ? '255,40,60' : '255,50,40';
-    c.save(); c.translate(x, y); c.scale(s, s);
-    c.lineJoin = 'round'; c.lineCap = 'round';
-    function path(p){ c.beginPath(); c.moveTo(p[0][0], p[0][1]); for (var i = 1; i < p.length; i++) c.lineTo(p[i][0], p[i][1]); c.closePath(); }
-    //장갑판: 위(빛 받는 쪽)는 밝고 아래는 어두운 금속 + 윗변 하이라이트 + 붉은 테두리 빛(선택)
-    function plate(p, tone, rim){
-        var y0 = 9, y1 = -9; for (var i = 0; i < p.length; i++){ y0 = Math.min(y0, p[i][1]); y1 = Math.max(y1, p[i][1]); }
-        var g = c.createLinearGradient(0, y0, 0, y1), k = tone || 0;
-        g.addColorStop(0, ['#6c6584', '#57506b', '#433d55'][k]); g.addColorStop(0.35, ['#3a3449', '#2f2a3c', '#262231'][k]); g.addColorStop(1, ['#15131b', '#110f16', '#0d0b11'][k]);
-        path(p); c.fillStyle = g; c.fill();
-        c.strokeStyle = 'rgba(12,10,16,0.9)'; c.lineWidth = 0.006; c.stroke();
-        //윗변 하이라이트 (가장 높은 두 점을 잇는 선)
-        c.strokeStyle = 'rgba(205,190,240,0.45)'; c.lineWidth = 0.004;
-        c.beginPath(); c.moveTo(p[0][0], p[0][1]); c.lineTo(p[1][0], p[1][1]); c.stroke();
-        if (rim){ c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(' + RED + ',' + (0.25 + 0.35 * pulse) + ')'; c.lineWidth = 0.005; path(p); c.stroke(); c.restore(); }
-    }
-    function glow(px, py, r, rgb){ c.save(); c.globalCompositeOperation = 'lighter'; c.drawImage(bulletSprite(rgb || RED), px - r, py - r, r * 2, r * 2); c.restore(); }
-    //---------- 1. 뒤: 후광 고리 + 에너지 날개 ----------
-    c.save(); c.globalCompositeOperation = 'lighter';
-    c.strokeStyle = 'rgba(' + RED + ',' + (0.35 + 0.3 * pulse) + ')'; c.lineWidth = 0.012;
-    c.beginPath(); c.ellipse(0, -0.8, 0.26, 0.085, 0, 0, Math.PI * 2); c.stroke();
-    c.lineWidth = 0.004; c.strokeStyle = 'rgba(255,190,170,0.5)';
-    for (var hr = 0; hr < 6; hr++){ var ha = t * 0.02 + hr * Math.PI / 3; c.beginPath(); c.ellipse(0, -0.8, 0.26, 0.085, 0, ha, ha + 0.35); c.stroke(); }
-    c.restore();
-    [-1, 1].forEach(function(k){
-        var flap = Math.sin(t * 0.04) * 0.03;
-        var wing = [[k * 0.22, -0.56], [k * 0.86, -1.02 + flap], [k * 0.78, -0.86 + flap], [k * 0.96, -0.74 + flap], [k * 0.7, -0.62 + flap], [k * 0.82, -0.44 + flap], [k * 0.3, -0.42]];
-        c.save(); path(wing);
-        var wg = c.createLinearGradient(k * 0.2, -0.5, k * 0.9, -0.9); wg.addColorStop(0, 'rgba(40,30,50,0.95)'); wg.addColorStop(1, 'rgba(25,18,32,0.55)');
-        c.fillStyle = wg; c.fill();
-        c.globalCompositeOperation = 'lighter';
-        c.strokeStyle = 'rgba(' + RED + ',' + (0.45 + 0.4 * pulse) + ')'; c.lineWidth = 0.006; c.stroke();
-        c.strokeStyle = 'rgba(' + RED + ',0.35)'; c.lineWidth = 0.003;   //날개 결(에너지 줄)
-        for (var r = 0; r < 4; r++){ c.beginPath(); c.moveTo(k * 0.28, -0.5); c.lineTo(k * (0.62 + r * 0.08), -0.98 + r * 0.14 + flap); c.stroke(); }
-        c.restore();
-    });
-    //---------- 2. 역관절 다리 (앞으로 굽은 허벅지 -> 뒤로 꺾인 정강이 -> 갈퀴 발) ----------
-    [-1, 1].forEach(function(k){
-        plate([[k * 0.06, 0.0], [k * 0.2, -0.02], [k * 0.27, 0.19], [k * 0.15, 0.22]], 1);                         //허벅지
-        plate([[k * 0.2, 0.14], [k * 0.3, 0.16], [k * 0.36, 0.1], [k * 0.29, 0.24], [k * 0.2, 0.24]], 0, true);   //무릎 가시 장갑
-        plate([[k * 0.17, 0.22], [k * 0.29, 0.22], [k * 0.23, 0.44], [k * 0.15, 0.43]], 1);                        //정강이(뒤로)
-        plate([[k * 0.13, 0.42], [k * 0.25, 0.42], [k * 0.33, 0.54], [k * 0.08, 0.55]], 2);                        //발등
-        for (var q = 0; q < 3; q++){ var fx = k * (0.1 + q * 0.09); path([[fx - 0.025, 0.54], [fx + 0.025, 0.54], [fx + k * 0.03, 0.6]]); c.fillStyle = '#0c0a10'; c.fill(); }
-        c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(' + RED + ',' + (0.3 + 0.4 * pulse) + ')'; c.lineWidth = 0.005;
-        c.beginPath(); c.moveTo(k * 0.18, 0.03); c.lineTo(k * 0.24, 0.17); c.moveTo(k * 0.22, 0.26); c.lineTo(k * 0.19, 0.4); c.stroke(); c.restore();
-        glow(k * 0.27, 0.19, 0.03);   //무릎 관절 빛
-    });
-    //골반 + 허리 치마 장갑 (뾰족한 판 3장)
-    plate([[-0.13, -0.05], [0.13, -0.05], [0.16, 0.05], [-0.16, 0.05]], 1);
-    plate([[-0.05, 0.03], [0.05, 0.03], [0, 0.2]], 0, true);
-    plate([[-0.16, 0.03], [-0.07, 0.03], [-0.13, 0.15]], 1); plate([[0.07, 0.03], [0.16, 0.03], [0.13, 0.15]], 1);
-    //---------- 3. 몸통: 잘록한 허리 -> 넓은 가슴 (겹친 장갑판) ----------
-    plate([[-0.3, -0.5 + breathe], [0.3, -0.5 + breathe], [0.2, -0.28], [0.09, -0.06], [-0.09, -0.06], [-0.2, -0.28]], 1);   //가슴 바탕
-    plate([[-0.29, -0.52 + breathe], [-0.02, -0.5 + breathe], [-0.04, -0.36], [-0.21, -0.32]], 0, true);   //왼 가슴판
-    plate([[0.02, -0.5 + breathe], [0.29, -0.52 + breathe], [0.21, -0.32], [0.04, -0.36]], 0, true);       //오른 가슴판
-    for (var ab = 0; ab < 3; ab++){ var ay = -0.22 + ab * 0.05, aw = 0.09 - ab * 0.012; plate([[-aw, ay], [aw, ay], [aw - 0.01, ay + 0.035], [-aw + 0.01, ay + 0.035]], 2); }   //복근 마디
-    c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(' + RED + ',' + (0.4 + 0.4 * pulse) + ')';
-    for (var sl = 0; sl < 3; sl++) c.fillRect(-0.05 + sl * 0.035, -0.17 + sl * 0.0, 0.02, 0.006);   //배 통풍구 빛
-    c.restore();
-    //다이아몬드 반응로 (가슴 가운데) + 회전 고리, 공격 충전 때 더 밝게
-    var corePow = 0.6 + 0.4 * Math.sin(t * 0.12) + (b && b.atk == 'core' ? 0.9 : 0) + (b && b.atk == 'ring' ? 0.5 : 0);
-    path([[0, -0.4], [0.065, -0.3], [0, -0.2], [-0.065, -0.3]]); c.fillStyle = '#0a080d'; c.fill();
-    c.strokeStyle = '#8a80a6'; c.lineWidth = 0.008; c.stroke();
-    c.save(); c.globalCompositeOperation = 'lighter';
-    c.strokeStyle = 'rgba(' + RED + ',0.8)'; c.lineWidth = 0.004; c.beginPath(); c.ellipse(0, -0.3, 0.085, 0.03, t * 0.03, 0, Math.PI * 2); c.stroke();
-    var cr = 0.05 + 0.025 * corePow; c.drawImage(bulletSprite(RED), -cr * 1.7, -0.3 - cr * 1.7, cr * 3.4, cr * 3.4);
-    c.drawImage(bulletSprite('255,220,200'), -cr * 0.45, -0.3 - cr * 0.45, cr * 0.9, cr * 0.9);
-    c.restore();
-    //---------- 4. 팔: 오른팔 포신(개틀링), 왼팔 낫 칼날 ----------
-    var aimA = b ? b.aim : 0;
-    var clawUp = (b && b.atk == 'slam') ? (b.atkT < 55 ? -1.3 * Math.min(1, b.atkT / 20) : -1.3 + Math.min(1.7, (b.atkT - 55) * 0.45)) : 0;
-    c.save(); c.translate(0.42, -0.46); c.rotate(0.18 + (b && b.atk == 'gatling' ? aimA * 0.6 : 0.08 * Math.sin(t * 0.04)));
-    plate([[-0.05, -0.02], [0.06, -0.02], [0.05, 0.2], [-0.04, 0.2]], 1);                       //위팔
-    plate([[-0.07, 0.18], [0.08, 0.18], [0.07, 0.34], [-0.06, 0.34]], 0, true);                 //팔뚝 장갑
-    var spin = t * (b && b.atk == 'gatling' ? 0.8 : 0.04);
-    for (var gb = 0; gb < 4; gb++){ var gx = Math.cos(spin + gb * Math.PI / 2) * 0.035; c.fillStyle = gb % 2 ? '#1c1922' : '#4a435e'; c.fillRect(gx - 0.011, 0.34, 0.022, 0.2); }
-    c.fillStyle = '#0b0a0f'; c.fillRect(-0.05, 0.52, 0.1, 0.03);
-    c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(' + RED + ',0.6)'; c.lineWidth = 0.004;
-    for (var co = 0; co < 3; co++){ c.beginPath(); c.moveTo(-0.06, 0.22 + co * 0.04); c.lineTo(0.07, 0.22 + co * 0.04); c.stroke(); }   //에너지 코일
-    if (b && b.atk == 'gatling' && t % 3 == 0) c.drawImage(bulletSprite('255,200,120'), -0.07, 0.5, 0.14, 0.14);
-    c.restore(); c.restore();
-    c.save(); c.translate(-0.42, -0.46); c.rotate(-0.18 + clawUp + 0.07 * Math.sin(t * 0.035));
-    plate([[-0.06, -0.02], [0.05, -0.02], [0.04, 0.2], [-0.05, 0.2]], 1);
-    plate([[-0.08, 0.18], [0.07, 0.18], [0.06, 0.33], [-0.07, 0.33]], 0, true);
-    //낫 칼날: 팔뚝에서 길게 휘어 나온 칼날 + 붉게 빛나는 날
-    c.beginPath(); c.moveTo(-0.04, 0.3); c.quadraticCurveTo(-0.24, 0.42, -0.12, 0.72); c.quadraticCurveTo(-0.14, 0.48, 0.03, 0.33); c.closePath();
-    var bg = c.createLinearGradient(-0.2, 0.3, 0, 0.7); bg.addColorStop(0, '#2c2838'); bg.addColorStop(1, '#0d0b11'); c.fillStyle = bg; c.fill();
-    c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(' + RED + ',' + (0.6 + 0.35 * pulse) + ')'; c.lineWidth = 0.007;
-    c.beginPath(); c.moveTo(-0.04, 0.3); c.quadraticCurveTo(-0.24, 0.42, -0.12, 0.72); c.stroke(); c.restore();
-    c.restore();
-    //---------- 5. 어깨: 위로 솟은 칼날 장갑(3겹) + 왼쪽 미사일 포드 / 오른쪽 포신 ----------
-    [-1, 1].forEach(function(k){
-        plate([[k * 0.2, -0.6], [k * 0.5, -0.66], [k * 0.58, -0.5], [k * 0.46, -0.4], [k * 0.26, -0.44]], 1, true);
-        plate([[k * 0.3, -0.64], [k * 0.44, -0.9], [k * 0.5, -0.66]], 0, true);   //솟은 칼날
-        plate([[k * 0.44, -0.62], [k * 0.66, -0.8], [k * 0.56, -0.56]], 0);       //바깥 칼날
-        glow(k * 0.47, -0.52, 0.025);
-    });
-    c.fillStyle = '#0d0b11'; c.fillRect(-0.48, -0.6, 0.16, 0.08);
-    for (var my = 0; my < 2; my++) for (var mx = 0; mx < 3; mx++){ var lit = b && b.atk == 'missiles' && (mx + my + Math.floor(t / 4)) % 2; c.fillStyle = lit ? '#ff6a4a' : '#4a1418'; c.beginPath(); c.arc(-0.455 + mx * 0.055, -0.577 + my * 0.04, 0.013, 0, Math.PI * 2); c.fill(); }
-    plate([[0.37, -0.66], [0.44, -0.66], [0.43, -0.86], [0.38, -0.86]], 1);
-    glow(0.405, -0.87, 0.03);
-    //---------- 6. 머리: 앞으로 뾰족한 볏 투구 + V자 붉은 눈 + 입 가리개 ----------
-    plate([[-0.08, -0.6], [0.08, -0.6], [0.1, -0.68], [0.05, -0.78], [-0.05, -0.78], [-0.1, -0.68]], 1);
-    plate([[-0.03, -0.77], [0.03, -0.77], [0, -0.95]], 0, true);                                            //가운데 볏
-    plate([[-0.06, -0.74], [-0.2, -0.9], [-0.04, -0.79]], 0); plate([[0.06, -0.74], [0.2, -0.9], [0.04, -0.79]], 0);   //뒤로 젖힌 뿔
-    plate([[-0.05, -0.64], [0.05, -0.64], [0.03, -0.6], [-0.03, -0.6]], 2);                                  //입 가리개
-    path([[-0.075, -0.71], [0, -0.67], [0.075, -0.71], [0.07, -0.69], [0, -0.65], [-0.07, -0.69]]); c.fillStyle = '#070509'; c.fill();
-    c.save(); c.globalCompositeOperation = 'lighter';
-    var eyeA = 0.75 + 0.25 * Math.sin(t * 0.2);
-    c.strokeStyle = 'rgba(' + RED + ',' + eyeA + ')'; c.lineWidth = 0.012;
-    c.beginPath(); c.moveTo(-0.07, -0.703); c.lineTo(0, -0.668); c.lineTo(0.07, -0.703); c.stroke();
-    c.drawImage(bulletSprite(RED), -0.11, -0.73, 0.22, 0.08);
-    c.restore();
-    //장갑 틈의 붉은 에너지 줄 (몸을 따라 흐름)
-    c.save(); c.globalCompositeOperation = 'lighter';
-    c.strokeStyle = 'rgba(' + RED + ',' + (0.25 + 0.35 * pulse) + ')'; c.lineWidth = 0.005;
-    [[[-0.02, -0.47], [-0.1, -0.34], [-0.07, -0.08]], [[0.02, -0.47], [0.1, -0.34], [0.07, -0.08]], [[-0.21, -0.32], [-0.13, -0.12]], [[0.21, -0.32], [0.13, -0.12]]].forEach(function(ln){
-        c.beginPath(); c.moveTo(ln[0][0], ln[0][1]); for (var q = 1; q < ln.length; q++) c.lineTo(ln[q][0], ln[q][1]); c.stroke();
-    });
-    c.restore();
-    //맞을 때 번쩍
-    if (b && b.hitFlash > 0){ c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.3; c.drawImage(bulletSprite('255,120,90'), -0.4, -0.75, 0.8, 1.15); }
+//초승달 칼날 그리기 (손 위치에서 방향 a 로, 반지름 R). 바깥은 검은 금속, 안쪽 톱니, 날 끝은 붉게 빛남
+function drawCrescent(c, x, y, a, R, glowA){
+    c.save(); c.translate(x, y); c.rotate(a);
+    c.beginPath();
+    c.arc(0, 0, R, -1.25, 1.25);
+    c.arc(-R * 0.594, 0, R * 1.314, 0.807, -0.807, true);   //안쪽 호: 양 끝 뾰족, 가운데 두께 약 0.28R
+    c.closePath();
+    var g = c.createLinearGradient(0, -R, 0, R); g.addColorStop(0, '#5d6170'); g.addColorStop(0.5, '#262833'); g.addColorStop(1, '#4a4e5c');
+    c.fillStyle = g; c.fill();
+    c.strokeStyle = 'rgba(15,15,20,0.9)'; c.lineWidth = R * 0.02; c.stroke();
+    //안쪽 톱니 (밝은 회색 줄무늬)
+    c.strokeStyle = 'rgba(215,220,230,0.8)'; c.lineWidth = R * 0.03;
+    for (var i = -4; i <= 4; i++){ var aa = i * 0.16, ix = -R * 0.594 + Math.cos(aa) * R * 1.314, iy = Math.sin(aa) * R * 1.314; c.beginPath(); c.moveTo(ix, iy); c.lineTo(ix + R * 0.09, iy * 0.97); c.stroke(); }   //안쪽 날 톱니
+    //날 끝 빛
+    c.globalCompositeOperation = 'lighter';
+    c.strokeStyle = 'rgba(255,60,50,' + glowA + ')'; c.lineWidth = R * 0.035;
+    c.beginPath(); c.arc(0, 0, R, -1.2, 1.2); c.stroke();
     c.restore();
 }
+//보스 그리기 (원점 = 골반, 단위 = 몸 높이). pose: 0 평소, 1 칼 들어올림(예고), 2 베기, 3 질주(칼을 뒤로)
+function drawFinalBoss(c, x, y, s, t, b){
+    var face = b ? b.face : 1, pose = b ? b.pose : 0, pulse = 0.5 + 0.5 * Math.sin(t * 0.12);
+    var rage = b && b.life < FINAL_LIFE / 2;
+    c.save(); c.translate(x, y); c.scale(s * face, s);
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    function path(p){ c.beginPath(); c.moveTo(p[0][0], p[0][1]); for (var i = 1; i < p.length; i++) c.lineTo(p[i][0], p[i][1]); c.closePath(); }
+    //진홍 장갑판: 위는 밝은 진홍 -> 아래 어두운 적갈, 위쪽에 광택 줄
+    function red(p, dark){
+        var y0 = 9, y1 = -9; for (var i = 0; i < p.length; i++){ y0 = Math.min(y0, p[i][1]); y1 = Math.max(y1, p[i][1]); }
+        var g = c.createLinearGradient(0, y0, 0, y1);
+        if (dark){ g.addColorStop(0, '#8a1b1f'); g.addColorStop(1, '#3a0a0d'); } else { g.addColorStop(0, '#e2353a'); g.addColorStop(0.45, '#a8161d'); g.addColorStop(1, '#4a0b10'); }
+        path(p); c.fillStyle = g; c.fill();
+        c.strokeStyle = 'rgba(25,5,8,0.9)'; c.lineWidth = 0.006; c.stroke();
+        c.strokeStyle = 'rgba(255,215,215,0.55)'; c.lineWidth = 0.005;   //광택
+        c.beginPath(); c.moveTo(p[0][0], p[0][1]); c.lineTo(p[1][0], p[1][1]); c.stroke();
+    }
+    function steel(p){ path(p); var g = c.createLinearGradient(0, -0.6, 0, 0.6); g.addColorStop(0, '#6d717e'); g.addColorStop(1, '#23252d'); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(10,10,14,0.8)'; c.lineWidth = 0.005; c.stroke(); }
+    function gold(px, py, r){ c.fillStyle = '#d9a23a'; c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill(); c.fillStyle = '#7a5418'; c.beginPath(); c.arc(px, py, r * 0.5, 0, Math.PI * 2); c.fill(); }
+    var crouch = pose == 3 ? 0.04 : (pose == 1 ? 0.025 : 0);
+    //---------- 등 뒤 날개 지느러미 (뒤로 젖힌 칼날 모양) ----------
+    [-1, 1].forEach(function(k){
+        red([[k * 0.14, -0.4], [k * 0.4, -0.72 - (pose == 3 ? 0.05 : 0)], [k * 0.36, -0.52], [k * 0.22, -0.32]], true);
+        c.fillStyle = '#16171c'; path([[k * 0.36, -0.7], [k * 0.4, -0.72], [k * 0.37, -0.6]]); c.fill();
+    });
+    //---------- 다리: 날렵한 장갑 다리 + 갈퀴 발 ----------
+    [-1, 1].forEach(function(k){
+        var st = pose == 3 ? k * 0.05 : 0;
+        steel([[k * 0.04, 0.0], [k * 0.12, 0.0], [k * 0.13 + st, 0.22], [k * 0.06 + st, 0.22]]);
+        red([[k * 0.05, -0.01], [k * 0.14, 0.01], [k * 0.15 + st, 0.17], [k * 0.07 + st, 0.12]]);                    //허벅지 장갑
+        gold(k * 0.11 + st, 0.23, 0.028);                                                                             //무릎 금색 관절
+        red([[k * 0.06 + st, 0.24], [k * 0.17 + st, 0.23], [k * 0.15 + st, 0.42], [k * 0.08 + st, 0.42]]);           //정강이 (바깥으로 벌어짐)
+        red([[k * 0.15 + st, 0.25], [k * 0.21 + st, 0.3], [k * 0.16 + st, 0.36]], true);                               //정강이 날개
+        steel([[k * 0.04 + st, 0.42], [k * 0.17 + st, 0.42], [k * 0.24 + st, 0.5], [k * 0.02 + st, 0.5]]);           //발
+        c.fillStyle = '#121318';
+        for (var q = 0; q < 3; q++){ var fx = k * (0.05 + q * 0.07) + st; path([[fx - 0.018, 0.49], [fx + 0.018, 0.49], [fx + k * 0.02, 0.54]]); c.fill(); }
+    });
+    //---------- 허리 + 몸통 (잘록한 허리 -> 넓은 가슴, 날카로운 V자 장갑) ----------
+    c.save(); c.translate(0, crouch);
+    steel([[-0.07, -0.08], [0.07, -0.08], [0.08, 0.03], [-0.08, 0.03]]);
+    red([[-0.06, 0.0], [0.06, 0.0], [0, 0.1]], true);
+    red([[-0.21, -0.44], [0.21, -0.44], [0.15, -0.24], [0.06, -0.08], [-0.06, -0.08], [-0.15, -0.24]]);   //가슴
+    red([[-0.2, -0.45], [-0.02, -0.42], [-0.05, -0.28], [-0.16, -0.26]], true);                           //왼 가슴판
+    red([[0.02, -0.42], [0.2, -0.45], [0.16, -0.26], [0.05, -0.28]], true);
+    //가슴의 금빛 수정 등 (양쪽으로 비스듬한 빛 줄)
+    c.save(); c.globalCompositeOperation = 'lighter';
+    c.fillStyle = 'rgba(255,210,120,' + (0.55 + 0.3 * pulse) + ')';
+    path([[-0.16, -0.38], [-0.06, -0.35], [-0.07, -0.32], [-0.15, -0.34]]); c.fill();
+    path([[0.16, -0.38], [0.06, -0.35], [0.07, -0.32], [0.15, -0.34]]); c.fill();
+    c.drawImage(bulletSprite('255,90,60'), -0.05, -0.27, 0.1, 0.1);   //가슴 가운데 붉은 동력 빛
+    c.restore();
+    for (var ab = 0; ab < 3; ab++){ var ay = -0.2 + ab * 0.045; steel([[-0.05 + ab * 0.006, ay], [0.05 - ab * 0.006, ay], [0.045 - ab * 0.006, ay + 0.03], [-0.045 + ab * 0.006, ay + 0.03]]); }
+    //---------- 머리: 볏이 선 날렵한 투구 + 빛나는 눈 + 은색 입 가리개 ----------
+    var hy = -0.47;
+    red([[-0.06, hy], [0.06, hy], [0.07, hy - 0.08], [0.03, hy - 0.14], [-0.03, hy - 0.14], [-0.07, hy - 0.08]]);
+    red([[-0.012, hy - 0.13], [0.012, hy - 0.13], [0, hy - 0.24]], true);                                   //가운데 볏
+    red([[-0.04, hy - 0.12], [-0.11, hy - 0.22], [-0.02, hy - 0.14]], true); red([[0.04, hy - 0.12], [0.11, hy - 0.22], [0.02, hy - 0.14]], true);   //뒤로 뻗은 뿔
+    c.fillStyle = '#111217'; path([[-0.05, hy - 0.09], [0.05, hy - 0.09], [0.04, hy - 0.03], [-0.04, hy - 0.03]]); c.fill();
+    steel([[-0.025, hy - 0.035], [0.025, hy - 0.035], [0.018, hy + 0.0], [-0.018, hy + 0.0]]);               //입 가리개
+    c.save(); c.globalCompositeOperation = 'lighter';
+    var eyeRGB = rage ? '255,70,60' : '120,220,255';
+    c.strokeStyle = 'rgba(' + eyeRGB + ',0.95)'; c.lineWidth = 0.012;
+    c.beginPath(); c.moveTo(-0.04, hy - 0.07); c.lineTo(-0.012, hy - 0.058); c.moveTo(0.04, hy - 0.07); c.lineTo(0.012, hy - 0.058); c.stroke();
+    c.drawImage(bulletSprite(eyeRGB), -0.06, hy - 0.095, 0.12, 0.06);
+    c.restore();
+    //---------- 어깨 (날카로운 장갑) ----------
+    [-1, 1].forEach(function(k){ red([[k * 0.16, -0.48], [k * 0.3, -0.47], [k * 0.33, -0.38], [k * 0.22, -0.34]]); gold(k * 0.26, -0.4, 0.02); });
+    c.restore();
+    //---------- 팔 + 초승달 칼날 ----------
+    //포즈별 팔 각도: 평소 아래로 / 예고 위로 들어올림 / 베기 앞으로 교차 / 질주 뒤로
+    var armA = [0.35, -2.1, 1.25, 1.9][pose], bladeA = [0.9, -2.4, 0.4, 2.7][pose];
+    var sway = Math.sin(t * 0.08) * 0.08;
+    [-1, 1].forEach(function(k){
+        c.save(); c.translate(k * 0.27, -0.38 + crouch);
+        c.scale(k, 1); c.rotate(armA * 0.5 + sway * k);
+        steel([[-0.03, 0], [0.03, 0], [0.03, 0.15], [-0.03, 0.15]]);
+        red([[-0.045, 0.13], [0.05, 0.13], [0.045, 0.27], [-0.04, 0.27]]);   //팔뚝 장갑
+        gold(0, 0.14, 0.018);
+        steel([[-0.035, 0.27], [0.035, 0.27], [0.03, 0.31], [-0.03, 0.31]]);   //손
+        drawCrescent(c, 0.0, 0.3, bladeA * 0.5 + 0.3, 0.32, 0.5 + 0.45 * pulse);
+        c.restore();
+    });
+    //맞을 때 번쩍
+    if (b && b.hitFlash > 0){ c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35; c.drawImage(bulletSprite('255,160,140'), -0.3, -0.7, 0.6, 1.2); }
+    c.restore();
+}
+//보스 움직임/공격: 매우 빠르게 화면을 누비다가 자주 달려들어 양손 칼날로 베기
 function finalBossUpdate(){
     var b = finalBoss; if (!b || status != 2) return;
     gdEnsureListed(b.e, b.dying);
-    var W = theCanvas.clientWidth, H = theCanvas.clientHeight, c = Context3, pc = playerCenter();
+    var W = theCanvas.clientWidth, H = theCanvas.clientHeight, c = Context3, pc = playerCenter(), e = b.e;
     b.t++;
-    var vx = W / 2 + cityEnd_x, vy = H / 4 + cityEnd_y, RISE = 200;
-    //다가왔다 물러났다(약 13초 주기) + 좌우로 이동
-    var dz = 0.5 - 0.5 * Math.cos(b.t * 0.0075);
-    var tx = W / 2 + Math.sin(b.t * 0.005) * W * 0.12, ty = H * (0.36 + 0.08 * dz), ts = H * (0.17 + 0.09 * dz);   //(날개까지 화면에 들어오게)
+    var rage = b.life < FINAL_LIFE / 2, spd = rage ? 1.35 : 1;
+    //크기: 사람만 한 크기, 가까이(화면 아래) 올수록 크게
+    function sizeAt(yy){ var d = Math.max(0, Math.min(1, (yy - H * 0.25) / (H * 0.5))); return H * (0.1 + 0.13 * d); }
     if (b.phase == 'rise'){
-        var k = Math.min(1, b.t / RISE), e = 1 - Math.pow(1 - k, 3);
-        b.x = vx + (tx - vx) * e; b.y = vy + (ty - vy) * e; b.s = 20 + (ts - 20) * e;
-        if (b.t % 25 == 0){ shakeUntil = Math.max(shakeUntil, gameTime + 10); try { crash01_sound.currentTime = 0; crash01_sound.play(); } catch (err) {} }   //쿵쿵 걸어옴
-        if (k >= 1){ b.phase = 'fight'; b.cool = 60; }
-    } else { b.x = tx; b.y = ty; b.s = ts; }
+        //도로 끝에서 빛과 함께 착지하듯 날아옴
+        var k = Math.min(1, b.t / 120), ek = 1 - Math.pow(1 - k, 3), home = aimHome();
+        b.x = home.x + (W / 2 - home.x) * ek; b.y = home.y + (H * 0.36 - home.y) * ek; b.pose = 3;
+        if (k >= 1){ b.phase = 'fight'; b.pose = 0; b.cool = 40; shakeUntil = Math.max(shakeUntil, gameTime + 12); try { crash01_sound.currentTime = 0; crash01_sound.play(); } catch (err) {} }
+    }
+    b.s = sizeAt(b.y);
     var alpha = 1;
     if (b.dying){
-        b.dying++;
-        if (b.dying % 5 == 0){
-            var bp = fbPt((Math.random() - 0.5) * 0.9, -0.8 + Math.random() * 1.3);
-            burst(bp.x, bp.y, Math.random() < 0.5 ? '255,200,120' : '255,90,70', 20);
-            try { c.drawImage(explosionImage01, bp.x - 90, bp.y - 90, 180, 180); } catch (err) {}
-            if (b.dying % 15 == 0){ try { explosion_sound.currentTime = 0; explosion_sound.play(); } catch (err) {} }
-            shakeUntil = Math.max(shakeUntil, gameTime + 8);
+        b.dying++; b.pose = 0;
+        if (b.dying % 6 == 0){
+            var bp = fbPt((Math.random() - 0.5) * 0.6, -0.5 + Math.random() * 0.9);
+            burst(bp.x, bp.y, Math.random() < 0.5 ? '255,200,120' : '255,90,70', 18);
+            try { c.drawImage(explosionImage01, bp.x - 60, bp.y - 60, 120, 120); } catch (err) {}
+            if (b.dying % 18 == 0){ try { explosion_sound.currentTime = 0; explosion_sound.play(); } catch (err) {} }
+            shakeUntil = Math.max(shakeUntil, gameTime + 6);
         }
-        b.y += b.dying * 0.15; alpha = Math.max(0, 1 - Math.max(0, b.dying - 150) / 90);
+        b.x += Math.sin(b.dying * 0.9) * 2; alpha = Math.max(0, 1 - Math.max(0, b.dying - 150) / 90);
         if (b.dying == 200){ gdFinalBlast = { t: 0, x: b.x, y: b.y - b.s * 0.3, spawn: false }; }
-        if (b.dying > 240){ b.e.enemyy = null; b.e.gdRect = null; finalBoss = null; gdVictoryStart(); return; }   //미션 성공 -> 다음 스테이지
+        if (b.dying > 240){ e.enemyy = null; e.gdRect = null; finalBoss = null; gdVictoryStart(); return; }
+    }
+    //잔상 (빠르게 움직일 때)
+    b.trail.push({ x: b.x, y: b.y, s: b.s }); if (b.trail.length > 6) b.trail.shift();
+    var fast = b.atk == 'melee' || b.atk == 'blink' || b.dash;
+    if (fast && !b.dying){
+        c.save(); c.globalCompositeOperation = 'lighter';
+        for (var ti = 0; ti < b.trail.length - 1; ti++){ var tr = b.trail[ti], ta = 0.12 + ti * 0.05; c.globalAlpha = ta; c.drawImage(bulletSprite('255,60,50'), tr.x - tr.s * 0.3, tr.y - tr.s * 0.6, tr.s * 0.6, tr.s * 1.1); }
+        c.restore();
     }
     c.save(); c.globalAlpha = alpha;
     drawFinalBoss(c, b.x, b.y, b.s, b.t, b);
     c.restore();
     if (b.hitFlash > 0) b.hitFlash--;
-    //맞는 영역
-    b.e.gdRect = (b.dying || b.phase == 'rise') ? null : { x: b.x - b.s * 0.45, y: b.y - b.s * 0.85, w: b.s * 0.9, h: b.s * 1.4 };
-    b.e.enemyx = b.x - b.s * 0.45; b.e.enemyy = b.y - b.s * 0.8; b.e.enemyw = b.s * 0.9; b.e.enemyh = b.s * 1.35; b.e.enemy_life = b.life;
+    //맞는 영역 (몸통 + 칼날 일부)
+    e.gdRect = (b.dying || b.phase == 'rise') ? null : { x: b.x - b.s * 0.32, y: b.y - b.s * 0.72, w: b.s * 0.64, h: b.s * 1.25 };
+    e.enemyx = b.x - b.s * 0.32; e.enemyy = b.y - b.s * 0.72; e.enemyw = b.s * 0.64; e.enemyh = b.s * 1.25; e.enemy_life = b.life;
     if (b.dying || b.phase != 'fight') return;
-    b.aim = Math.max(-1, Math.min(1, (pc.x - b.x) / (W * 0.5)));
-    var rage = b.life < FINAL_LIFE / 2;   //체력 반 아래: 더 빠르고 더 많이
-    //공격 고르기
+    //플레이어가 PARRY/CLASH 로 받아치면(기존 근접전 처리가 gdState 를 retreat 로 바꿈) -> 뒤로 튕겨남
+    if (e.gdState == 'retreat' && b.atk == 'melee' && b.mState != 'retreat'){ b.mState = 'retreat'; b.mT = 0; b.pose = 3; }
+    //다음 공격 고르기
     if (!b.atk){
+        //공격 사이: 빠르게 다른 자리로 질주
+        if (!b.dash || Math.hypot(b.dash.x - b.x, b.dash.y - b.y) < 12){ b.dash = { x: W * (0.15 + Math.random() * 0.7), y: H * (0.28 + Math.random() * 0.16) }; }
+        b.x += (b.dash.x - b.x) * 0.09 * spd; b.y += (b.dash.y - b.y) * 0.09 * spd;
+        b.face = pc.x < b.x ? -1 : 1; b.pose = 3;
+        e.gdState = null;
         if (--b.cool > 0) return;
-        var pool = FB_ATTACKS.filter(function(a){ return a != b.last && !(a == 'summon' && minorCount() >= 3); });
-        b.atk = pool[Math.floor(Math.random() * pool.length)]; b.last = b.atk; b.atkT = 0;
-        if (b.atk == 'core') popText.push({ x: b.x, y: b.y - b.s * 0.9, text: 'CORE BEAM', t: 0, col: '#ff6a5a' });
-        if (b.atk == 'slam'){ fbLanes = fbPickLanes(rage); popText.push({ x: b.x, y: b.y - b.s * 0.9, text: 'GROUND SLAM', t: 0, col: '#ffb46a' }); }
+        var pool = FB_ATTACKS.filter(function(a){ return a != b.last || a == 'melee'; });
+        b.atk = pool[Math.floor(Math.random() * pool.length)]; b.last = b.atk; b.atkT = 0; b.dash = null;
+        if (b.atk == 'melee'){ b.mState = 'charge'; b.mT = 0; b.side = pc.x < W / 2 ? 1 : -1; try { alam_sound.currentTime = 0; alam_sound.play(); setTimeout(function(){ try { alam_sound.pause(); } catch (e2) {} }, 350); } catch (err) {} }
     }
     b.atkT++;
-    var T = b.atkT, done = false;
-    if (b.atk == 'gatling'){
-        //오른팔 개틀링: 좌우로 쓸며 연사
-        var gp = fbPt(0.55, 0.05), gap = rage ? 4 : 6;
-        if (T % gap == 0){ var ga = angTo(gp.x, gp.y, pc.x, pc.y) + Math.sin(T * 0.07) * 0.45; eShoot(b.e, gp.x, gp.y, ga, 4.4, 'aim'); if (rage) eShoot(b.e, gp.x, gp.y, ga + 0.18, 4.4, 'aim'); if (T % (gap * 2) == 0) gdEnemySfx('drone'); }
-        if (T > 110) done = true;
-    } else if (b.atk == 'missiles'){
-        //어깨 포드: 유도 미사일 연발
-        var n = rage ? 9 : 6;
-        if (T % 10 == 0 && T / 10 <= n){ var mp = fbPt(-0.43, -0.6); eShoot(b.e, mp.x, mp.y, -Math.PI / 2 + (Math.random() - 0.5) * 1.6, 3.2, 'homing'); gdEnemySfx('homing'); }
-        if (T > n * 10 + 30) done = true;
-    } else if (b.atk == 'core'){
-        //가슴 반응로: 굵은 붉은 광선 (화가 나면 두 번)
-        var shots = rage ? 2 : 1;
-        if (T == 1 || (shots == 2 && T == 75)){
-            eLasers.push({ owner: null, big: true, posFn: function(){ return finalBoss && !finalBoss.dying ? fbPt(0, -0.3) : null; }, t: 0, ang: null, hit: false, w: 84, ch: 95, fire: 45, rgb: '255,40,40' });
-            gdEnemySfx('lcharge');
-        }
-        if (T > (shots == 2 ? 220 : 150)) done = true;
-    } else if (b.atk == 'ring'){
-        //반응로에서 원형 탄막 여러 겹
-        var waves = rage ? 4 : 3;
-        if (T % 28 == 1 && T / 28 < waves){ var cp = fbPt(0, -0.3), m = rage ? 20 : 16, off = T * 0.11; for (var q = 0; q < m; q++) eShoot(b.e, cp.x, cp.y, off + q * Math.PI * 2 / m, 3, 'ring'); gdEnemySfx('ring'); }
-        if (T > waves * 28 + 20) done = true;
-    } else if (b.atk == 'slam'){
-        //갈퀴 팔을 들어 땅을 내려침: 붉게 표시된 줄에서 불기둥이 솟음 -> 표시 안 된 줄로 피하기
-        if (T == 58){
-            shakeUntil = Math.max(shakeUntil, gameTime + 20); camKick = 0.15;
-            try { explosion_sound.currentTime = 0; explosion_sound.play(); } catch (err) {}
-            gdVibrate(200);
-            if (fbLanes && gameTime >= playerInvulUntil && gameTime >= dashInvulUntil && ready_time <= 0){
-                var lw = W / fbLanes.length, li = Math.floor(pc.x / lw);
-                if (fbLanes[Math.max(0, Math.min(fbLanes.length - 1, li))]){ burst(pc.x, pc.y, '255,150,80', 20); hitPlayerBy(b.e); }
+    var done = false;
+    if (b.atk == 'melee'){
+        //근접: 플레이어 옆으로 번개처럼 달려듦 -> 양손 칼 들어올림(예고: 이때 먼저 베면 PARRY) -> X자로 베기 -> 뒤로 물러남
+        b.mT++;
+        if (b.mState == 'charge'){
+            var tx = pc.x + b.side * 150, ty = pc.y - 100;
+            b.x += (tx - b.x) * 0.16 * spd; b.y += (ty - b.y) * 0.16 * spd;
+            b.face = pc.x < b.x ? -1 : 1; b.pose = 3; e.gdState = 'charge'; e.gdStateT = b.mT;
+            if (Math.hypot(b.x - pc.x, b.y - pc.y) < MELEE_RANGE + 20 || b.mT > 60){ b.mState = 'windup'; b.mT = 0; }
+        } else if (b.mState == 'windup'){
+            b.pose = 1; e.gdState = 'windup'; e.gdStateT = b.mT;
+            b.x += Math.sin(b.mT * 1.3) * 1.5;
+            if (b.mT > (rage ? 16 : 24)){ b.mState = 'slash'; b.mT = 0; try { sword_sound.currentTime = 0; sword_sound.play(); } catch (err) {} }
+        } else if (b.mState == 'slash'){
+            b.pose = 2; e.gdState = 'slash'; e.gdStateT = b.mT;
+            if (b.mT <= ENEMY_HIT_FRAME){ b.x += (pc.x - b.x) * 0.2; b.y += (pc.y - 60 - b.y) * 0.15; }
+            if (b.mT == 1 && gameTime - lastSlash < 8){ gdClash(e); b.mState = 'retreat'; b.mT = 0; }
+            else if (b.mT == ENEMY_HIT_FRAME){
+                enemySlashHit(e);
+                slashes.push({ x: b.x, y: b.y - b.s * 0.3, dir: -b.face, R: b.s * 0.9, t: 0, life: 12, cross: true, foe: true });   //X자 칼자국
             }
+            if (b.mT > 14){
+                //화나면 한 번 더 이어서 벰
+                if (rage && !b.combo){ b.combo = true; b.mState = 'windup'; b.mT = 8; }
+                else { b.mState = 'retreat'; b.mT = 0; b.combo = false; }
+            }
+        } else if (b.mState == 'retreat'){
+            b.pose = 3; e.gdState = 'retreat';
+            b.y += (H * 0.3 - b.y) * 0.12; b.x += (b.x < W / 2 ? -1 : 1) * 6;
+            if (b.mT > 30){ done = true; e.gdState = null; }
         }
-        if (T > 90){ done = true; fbLanes = null; }
-    } else if (b.atk == 'summon'){
-        //로봇형 드론 부르기
-        if (T == 10 || T == 30 || (rage && T == 50)){
-            var d = foeMakeEnemy(10), sp = fbPt(0, -0.3);
-            if (d){ d.gdDrone = { st: 'enter', t: 0, robo: true, life: 3, jx: sp.x, jy: sp.y, tx: W * (0.2 + Math.random() * 0.6), ty: H * (0.5 + Math.random() * 0.12), x: sp.x, y: sp.y }; d.enemyx = sp.x; d.enemyy = sp.y; d.enemyw = 30; d.enemyh = 30; d.enemy_life = 3; }
-            try { warp_sound.currentTime = 0; warp_sound.play(); } catch (err) {}
+    } else if (b.atk == 'throw'){
+        //칼날 두 자루를 던짐: 플레이어 쪽으로 회전하며 날아갔다가 되돌아옴
+        b.pose = 2;
+        if (b.atkT == 8){
+            for (var k2 = -1; k2 <= 1; k2 += 2){
+                var a = angTo(b.x, b.y, pc.x, pc.y) + k2 * 0.35;
+                fbBlades.push({ x: b.x + k2 * b.s * 0.3, y: b.y - b.s * 0.2, vx: Math.cos(a) * 11 * spd, vy: Math.sin(a) * 11 * spd, t: 0, spin: 0, back: false, hit: false });
+            }
+            try { sword_sound.currentTime = 0; sword_sound.play(); } catch (err) {}
         }
-        if (T > 60) done = true;
+        if (b.atkT > 20 && !fbBlades.length) done = true;
+        if (b.atkT > 150){ fbBlades = []; done = true; }
+    } else if (b.atk == 'wave'){
+        //칼바람: 칼을 휘둘러 붉은 빛 칼날 파동을 부채꼴로 날림 (화나면 두 번)
+        b.pose = b.atkT % 30 < 15 ? 1 : 2;
+        if (b.atkT == 14 || (rage && b.atkT == 44)){
+            var ba = angTo(b.x, b.y, pc.x, pc.y), n = rage ? 7 : 5;
+            for (var q = 0; q < n; q++) eShoot(e, b.x, b.y - b.s * 0.2, ba + (q - (n - 1) / 2) * 0.17, 5.5 * spd, 'spread');
+            gdEnemySfx('laser'); try { sword_sound.currentTime = 0; sword_sound.play(); } catch (err) {}
+        }
+        if (b.atkT > (rage ? 70 : 40)) done = true;
+    } else if (b.atk == 'blink'){
+        //순간이동: 사라졌다가 플레이어 반대쪽에 나타나 바로 근접 공격
+        if (b.atkT == 1){ burst(b.x, b.y - b.s * 0.3, '255,80,70', 24); try { warp_sound.currentTime = 0; warp_sound.play(); } catch (err) {} }
+        if (b.atkT == 10){ b.x = Math.max(W * 0.12, Math.min(W * 0.88, pc.x + (pc.x < W / 2 ? 1 : -1) * 200)); b.y = Math.max(H * 0.3, pc.y - 160); burst(b.x, b.y - b.s * 0.3, '255,80,70', 24); }
+        if (b.atkT > 14){ b.atk = 'melee'; b.mState = 'windup'; b.mT = 0; b.face = pc.x < b.x ? -1 : 1; b.side = pc.x < b.x ? 1 : -1; }
     }
-    if (done){ b.atk = null; b.cool = rage ? 35 : 70; }
+    //던진 칼날 이동 + 맞추기 (돌아오는 부메랑)
+    for (var i = fbBlades.length - 1; i >= 0; i--){
+        var bl = fbBlades[i]; bl.t++; bl.spin += 0.5;
+        if (!bl.back && bl.t > 32) bl.back = true;
+        if (bl.back){ var ra = angTo(bl.x, bl.y, b.x, b.y); bl.vx += Math.cos(ra) * 1.1; bl.vy += Math.sin(ra) * 1.1; bl.vx *= 0.94; bl.vy *= 0.94; if (Math.hypot(bl.x - b.x, bl.y - b.y) < 40){ fbBlades.splice(i, 1); continue; } }
+        bl.x += bl.vx; bl.y += bl.vy;
+        if (!bl.hit && gameTime >= playerInvulUntil && gameTime >= dashInvulUntil && ready_time <= 0 && Math.abs(bl.x - pc.x) < playerWidth * 0.3 + 18 && Math.abs(bl.y - pc.y) < playerHeight * 0.3 + 18){
+            bl.hit = true; burst(pc.x, pc.y, '255,120,100', 16); hitPlayerBy(e);
+        }
+    }
+    if (done){ b.atk = null; b.cool = rage ? 18 : 34; b.dash = null; }
 }
 //땅 내려치기 줄 고르기: 5줄 중 3줄(화나면 4줄) 위험, 적어도 한 줄은 안전
 function fbPickLanes(rage){
@@ -8801,7 +8824,14 @@ function fbPickLanes(rage){
 }
 //땅 내려치기 경고/불기둥 그리기 (기체 앞에 보이게)
 function drawFbLanes(){
-    var b = finalBoss; if (!b || b.atk != 'slam' || !fbLanes) return;
+    var b = finalBoss; if (!b) return;
+    //던진 초승달 칼날 (회전하며 날아가는 모습, 기체 앞에 보이게)
+    for (var i = 0; i < fbBlades.length; i++){
+        var bl = fbBlades[i], R = 26 + 30 * depthScale(bl.y);
+        Context.save(); Context.globalCompositeOperation = 'lighter'; Context.drawImage(bulletSprite('255,60,50'), bl.x - R * 1.1, bl.y - R * 1.1, R * 2.2, R * 2.2); Context.restore();
+        drawCrescent(Context, bl.x, bl.y, bl.spin, R, 0.9);
+    }
+    if (b.atk != 'slam' || !fbLanes) return;
     var c = Context, W = scrW(), H = scrH(), lw = W / fbLanes.length, y0 = H * 0.42, T = b.atkT;
     c.save();
     for (var i = 0; i < fbLanes.length; i++){
