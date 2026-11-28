@@ -8552,10 +8552,17 @@ function gdVictoryUpdate(){
     }
     //축하 불꽃
     if (v.t < 200 && v.t % 10 == 0) burst(W * (0.2 + Math.random() * 0.6), H * (0.2 + Math.random() * 0.3), Math.random() < 0.5 ? '255,220,120' : '150,220,255', 20);
-    //다음 스테이지 (마지막 스테이지면 엔딩)
-    if (v.t == 330){
-        if (gdStage < GD_STAGES.length) gdNextStage();
-        else { gdVictory = null; gameEnd(0); }
+    //(변경) 다음 스테이지로 가지 않고, 화면이 서서히 어두워지며 메인화면으로 나감
+    if (v.t > 250){
+        var fk = Math.min(1, (v.t - 250) / 90);
+        c.save(); c.fillStyle = 'rgba(0,0,0,' + fk + ')'; c.fillRect(0, 0, W, H); c.restore();
+        if (v.t == 251){ try { if (audio && audio.fadeOut) audio.fadeOut(1.6); else audio.pause(); } catch (e) {} }
+    }
+    if (v.t == 345){
+        //최고 점수 저장 (메인화면에 표시)
+        try { var bs = parseInt(localStorage.getItem('best_score') || '0'); localStorage.setItem('current_score', gameScore); localStorage.setItem('current_time', gameTime); if (parseInt(gameScore) > bs){ localStorage.setItem('best_score', gameScore); localStorage.setItem('best_time', gameTime); localStorage.setItem('before_score', gameScore); localStorage.setItem('before_time', gameTime); } } catch (e) {}
+        try { if (typeof $ != 'undefined') $("#GameCanvas").fadeOut(400); } catch (e) {}
+        setTimeout(function(){ location.replace('index.html'); }, 450);
     }
 }
 //다음 스테이지: 점수/목숨/무기 강화는 그대로, 적·보스·시간은 처음부터 (한 단계 더 어렵게), 다시 출격
