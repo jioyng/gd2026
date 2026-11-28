@@ -1257,7 +1257,7 @@ function spawnRail(){
     var sx = playerX + playerWidth * 0.67, sy = playerY + playerHeight * 0.0;   //오른쪽 어깨 총구
     var spread = powerLevel >= 4 ? [-1, 0, 1] : (powerLevel >= 2 ? [-0.5, 0.5] : [0]);
     spread.forEach(function(o){
-        railShots.push({ x: sx + o * 14, y: sy, tx: aimX + o * 26, ty: aimY + o * 10, sx: sx, sy: sy, life: 0 });
+        railShots.push({ x: sx + o * 14, y: sy, tx: aimX + o * 5, ty: aimY + o * 2, sx: sx, sy: sy, life: 0 });
     });
 }
 function railUpdate(){
@@ -1375,13 +1375,13 @@ function dronePos(i){
 }
 function fireDroneLasers(tx, ty){
     try { laser_sound.currentTime = 0; laser_sound.play(); } catch (e) {}
-    var spreadX = 70 + Math.random() * 40, spreadY = 34 + Math.random() * 20;
+    var spreadX = 18 + Math.random() * 14, spreadY = 9 + Math.random() * 8;   //조준점 쪽으로 초점이 모이게 (살짝만 벌어짐)
     var pc = playerCenter();
     for (var i = 0; i < 4; i++){
         var dp = dronePos(i), ox = dp.x < pc.x ? -1 : 1, oy = dp.y < pc.y - playerHeight * 0.12 ? -1 : 1;   //드론이 있는 쪽으로 벌어지게 (빔이 엇갈리지 않음)
         var offs = [[0, 0], [0, 0], [0, 0], [0, 0]]; offs[i] = [ox, oy];
-        var ex = tx + offs[i][0] * spreadX * (0.5 + Math.random() * 0.7) + (Math.random() - 0.5) * 30;
-        var ey = ty + offs[i][1] * spreadY * (0.5 + Math.random() * 0.7) + (Math.random() - 0.5) * 20;
+        var ex = tx + offs[i][0] * spreadX * (0.5 + Math.random() * 0.7) + (Math.random() - 0.5) * 10;
+        var ey = ty + offs[i][1] * spreadY * (0.5 + Math.random() * 0.7) + (Math.random() - 0.5) * 6;
         droneBeams.push({ d: i, x1: ex, y1: ey, t: -i * 2, life: 12, dmg: 0.8 + powerLevel * 0.15 });
     }
 }
@@ -1415,14 +1415,16 @@ function droneUpdate(c){
             damageEnemiesLine(x0, y0, bm.x1, bm.y1, 10, bm.dmg);
             hitEnemyMissilesLine(x0, y0, bm.x1, bm.y1, 10);
         }
-        var f = 1 - bm.t / bm.life, wd = (3 + 9 * depthScale(y0)) * (0.4 + f);
-        c.strokeStyle = 'rgba(' + wcol('laserOut') + ',' + (0.35 * f) + ')'; c.lineWidth = wd * 2.4;
+        //파워(에너지 캡슐)에 따라 굵기/밝기: 처음엔 가는 선, 먹을수록 굵고 강하게
+        var pw = 0.22 + 0.156 * Math.min(5, powerLevel);
+        var f = 1 - bm.t / bm.life, wd = (2 + 8 * depthScale(y0)) * (0.4 + f) * pw;
+        c.strokeStyle = 'rgba(' + wcol('laserOut') + ',' + (0.35 * f * pw) + ')'; c.lineWidth = wd * 2.4;
         c.beginPath(); c.moveTo(x0, y0); c.lineTo(bm.x1, bm.y1); c.stroke();
         c.strokeStyle = 'rgba(' + wcol('laserMid') + ',' + (0.8 * f) + ')'; c.lineWidth = wd;
         c.beginPath(); c.moveTo(x0, y0); c.lineTo(bm.x1, bm.y1); c.stroke();
         c.strokeStyle = 'rgba(' + wcol('laserCore') + ',' + f + ')'; c.lineWidth = wd * 0.35;
         c.beginPath(); c.moveTo(x0, y0); c.lineTo(bm.x1, bm.y1); c.stroke();
-        var es = 14 + 20 * f;
+        var es = (14 + 20 * f) * (0.35 + 0.65 * pw);
         c.drawImage(bulletSprite(wcol('laser')), bm.x1 - es, bm.y1 - es, es * 2, es * 2);
         c.drawImage(bulletSprite(wcol('laser')), x0 - es * 0.6, y0 - es * 0.6, es * 1.2, es * 1.2);
     }
