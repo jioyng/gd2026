@@ -299,9 +299,12 @@ window.GDAudio = (function () {
     },
     fadeIn: function (el, sec, vol) { setVol(el, vol == null ? 0.85 : vol, sec || 1); },
     fadeOut: function (el, sec, then) {
+      if (el && el._synth) { el.fadeOut(sec || 0.8, then); return; }   //코드로 연주하는 배경음악
       setVol(el, 0, sec || 0.8);
       setTimeout(function () { try { el.pause(); } catch (e) {} if (then) then(); }, (sec || 0.8) * 1000 + 50);
     },
-    resume: function () { if (ctx && ctx.state !== 'running') ctx.resume(); }
+    resume: function () { if (ctx && ctx.state !== 'running') ctx.resume(); },
+    //자체 작곡 배경음악(js/music.js)이 쓰는 소리 출구
+    _engine: function () { ensure(); return ctx ? { ctx: ctx, out: musicIn, rev: reverbIn } : null; }
   };
 })();

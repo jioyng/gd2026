@@ -6,7 +6,7 @@
   <!--<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">-->
   <!--<meta name="viewport" content="width=device-width, user-scalable=no">  -->
   <meta name="viewport" content="width=device-width,height=device-height, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, target-densitydpi=medium-dpi" />
-  <link rel="stylesheet" href="./css/style.css?v=20261129c">
+  <link rel="stylesheet" href="./css/style.css?v=20261129d">
   <link rel="manifest" href="./manifest.json">
   <!--마지막으로 PWA가 Safari에서는 잘 인식하지 않는 경우 가 있습니다. 그것을 대비, 출처: https://uxgjs.tistory.com/225 [UX 공작소] -->
   <!-- <link rel="apple-touch-icon" href="touch-icon-iphone.png">
@@ -17,9 +17,10 @@
     <!--<script type="text/javascript" src="https://code.jquery.com/jquery-2.1.0.min.js" ></script>-->
     <script type="text/javascript" src="./js/jquery-3.3.1.min.js"></script>   
     <!-- <script type="text/javascript" src="./js/hammer.js"></script>   -->
-    <script type="text/javascript" src="./js/Common.js?v=20261129c"></script>
-    <script type="text/javascript" src="./js/audiofx.js?v=20261129c"></script>
-    <script type="text/javascript" src="./js/voice.js?v=20261129c"></script>
+    <script type="text/javascript" src="./js/Common.js?v=20261129d"></script>
+    <script type="text/javascript" src="./js/audiofx.js?v=20261129d"></script>
+    <script type="text/javascript" src="./js/voice.js?v=20261129d"></script>
+    <script type="text/javascript" src="./js/music.js?v=20261129d"></script>
   </head>
   <link rel="icon" href="img/v2/app-icon-96.png">
 <link rel="apple-touch-icon" href="img/v2/app-icon-180.png">
@@ -313,12 +314,8 @@
     */
 	
 
-    //배경음악 사운드 로드
-	var audio = new Audio();
-	audio.src = "./sound/sound01.ogg";
-	window.addEventListener("load",audio, false);
-	//배경음악 음색 다듬기(느낌은 그대로, 더 깔끔하고 공간감 있게)
-	audio = GDAudio.sound(audio, { music: true, volume: 0.8 });
+    //배경음악: 예전 파일 대신 자체 작곡 곡(원래 곡의 조성/빠르기/분위기에 맞춤)
+	var audio = GDMusic.track('battle', { volume: 0.8 });   //배경음악: 자체 작곡(코드로 연주) - 전투 곡
 
 
     /*추가된 부분: 종료되면 처음부터 다시 재생*/
@@ -625,9 +622,9 @@
     for (var q in ES) window.eSfx[q] = GDAudio.sound(new Audio('./sound/' + ES[q][0] + '.ogg'), { volume: ES[q][1], vary: ES[q][2], maxDur: ES[q][3] });
   })();
   </script>
-  <script src="./js/spacebg.js?v=20261129c"></script>
-  <script src="./js/city.js?v=20261129c"></script>
-  <script src="stage01.js?v=20261129c"></script>
+  <script src="./js/spacebg.js?v=20261129d"></script>
+  <script src="./js/city.js?v=20261129d"></script>
+  <script src="stage01.js?v=20261129d"></script>
   </div>
  </body> 
 

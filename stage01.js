@@ -392,7 +392,7 @@ function playerFire(tx, ty){
 }
 
 function autoFire(){
-    if (!ONE_HAND || !autoFireOn || status != 2 || ready_time > 0) return;
+    if (!ONE_HAND || !autoFireOn || status != 2 || ready_time > 0 || window.__gdDying) return;
     var gap = Math.max(4, Math.round((AUTO_FIRE_GAP[skill] || 20) / (1 + 0.22 * powerLevel)));   //파워가 오르면 연사 빨라짐
     if (gameTime - lastAutoFire < gap) return;
     lastAutoFire = gameTime;
@@ -2187,6 +2187,59 @@ function gdStoryTick(){
     var sc = parseInt(gameScore) || 0, mile = Math.floor(sc / 10000);
     if (mile > gdStory.score){ gdStory.score = mile; gdSay('score' + mile, '좋아, 이대로 M.A.I까지 간다!', '이대로 M.A.I까지 가자!', 1); }
 }
+//마지막 폭발 연출: 큰 불덩이 -> 연쇄 폭발 -> 흩어지는 파편과 불타는 잔해 -> 게임 오버 + 버튼
+var deathBits = [];
+function drawDeathFx(x, y, w, h){
+    var D = window.__gdDying, c = Context; D.t++;
+    var cx = x + w / 2, cy = y + h * 0.5, t = D.t;
+    if (t == 1){
+        burst(cx, cy, '255,200,120', 40); burst(cx, cy, '255,110,50', 30);
+        shakeUntil = gameTime + 24; camKick = Math.max(camKick, 0.15);
+        deathBits = [];
+        for (var i = 0; i < 14; i++) deathBits.push({ x: cx, y: cy, vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.7) * 12, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, s: w * (0.04 + Math.random() * 0.07) });
+    }
+    if (t == 10 || t == 20 || t == 32){ var ox = (Math.random() - 0.5) * w * 0.7, oy = (Math.random() - 0.5) * h * 0.6; burst(cx + ox, cy + oy, '255,160,70', 18); clashFx.push({ x: cx + ox, y: cy + oy, t: 4 }); try { crash02_sound.currentTime = 0; crash02_sound.play(); } catch (e) {} }
+    c.save(); c.globalCompositeOperation = 'lighter';
+    //불덩이: 빠르게 커졌다가 서서히 사그라듦
+    var k = Math.min(1, t / 14), fade = t < 30 ? 1 : Math.max(0, 1 - (t - 30) / 45);
+    var R = w * (0.35 + 0.75 * k);
+    c.globalAlpha = fade;
+    c.drawImage(bulletSprite('255,120,40'), cx - R * 1.3, cy - R * 1.3, R * 2.6, R * 2.6);
+    c.drawImage(bulletSprite('255,220,150'), cx - R * 0.7, cy - R * 0.7, R * 1.4, R * 1.4);
+    if (t < 6){ c.globalAlpha = 1 - t / 6; c.fillStyle = 'rgba(255,240,220,0.5)'; c.fillRect(0, 0, scrW(), scrH()); }   //번쩍
+    c.restore();
+    //흩어지는 파편 (불타는 조각)
+    c.save();
+    for (var j = 0; j < deathBits.length; j++){
+        var b = deathBits[j]; b.x += b.vx; b.y += b.vy; b.vx *= 0.97; b.vy = b.vy * 0.97 + 0.12; b.r += b.vr;
+        c.save(); c.translate(b.x, b.y); c.rotate(b.r);
+        c.fillStyle = '#3a3f4a'; c.fillRect(-b.s, -b.s * 0.5, b.s * 2, b.s);
+        c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.8;
+        c.drawImage(bulletSprite('255,140,60'), -b.s * 1.2, -b.s * 1.2, b.s * 2.4, b.s * 2.4);
+        c.restore();
+    }
+    c.restore();
+    //검은 연기
+    if (t > 8 && t % 2 == 0) dmgParts.push({ k: 's', x: cx + (Math.random() - 0.5) * w * 0.5, y: cy, vx: (Math.random() - 0.5) * 1.2, vy: -1 - Math.random() * 1.5, r: w * 0.08, a: 0.5 });
+    drawDamageFxParticlesOnly();
+    if (t >= 80 && !D.done){
+        D.done = true;
+        status = 4;   //게임 END (다음 화면에서 멈춤)
+        setTimeout(function(){ if (status == 4){ game_status(); gameRetryExitButton(); } }, 120);
+    }
+}
+//연기/불티 입자만 그림 (기체 손상 위치 없이)
+function drawDamageFxParticlesOnly(){
+    var c = Context;
+    c.save();
+    for (var j = dmgParts.length - 1; j >= 0; j--){
+        var p = dmgParts[j]; p.x += p.vx; p.y += p.vy;
+        if (p.k == 's'){ p.r += 0.6; p.a -= 0.01; } else { p.vy += 0.3; p.a -= 0.06; }
+        if (p.a <= 0){ dmgParts.splice(j, 1); continue; }
+        if (p.k == 's'){ c.fillStyle = 'rgba(40,38,42,' + p.a.toFixed(3) + ')'; c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill(); }
+    }
+    c.restore();
+}
 //가운데 큰 글자 (Ready / Pause / Game Over)
 function drawCenterTitle(text, yRatio, size){
     var c = Context;
@@ -3350,6 +3403,7 @@ function addJavascript(jsname) {
 ////////////////// 게임 시작
 function gameStart(as_keycode) {
     gdGameCount++;
+    window.__gdDying = null;
     //이전 판 화면 갱신 타이머를 먼저 멈춤 (game_init 이 타이머 번호를 덮어써서 예전 타이머가 남아 두 번씩 그려지던 문제)
     if (Timer_Id) { clearInterval(Timer_Id); Timer_Id = null; }
  
@@ -4028,6 +4082,7 @@ function player_move(){
     //출격 연출 중(READY 전후)에는 조작을 받지 않음: 미리 누르고 있으면 이동 속도가 계속 쌓였다가
     //연출이 끝나는 순간 한꺼번에 튀어 엉뚱한 위치에서 시작하던 문제
     if (player_size > 140){ pmovex = 0; pmovey = 0; dash = null; }
+    if (window.__gdDying){ pmovex = 0; pmovey = 0; dash = null; }   //폭발 중에는 조작 안 받음
     //이동좌표에 따른 플레이어 사이즈 조정
     playerX = playerX + pmovex;
     playerY = playerY + pmovey;
@@ -4049,6 +4104,7 @@ function player_move(){
     } 
 
     //(예전 무기 장착 그림은 기체와 어울리지 않아 사용 안 함 -> 아래 drawWeaponGear 에서 기체에 맞게 그림)
+    if (window.__gdDying){ drawDeathFx(playerX, playerY, playerWidth, playerHeight); } else {   //마지막 폭발 중에는 기체 대신 폭발
     //움직임 연출: 잔상 + 움직이는 쪽으로 부드럽게 기울기
     leanUpdate();
     drawMotionTrail();
@@ -4069,6 +4125,7 @@ function player_move(){
     //많이 맞으면 연기/불꽃/불티 (엔진이 부서져 가는 느낌)
     drawDamageFx(playerX, playerY, playerWidth, playerHeight);
     Context.restore();   //기울기 끝
+    }
   
     //엔진 부스터 방향
     //전진,좌상,우상
@@ -9593,7 +9650,10 @@ function player_collision(){
 
                     //Context.globalAlpha = 0.8;
 
-                    status = 4;    //게임 END
+                    //(수정) 바로 멈추면 마지막 화면에 멀쩡한 기체가 남고 다시하기 버튼 위에 겹쳐 보였음
+                    //-> 약 1.5초 동안 폭발 연출(기체 대신 불덩이/파편/잔해)을 보여준 뒤 게임 오버로 멈추고 버튼 표시
+                    window.__gdDying = { t: 0, done: false };
+                    playerInvulUntil = gameTime + 100000;
 
                     //게임 점수 저장
                     var ls_current_score = gameScore;

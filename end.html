@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+KR:wght@400;700&display=block">
-<link rel="stylesheet" href="./css/screens.css?v=20261129c">
+<link rel="stylesheet" href="./css/screens.css?v=20261129d">
 <link rel="icon" href="img/v2/app-icon-96.png">
 <link rel="apple-touch-icon" href="img/v2/app-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -46,19 +46,19 @@
   </div>
 </main>
 
-<audio id="endsound" src="./sound/end.ogg"></audio>
 
-<script src="js/Common.js?v=20261129c"></script>
-<script src="js/audiofx.js?v=20261129c"></script>
-<script src="js/introfx.js?v=20261129c"></script>
+<script src="js/Common.js?v=20261129d"></script>
+<script src="js/audiofx.js?v=20261129d"></script>
+<script src="js/music.js?v=20261129d"></script>
+<script src="js/introfx.js?v=20261129d"></script>
 <script>
 //뒤로가기방지
 history.pushState(null, null, location.href);
 window.onpopstate = function() { history.go(1); };
 
 (function(){
-  var endsound = document.getElementById('endsound');
-  GDAudio.music(endsound, { start: 10, volume: 0.85 });
+  //배경음악: 자체 작곡(코드로 연주) - 엔딩 곡
+  var endsound = GDMusic.start('end', { volume: 0.85 });
   //배경: 작전이 끝난 뒤의 새벽 (해 뜨는 지구 + 궤도를 되찾은 띠 + 마지막으로 탄 기체)
   GDIntro.start(document.getElementById('endFx'), localStorage.getItem('mecha_num') || '1');
   GDIntro.scene(4);
