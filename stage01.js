@@ -178,7 +178,7 @@ function layoutControls(){
         //오른쪽 끝에 세로로 정렬, 크게 (검 버튼은 숨김: 근접 시 자동 검)
         //회피 버튼은 숨김(같은 방향 두 번 밀기로 회피), 특수무기 버튼만 오른쪽 아래에 크게
         btn02X = -999; btn02Y = -999; btn02R = 0;
-        btn03X = maxX - 118; btn03Y = maxY - 280; btn03R = 98;    //특수무기(무기 변경): 크게, 엄지 닿는 조금 위쪽
+        btn03X = maxX - 118; btn03Y = maxY - 380; btn03R = 98;    //특수무기(무기 변경): 크게, (회피에 방해되지 않게 100 위로)
         btn04X = -999; btn04Y = -999; btn04R = 0;
         button02 = new Path2D();
         button03 = new Path2D(); button03.arc(btn03X, btn03Y, btn03R, 0, 2*Math.PI, true);
@@ -282,8 +282,13 @@ function joyUpdate(){
         joy.by = joy.y - dy / dist * JOY_MAX;
     }
     if (dist < JOY_DEAD){ if (joy.dir != null) joyStop(); return; }
+    //(쉽게 회피) 손을 떼지 않고 가운데 쪽으로 살짝 당겼다가 다시 밀어도 "두 번 민 것"으로
+    //(한 번 멀리 밀었다가 -> 가운데 근처로 돌아오면 준비 -> 다시 멀리 밀면 두 번째)
+    if (dist > JOY_DEAD * 2.6) joy.wentOut = true;
+    if (joy.wentOut && dist < JOY_DEAD * 2){ joy.rearm = true; joy.wentOut = false; }
     var sector = Math.round(Math.atan2(dy, dx) / (Math.PI / 4));
     var d = JOY_DIRS[(sector + 8) % 8];
+    if (joy.rearm && dist > JOY_DEAD * 2.6){ joy.rearm = false; gdDirTap(d.code); }
     if (joy.dir != d.code){
         if (joy.dir == null) gdDirTap(d.code);   //같은 방향을 빠르게 두 번 밀면 회피
         //방향이 바뀌면 이전 관성을 없애서 바로 반응하도록
@@ -299,7 +304,7 @@ function joyUpdate(){
 
 function inOneHandButton(p){
     return Context.isPointInPath(button02, p.x, p.y) ||
-           Context.isPointInPath(button03, p.x, p.y) ||
+           (ownedWeapons.length >= 2 && Context.isPointInPath(button03, p.x, p.y)) ||   //잠겨 있으면 그 자리도 조이스틱으로
            Context.isPointInPath(button04, p.x, p.y);
 }
 
@@ -307,7 +312,7 @@ function joyBegin(p, id){
     if (joy.active || status != 2) return;
     if (inOneHandButton(p)) return;
     joy.active = true; joy.id = id;
-    joy.bx = joy.x = p.x; joy.by = joy.y = p.y;
+    joy.bx = joy.x = p.x; joy.by = joy.y = p.y; joy.rearm = false; joy.wentOut = false;
     joy.dir = null;
     autoFireOn = true;
 }
@@ -369,6 +374,7 @@ function autoAimTarget(){
 
 //공격 버튼을 누른 것과 같은 발사 처리
 function playerFire(tx, ty){
+    if (!skill) return;   //아직 특수무기가 없음 (지상 기관총은 따로 자동 발사)
     if (skill == 1){ spawnRail(); try { shootgun_sound.currentTime = 0.2; shootgun_sound.play(); } catch (e) {} return; }
     if (skill >= 2 && skill <= 5){ gdFireWeapon(skill, tx, ty); return; }   //2~5번: 새 무기 시스템
     if (skill == 1){
@@ -392,7 +398,7 @@ function playerFire(tx, ty){
 }
 
 function autoFire(){
-    if (!ONE_HAND || !autoFireOn || status != 2 || ready_time > 0 || window.__gdDying) return;
+    if (!ONE_HAND || !autoFireOn || !skill || status != 2 || ready_time > 0 || window.__gdDying) return;
     var gap = Math.max(4, Math.round((AUTO_FIRE_GAP[skill] || 20) / (1 + 0.22 * powerLevel)));   //파워가 오르면 연사 빨라짐
     if (gameTime - lastAutoFire < gap) return;
     lastAutoFire = gameTime;
@@ -886,15 +892,22 @@ function mechaSpeedMul(){ return (mNum == 2) ? 1.25 : 1; }
 function gdPlayerSpeed(){ return (PLAYER_BASE_SPEED + powerLevel * PLAYER_SPEED_PER_POWER) * mechaSpeedMul(); }
 
 //////////////////회피(대시): 같은 방향을 빠르게 두 번 -> 그 방향으로 순간 회피(잠깐 무적 + 잔상)
-var DASH_DIST = 230, DASH_FRAMES = 8, DASH_WINDOW = 18;   //18프레임(약 0.35초) 안에 같은 방향 두 번
+var DASH_DIST = 230, DASH_FRAMES = 8, DASH_WINDOW = 32;   //(쉽게) 32프레임(약 0.65초) 안에 같은(비슷한) 방향 두 번
 var dash = null, dashGhosts = [];
 var dashInvulUntil = 0;
 var lastDirTap = { code: null, t: -99 };
 var CODE_WAY = { 39:'R', 34:'RD', 40:'D', 35:'LD', 37:'L', 36:'LU', 38:'U', 33:'RU', 68:'R', 65:'L', 87:'U', 83:'D' };
 //방향 입력이 새로 들어올 때마다 호출: 직전과 같은 방향이 짧은 시간 안에 또 오면 회피
+//두 방향이 거의 같은지 (8방향 중 바로 옆 방향까지 같은 것으로)
+function gdSameDir(c1, c2){
+    if (c1 == c2) return true;
+    var a = DIR_VEC[CODE_WAY[c1]], b = DIR_VEC[CODE_WAY[c2]]; if (!a || !b) return false;
+    var la = Math.hypot(a[0], a[1]), lb = Math.hypot(b[0], b[1]);
+    return (a[0] * b[0] + a[1] * b[1]) / (la * lb) > 0.65;   //약 50도 안
+}
 function gdDirTap(code){
     if (code == null || !CODE_WAY[code] || status != 2 || player_size > 140) return;   //출격 중에는 회피 안 함
-    if (lastDirTap.code == code && gameTime - lastDirTap.t <= DASH_WINDOW){
+    if (lastDirTap.code != null && gdSameDir(lastDirTap.code, code) && gameTime - lastDirTap.t <= DASH_WINDOW){   //(쉽게) 옆 방향(약 50도 안)도 같은 방향으로 봄
         gdDash(CODE_WAY[code]);
         lastDirTap = { code: null, t: -99 };
     } else {
@@ -1841,10 +1854,14 @@ var capsules = [];
 var nextCapsule = 700;
 var powerText = { until: 0, text: '' };
 //캡슐 색: [빛 안, 빛 밖, 몸 어두운, 몸 밝은, 글자, 고리]
+//무기 아이템 글자/이름: 1 레일건, 2 레이저, 3 폭열탄, 4 이온포, 5 미사일
+var WEAPON_LETTER = { 1: 'R', 2: 'L', 3: 'B', 4: 'I', 5: 'M' }, WEAPON_NAME = { 1: '레일건', 2: '레이저', 3: '폭열탄', 4: '이온포', 5: '미사일' };
+var nextWeaponItem = 0;
 var CAP_COL = {
     E: ['rgba(160,255,200,0.9)', 'rgba(60,255,160,0)', '#1d6b4c', '#7dffc4', '#05301f', 'rgba(120,255,190,0.8)'],
     S: ['rgba(210,170,255,0.9)', 'rgba(150,90,255,0)', '#3b1d6b', '#c9a6ff', '#1d0b3a', 'rgba(200,160,255,0.85)'],
-    G: ['rgba(255,210,140,0.9)', 'rgba(255,150,40,0)', '#6b3f12', '#ffc46b', '#3a1f05', 'rgba(255,190,100,0.85)']
+    G: ['rgba(255,210,140,0.9)', 'rgba(255,150,40,0)', '#6b3f12', '#ffc46b', '#3a1f05', 'rgba(255,190,100,0.85)'],
+    W: ['rgba(150,220,255,0.95)', 'rgba(60,140,255,0)', '#123a6b', '#8fd8ff', '#04203a', 'rgba(150,220,255,0.9)']   //무기 아이템
 };
 
 //////////////////지상 기관총 (기본 무기): 가까운 적(특히 도로 위 탱크/드론)에게 자동으로 짧은 사거리 연사
@@ -1863,6 +1880,8 @@ function gunUpdate(){
             if (enemy_array[i].enemy_type == 11) d2 *= 0.6;   //도로 위 탱크를 먼저 노림
             if (d2 < bd){ bd = d2; best = ec; }
         }
+        //(보통 때도 계속 발사) 사거리 안에 적이 없으면 앞(이동 방향 조준점) 쪽 땅으로 쏨
+        if (!best){ var ft = gdShotTarget(); best = { x: ft.x, y: ft.y }; }
         if (best){
             lastGun = gameTime;
             var a = angTo(mx, my, best.x, best.y), n = 1 + Math.floor(gunLevel / 2);
@@ -1914,6 +1933,15 @@ function capsuleUpdate(){
         var cr0 = Math.random(), ctype = (cr0 < 0.3 && gunLevel < GUN_MAX) ? 'G' : ((cr0 < 0.6 && swordLevel < SWORD_MAX) ? 'S' : 'E');   //G: 지상 기관총 강화, S: 검 강화, E: 총 강화
         capsules.push({ x: home.x, y: home.y, tx: W * (0.2 + Math.random() * 0.6), ty: H * (0.55 + Math.random() * 0.15), t: 0, type: ctype });
     }
+    //무기 아이템: 수시로 무작위 특수무기가 내려옴 (안 가진 무기가 더 잘 나옴). 먹으면 바로 그 무기로 바뀜
+    if (!nextWeaponItem || nextWeaponItem - gameTime > 3000) nextWeaponItem = gameTime + 360;
+    if (gameTime > nextWeaponItem){
+        nextWeaponItem = gameTime + 650 + Math.floor(Math.random() * 450);   //약 13~22초마다
+        var notOwned = [1, 2, 3, 4, 5].filter(function(w){ return ownedWeapons.indexOf(w) < 0; });
+        var pickW = (notOwned.length && Math.random() < 0.75) ? notOwned[Math.floor(Math.random() * notOwned.length)] : 1 + Math.floor(Math.random() * 5);
+        var hm = aimHome();
+        capsules.push({ x: hm.x, y: hm.y, tx: W * (0.2 + Math.random() * 0.6), ty: H * (0.5 + Math.random() * 0.15), t: 0, type: 'W', weapon: pickW });
+    }
     var c = Context;
     for (var i = capsules.length - 1; i >= 0; i--){
         var p = capsules[i];
@@ -1942,7 +1970,7 @@ function capsuleUpdate(){
         c.lineTo(cw / 2, ch / 2 - cw / 2); c.arc(0, ch / 2 - cw / 2, cw / 2, 0, Math.PI); c.closePath(); c.fill();
         c.strokeStyle = 'rgba(220,255,240,0.9)'; c.lineWidth = 2; c.stroke();
         c.fillStyle = CC[4]; c.font = 'bold ' + Math.round(s * 0.7) + 'px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText(p.type, 0, 1);
+        c.fillText(p.type == 'W' ? WEAPON_LETTER[p.weapon] : p.type, 0, 1);
         c.restore();
         c.save(); c.globalCompositeOperation = 'lighter';
         c.strokeStyle = CC[5]; c.lineWidth = 2;
@@ -1957,7 +1985,16 @@ function capsuleUpdate(){
             gameScore += 50;
             try { bonus_sound.currentTime = 0; bonus_sound.play(); } catch (e) {}
             camKick = 0.15;
-            if (p.type == 'G'){
+            if (p.type == 'W'){
+                //무기 아이템: 목록에 추가 + 바로 그 무기로 바꿈 (서로 다른 무기 2개 이상이면 무기변경 버튼 열림)
+                var nw = p.weapon, isNew = ownedWeapons.indexOf(nw) < 0;
+                if (isNew) ownedWeapons.push(nw);
+                if (skill != nw){ timmer_sound.pause(); laser_charge_total_time = 0; laser_charge_start_time = gameTime; skill = nw; }
+                powerText = { until: gameTime + 80, text: WEAPON_NAME[nw] + (isNew ? ' 획득!' : ' 장착!') + (isNew && ownedWeapons.length == 2 ? '  무기변경 가능!' : '') };
+                try { mount_sound.currentTime = 0; mount_sound.play(); } catch (e) {}
+                if (ls_VColor == 'yellow'){ try { vskill_sound.play(); } catch (e) {} }
+                burst(x, y, '150,220,255', 24);
+            } else if (p.type == 'G'){
                 if (gunLevel < GUN_MAX) gunLevel++;
                 powerText = { until: gameTime + 70, text: gunLevel >= GUN_MAX ? 'GUN MAX!' : 'GUN UP!  Lv.' + gunLevel };
                 gdCaption(FEM ? '기관총 강화! 더 멀리, 더 많이!' : '기관총 강화. 화력이 올랐다.');
@@ -2243,6 +2280,7 @@ function drawThrusters(x, y, w, h){
 function drawOneHandControls(){
     Context2.save();
     Context2.globalAlpha = (ls_CColor == 'red') ? 0.85 : 0.55;
+    if (ownedWeapons.length < 2) Context2.globalAlpha *= 0.4;   //무기 아이템 2개 이상 먹기 전엔 흐리게(잠김)
     Context2.lineWidth = 2;
     Context2.strokeStyle = "rgba(160,225,255,0.9)";
     Context2.fillStyle = "rgba(10,20,35,0.35)";
@@ -2255,7 +2293,11 @@ function drawOneHandControls(){
     Context2.textAlign = "center";
     Context2.textBaseline = "middle";
     Context2.font = "bold 32px Arial";
-    Context2.fillText(korean ? "무기변경" : "WEAPON", btn03X, btn03Y);
+    var wLock = ownedWeapons.length < 2;
+
+    Context2.fillText(korean ? "무기변경" : "WEAPON", btn03X, btn03Y - (wLock ? 12 : 0));
+    if (wLock){ Context2.font = "bold 20px Arial"; Context2.fillText(ownedWeapons.length + " / 2", btn03X, btn03Y + 22); }
+    Context2.globalAlpha = (ls_CColor == 'red') ? 0.85 : 0.55;
 
     if (joy.active){
         Context2.globalAlpha = 0.5;
@@ -3358,7 +3400,8 @@ var laser_charge_start_time = 0,  laser_charge_total_time = 0;
 //초기 공격 스킬
 var sword_yn = 'N';
 var ini_skill = 1;
-var skill = ini_skill;
+var skill = 0;   //(처음엔 특수무기 없음) 무기 아이템을 먹으면 그 무기로
+var ownedWeapons = [];   //먹은 특수무기 목록 (2개 이상이면 무기변경 버튼 활성)
 var tmp_skill = skill;
 
 //초기 웨폰 파워 => enemy_type == 4
@@ -3889,7 +3932,7 @@ function game_init(){
     bonus_cnt = 1;
 
     //공격스킬
-    skill = 1;
+    skill = 0; ownedWeapons = [];   //처음엔 특수무기 없음 (지상 기관총 + 검만). 무기 아이템을 먹으면 생김
     sword_yn = 'N'; 
 
     //적 생명
@@ -8599,88 +8642,120 @@ function drawCrescent(c, x, y, a, R, glowA){
     c.restore();
 }
 //보스 그리기 (원점 = 골반, 단위 = 몸 높이). pose: 0 평소, 1 칼 들어올림(예고), 2 베기, 3 질주(칼을 뒤로)
+//(자체 디자인) 매끈한 곡면의 광택 진홍 장갑 + 드러난 회색 기계 골격 + 금색 관절, 등 뒤로 솟은 곡면 날개 장갑, 양손 초승달 칼날
 function drawFinalBoss(c, x, y, s, t, b){
     var face = b ? b.face : 1, pose = b ? b.pose : 0, pulse = 0.5 + 0.5 * Math.sin(t * 0.12);
     var rage = b && b.life < FINAL_LIFE / 2;
     c.save(); c.translate(x, y); c.scale(s * face, s);
     c.lineJoin = 'round'; c.lineCap = 'round';
-    function path(p){ c.beginPath(); c.moveTo(p[0][0], p[0][1]); for (var i = 1; i < p.length; i++) c.lineTo(p[i][0], p[i][1]); c.closePath(); }
-    //진홍 장갑판: 위는 밝은 진홍 -> 아래 어두운 적갈, 위쪽에 광택 줄
-    function red(p, dark){
-        var y0 = 9, y1 = -9; for (var i = 0; i < p.length; i++){ y0 = Math.min(y0, p[i][1]); y1 = Math.max(y1, p[i][1]); }
-        var g = c.createLinearGradient(0, y0, 0, y1);
-        if (dark){ g.addColorStop(0, '#8a1b1f'); g.addColorStop(1, '#3a0a0d'); } else { g.addColorStop(0, '#e2353a'); g.addColorStop(0.45, '#a8161d'); g.addColorStop(1, '#4a0b10'); }
-        path(p); c.fillStyle = g; c.fill();
-        c.strokeStyle = 'rgba(25,5,8,0.9)'; c.lineWidth = 0.006; c.stroke();
-        c.strokeStyle = 'rgba(255,215,215,0.55)'; c.lineWidth = 0.005;   //광택
-        c.beginPath(); c.moveTo(p[0][0], p[0][1]); c.lineTo(p[1][0], p[1][1]); c.stroke();
+    //곡면 장갑: pts = [시작점, [제어점, 끝점], [제어점, 끝점] ...] (quadratic) -> 광택 진홍 + 윤곽 + 흰 반사광
+    function shell(pts, opt){
+        opt = opt || {};
+        c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+        var y0 = pts[0][1], y1 = pts[0][1], x0 = pts[0][0], x1 = pts[0][0];
+        for (var i = 1; i < pts.length; i++){
+            var q = pts[i]; c.quadraticCurveTo(q[0], q[1], q[2], q[3]);
+            y0 = Math.min(y0, q[3]); y1 = Math.max(y1, q[3]); x0 = Math.min(x0, q[2]); x1 = Math.max(x1, q[2]);
+        }
+        c.closePath();
+        var g = c.createLinearGradient(x0, y0, x1 * 0.3 + x0 * 0.7, y1);
+        if (opt.dark){ g.addColorStop(0, '#9a1d24'); g.addColorStop(1, '#3d080c'); }
+        else { g.addColorStop(0, '#ff4d4f'); g.addColorStop(0.3, '#d61f28'); g.addColorStop(0.75, '#8e1018'); g.addColorStop(1, '#4a070c'); }
+        c.fillStyle = g; c.fill();
+        c.strokeStyle = 'rgba(30,4,8,0.9)'; c.lineWidth = 0.006; c.stroke();
+        //광택 반사 (윗부분에 부드러운 흰 띠)
+        if (!opt.noGloss){
+            c.save(); c.clip();
+            var gl = c.createLinearGradient(x0, y0, x0, y0 + (y1 - y0) * 0.45);
+            gl.addColorStop(0, 'rgba(255,235,235,0.55)'); gl.addColorStop(1, 'rgba(255,235,235,0)');
+            c.fillStyle = gl; c.fillRect(x0, y0, (x1 - x0) * 0.6, (y1 - y0) * 0.45);
+            c.restore();
+        }
     }
-    function steel(p){ path(p); var g = c.createLinearGradient(0, -0.6, 0, 0.6); g.addColorStop(0, '#6d717e'); g.addColorStop(1, '#23252d'); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(10,10,14,0.8)'; c.lineWidth = 0.005; c.stroke(); }
-    function gold(px, py, r){ c.fillStyle = '#d9a23a'; c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill(); c.fillStyle = '#7a5418'; c.beginPath(); c.arc(px, py, r * 0.5, 0, Math.PI * 2); c.fill(); }
-    var crouch = pose == 3 ? 0.04 : (pose == 1 ? 0.025 : 0);
-    //---------- 등 뒤 날개 지느러미 (뒤로 젖힌 칼날 모양) ----------
+    //기계 골격 (회색 금속 관/뼈대)
+    function frame(x0, y0, x1, y1, w){
+        c.strokeStyle = '#2a2c33'; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+        c.strokeStyle = 'rgba(150,155,170,0.6)'; c.lineWidth = w * 0.3; c.beginPath(); c.moveTo(x0 - w * 0.15, y0); c.lineTo(x1 - w * 0.15, y1); c.stroke();
+    }
+    function gold(px, py, r){
+        var g = c.createRadialGradient(px - r * 0.3, py - r * 0.3, 0, px, py, r); g.addColorStop(0, '#ffe08a'); g.addColorStop(0.6, '#d39a2a'); g.addColorStop(1, '#6e4a10');
+        c.fillStyle = g; c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(40,25,5,0.8)'; c.lineWidth = r * 0.25; c.beginPath(); c.arc(px, py, r * 0.55, 0, Math.PI * 2); c.stroke();
+    }
+    var crouch = pose == 3 ? 0.05 : (pose == 1 ? 0.03 : 0);
+    var flap = Math.sin(t * 0.05) * 0.02;
+    //---------- 1. 등 뒤 곡면 날개 장갑 (위로 솟음) ----------
     [-1, 1].forEach(function(k){
-        red([[k * 0.14, -0.4], [k * 0.4, -0.72 - (pose == 3 ? 0.05 : 0)], [k * 0.36, -0.52], [k * 0.22, -0.32]], true);
-        c.fillStyle = '#16171c'; path([[k * 0.36, -0.7], [k * 0.4, -0.72], [k * 0.37, -0.6]]); c.fill();
+        var up = pose == 1 ? -0.05 : (pose == 3 ? 0.04 : 0);
+        shell([[k * 0.12, -0.36 + crouch], [k * 0.2, -0.7 + up + flap, k * 0.3, -0.78 + up + flap], [k * 0.38, -0.74 + up, k * 0.34, -0.5 + up], [k * 0.3, -0.36, k * 0.18, -0.3 + crouch]], { dark: true });
+        c.fillStyle = 'rgba(20,20,26,0.85)';   //날개 안쪽 어두운 유리면
+        c.beginPath(); c.moveTo(k * 0.2, -0.42 + crouch); c.quadraticCurveTo(k * 0.25, -0.66 + up, k * 0.3, -0.7 + up + flap); c.quadraticCurveTo(k * 0.32, -0.55 + up, k * 0.26, -0.4); c.closePath(); c.fill();
     });
-    //---------- 다리: 날렵한 장갑 다리 + 갈퀴 발 ----------
+    //---------- 2. 다리: 회색 골격 위에 곡면 장갑 (가는 허벅지 -> 넓게 퍼지는 정강이 -> 갈퀴 발) ----------
     [-1, 1].forEach(function(k){
-        var st = pose == 3 ? k * 0.05 : 0;
-        steel([[k * 0.04, 0.0], [k * 0.12, 0.0], [k * 0.13 + st, 0.22], [k * 0.06 + st, 0.22]]);
-        red([[k * 0.05, -0.01], [k * 0.14, 0.01], [k * 0.15 + st, 0.17], [k * 0.07 + st, 0.12]]);                    //허벅지 장갑
-        gold(k * 0.11 + st, 0.23, 0.028);                                                                             //무릎 금색 관절
-        red([[k * 0.06 + st, 0.24], [k * 0.17 + st, 0.23], [k * 0.15 + st, 0.42], [k * 0.08 + st, 0.42]]);           //정강이 (바깥으로 벌어짐)
-        red([[k * 0.15 + st, 0.25], [k * 0.21 + st, 0.3], [k * 0.16 + st, 0.36]], true);                               //정강이 날개
-        steel([[k * 0.04 + st, 0.42], [k * 0.17 + st, 0.42], [k * 0.24 + st, 0.5], [k * 0.02 + st, 0.5]]);           //발
-        c.fillStyle = '#121318';
-        for (var q = 0; q < 3; q++){ var fx = k * (0.05 + q * 0.07) + st; path([[fx - 0.018, 0.49], [fx + 0.018, 0.49], [fx + k * 0.02, 0.54]]); c.fill(); }
+        var st = pose == 3 ? k * 0.06 : 0, kx = k * 0.1 + st;
+        frame(k * 0.06, 0.0, kx, 0.22, 0.04);
+        frame(kx, 0.22, k * 0.1 + st * 0.6, 0.44, 0.035);
+        shell([[k * 0.04, -0.02], [k * 0.14, -0.04, k * 0.15, 0.04], [k * 0.15 + st, 0.12, k * 0.12 + st, 0.19], [k * 0.07, 0.12, k * 0.04, -0.02]]);   //허벅지 장갑
+        gold(kx, 0.225, 0.03);                                                                                                                     //무릎 금색 관절
+        shell([[kx - k * 0.03, 0.25], [kx + k * 0.12, 0.24, kx + k * 0.09, 0.31], [kx + k * 0.06, 0.4, kx + k * 0.02, 0.45], [kx - k * 0.05, 0.36, kx - k * 0.03, 0.25]]);   //정강이 (바깥으로 휜 곡면)
+        shell([[kx + k * 0.06, 0.27], [kx + k * 0.16, 0.28, kx + k * 0.12, 0.36]], { dark: true, noGloss: true });                                   //정강이 지느러미
+        //발: 회색 갈퀴 3개
+        c.fillStyle = '#25272e';
+        c.beginPath(); c.moveTo(kx - k * 0.06, 0.45); c.lineTo(kx + k * 0.09, 0.45); c.lineTo(kx + k * 0.15, 0.5); c.lineTo(kx - k * 0.08, 0.5); c.closePath(); c.fill();
+        for (var q = 0; q < 3; q++){ var fx = kx - k * 0.05 + k * q * 0.07; c.beginPath(); c.moveTo(fx - 0.016, 0.5); c.lineTo(fx + 0.016, 0.5); c.lineTo(fx + k * 0.025, 0.55); c.closePath(); c.fill(); }
+        shell([[kx - k * 0.02, 0.44], [kx + k * 0.06, 0.42, kx + k * 0.08, 0.47], [kx + k * 0.02, 0.49, kx - k * 0.02, 0.44]], { noGloss: true });   //발등 덮개
     });
-    //---------- 허리 + 몸통 (잘록한 허리 -> 넓은 가슴, 날카로운 V자 장갑) ----------
     c.save(); c.translate(0, crouch);
-    steel([[-0.07, -0.08], [0.07, -0.08], [0.08, 0.03], [-0.08, 0.03]]);
-    red([[-0.06, 0.0], [0.06, 0.0], [0, 0.1]], true);
-    red([[-0.21, -0.44], [0.21, -0.44], [0.15, -0.24], [0.06, -0.08], [-0.06, -0.08], [-0.15, -0.24]]);   //가슴
-    red([[-0.2, -0.45], [-0.02, -0.42], [-0.05, -0.28], [-0.16, -0.26]], true);                           //왼 가슴판
-    red([[0.02, -0.42], [0.2, -0.45], [0.16, -0.26], [0.05, -0.28]], true);
-    //가슴의 금빛 수정 등 (양쪽으로 비스듬한 빛 줄)
+    //---------- 3. 허리 골격 + 몸통 곡면 장갑 ----------
+    frame(0, 0.02, 0, -0.2, 0.08);
+    for (var r = 0; r < 3; r++){ c.strokeStyle = '#1c1d23'; c.lineWidth = 0.008; c.beginPath(); c.moveTo(-0.045, -0.04 - r * 0.05); c.lineTo(0.045, -0.04 - r * 0.05); c.stroke(); }   //허리 마디
+    shell([[-0.06, 0.0], [0, 0.12, 0.06, 0.0], [0, 0.04, -0.06, 0.0]], { noGloss: true });   //골반 앞판
+    //가슴: 양쪽 곡면 판이 가운데로 모이는 V 자
+    shell([[-0.02, -0.44], [-0.22, -0.48, -0.24, -0.36], [-0.2, -0.22, -0.06, -0.12], [-0.02, -0.28, -0.02, -0.44]]);
+    shell([[0.02, -0.44], [0.22, -0.48, 0.24, -0.36], [0.2, -0.22, 0.06, -0.12], [0.02, -0.28, 0.02, -0.44]]);
+    //가슴 유리면 (헤드라이트처럼 빛나는 투명 패널 - 금빛)
     c.save(); c.globalCompositeOperation = 'lighter';
-    c.fillStyle = 'rgba(255,210,120,' + (0.55 + 0.3 * pulse) + ')';
-    path([[-0.16, -0.38], [-0.06, -0.35], [-0.07, -0.32], [-0.15, -0.34]]); c.fill();
-    path([[0.16, -0.38], [0.06, -0.35], [0.07, -0.32], [0.15, -0.34]]); c.fill();
-    c.drawImage(bulletSprite('255,90,60'), -0.05, -0.27, 0.1, 0.1);   //가슴 가운데 붉은 동력 빛
+    [-1, 1].forEach(function(k){
+        c.fillStyle = 'rgba(255,215,140,' + (0.35 + 0.3 * pulse) + ')';
+        c.beginPath(); c.moveTo(k * 0.05, -0.4); c.quadraticCurveTo(k * 0.18, -0.42, k * 0.2, -0.34); c.quadraticCurveTo(k * 0.12, -0.33, k * 0.05, -0.36); c.closePath(); c.fill();
+    });
+    c.drawImage(bulletSprite('255,80,50'), -0.045, -0.29, 0.09, 0.09);   //가슴 가운데 붉은 동력 빛
     c.restore();
-    for (var ab = 0; ab < 3; ab++){ var ay = -0.2 + ab * 0.045; steel([[-0.05 + ab * 0.006, ay], [0.05 - ab * 0.006, ay], [0.045 - ab * 0.006, ay + 0.03], [-0.045 + ab * 0.006, ay + 0.03]]); }
-    //---------- 머리: 볏이 선 날렵한 투구 + 빛나는 눈 + 은색 입 가리개 ----------
-    var hy = -0.47;
-    red([[-0.06, hy], [0.06, hy], [0.07, hy - 0.08], [0.03, hy - 0.14], [-0.03, hy - 0.14], [-0.07, hy - 0.08]]);
-    red([[-0.012, hy - 0.13], [0.012, hy - 0.13], [0, hy - 0.24]], true);                                   //가운데 볏
-    red([[-0.04, hy - 0.12], [-0.11, hy - 0.22], [-0.02, hy - 0.14]], true); red([[0.04, hy - 0.12], [0.11, hy - 0.22], [0.02, hy - 0.14]], true);   //뒤로 뻗은 뿔
-    c.fillStyle = '#111217'; path([[-0.05, hy - 0.09], [0.05, hy - 0.09], [0.04, hy - 0.03], [-0.04, hy - 0.03]]); c.fill();
-    steel([[-0.025, hy - 0.035], [0.025, hy - 0.035], [0.018, hy + 0.0], [-0.018, hy + 0.0]]);               //입 가리개
+    //---------- 4. 머리: 가운데 높은 볏 + 양쪽으로 날카롭게 솟은 투구, 빛나는 눈, 은색 얼굴 ----------
+    var hy = -0.46;
+    c.fillStyle = '#8e939f'; c.beginPath(); c.moveTo(-0.035, hy - 0.02); c.lineTo(0.035, hy - 0.02); c.lineTo(0.02, hy + 0.02); c.lineTo(-0.02, hy + 0.02); c.closePath(); c.fill();   //턱(은색)
+    shell([[-0.05, hy - 0.02], [-0.075, hy - 0.1, -0.04, hy - 0.15], [0, hy - 0.17, 0.04, hy - 0.15], [0.075, hy - 0.1, 0.05, hy - 0.02], [0, hy - 0.05, -0.05, hy - 0.02]]);
+    shell([[-0.015, hy - 0.15], [0, hy - 0.3, 0.015, hy - 0.15]], { noGloss: true });   //가운데 볏
+    shell([[-0.05, hy - 0.12], [-0.1, hy - 0.2, -0.09, hy - 0.26], [-0.07, hy - 0.17, -0.035, hy - 0.14]], { noGloss: true });   //왼 투구 날
+    shell([[0.05, hy - 0.12], [0.1, hy - 0.2, 0.09, hy - 0.26], [0.07, hy - 0.17, 0.035, hy - 0.14]], { noGloss: true });
+    c.fillStyle = '#121318'; c.beginPath(); c.moveTo(-0.042, hy - 0.1); c.lineTo(0.042, hy - 0.1); c.lineTo(0.03, hy - 0.05); c.lineTo(-0.03, hy - 0.05); c.closePath(); c.fill();
     c.save(); c.globalCompositeOperation = 'lighter';
-    var eyeRGB = rage ? '255,70,60' : '120,220,255';
-    c.strokeStyle = 'rgba(' + eyeRGB + ',0.95)'; c.lineWidth = 0.012;
-    c.beginPath(); c.moveTo(-0.04, hy - 0.07); c.lineTo(-0.012, hy - 0.058); c.moveTo(0.04, hy - 0.07); c.lineTo(0.012, hy - 0.058); c.stroke();
-    c.drawImage(bulletSprite(eyeRGB), -0.06, hy - 0.095, 0.12, 0.06);
+    var eyeRGB = rage ? '255,70,60' : '110,210,255';
+    c.strokeStyle = 'rgba(' + eyeRGB + ',0.95)'; c.lineWidth = 0.011;
+    c.beginPath(); c.moveTo(-0.034, hy - 0.085); c.lineTo(-0.01, hy - 0.07); c.moveTo(0.034, hy - 0.085); c.lineTo(0.01, hy - 0.07); c.stroke();
+    c.drawImage(bulletSprite(eyeRGB), -0.055, hy - 0.105, 0.11, 0.055);
     c.restore();
-    //---------- 어깨 (날카로운 장갑) ----------
-    [-1, 1].forEach(function(k){ red([[k * 0.16, -0.48], [k * 0.3, -0.47], [k * 0.33, -0.38], [k * 0.22, -0.34]]); gold(k * 0.26, -0.4, 0.02); });
+    //---------- 5. 어깨: 둥글게 감싼 곡면 장갑 + 금색 관절 ----------
+    [-1, 1].forEach(function(k){
+        shell([[k * 0.15, -0.46], [k * 0.3, -0.52, k * 0.33, -0.4], [k * 0.3, -0.32, k * 0.2, -0.33], [k * 0.16, -0.38, k * 0.15, -0.46]]);
+        gold(k * 0.25, -0.38, 0.022);
+    });
     c.restore();
-    //---------- 팔 + 초승달 칼날 ----------
-    //포즈별 팔 각도: 평소 아래로 / 예고 위로 들어올림 / 베기 앞으로 교차 / 질주 뒤로
+    //---------- 6. 팔(골격 + 곡면 팔뚝 장갑) + 초승달 칼날 ----------
     var armA = [0.35, -2.1, 1.25, 1.9][pose], bladeA = [0.9, -2.4, 0.4, 2.7][pose];
     var sway = Math.sin(t * 0.08) * 0.08;
     [-1, 1].forEach(function(k){
-        c.save(); c.translate(k * 0.27, -0.38 + crouch);
+        c.save(); c.translate(k * 0.26, -0.38 + crouch);
         c.scale(k, 1); c.rotate(armA * 0.5 + sway * k);
-        steel([[-0.03, 0], [0.03, 0], [0.03, 0.15], [-0.03, 0.15]]);
-        red([[-0.045, 0.13], [0.05, 0.13], [0.045, 0.27], [-0.04, 0.27]]);   //팔뚝 장갑
-        gold(0, 0.14, 0.018);
-        steel([[-0.035, 0.27], [0.035, 0.27], [0.03, 0.31], [-0.03, 0.31]]);   //손
+        frame(0, 0, 0, 0.15, 0.04);
+        gold(0, 0.15, 0.022);
+        shell([[-0.04, 0.13], [0.06, 0.12, 0.055, 0.2], [0.05, 0.28, 0.0, 0.29], [-0.05, 0.24, -0.04, 0.13]]);   //팔뚝 곡면 장갑
+        c.fillStyle = '#30323a'; c.fillRect(-0.03, 0.27, 0.06, 0.045);   //손
+        c.fillStyle = '#d8a63a'; for (var fg = 0; fg < 3; fg++) c.fillRect(-0.025 + fg * 0.02, 0.305, 0.012, 0.022);   //금색 손가락
         drawCrescent(c, 0.0, 0.3, bladeA * 0.5 + 0.3, 0.32, 0.5 + 0.45 * pulse);
         c.restore();
     });
-    //맞을 때 번쩍
     if (b && b.hitFlash > 0){ c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35; c.drawImage(bulletSprite('255,160,140'), -0.3, -0.7, 0.6, 1.2); }
     c.restore();
 }
@@ -8702,17 +8777,47 @@ function finalBossUpdate(){
     b.s = sizeAt(b.y);
     var alpha = 1;
     if (b.dying){
+        //(플레이어 격추처럼, 더 크게) 잠깐 떨다가 -> 거대한 불덩이 + 하얀 섬광 + 진홍 장갑 파편이 사방으로 + 연쇄 폭발 + 검은 연기
         b.dying++; b.pose = 0;
-        if (b.dying % 6 == 0){
-            var bp = fbPt((Math.random() - 0.5) * 0.6, -0.5 + Math.random() * 0.9);
-            burst(bp.x, bp.y, Math.random() < 0.5 ? '255,200,120' : '255,90,70', 18);
-            try { c.drawImage(explosionImage01, bp.x - 60, bp.y - 60, 120, 120); } catch (err) {}
-            if (b.dying % 18 == 0){ try { explosion_sound.currentTime = 0; explosion_sound.play(); } catch (err) {} }
-            shakeUntil = Math.max(shakeUntil, gameTime + 6);
+        var dt = b.dying, cx = b.x, cy = b.y - b.s * 0.25;
+        if (dt < 28){ b.x += Math.sin(dt * 1.7) * 3; if (dt % 7 == 0){ burst(cx, cy, '255,120,80', 10); try { crash01_sound.currentTime = 0; crash01_sound.play(); } catch (err) {} } }
+        if (dt == 28){
+            burst(cx, cy, '255,210,130', 60); burst(cx, cy, '255,90,50', 50);
+            shakeUntil = gameTime + 40; camKick = Math.max(camKick, 0.25); gdVibrate(500);
+            try { explosion_sound.currentTime = 0; explosion_sound.play(); } catch (err) {}
+            try { crash02_sound.currentTime = 0; crash02_sound.play(); } catch (err) {}
+            b.bits = [];
+            for (var bi = 0; bi < 22; bi++) b.bits.push({ x: cx, y: cy, vx: (Math.random() - 0.5) * 22, vy: (Math.random() - 0.75) * 18, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.35, s: b.s * (0.04 + Math.random() * 0.07), red: Math.random() < 0.7 });
         }
-        b.x += Math.sin(b.dying * 0.9) * 2; alpha = Math.max(0, 1 - Math.max(0, b.dying - 150) / 90);
-        if (b.dying == 200){ gdFinalBlast = { t: 0, x: b.x, y: b.y - b.s * 0.3, spawn: false }; }
-        if (b.dying > 240){ e.enemyy = null; e.gdRect = null; finalBoss = null; gdVictoryStart(); return; }
+        if (dt == 40 || dt == 52 || dt == 66 || dt == 80){ var ox = (Math.random() - 0.5) * b.s * 1.2, oy = (Math.random() - 0.5) * b.s; burst(cx + ox, cy + oy, '255,170,80', 26); clashFx.push({ x: cx + ox, y: cy + oy, t: 4 }); try { explosion_sound.currentTime = 0; explosion_sound.play(); } catch (err) {} shakeUntil = Math.max(shakeUntil, gameTime + 10); }
+        alpha = dt < 28 ? 1 : Math.max(0, 1 - (dt - 28) / 8);   //폭발과 함께 기체는 사라짐
+        if (dt >= 28){
+            var ft = dt - 28, kk = Math.min(1, ft / 16), fade = ft < 40 ? 1 : Math.max(0, 1 - (ft - 40) / 60), R = b.s * (0.6 + 1.6 * kk);
+            var cc = Context;
+            cc.save(); cc.globalCompositeOperation = 'lighter'; cc.globalAlpha = fade;
+            cc.drawImage(bulletSprite('255,110,40'), cx - R * 1.4, cy - R * 1.4, R * 2.8, R * 2.8);
+            cc.drawImage(bulletSprite('255,60,40'), cx - R, cy - R, R * 2, R * 2);
+            cc.drawImage(bulletSprite('255,230,170'), cx - R * 0.6, cy - R * 0.6, R * 1.2, R * 1.2);
+            //퍼지는 충격 고리
+            cc.strokeStyle = 'rgba(255,200,140,' + (0.7 * fade) + ')'; cc.lineWidth = 8;
+            cc.beginPath(); cc.ellipse(cx, cy + b.s * 0.3, ft * 16, ft * 6, 0, 0, Math.PI * 2); cc.stroke();
+            if (ft < 8){ cc.globalAlpha = 1 - ft / 8; cc.fillStyle = 'rgba(255,245,230,0.7)'; cc.fillRect(0, 0, scrW(), scrH()); }   //하얀 섬광
+            cc.restore();
+            //진홍 장갑 파편
+            cc.save();
+            for (var j = 0; b.bits && j < b.bits.length; j++){
+                var bt = b.bits[j]; bt.x += bt.vx; bt.y += bt.vy; bt.vx *= 0.97; bt.vy = bt.vy * 0.97 + 0.18; bt.r += bt.vr;
+                cc.save(); cc.translate(bt.x, bt.y); cc.rotate(bt.r);
+                cc.fillStyle = bt.red ? '#b01c22' : '#3a3d48'; cc.beginPath(); cc.moveTo(-bt.s, -bt.s * 0.5); cc.lineTo(bt.s * 1.2, -bt.s * 0.2); cc.lineTo(bt.s * 0.6, bt.s * 0.6); cc.lineTo(-bt.s * 0.8, bt.s * 0.4); cc.closePath(); cc.fill();
+                cc.globalCompositeOperation = 'lighter'; cc.globalAlpha = 0.7 * fade + 0.2;
+                cc.drawImage(bulletSprite('255,140,60'), -bt.s * 1.3, -bt.s * 1.3, bt.s * 2.6, bt.s * 2.6);
+                cc.restore();
+            }
+            cc.restore();
+            if (ft > 6 && ft % 2 == 0) dmgParts.push({ k: 's', x: cx + (Math.random() - 0.5) * b.s * 0.8, y: cy, vx: (Math.random() - 0.5) * 1.5, vy: -1.2 - Math.random() * 1.8, r: b.s * 0.12, a: 0.55 });
+            drawDamageFxParticlesOnly();
+        }
+        if (dt > 150){ e.enemyy = null; e.gdRect = null; finalBoss = null; gdVictoryStart(); return; }
     }
     //잔상 (빠르게 움직일 때)
     b.trail.push({ x: b.x, y: b.y, s: b.s }); if (b.trail.length > 6) b.trail.shift();
@@ -9317,7 +9422,8 @@ GameCanvas.addEventListener('mousedown', function(event) {
 
 
 ////////////////////공격 스킬 체인지 함수
-function skill_change(){  
+function skill_change(){
+    if (ownedWeapons.length < 2) return;   //무기 아이템을 서로 다른 것 2개 이상 먹어야 바꿀 수 있음
     laser_init();
     //폭탄장착도중 스킬변경시 소리및 변수초기화 
     timmer_sound.pause();
@@ -9352,7 +9458,8 @@ function skill_change2(){
     //mount_sound.currentTime;
     mount_sound.play(); 
 
-    ++skill;
+    //가진 무기들 중 다음 것으로 (무기 아이템을 2개 이상 먹어야 바뀜)
+    var wi = ownedWeapons.indexOf(skill); skill = ownedWeapons.length ? ownedWeapons[(wi + 1) % ownedWeapons.length] : 0;
  
     // if(tmp_skill != skill){
     //     if (skill >= 3){
@@ -11309,6 +11416,7 @@ function drawScreen(){
         //Context.fillText("점수 : " + (parseInt(gameScore - 200)<=0?0:gameScore),10,50);
         Context.fillText("점수 : " + gameScore,10,50);
         Context.fillText("부활 : " + String((parseInt(player_cnt) - 1<=0?0:parseInt(player_cnt) - 1)),10,100); 
+        if(!skill) skill_text = '기관총';
         if(skill==1) skill_text = '레일건';
         if(skill==2) skill_text = '레이져';
         if(skill==3) skill_text = '폭멸탄';
