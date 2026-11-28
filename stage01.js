@@ -408,7 +408,7 @@ function settleIntro(){
 
 //////////////////게임 균형(난이도)
 //시간이 지날수록 조금씩 어려워짐: 레벨 0~6 (약 30초마다 1단계)
-function gdLevel(){ return Math.min(6, Math.floor(gameTime / 1500)); }
+function gdLevel(){ return Math.min(6, Math.floor(gameTime / 2400)); }   //약 48초마다 1단계 (초반을 길고 쉽게)
 //적 한 마리가 한 번에 쏘는 총알 수: 처음 2발에서 레벨마다 1발씩, 원래 최대치까지
 function gdBulletCap(max){ return Math.max(1, Math.min(max, 2 + gdLevel())); }
 //한 번 쏜 뒤 다음 발사까지 쉬는 시간(프레임): 보스는 짧게, 레벨이 오를수록 조금씩 짧아짐
@@ -427,7 +427,7 @@ var HIT_MARGIN_X = 0.30, HIT_MARGIN_Y = 0.22;
 var MELEE_RANGE = 250;          //이 거리 안이면 적이 검을 휘두름
 var MELEE_ALERT = 420;          //이 거리 안이면 내 검 자동 활성화
 var meleeActive = false;
-var nextCharge = 600;
+var nextCharge = 1500;   //첫 돌격은 약 30초 뒤
 var swordLevel = 0, SWORD_MAX = 3;
 var slashes = [];               //화면에 그려지는 베기 효과
 var sparks = [];                //불꽃 파편
@@ -466,7 +466,7 @@ function gdDrawEnemy(e, w, h){
 var eBullets = [];
 var EB_COLOR = { aim:'255,90,70', spread:'255,150,60', wave:'220,100,255', ring:'255,80,170', spiral:'110,200,255', homing:'255,170,60', jet:'255,120,90' };
 var EB_PATTERNS = ['aim', 'spread', 'wave', 'ring', 'spiral', 'homing'];
-function gdMaxBullets(){ return 30 + gdLevel() * 14; }
+function gdMaxBullets(){ return 14 + gdLevel() * 14; }
 function eShoot(owner, x, y, ang, spd, kind){
     if (eBullets.length >= gdMaxBullets()) return;
     eBullets.push({ owner: owner, x: x, y: y, a: ang, s: spd, kind: kind, t: 0, px: x, py: y, smoke: [] });
@@ -479,7 +479,7 @@ function gdEnemyFire(e){
     var lv = gdLevel(), boss = (e.enemy_type == 3);
     var unlocked = Math.min(EB_PATTERNS.length, 1 + lv + (boss ? 2 : 0));
     var kind = EB_PATTERNS[Math.floor(Math.random() * unlocked)];
-    var a = angTo(x, y, pc.x, pc.y), sp = 4.2 + lv * 0.35;
+    var a = angTo(x, y, pc.x, pc.y), sp = 3.2 + lv * 0.45;   //초반엔 느린 총알
     try { beam_sound.currentTime = 0; beam_sound.play(); } catch (err) {}
     if (kind == 'aim'){
         eShoot(e, x, y, a, sp, 'aim');
@@ -583,7 +583,7 @@ function eBulletsUpdate(){
         }
         //맞았는지
         var rr = size * 0.45;
-        if (gameTime >= playerInvulUntil && b.x + rr > hx0 && b.x - rr < hx1 && b.y + rr > hy0 && b.y - rr < hy1){
+        if (gameTime >= playerInvulUntil && gameTime >= dashInvulUntil && b.x + rr > hx0 && b.x - rr < hx1 && b.y + rr > hy0 && b.y - rr < hy1){
             eBullets.splice(i, 1);
             burst(b.x, b.y, col, 10);
             hitPlayerBy(b.owner);
@@ -639,7 +639,6 @@ function gdJetUpdate(e){
     if (!JET_SPRITE) JET_SPRITE = makeJetSprite();
     if (!e.gdJet){
         e.gdJet = { t: 0, sx: W * (0.3 + Math.random() * 0.4), sy: H + 80, life: 2 + Math.floor(gdLevel() / 2), dur: 190 - Math.min(60, gdLevel() * 10), wob: Math.random() * 6 };
-        try { engin01_sound.currentTime = 0; engin01_sound.play(); } catch (err) {}
     }
     var j = e.gdJet; j.t++;
     var p = Math.min(1, j.t / j.dur), ease = 1 - (1 - p) * (1 - p);
@@ -665,11 +664,11 @@ function gdJetUpdate(e){
     Context.restore();
     e.gdRect = { x: x - w / 2, y: y - h / 2, w: w, h: h };
     //뒤(플레이어 쪽)로 사격
-    var gap = Math.max(14, 26 - gdLevel() * 2);
-    if (j.t > 20 && p < 0.85 && j.t % gap == 0){
+    var gap = Math.max(16, 42 - gdLevel() * 4);   //초반엔 드물게 사격
+    if (j.t > 40 && p < 0.85 && j.t % gap == 0){
         var pc = playerCenter();
         eShoot(e, x, y + h * 0.2, angTo(x, y, pc.x, pc.y), 5 + gdLevel() * 0.3, 'jet');
-        try { autogun_sound.currentTime = 0; autogun_sound.play(); } catch (err) {}
+        try { beam_sound.currentTime = 0; beam_sound.play(); } catch (err) {}   //짧은 소리(긴 연사음이 겹쳐 시끄럽던 문제)
     }
     if (p >= 1){ e.enemyy = null; e.gdJet = null; e.gdRect = null; }
 }
@@ -695,12 +694,12 @@ function gdPlayerSpeed(){ return PLAYER_BASE_SPEED + powerLevel * PLAYER_SPEED_P
 //////////////////회피(대시): 같은 방향을 빠르게 두 번 -> 그 방향으로 순간 회피(잠깐 무적 + 잔상)
 var DASH_DIST = 230, DASH_FRAMES = 8, DASH_WINDOW = 18;   //18프레임(약 0.35초) 안에 같은 방향 두 번
 var dash = null, dashGhosts = [];
+var dashInvulUntil = 0;
 var lastDirTap = { code: null, t: -99 };
 var CODE_WAY = { 39:'R', 34:'RD', 40:'D', 35:'LD', 37:'L', 36:'LU', 38:'U', 33:'RU', 68:'R', 65:'L', 87:'U', 83:'D' };
 //방향 입력이 새로 들어올 때마다 호출: 직전과 같은 방향이 짧은 시간 안에 또 오면 회피
 function gdDirTap(code){
     if (code == null || !CODE_WAY[code] || status != 2) return;
-    if (CODE_WAY[code] != 'L' && CODE_WAY[code] != 'R') return;   //회피는 좌우만
     if (lastDirTap.code == code && gameTime - lastDirTap.t <= DASH_WINDOW){
         gdDash(CODE_WAY[code]);
         lastDirTap = { code: null, t: -99 };
@@ -711,7 +710,7 @@ function gdDirTap(code){
 function gdDash(way){
     var v = DIR_VEC[way]; if (!v || dash) return;
     dash = { vx: v[0] * DASH_DIST / DASH_FRAMES, vy: v[1] * DASH_DIST / DASH_FRAMES, t: 0 };
-    playerInvulUntil = Math.max(playerInvulUntil, gameTime + DASH_FRAMES + 10);   //회피 중 무적
+    dashInvulUntil = gameTime + DASH_FRAMES + 10;   //회피 중 총알 무적(검 공격은 못 피함)
     try { warp_sound.currentTime = 0; warp_sound.play(); } catch (e) {}
     popText.push({ x: playerX + playerWidth / 2, y: playerY - 10, text: 'DODGE', t: 15, col: '#a8ecff' });
 }
@@ -803,17 +802,17 @@ function gdEnemyPosition(e){
         e.enemyy += (e.gdFarY - e.enemyy) * 0.015;
         e.enemyx += (e.gdFarX - e.enemyx) * 0.008;
         //멀리서 사격 (레벨이 오를수록 자주, 보스는 더 자주)
-        if (!e.gdNextFire) e.gdNextFire = gameTime + 60 + Math.random() * 90;
+        if (!e.gdNextFire) e.gdNextFire = gameTime + 120 + Math.random() * 120;
         if (gameTime >= e.gdNextFire){
             gdEnemyFire(e);
-            e.gdNextFire = gameTime + Math.max(55, 150 - gdLevel() * 14) * (e.enemy_type == 3 ? 0.6 : 1) + Math.random() * 60;
+            e.gdNextFire = gameTime + Math.max(55, 230 - gdLevel() * 28) * (e.enemy_type == 3 ? 0.6 : 1) + Math.random() * 70;   //초반엔 드물게
         }
         //돌격 시작 (한 번에 한 기만)
         if (gameTime > nextCharge && !enemy_array.some(function(o){ return o && (o.gdState == 'charge' || o.gdState == 'windup' || o.gdState == 'slash'); })){
             e.gdState = 'charge'; e.gdStateT = 0;
             e.gdSide = (e.enemyx + 20 < pc.x) ? -1 : 1;
-            nextCharge = gameTime + 420 + Math.floor(Math.random() * 360);
-            try { alam_sound.currentTime = 0; alam_sound.play(); } catch (err) {}
+            nextCharge = gameTime + Math.max(320, 900 - gdLevel() * 90) + Math.floor(Math.random() * 300);   //초반엔 돌격이 드묾
+            try { alam_sound.currentTime = 0; alam_sound.play(); setTimeout(function(){ try { alam_sound.pause(); } catch (e2) {} }, 700); } catch (err) {}   //경고음은 짧게
         }
     } else if (e.gdState == 'charge'){
         //플레이어 옆으로 빠르게 다가옴(다가올수록 커지고 흔들림)
@@ -825,7 +824,7 @@ function gdEnemyPosition(e){
         if (e.gdStateT > 300){ e.gdState = 'retreat'; e.gdStateT = 0; }
     } else if (e.gdState == 'windup'){
         //검을 들어올리며 잠깐 멈춤 (이때 베면 PARRY)
-        if (e.gdStateT > 42){ e.gdState = 'slash'; e.gdStateT = 0; enemySlashHit(e); }
+        if (e.gdStateT > gdWindupFrames()){ e.gdState = 'slash'; e.gdStateT = 0; enemySlashHit(e); }
     } else if (e.gdState == 'slash'){
         if (e.gdStateT > 16){ e.gdState = 'retreat'; e.gdStateT = 0; }
     } else if (e.gdState == 'retreat'){
@@ -835,18 +834,23 @@ function gdEnemyPosition(e){
     }
 }
 
+//적이 칼을 들어올린 뒤 베기까지 시간(초반엔 길어서 막기 쉬움)
+function gdWindupFrames(){ return Math.max(36, 66 - gdLevel() * 5); }
 //적의 베기가 플레이어에 닿았는지 (원래 게임의 피격 처리 사용)
 function enemySlashHit(e){
     var ec = enemyCenter(e), pc = playerCenter();
     try { sword_sound.currentTime = 0; sword_sound.play(); } catch (err) {}
     if (!ec) return;
-    if (Math.hypot(ec.x - pc.x, ec.y - pc.y) > MELEE_RANGE + 40) return;   //이미 피했음
+    //먼저 베지 못하면 피할 수 없음(회피 무적도 무시)
+    var keepDash = dashInvulUntil; dashInvulUntil = 0;
     shakeUntil = gameTime + 12;
     var keepArr = e.weapponArray, keepIdx = e.weappon_index;
     e.weapponArray = [{ bx: pc.x, by: pc.y, bmx: pc.x - 5, bmy: pc.y - 5, bsize: 10, bspeed: 0, bdirection: 0 }];
     e.weappon_index = 0;
     try { e.player_collision(); } catch (err) {}
     e.weapponArray = keepArr; e.weappon_index = keepIdx;
+    dashInvulUntil = keepDash;
+    popText.push({ x: pc.x, y: pc.y - 60, text: '-ENERGY', t: 0, col: '#ff8080' });
 }
 
 //근접전 화면 효과: 경고, 적의 검, 내 베기, 불꽃
@@ -880,9 +884,21 @@ function meleeUpdate(){
             c.globalCompositeOperation = 'source-over';
             c.fillStyle = '#ff5a5a'; c.font = 'bold 34px Arial'; c.textAlign = 'center';
             c.fillText('!', ec.x, ec.r.y - 12);
+            //칼을 뽑아 들고 다가옴: 플레이어 쪽으로 낮게 겨눈 붉은 칼날
+            var cdir = ec.x < pc.x ? 1 : -1, clen = ec.r.h * 1.1;
+            c.save();
+            c.globalCompositeOperation = 'lighter';
+            c.translate(ec.x + cdir * ec.r.w * 0.3, ec.y + ec.r.h * 0.1);
+            c.rotate(cdir * 1.1);
+            c.lineCap = 'round';
+            [[16, 'rgba(255,60,50,0.35)'], [7, 'rgba(255,120,100,0.9)'], [2.5, 'rgba(255,240,230,0.95)']].forEach(function(s){
+                c.strokeStyle = s[1]; c.lineWidth = s[0];
+                c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -clen); c.stroke();
+            });
+            c.restore();
         } else if (e.gdState == 'windup'){
             //검을 들어올림: 붉은 칼날이 점점 밝아짐
-            var k = e.gdStateT / 42;
+            var k = Math.min(1, e.gdStateT / gdWindupFrames());
             var dir = ec.x < pc.x ? 1 : -1;
             c.translate(ec.x, ec.y);
             c.rotate(-dir * (0.6 + k * 0.9));
@@ -2646,9 +2662,10 @@ function game_init(){
     gameFrame = ini_gameFrame;
     gameTime = init_gameTime;
     gameScore = init_gameScore;
+    window.__gdLaunchSnd = false;   //새 게임 출격 소리 다시 허용
     //새 게임: 파워/캡슐/레일건 탄 초기화
     powerLevel = 0; capsules = []; railShots = []; nextCapsule = 700; aimX = null;
-    swordLevel = 0; slashes = []; sparks = []; popText = []; nextCharge = 600;
+    swordLevel = 0; slashes = []; sparks = []; popText = []; nextCharge = 1500;
     eBullets = [];
     Timer_Id = init_Timer_Id;
     cityEnd_size = init_cityEnd_size;
@@ -2910,8 +2927,8 @@ function player_move(){
     }
 
     if (ready_time > 0 ){ 
-        warp_sound.currentTime  = 0;
-        warp_sound.play();
+        //방어막 소리는 시작할 때 한 번만
+        if (ready_time == ini_ready_time - 1){ warp_sound.currentTime = 0; warp_sound.play(); }
         playerImage = player_shield; 
         player_collision_yn = 'Y'; 
         wayBefore = null;
@@ -5410,12 +5427,12 @@ function game_background(){
             {
                 //시작 사운드
                 if (parseInt(gameTime) <= 120){
-                    raygun_sound.currentTime  = 2; 
-                    raygun_sound.play();
+                    //출격 소리는 한 번만 (예전엔 매 프레임 다시 재생되어 시끄러웠음)
+                    if (!window.__gdLaunchSnd){ window.__gdLaunchSnd = true; raygun_sound.currentTime = 2; raygun_sound.play(); }
                     playerImage = player_warp;
                 //목소리 재생모드일경우만 실행                               
                 }else if (parseInt(gameTime) <= 200){ 
-                    raygun_sound.play(); 
+
 
                     if (ls_VColor == "yellow") {
                         vstart_sound.play();

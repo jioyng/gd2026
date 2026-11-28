@@ -126,6 +126,9 @@ window.GDAudio = (function () {
       var p = this.el.play(); if (p && p.catch) p.catch(function () {});
       return Promise.resolve();
     }
+    //<audio> 와 같은 규칙: 재생 중에 위치를 다시 정하지 않고 play() 만 부르면 무시 (매 프레임 호출로 소리가 쌓이는 것 방지)
+    if (!this.music && this._voices.length && !this._seekReq) return Promise.resolve();
+    this._seekReq = false;
     if (ctx.state !== 'running') {
       if (this.music) pending.push(function () { if (!self.paused) self.play(); });
       var rp = ctx.resume(); if (rp && rp.catch) rp.catch(function () {});
@@ -174,6 +177,7 @@ window.GDAudio = (function () {
     },
     set: function (v) {
       this._offset = v || 0;
+      this._seekReq = true;
       //재생 중인 배경음악은 그 위치부터 다시
       if (this.music && !this.paused && this._usable()) this.play();
       if (!this._usable()) { try { this.el.currentTime = v; } catch (e) {} }
