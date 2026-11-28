@@ -2128,17 +2128,18 @@ function drawCaption(){
     var fin = Math.min(1, (now - gdCap.start) / 180), fout = Math.min(1, (gdCap.until - now) / 350), a = Math.min(fin, fout);
     c.save();
     c.globalAlpha = a; c.globalCompositeOperation = 'source-over';
-    c.font = 'bold 38px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    var tw = Math.min(W - 40, c.measureText(gdCap.text).width + 64), bh = 66, x = W / 2 - tw / 2, y = 238 - (1 - fin) * 12;
-    var r = 16;
+    c.font = 'bold 26px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    //맨 위 가운데(점수 표시와 POWER 표시 사이)에 작게: 플레이 화면을 가리지 않음
+    var tw = Math.min(W - 380, c.measureText(gdCap.text).width + 46), bh = 44, x = W / 2 - tw / 2, y = 12 - (1 - fin) * 8;
+    var r = 12;
     c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + tw, y, x + tw, y + bh, r); c.arcTo(x + tw, y + bh, x, y + bh, r); c.arcTo(x, y + bh, x, y, r); c.arcTo(x, y, x + tw, y, r); c.closePath();
-    c.fillStyle = 'rgba(4,10,22,0.72)'; c.fill();
-    c.lineWidth = 2.5; c.strokeStyle = FEM ? 'rgba(255,120,180,0.9)' : 'rgba(120,210,255,0.9)'; c.stroke();
+    c.fillStyle = 'rgba(4,10,22,0.6)'; c.fill();
+    c.lineWidth = 2; c.strokeStyle = FEM ? 'rgba(255,120,180,0.9)' : 'rgba(120,210,255,0.9)'; c.stroke();
     //말하는 사람 표시(왼쪽 작은 막대)
-    c.fillStyle = FEM ? 'rgba(255,120,180,0.95)' : 'rgba(120,210,255,0.95)'; c.fillRect(x + 14, y + 16, 5, bh - 32);
-    c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineJoin = 'round';
-    c.strokeText(gdCap.text, W / 2 + 6, y + bh / 2 + 1, tw - 50);
-    c.fillStyle = '#ffffff'; c.fillText(gdCap.text, W / 2 + 6, y + bh / 2 + 1, tw - 50);
+    c.fillStyle = FEM ? 'rgba(255,120,180,0.95)' : 'rgba(120,210,255,0.95)'; c.fillRect(x + 10, y + 11, 4, bh - 22);
+    c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineJoin = 'round';
+    c.strokeText(gdCap.text, W / 2 + 5, y + bh / 2 + 1, tw - 34);
+    c.fillStyle = '#ffffff'; c.fillText(gdCap.text, W / 2 + 5, y + bh / 2 + 1, tw - 34);
     c.restore();
 }
 //가운데 큰 글자 (Ready / Pause / Game Over)
@@ -2469,6 +2470,7 @@ function leanUpdate(){
     var vx = (leanPrevX == null) ? 0 : playerX - leanPrevX;
     leanPrevX = playerX;
     if (Math.abs(vx) > 60 || status != 2) vx = 0;   //순간이동(부활 등)은 무시
+    if (player_size > 140){ playerLean = 0; motionTrail = []; return; }   //출격 연출 중에는 기울지 않음
     var target = Math.max(-0.24, Math.min(0.24, vx * 0.03));
     playerLean += (target - playerLean) * 0.12;
     if (Math.abs(vx) > 4 && gameTime % 2 == 0 && playerImage != noneImage && playerImage != explosionImage01)
@@ -6248,16 +6250,18 @@ function game_background(){
     //Ready time
 	//back_distance = back_distance + 0.1; 
     //if(gameTime > 100 && gameTime < 666){
-        if(gameTime > 100){
+        if(gameTime > 20 && status == 2){   //(빠르게) START 를 누르면 곧바로 출격 (예전 100). 시작 전 그림 불러오는 동안 미리 끝나버리지 않게 진행 중일 때만
             if (player_size > 140)
             {
+                window.__gdLaunchT = (window.__gdLaunchT || 0) + 1;   //출격 연출 진행 프레임
+                var LT = window.__gdLaunchT, LAUNCH_FR = 50;           //약 1초
                 //시작 사운드
-                if (parseInt(gameTime) <= 120){
+                if (LT <= 8){
                     //출격 소리는 한 번만 (예전엔 매 프레임 다시 재생되어 시끄러웠음)
                     if (!window.__gdLaunchSnd){ window.__gdLaunchSnd = true; raygun_sound.currentTime = 2; raygun_sound.play(); }
                     playerImage = player_warp;
                 //목소리 재생모드일경우만 실행                               
-                }else if (parseInt(gameTime) <= 200){ 
+                }else{
 
 
                     if (ls_VColor == "yellow") {
@@ -6271,7 +6275,9 @@ function game_background(){
                     }
                 }   
 
-                ini_player_size = Math.max(140, ini_player_size - 45);   //(조금 천천히 줄어듦)
+                //(역동적) 처음엔 카메라 바로 앞에서 아주 빠르게 작아지다가 끝에서 부드럽게 (ease-out)
+                var ip = Math.min(1, LT / LAUNCH_FR);
+                ini_player_size = ip >= 1 ? 140 : 140 + (5000 - 140) * Math.pow(1 - ip, 3);
                 player_size = ini_player_size;
                 //alert(ls_width)
                 //playerX = playerX + parseInt(ls_width)/1800;
@@ -6279,8 +6285,8 @@ function game_background(){
                 
                 //세로모드: 출격 연출이 끝나면 화면 아래쪽 가운데(조작 버튼 위)에 자리잡도록 부드럽게 이동
                 //(떨림 수정) 기체 중심이 화면 아래쪽에서 시작 위치까지 부드러운 곡선으로 이동 (가장자리 제한 없이)
-                var ip = Math.min(1, (5000 - ini_player_size) / (5000 - 140));
-                var ie = 1 - Math.pow(1 - ip, 3);
+                //위치: 시작 자리를 살짝 지나쳤다가 제자리로 (착지하는 느낌)
+                var ie = 1 + 2.4 * Math.pow(ip - 1, 3) + 1.4 * Math.pow(ip - 1, 2);
                 var icx = maxX / 2, icy = maxY * 1.05 + (maxY * PLAYER_START_Y - maxY * 1.05) * ie;
                 var iw = ini_player_width * ini_player_size / 100000 * Math.max(1, Pdistance) * PLAYER_SCALE;
                 playerX = icx - Math.max(PLAYER_MIN_SIZE, iw) / 2;
