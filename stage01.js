@@ -3404,6 +3404,7 @@ function addJavascript(jsname) {
 function gameStart(as_keycode) {
     gdGameCount++;
     window.__gdDying = null;
+    if (playerInvulUntil - gameTime > 1000) playerInvulUntil = 0;   //혹시 남은 긴 무적 해제
     //이전 판 화면 갱신 타이머를 먼저 멈춤 (game_init 이 타이머 번호를 덮어써서 예전 타이머가 남아 두 번씩 그려지던 문제)
     if (Timer_Id) { clearInterval(Timer_Id); Timer_Id = null; }
  
@@ -9652,8 +9653,12 @@ function player_collision(){
 
                     //(수정) 바로 멈추면 마지막 화면에 멀쩡한 기체가 남고 다시하기 버튼 위에 겹쳐 보였음
                     //-> 약 1.5초 동안 폭발 연출(기체 대신 불덩이/파편/잔해)을 보여준 뒤 게임 오버로 멈추고 버튼 표시
-                    window.__gdDying = { t: 0, done: false };
-                    playerInvulUntil = gameTime + 100000;
+                    //(버그 수정) 마지막 목숨일 때만: 목숨이 남아 있으면 바로 부활하므로 폭발 연출/무적을 걸지 않음
+                    //(예전엔 부활 후에도 무적이 풀리지 않아 총알을 맞아도 에너지가 줄지 않았음)
+                    if (parseInt(player_cnt) - 1 <= 0){
+                        window.__gdDying = { t: 0, done: false };
+                        playerInvulUntil = gameTime + 100000;
+                    } else status = 4;
 
                     //게임 점수 저장
                     var ls_current_score = gameScore;
