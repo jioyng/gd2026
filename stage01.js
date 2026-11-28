@@ -2140,7 +2140,15 @@ function drawCaption(){
     var label = OP ? '관제 ' : '';
     c.font = 'bold 26px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
     //맨 위 가운데(점수 표시와 POWER 표시 사이)에 작게: 플레이 화면을 가리지 않음
-    var tw = Math.min(W - 380, c.measureText(label + gdCap.text).width + 46), bh = 44, x = W / 2 - tw / 2, y = 12 - (1 - fin) * 8;
+    //긴 대사(조작 안내 등)는 두 줄로: 가운데 근처 띄어쓰기에서 나눔
+    var full = label + gdCap.text, maxW = W - 380, lines = [full];
+    if (c.measureText(full).width + 46 > maxW) {
+        var mid = Math.floor(full.length / 2), cut = -1;
+        for (var d = 0; d < mid && cut < 0; d++) { if (full[mid + d] == ' ') cut = mid + d; else if (full[mid - d] == ' ') cut = mid - d; }
+        if (cut > 0) lines = [full.slice(0, cut), full.slice(cut + 1)];
+    }
+    var lw = 0; lines.forEach(function (s) { lw = Math.max(lw, c.measureText(s).width); });
+    var tw = Math.min(maxW, lw + 46), bh = 14 + lines.length * 30, x = W / 2 - tw / 2, y = 12 - (1 - fin) * 8;
     var r = 12;
     c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + tw, y, x + tw, y + bh, r); c.arcTo(x + tw, y + bh, x, y + bh, r); c.arcTo(x, y + bh, x, y, r); c.arcTo(x, y, x + tw, y, r); c.closePath();
     c.fillStyle = 'rgba(4,10,22,0.6)'; c.fill();
@@ -2149,8 +2157,11 @@ function drawCaption(){
     //말하는 사람 표시(왼쪽 작은 막대)
     c.fillStyle = edge; c.fillRect(x + 10, y + 11, 4, bh - 22);
     c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineJoin = 'round';
-    c.strokeText(label + gdCap.text, W / 2 + 5, y + bh / 2 + 1, tw - 34);
-    c.fillStyle = OP ? '#9dffc6' : '#ffffff'; c.fillText(label + gdCap.text, W / 2 + 5, y + bh / 2 + 1, tw - 34);
+    c.fillStyle = OP ? '#9dffc6' : '#ffffff';
+    for (var li = 0; li < lines.length; li++) {
+        var ly = y + 7 + 15 + li * 30;
+        c.strokeText(lines[li], W / 2 + 5, ly, tw - 34); c.fillText(lines[li], W / 2 + 5, ly, tw - 34);
+    }
     c.restore();
 }
 //상황 대사: 게임 중 알맞은 때에 한마디 (자막 + 기체 02 는 기기 음성이 좋으면 목소리도)
@@ -2165,8 +2176,17 @@ var GD_OPS = {
     lock: '폭열탄 부착! 곧 폭발합니다!', dash: '회피 성공! 아슬아슬했습니다!',
     lv: '적 전력 증가! 집중하세요!', boss1: '보스 격파 확인! 아군 전함이 엄호합니다!',
     boss2: '두 번째 보스 격파! 조금만 더 버티세요!', crit: '위험합니다! 기체 손상이 심각합니다!',
-    score: '좋습니다! 이대로 M.A.I까지 돌파하세요!'
+    score: '좋습니다! 이대로 M.A.I까지 돌파하세요!',
+    //초반 조작 안내 (게임 시작 후 약 1분 반 동안 랜덤 순서로 하나씩)
+    tip_move: '누른 채로 끌면 이동, 누르는 동안 자동 사격합니다!',
+    tip_dodge: '회피는 같은 방향으로 두 번 빠르게 미세요!',
+    tip_sword: '적이 가까이 오면 좌우로 밀어 검으로 베세요!',
+    tip_parry: '적이 칼을 들 때 먼저 베면 받아칠 수 있습니다!',
+    tip_weapon: '무기변경 버튼으로 특수무기를 바꿀 수 있습니다!',
+    tip_capsule: '에너지 캡슐을 먹으면 출력이 올라갑니다!',
+    tip_missile: '적 미사일은 공격으로 요격할 수 있습니다!'
 };
+var GD_TIPS = ['tip_move', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_weapon', 'tip_capsule', 'tip_missile'];
 function gdSay(key, maleText, femText, cool){
     if (ls_VColor != 'yellow' || status != 2) return;
     var now = Date.now(), base = key.replace(/[0-9]+$/, '');
@@ -2193,7 +2213,8 @@ function gdSay(key, maleText, femText, cool){
         window.__voiceBusyUntil = now + d * 1000 + 150; window.__voiceBusyBy = 'op';
     }
 }
-var GD_SAY_KEYS = ['pup', 'pmax', 'sword', 'melee', 'jet', 'intercept', 'clash', 'parry', 'lock', 'dash', 'lv', 'boss1', 'boss2', 'crit', 'score'];
+var GD_SAY_KEYS = ['pup', 'pmax', 'sword', 'melee', 'jet', 'intercept', 'clash', 'parry', 'lock', 'dash', 'lv', 'boss1', 'boss2', 'crit', 'score',
+    'tip_move', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_weapon', 'tip_capsule', 'tip_missile'];
 function gdSayVoice(vk, text){
     if (!window.GDVoice || !window.GDAudio || GD_SAY_KEYS.indexOf(vk) < 0) return null;
     if (gdSayVoices[vk]){ if (text) gdSayVoices[vk].text = text; return gdSayVoices[vk]; }   //미리 불러둔 것에 실제 대사 글을 넣음
@@ -2209,6 +2230,14 @@ setTimeout(function(){ try { GD_SAY_KEYS.forEach(function(k){ gdSayVoice(k, '');
 var gdStory = { lv: 0, melee: false, jets: false, b1: 0, b2: 0, life: 99, score: 0 };
 function gdStoryTick(){
     if (status != 2 || player_size > 140) return;
+    //초반 조작 안내: 출격 후 3초부터 약 10초마다 하나씩, 섞인 순서로 (다른 대사 중이면 다음 기회에)
+    if (!gdStory.tipStart) { gdStory.tipStart = Date.now(); gdStory.tips = GD_TIPS.slice().sort(function(){ return Math.random() - 0.5; }); gdStory.tipNext = gdStory.tipStart + 3000; }
+    if (gdStory.tips.length && Date.now() >= gdStory.tipNext && Date.now() - gdStory.tipStart < 100000) {
+        var tk = gdStory.tips[0];
+        gdSay(tk, '', '', 1);
+        if (gdSayLast[tk]) { gdStory.tips.shift(); gdStory.tipNext = Date.now() + 10000; }   //말했으면 다음 안내는 10초 뒤
+        else gdStory.tipNext = Date.now() + 1500;                                          //못 말했으면 잠시 뒤 다시
+    }
     var lv = gdLevel();
     if (lv > gdStory.lv){ gdStory.lv = lv; gdSay('lv' + lv, '적이 점점 강해지고 있다... 집중하자.', '점점 더 강해지고 있어... 조심해야 돼!', 1); }
     if (meleeActive && !gdStory.melee) gdSay('melee', '근접전이다! 검을 뽑아라!', '가까이 왔어! 검으로 베자!', 30000);
