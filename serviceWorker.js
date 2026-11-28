@@ -2,7 +2,7 @@
 // 업데이트가 바로 보이도록: 페이지/스크립트/스타일은 항상 서버에서 최신 파일을 먼저 받고(network-first),
 // 인터넷이 끊겼을 때만 저장해 둔 파일을 씀. 이미지/소리는 저장본을 먼저 쓰고 뒤에서 새로 받아둠.
 // 배포할 때 VERSION 을 바꾸면 예전 저장본은 모두 지워짐.
-const VERSION = 'gd2026-v20261128m';
+const VERSION = 'gd2026-v20261128n';
 
 self.addEventListener('install', event => {
     self.skipWaiting();   // 새 버전을 기다리지 않고 바로 적용

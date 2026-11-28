@@ -541,6 +541,40 @@ function hitPlayerBy(owner){
     o.weapponArray = keepArr; o.weappon_index = keepIdx;
     shakeUntil = gameTime + 8;
 }
+//적 총알 하나 그리기
+function drawEB(c, b){
+    var size = b._size, col = b._col, vx = b._vx, vy = b._vy, spd = b._spd;
+    c.globalCompositeOperation = 'lighter';
+    if (b.kind == 'homing'){
+        //유도 미사일: 연기 + 몸체 + 불꽃
+        for (var s = 0; s < b.smoke.length; s++){
+            var sm = b.smoke[s];
+            c.globalCompositeOperation = 'source-over';
+            c.fillStyle = 'rgba(180,190,210,' + sm.a.toFixed(3) + ')';
+            c.beginPath(); c.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2); c.fill();
+        }
+        c.globalCompositeOperation = 'source-over';
+        c.save(); c.translate(b.x, b.y); c.rotate(b.a);
+        c.fillStyle = '#3a4357'; c.fillRect(-size, -size * 0.28, size * 1.6, size * 0.56);
+        c.fillStyle = '#ff5a3c'; c.beginPath(); c.moveTo(size * 0.6, -size * 0.28); c.lineTo(size * 1.1, 0); c.lineTo(size * 0.6, size * 0.28); c.fill();
+        c.globalCompositeOperation = 'lighter';
+        c.drawImage(bulletSprite('255,170,60'), -size * 1.9, -size * 0.9, size * 1.8, size * 1.8);
+        c.restore();
+    } else {
+        //꼬리 빛줄기(굵기가 다른 두 줄) + 머리(미리 그린 빛 그림)
+        var tl = Math.max(10, spd * 5), ang = Math.atan2(vy, vx);
+        var tx = b.x - Math.cos(ang) * tl, ty = b.y - Math.sin(ang) * tl;
+        c.strokeStyle = 'rgba(' + col + ',0.25)'; c.lineWidth = size * 0.9;
+        c.beginPath(); c.moveTo(tx, ty); c.lineTo(b.x, b.y); c.stroke();
+        c.strokeStyle = 'rgba(' + col + ',0.6)'; c.lineWidth = size * 0.4;
+        c.beginPath(); c.moveTo((tx + b.x) / 2, (ty + b.y) / 2); c.lineTo(b.x, b.y); c.stroke();
+        c.drawImage(bulletSprite(col), b.x - size * 1.4, b.y - size * 1.4, size * 2.8, size * 2.8);
+    }
+}
+//플레이어가 있는 거리(깊이) = 화면 높이로 표현. 몸통 아래쪽 기준선
+function playerDepthY(){ return playerY + playerHeight * 0.62; }
+
+//1단계(기체를 그리기 전): 총알 이동 + 피격 판정 + 아직 멀리 있는 총알(기체 뒤쪽)을 그림
 function eBulletsUpdate(){
     if (status != 2){ return; }
     var pendingHit = null;
@@ -555,9 +589,9 @@ function eBulletsUpdate(){
             if (se.gdSpiral.n <= 0) se.gdSpiral = null;
         }
     }
-    //플레이어 피격 판정 영역(몸통 중심)
+    //피격 판정: 가로는 몸통 중심, 세로(=거리)는 기체와 같은 깊이의 얇은 띠
     var hx0 = playerX + playerWidth * HIT_MARGIN_X, hx1 = playerX + playerWidth * (1 - HIT_MARGIN_X);
-    var hy0 = playerY + playerHeight * HIT_MARGIN_Y, hy1 = playerY + playerHeight * (1 - HIT_MARGIN_Y);
+    var dY = playerDepthY(), dTol = playerHeight * 0.16;
     c.save();
     c.lineCap = 'round';
     for (var i = eBullets.length - 1; i >= 0; i--){
@@ -576,54 +610,40 @@ function eBulletsUpdate(){
             vx += -Math.sin(b.a) * sw; vy += Math.cos(b.a) * sw;
         }
         b.x += vx; b.y += vy;
-        var size = (b.kind == 'homing' ? 8 : 5) + (b.kind == 'homing' ? 20 : 17) * pf;
-        var col = EB_COLOR[b.kind] || EB_COLOR.aim;
-        //그리기
-        c.globalCompositeOperation = 'lighter';
         if (b.kind == 'homing'){
-            //유도 미사일: 연기 + 몸체 + 불꽃
-            if (b.t % 2 == 0) b.smoke.push({ x: b.x - vx * 2, y: b.y - vy * 2, r: size * 0.5, a: 0.35 });
-            for (var s = b.smoke.length - 1; s >= 0; s--){
-                var sm = b.smoke[s]; sm.a -= 0.012; sm.r += 0.6;
-                if (sm.a <= 0){ b.smoke.splice(s, 1); continue; }
-                c.globalCompositeOperation = 'source-over';
-                c.fillStyle = 'rgba(180,190,210,' + sm.a.toFixed(3) + ')';
-                c.beginPath(); c.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2); c.fill();
-            }
-            c.globalCompositeOperation = 'source-over';
-            c.save(); c.translate(b.x, b.y); c.rotate(b.a);
-            c.fillStyle = '#3a4357'; c.fillRect(-size, -size * 0.28, size * 1.6, size * 0.56);
-            c.fillStyle = '#ff5a3c'; c.beginPath(); c.moveTo(size * 0.6, -size * 0.28); c.lineTo(size * 1.1, 0); c.lineTo(size * 0.6, size * 0.28); c.fill();
-            c.globalCompositeOperation = 'lighter';
-            var fl = c.createRadialGradient(-size, 0, 0, -size, 0, size * 0.9);
-            fl.addColorStop(0, 'rgba(255,240,200,0.95)'); fl.addColorStop(1, 'rgba(255,140,40,0)');
-            c.fillStyle = fl; c.beginPath(); c.arc(-size, 0, size * 0.9, 0, Math.PI * 2); c.fill();
-            c.restore();
-        } else {
-            //꼬리 빛줄기
-            var tl = Math.max(10, spd * 5);
-            var tx = b.x - Math.cos(Math.atan2(vy, vx)) * tl, ty = b.y - Math.sin(Math.atan2(vy, vx)) * tl;
-            //(최적화) 꼬리: 그라데이션 대신 굵기가 다른 두 줄
-            c.strokeStyle = 'rgba(' + col + ',0.25)'; c.lineWidth = size * 0.9;
-            c.beginPath(); c.moveTo(tx, ty); c.lineTo(b.x, b.y); c.stroke();
-            c.strokeStyle = 'rgba(' + col + ',0.6)'; c.lineWidth = size * 0.4;
-            c.beginPath(); c.moveTo((tx + b.x) / 2, (ty + b.y) / 2); c.lineTo(b.x, b.y); c.stroke();
-            //머리: 미리 그린 빛 그림
-            c.drawImage(bulletSprite(col), b.x - size * 1.4, b.y - size * 1.4, size * 2.8, size * 2.8);
+            if (b.t % 2 == 0) b.smoke.push({ x: b.x - vx * 2, y: b.y - vy * 2, r: 4 + 10 * pf, a: 0.35 });
+            for (var s = b.smoke.length - 1; s >= 0; s--){ var sm = b.smoke[s]; sm.a -= 0.012; sm.r += 0.6; if (sm.a <= 0) b.smoke.splice(s, 1); }
         }
-        //맞았는지
-        var rr = size * 0.45;
-        if (gameTime >= playerInvulUntil && gameTime >= dashInvulUntil && b.x + rr > hx0 && b.x - rr < hx1 && b.y + rr > hy0 && b.y - rr < hy1){
+        b._size = (b.kind == 'homing' ? 8 : 5) + (b.kind == 'homing' ? 20 : 17) * pf;
+        b._col = EB_COLOR[b.kind] || EB_COLOR.aim;
+        b._vx = vx; b._vy = vy; b._spd = spd;
+        //맞았는지: 총알이 기체와 같은 거리까지 왔을 때만 (이번 프레임에 지나간 구간 포함)
+        var rr = b._size * 0.45;
+        var yLo = Math.min(b.py, b.y) - rr, yHi = Math.max(b.py, b.y) + rr;
+        if (gameTime >= playerInvulUntil && gameTime >= dashInvulUntil &&
+            yHi >= dY - dTol && yLo <= dY + dTol &&
+            b.x + rr > hx0 && b.x - rr < hx1){
             eBullets.splice(i, 1);
-            burst(b.x, b.y, col, 10);
+            burst(b.x, dY, b._col, 10);
             if (!pendingHit) pendingHit = b.owner || true;   //피격 처리는 그리기를 마친 뒤에(캔버스 상태 꼬임 방지)
             continue;
         }
-        if (b.x < -60 || b.x > W + 60 || b.y < -60 || b.y > H + 60 || b.t > 600) eBullets.splice(i, 1);
+        if (b.x < -60 || b.x > W + 60 || b.y < -60 || b.y > H + 60 || b.t > 600){ eBullets.splice(i, 1); continue; }
+        //기체보다 멀리 있으면(화면에서 기체 기준선보다 위) 지금 그림 = 기체 뒤에 보임
+        b.front = b.y > dY;
+        if (!b.front) drawEB(c, b);
     }
     c.restore();
     //맞았으면 그리기를 마친 뒤에 피격 처리
     if (pendingHit) hitPlayerBy(pendingHit === true ? null : pendingHit);
+}
+//2단계(기체를 그린 뒤): 기체보다 가까이 온 총알만 그림 = 기체 앞에 보임
+function eBulletsDrawFront(){
+    if (status != 2){ return; }
+    var c = Context;
+    c.save(); c.lineCap = 'round';
+    for (var i = 0; i < eBullets.length; i++){ if (eBullets[i].front) drawEB(c, eBullets[i]); }
+    c.restore();
 }
 //레벨에 따라 동시에 나오는 적 수: 처음 2기 -> 최대 8기
 function gdMaxEnemies(){ return Math.min(8, 2 + gdLevel()); }
@@ -8992,6 +9012,8 @@ function drawScreen(){
     //이동 속도(파워에 따라 빨라짐) + 회피 대시
     Pspeed = gdPlayerSpeed();
     dashUpdate();
+    //적 총알: 이동/피격 판정 + 기체보다 멀리 있는 총알은 기체 뒤에 그림
+    eBulletsUpdate();
 
     //플레이어 이동(플레이어는 맨 마지막에 그려준다. 그래야 다른 적들보다 앞에서 보여진다.)
     player_move();
@@ -9087,8 +9109,8 @@ function drawScreen(){
             }
         ////} 
 
-    //적 총알(새 시스템)
-    eBulletsUpdate();
+    //적 총알: 기체보다 가까이 온 총알만 기체 앞에 그림
+    eBulletsDrawFront();
     //근접전(적 돌격/검 공격, 내 베기 효과)
     meleeUpdate();
     //조준점 이동 + 에너지 캡슐
