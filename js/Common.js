@@ -227,14 +227,11 @@ function toggleFullScreen() {
 //     });
 // }
 // ===== 새 버전 자동 적용 =====
-// 서비스 워커를 등록하고, 새 버전이 배포되어 교체되면 한 번만 자동으로 새로고침
+// 서비스 워커 등록. 페이지/스크립트는 항상 서버에서 최신을 먼저 받으므로(network-first)
+// 새 버전이 설치돼도 강제 새로고침하지 않음 (처음 실행 때 메인 화면이 한 번 깜빡이며 다시 로드되던 문제)
 if ('serviceWorker' in navigator) {
   try {
-    var gdHadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('serviceWorker.js').then(function (reg) { reg.update(); }).catch(function () {});
-    navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (gdHadController && !window.__gdReloaded) { window.__gdReloaded = true; location.reload(); }
-    });
   } catch (e) {}
 }
 

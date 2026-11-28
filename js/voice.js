@@ -1,0 +1,63 @@
+// ===== 건닷지 2026 : 기체 02 여성 목소리 =====
+// 휴대폰/브라우저에 들어 있는 자연스러운 한국어 여성 음성(안드로이드 Google 한국어, 아이폰 Yuna,
+// Edge 의 SunHi/JiMin Natural, 크롬의 Google 한국의 등)을 골라 대사마다 높이/빠르기를 달리해 말함.
+// 좋은 음성이 없는 기기(오래된 윈도우 기본 음성만 있는 경우)는 미리 만든 소리 파일(sound/f_*.wav)을 씀.
+// 게임 코드는 기존 소리처럼 .play() / .currentTime 만 쓰면 됨.
+window.GDVoice = (function () {
+  var synth = window.speechSynthesis, best = null, bestScore = -99;
+
+  //자연스러운 여성 한국어 음성일수록 높은 점수
+  function score(v) {
+    if (!/^ko/i.test(v.lang)) return -99;
+    var n = v.name, s = 0;
+    if (/natural|neural|online|enhanced|premium/i.test(n)) s += 6;
+    if (/sunhi|jimin|seohyeon|soonbok|yujin|yuna|sora|google/i.test(n)) s += 4;
+    if (/x-ism|x-kob|x-kod|ko-kr-x/i.test(n)) s += 3;           //안드로이드 Google 음성
+    if (/injoon|bongjin|gookmin|hyunsu|male|minsu|jun/i.test(n) && !/female/i.test(n)) s -= 20;   //남성 음성 제외
+    if (/heami/i.test(n)) s -= 4;                                //오래된 기본 음성(기계적) -> 파일 쓰는 편이 나음
+    if (!v.localService) s += 1;
+    return s;
+  }
+  function pick() {
+    if (!synth) return;
+    var vs = synth.getVoices();
+    best = null; bestScore = -99;
+    for (var i = 0; i < vs.length; i++) { var sc = score(vs[i]); if (sc > bestScore) { bestScore = sc; best = vs[i]; } }
+  }
+  if (synth) { pick(); if (synth.addEventListener) synth.addEventListener('voiceschanged', pick); else synth.onvoiceschanged = pick; }
+  function usable() { return synth && best && bestScore > 0; }
+
+  //대사 하나: 기존 소리(Sound)와 같은 사용법
+  function Line(text, pitch, rate, fallback) {
+    this.text = text; this.pitch = pitch; this.rate = rate; this.fb = fallback;
+    this.busy = false; this.paused = true; this.volume = 1;
+  }
+  Line.prototype.play = function () {
+    if (!usable()) return this.fb ? this.fb.play() : Promise.resolve();
+    if (this.busy) return Promise.resolve();          //말하는 중에 또 부르면 무시(매 프레임 호출 대비)
+    var self = this;
+    this.busy = true; this.paused = false;
+    try { synth.cancel(); } catch (e) {}              //다른 대사는 끊고 이 대사를
+    var u = new SpeechSynthesisUtterance(this.text);
+    u.lang = best.lang; u.voice = best;
+    u.pitch = this.pitch; u.rate = this.rate; u.volume = 1;
+    var done = function () { self.busy = false; self.paused = true; };
+    u.onend = done; u.onerror = done;
+    setTimeout(done, 6000);                           //혹시 끝 알림이 안 와도 풀어줌
+    try { synth.speak(u); } catch (e) { done(); if (this.fb) return this.fb.play(); }
+    return Promise.resolve();
+  };
+  Line.prototype.pause = function () { if (usable() && this.busy) { try { synth.cancel(); } catch (e) {} } if (this.fb) this.fb.pause(); this.busy = false; this.paused = true; };
+  Object.defineProperty(Line.prototype, 'currentTime', {
+    get: function () { return 0; },
+    set: function (v) { if (this.fb) this.fb.currentTime = v; }
+  });
+  Line.prototype.addEventListener = function () {};
+  Line.prototype.removeEventListener = function () {};
+
+  return {
+    line: function (text, pitch, rate, fallback) { return new Line(text, pitch, rate, fallback); },
+    available: usable,
+    voiceName: function () { return best ? best.name : null; }
+  };
+})();

@@ -3407,6 +3407,7 @@ function game_init(){
     enemy_boss_02_yn = 'N';    //보스 여부
 
     //전함01 초기화
+    warship = null; warshipDone = {};
     ship01x = ini_ship01x;
     ship01y = ini_ship01y;
 
@@ -7481,58 +7482,134 @@ function game_background(){
             }   
         }   //(새 도시를 못 쓰는 경우의 예전 도시 끝)
 
-    //첫번째 보스가 파괴되고 나면 아래에서 전함이 나온다.
-    if (enemy_boss_01_status == 2){
-
-        Context3.globalAlpha = 1;
-
-        if (l >= 500){
-
-            m = m + 0.2;
-
-            if (m<=300){
-                Context3.drawImage(enemy05Image,600 - l + m,(theCanvas.clientHeight + 20) -l  + m,  1600 - l  + m ,800 - l  + Math.random()*2);
-            }else {
-                m = 0;
-                l = -200;
-            };
-
-        }else {
-            l = l + 0.6;
-            Context3.drawImage(enemy05Image,600 - l,(theCanvas.clientHeight + 20) -l,  1600 - l ,800 - l   + Math.random()*2);
-        } 
-        
-    }
-
-
-     //두번째 보스가 파괴되고 나면 아래에서 전함이 나온다.
-     if (enemy_boss_02_status == 2){
-
-        Context3.globalAlpha = 1;
-
-        if (l >= 500){
-
-            m = m + 0.2;
-
-            if (m<=300){
-                Context3.drawImage(enemy05Image,600 - l + m,(theCanvas.clientHeight + 20) -l  + m,  1600 - l  + m ,800 - l  + Math.random()*2);
-            }else {
-                m = 0;
-                l = -200;
-            };
-
-        }else {
-            l = l + 0.6;
-            Context3.drawImage(enemy05Image,600 - l,(theCanvas.clientHeight + 20) -l,  1600 - l ,800 - l   + Math.random()*2);
-        } 
-        
-    }   
+    //보스가 파괴되고 나면 플레이어 뒤(아래)에서 아군 전함이 솟아올라 도로 끝으로 날아감
+    warshipUpdate();
             
     //투명도 원상태로
     Context3.fillStyle = '#ffffff';
     Context3.globalAlpha = 0.8;
     Context3.strokeStyle = "ffffff";  
     
+}
+
+//////////////////아군 전함: 보스를 쓰러뜨리면 플레이어 뒤(화면 아래)에서 솟아올라 도로 끝(소실점)으로 날아감
+//뒤에서 비스듬히 내려다본 모습: 넓은 선미(엔진 6기, 푸른 분사) + 갑판 + 함교 + 양 날개, 깜빡이는 항법등
+var warship = null, warshipDone = {};
+function warshipStart(key){
+    if (warshipDone[key]) return;
+    warshipDone[key] = true;
+    warship = { t: 0 };
+    try { appear_sound.currentTime = 0; appear_sound.play(); } catch (e) {}
+}
+function drawWarship(c, x, y, s, roll, t, alpha){
+    c.save();
+    c.globalAlpha = alpha;
+    c.translate(x, y); c.rotate(roll); c.scale(s, s);
+    //선체 아래 그림자 같은 어두운 빛 (도로 위로 떠 있는 느낌)
+    var sh = c.createRadialGradient(0, 0.32, 0, 0, 0.32, 0.6);
+    sh.addColorStop(0, 'rgba(0,0,0,0.35)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = sh; c.fillRect(-0.7, 0, 1.4, 0.7);
+    //양 날개(엔진 포드 받침)
+    c.fillStyle = '#2a313d';
+    [-1, 1].forEach(function(k){
+        c.beginPath(); c.moveTo(k * 0.36, -0.02); c.lineTo(k * 0.66, 0.08); c.lineTo(k * 0.64, 0.17); c.lineTo(k * 0.34, 0.15); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(140,170,210,0.35)'; c.lineWidth = 0.004; c.stroke();
+    });
+    //갑판(멀수록 좁아지는 사다리꼴 선체)
+    var dg = c.createLinearGradient(0, -0.72, 0, 0.06);
+    dg.addColorStop(0, '#1b2029'); dg.addColorStop(0.6, '#3a4352'); dg.addColorStop(1, '#4b5566');
+    c.fillStyle = dg;
+    c.beginPath();
+    c.moveTo(-0.44, 0.05); c.lineTo(0.44, 0.05); c.lineTo(0.24, -0.46); c.lineTo(0.07, -0.72); c.lineTo(-0.07, -0.72); c.lineTo(-0.24, -0.46); c.closePath();
+    c.fill();
+    c.strokeStyle = 'rgba(160,190,230,0.45)'; c.lineWidth = 0.005; c.stroke();
+    //갑판 장갑판 줄무늬 + 가운데 척추
+    c.strokeStyle = 'rgba(10,14,20,0.55)'; c.lineWidth = 0.004;
+    for (var i = 1; i < 7; i++){
+        var yy = 0.05 - i * 0.11, ww = 0.44 - (0.44 - 0.07) * (i * 0.11 / 0.77);
+        c.beginPath(); c.moveTo(-ww, yy); c.lineTo(ww, yy); c.stroke();
+    }
+    c.fillStyle = '#566275';
+    c.beginPath(); c.moveTo(-0.05, 0.04); c.lineTo(0.05, 0.04); c.lineTo(0.025, -0.68); c.lineTo(-0.025, -0.68); c.closePath(); c.fill();
+    //선체 가장자리 창문 불빛 줄 (멀수록 좁게)
+    c.fillStyle = 'rgba(255,214,150,0.85)';
+    for (var r = 0; r < 14; r++){
+        var v = r / 14, ry = 0.03 - v * 0.7, rw = 0.42 - (0.42 - 0.08) * v;
+        if ((r * 7 + Math.floor(t / 40)) % 5 == 0) continue;   //몇 개는 꺼져 있음
+        c.fillRect(-rw + 0.012, ry, 0.014 * (1 - v * 0.6), 0.008); c.fillRect(rw - 0.026, ry, 0.014 * (1 - v * 0.6), 0.008);
+    }
+    //갑판 위 포탑 4기
+    [[-0.2, -0.12], [0.2, -0.12], [-0.12, -0.38], [0.12, -0.38]].forEach(function(p){
+        var pr = 0.035 * (1 - (-p[1]) * 0.6);
+        c.fillStyle = '#6b778b'; c.beginPath(); c.arc(p[0], p[1], pr, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#9aa6ba'; c.lineWidth = 0.006; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(p[0] + Math.sin(t * 0.01 + p[0] * 9) * 0.02, p[1] - pr * 2.2); c.stroke();
+    });
+    //갑판 유도등(앞쪽으로 흐르는 빛)
+    c.globalCompositeOperation = 'lighter';
+    for (var g = 0; g < 8; g++){
+        var u = ((t * 0.02 + g / 8) % 1), gy = 0.02 - u * 0.7, gw = 0.4 - 0.33 * u;
+        c.fillStyle = 'rgba(120,200,255,' + (0.7 * (1 - u)) + ')';
+        c.fillRect(-gw * 0.6, gy, 0.012, 0.008); c.fillRect(gw * 0.6 - 0.012, gy, 0.012, 0.008);
+    }
+    c.globalCompositeOperation = 'source-over';
+    //함교(뒤쪽 가운데 탑) + 불 켜진 창
+    c.fillStyle = '#5d6a7e';
+    c.beginPath(); c.moveTo(-0.1, -0.02); c.lineTo(0.1, -0.02); c.lineTo(0.07, -0.2); c.lineTo(-0.07, -0.2); c.closePath(); c.fill();
+    c.fillStyle = '#7b889c'; c.fillRect(-0.06, -0.26, 0.12, 0.07);
+    c.fillStyle = 'rgba(255,220,150,0.9)';
+    for (var w = 0; w < 5; w++) c.fillRect(-0.05 + w * 0.022, -0.235, 0.012, 0.012);
+    c.fillStyle = 'rgba(150,220,255,0.8)'; c.fillRect(-0.08, -0.06, 0.16, 0.012);
+    c.strokeStyle = '#8f9bb0'; c.lineWidth = 0.004;
+    c.beginPath(); c.moveTo(0, -0.26); c.lineTo(0, -0.36); c.stroke();   //안테나
+    //선미(우리 쪽을 보는 뒷면) + 엔진 6기
+    var sg = c.createLinearGradient(0, 0.05, 0, 0.22);
+    sg.addColorStop(0, '#323a48'); sg.addColorStop(1, '#151a22');
+    c.fillStyle = sg;
+    c.beginPath(); c.moveTo(-0.44, 0.05); c.lineTo(0.44, 0.05); c.lineTo(0.4, 0.21); c.lineTo(-0.4, 0.21); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(160,190,230,0.4)'; c.lineWidth = 0.004; c.stroke();
+    c.fillStyle = 'rgba(200,40,50,0.85)'; c.fillRect(-0.42, 0.055, 0.84, 0.012);   //선미 붉은 띠
+    var EN = [[-0.32, 0.13, 0.045], [-0.19, 0.135, 0.055], [-0.065, 0.14, 0.06], [0.065, 0.14, 0.06], [0.19, 0.135, 0.055], [0.32, 0.13, 0.045], [-0.56, 0.13, 0.035], [0.56, 0.13, 0.035]];
+    c.globalCompositeOperation = 'lighter';
+    for (var e = 0; e < EN.length; e++){
+        var ex = EN[e][0], ey = EN[e][1], er = EN[e][2] * (0.92 + Math.random() * 0.16);
+        //분사 불꽃: 우리 쪽(화면 아래)으로 길게
+        var fl = er * (5 + Math.random() * 1.5);
+        var fg = c.createLinearGradient(ex, ey, ex, ey + fl);
+        fg.addColorStop(0, 'rgba(220,245,255,0.9)'); fg.addColorStop(0.25, 'rgba(90,170,255,0.6)'); fg.addColorStop(1, 'rgba(40,80,255,0)');
+        c.fillStyle = fg;
+        c.beginPath(); c.moveTo(ex - er, ey); c.quadraticCurveTo(ex - er * 0.6, ey + fl * 0.6, ex, ey + fl); c.quadraticCurveTo(ex + er * 0.6, ey + fl * 0.6, ex + er, ey); c.closePath(); c.fill();
+        var ng = c.createRadialGradient(ex, ey, 0, ex, ey, er * 2.2);
+        ng.addColorStop(0, 'rgba(255,255,255,1)'); ng.addColorStop(0.35, 'rgba(130,200,255,0.85)'); ng.addColorStop(1, 'rgba(40,90,255,0)');
+        c.fillStyle = ng; c.beginPath(); c.arc(ex, ey, er * 2.2, 0, Math.PI * 2); c.fill();
+    }
+    //항법등: 왼쪽 빨강, 오른쪽 초록, 함교 꼭대기 하얀 섬광
+    var blink = Math.sin(t * 0.25) > 0.6;
+    c.fillStyle = 'rgba(255,60,60,0.95)'; c.beginPath(); c.arc(-0.65, 0.1, 0.012, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(60,255,120,0.95)'; c.beginPath(); c.arc(0.65, 0.1, 0.012, 0, Math.PI * 2); c.fill();
+    if (blink){ var bg = c.createRadialGradient(0, -0.36, 0, 0, -0.36, 0.06); bg.addColorStop(0, 'rgba(255,255,255,1)'); bg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = bg; c.beginPath(); c.arc(0, -0.36, 0.06, 0, Math.PI * 2); c.fill(); }
+    c.restore();
+}
+function warshipUpdate(){
+    if (enemy_boss_01_status == 2) warshipStart('b1');
+    if (enemy_boss_02_status == 2) warshipStart('b2');
+    if (!warship || status != 2) return;
+    var W = theCanvas.clientWidth, H = theCanvas.clientHeight;
+    var w = warship; w.t++;
+    var vx = W / 2 + cityEnd_x, vy = H / 4 + cityEnd_y;    //도로 끝(소실점)
+    var RISE = 110, AWAY = 520, x, y, s, a = 1;
+    if (w.t <= RISE){
+        //화면 아래(플레이어 뒤)에서 솟아오름
+        var k = w.t / RISE, e = 1 - Math.pow(1 - k, 3);
+        x = W * 0.5 + (1 - e) * W * 0.12; y = H * 1.25 + (H * 0.6 - H * 1.25) * e; s = W * (1.0 - 0.2 * e);
+    } else {
+        //소실점으로 멀어짐 (점점 빨리 작아짐)
+        var k2 = Math.min(1, (w.t - RISE) / AWAY), e2 = 1 - Math.pow(1 - k2, 2.2);
+        x = W * 0.5 + (vx - W * 0.5) * e2; y = H * 0.6 + (vy + H * 0.02 - H * 0.6) * e2; s = W * 0.8 * Math.pow(0.04 / 0.8, e2);
+        if (k2 > 0.85) a = (1 - k2) / 0.15;
+        if (k2 >= 1){ warship = null; return; }
+    }
+    var roll = Math.sin(w.t * 0.02) * 0.04 + camRoll * 0.5;
+    drawWarship(Context3, x, y, s, roll, w.t, a);
 }
 
 var l = 0;
