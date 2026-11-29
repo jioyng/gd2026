@@ -262,18 +262,29 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('orientationchange', function () { setTimeout(check, 250); });
   if (document.readyState != 'loading') check(); else document.addEventListener('DOMContentLoaded', check);
 
-  //첫 터치 때 전체 화면 + 세로 고정 (설치한 앱은 이미 전체 화면)
-  function goFull() {
-    document.removeEventListener('pointerdown', goFull, true);
-    if (!isTouch) return;
+  //첫 터치/클릭/키 누름 때 전체 화면(주소창 숨김) + 세로 고정 (설치한 앱은 이미 전체 화면)
+  //  - 브라우저 규칙상 사용자가 화면을 누르거나 키를 눌러야만 전체 화면이 됨 (열자마자 자동으로는 안 됨)
+  //  - 다른 화면(메인 -> 인트로 -> 게임)으로 넘어가면 브라우저가 전체 화면을 풀기 때문에 화면마다 첫 입력 때 다시 켬
+  //  - PC 도 포함 (Esc 로 빠져나오면 그 화면에서는 다시 켜지 않음)
+  var tried = false;
+  function goFull(ev) {
+    if (tried) return;
+    if (ev && ev.type == 'keydown' && (ev.key == 'Escape' || ev.keyCode == 27)) return;   //Esc 로는 전체 화면 요청 불가
+    tried = true;
+    ['pointerdown', 'keydown'].forEach(function (t) { document.removeEventListener(t, goFull, true); });
     var lock = function () {
+      if (!isTouch) return;
       try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(function () {}); } catch (e) {}
     };
     var el = document.documentElement, p = null;
-    if (!installed && !document.fullscreenElement && el.requestFullscreen) {
-      try { p = el.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
+    if (!installed && !document.fullscreenElement && !document.webkitFullscreenElement) {
+      try {
+        if (el.requestFullscreen) p = el.requestFullscreen({ navigationUI: 'hide' });
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();   //예전 사파리(아이패드 등)
+      } catch (e) {}
     }
     if (p && p.then) p.then(lock).catch(function () {}); else lock();
   }
   document.addEventListener('pointerdown', goFull, true);
+  document.addEventListener('keydown', goFull, true);
 })();
