@@ -238,7 +238,10 @@ if ('serviceWorker' in navigator) {
 // ===== 세로 모드 전용 + 전체 화면 =====
 (function () {
   var isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-  var installed = (window.matchMedia && (matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches)) || navigator.standalone;
+  //바깥 틀(index.html) 안에서 열렸으면 전체 화면/설치 여부는 맨 위 창 기준 (틀은 화면이 바뀌어도 그대로라 전체 화면이 유지됨)
+  var TOPW = window; try { if (window.top !== window && window.top.document) TOPW = window.top; } catch (e) {}
+  var FD = TOPW.document;
+  var installed = (TOPW.matchMedia && (TOPW.matchMedia('(display-mode: fullscreen)').matches || TOPW.matchMedia('(display-mode: standalone)').matches)) || navigator.standalone;
 
   //휴대폰을 가로로 돌리면 안내 화면
   function overlay() {
@@ -268,35 +271,41 @@ if ('serviceWorker' in navigator) {
   //  - PC 도 포함 (Esc 로 빠져나오면 그 화면에서는 다시 켜지 않음)
   //(버그 수정) 휴대폰에서는 손가락이 닿는 순간(pointerdown)에 요청하면 브라우저가 거절함(안드로이드 크롬은 손을 뗄 때만 허용)
   //  -> 손을 뗄 때(pointerup/touchend/click)와 키를 누를 때 요청, 거절되면 다음 입력 때 다시 시도
+  //(바깥 틀 사용) 전체 화면은 바깥 틀에 걸므로 메인 -> 인트로 -> 게임으로 넘어가도 풀리지 않음 (처음 한 번만 누르면 됨)
+  //전체 화면이 풀렸을 때
+  //  - 휴대폰(터치): 가장자리 밀기(뒤로가기 제스처) 등으로 풀린 것 -> 다음에 화면을 누를 때 다시 전체 화면
+  //  - PC: Esc 로 직접 빠져나온 것 -> 다시 켜지 않음 (바깥 틀의 gdFsExited 표시, 틀이 없으면 이 화면에서만)
   var FS_EVS = ['pointerup', 'touchend', 'click', 'keydown'], done = false, busy = false;
-  function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function isFull() { return !!(FD.fullscreenElement || FD.webkitFullscreenElement); }
   function finish() { done = true; FS_EVS.forEach(function (t) { document.removeEventListener(t, goFull, true); }); }
   function goFull(ev) {
     if (done || busy) return;
     if (ev && ev.type == 'keydown' && (ev.key == 'Escape' || ev.keyCode == 27)) return;   //Esc 로는 전체 화면 요청 불가
-    if (installed || isFull()) { finish(); return; }
+    if (installed) { finish(); return; }
+    if (isFull()) return;                              //이미 전체 화면 (풀리면 다음 입력 때 다시)
+    if (!isTouch && TOPW.gdFsExited) return;           //PC 에서 Esc 로 나왔으면 다시 켜지 않음
     var lock = function () {
       if (!isTouch) return;
-      try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(function () {}); } catch (e) {}
+      try { var so = TOPW.screen.orientation; if (so && so.lock) so.lock('portrait').catch(function () {}); } catch (e) {}
     };
-    var el = document.documentElement, p = null;
+    var el = FD.documentElement, p = null;
     try {
       if (el.requestFullscreen) p = el.requestFullscreen({ navigationUI: 'hide' });
       else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();   //예전 사파리(아이패드 등)
       else { finish(); return; }                                         //지원 안 함(아이폰 사파리) -> 그만
     } catch (e) { return; }
-    if (p && p.then) { busy = true; p.then(function () { busy = false; finish(); lock(); }).catch(function () { busy = false; }); }   //거절되면 다음 입력 때 다시
-    else { setTimeout(function () { if (isFull()) { finish(); lock(); } }, 300); }
+    if (p && p.then) {
+      busy = true;
+      var t = setTimeout(function () { busy = false; }, 1500);   //응답이 없어도 1.5초 뒤엔 다음 입력 때 다시 시도
+      p.then(function () { clearTimeout(t); busy = false; lock(); }).catch(function () { clearTimeout(t); busy = false; });   //거절되면 다음 입력 때 다시
+    }
+    else setTimeout(lock, 300);
   }
   FS_EVS.forEach(function (t) { document.addEventListener(t, goFull, true); });
-  //전체 화면이 풀렸을 때
-  //  - 휴대폰(터치): 플레이 중 가장자리 밀기(뒤로가기 제스처) 등으로 풀리는 경우가 있음 -> 다음에 화면을 누를 때 다시 전체 화면
-  //  - PC: Esc 로 직접 빠져나온 것이므로 그 화면에서는 다시 켜지 않음
-  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (t) {
-    document.addEventListener(t, function () {
-      if (isFull()) return;
-      if (isTouch && !installed) { done = false; busy = false; FS_EVS.forEach(function (e) { document.addEventListener(e, goFull, true); }); }
-      else finish();
+  //바깥 틀 없이 이 화면만 열린 경우: PC 에서 Esc 로 빠져나온 것을 여기서 기억 (틀이 있으면 틀이 기억함)
+  if (TOPW === window) {
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (t) {
+      document.addEventListener(t, function () { if (!isFull() && !isTouch) window.gdFsExited = true; });
     });
-  });
+  }
 })();

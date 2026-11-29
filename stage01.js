@@ -8629,7 +8629,7 @@ function gdVictoryUpdate(){
         try { var bs = parseInt(localStorage.getItem('best_score') || '0'); localStorage.setItem('current_score', gameScore); localStorage.setItem('current_time', gameTime); if (parseInt(gameScore) > bs){ localStorage.setItem('best_score', gameScore); localStorage.setItem('best_time', gameTime); localStorage.setItem('before_score', gameScore); localStorage.setItem('before_time', gameTime); } } catch (e) {}
         try { if (typeof $ != 'undefined') $("#GameCanvas").fadeOut(400); } catch (e) {}
         var toDev = false; try { toDev = sessionStorage.getItem('gd_dev') == '1'; } catch (e) {}   //개발자 주소로 시작했으면 개발자 메인으로
-        setTimeout(function(){ location.replace(toDev ? 'index.html?dev' : 'index.html'); }, 450);
+        setTimeout(function(){ location.replace(toDev ? 'main.html?dev' : 'main.html'); }, 450);
     }
 }
 //다음 스테이지: 점수/목숨/무기 강화는 그대로, 적·보스·시간은 처음부터 (한 단계 더 어렵게), 다시 출격
