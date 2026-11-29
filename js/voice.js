@@ -50,7 +50,10 @@ window.GDVoice = (function () {
   //알아듣기 어려웠음 -> PC 에서는 빠르기를 크게 줄임 (휴대폰/태블릿은 그대로)
   var DESKTOP = !/android|iphone|ipad|ipod|mobile|silk|kindle/i.test(navigator.userAgent) &&
                 !(navigator.maxTouchPoints > 1 && /mac/i.test(navigator.platform || ''));   //아이패드(데스크톱 모드) 제외
-  function adjRate(r) { return DESKTOP ? (r > 1 ? 1 + (r - 1) * 0.2 : r * 0.95) : r; }
+  //  (남성 관제 = 여성 플레이어일 때: PC 에서도 약간 빠르게)
+  function adjRate(r, male) { return DESKTOP ? (r > 1 ? 1 + (r - 1) * (male ? 0.5 : 0.2) : r * 0.95) : r; }
+  //(PC 보완) 음 높이도 너무 높이면 PC 음성은 기계음처럼 갈라짐 -> 높이기 폭을 절반으로
+  function adjPitch(p) { return DESKTOP && p > 1 ? 1 + (p - 1) * 0.5 : p; }
   function usable(male) { return male ? !!(synth && bestM && bestMScore > 0) : !!(synth && best && bestScore > 0); }
 
   //대사 하나: 기존 소리(Sound)와 같은 사용법
@@ -82,7 +85,7 @@ window.GDVoice = (function () {
         if (/!$/.test(p)) { pt *= 1.06; rt *= 1.06; }
         else if (/\?$/.test(p)) pt *= 1.14;
         else if (/(\.\.\.|…)$/.test(p)) { pt *= 0.9; rt *= 0.8; }
-        u.lang = vv.lang; u.voice = vv; u.pitch = Math.min(2, pt); u.rate = Math.min(2, adjRate(rt)); u.volume = 1;
+        u.lang = vv.lang; u.voice = vv; u.pitch = Math.min(2, adjPitch(pt)); u.rate = Math.min(2, adjRate(rt, this.male)); u.volume = 1;
         if (k == parts.length - 1) { u.onend = done; u.onerror = done; }
         synth.speak(u);
       }
@@ -101,7 +104,7 @@ window.GDVoice = (function () {
     line: function (text, pitch, rate, fallback, male) { return new Line(text, pitch, rate, fallback, male); },
     available: function (male) { return usable(male); },
     desktop: DESKTOP,
-    rateScale: function (r) { return adjRate(r); },
+    rateScale: function (r, male) { return adjRate(r, male); },
     voiceName: function () { return best ? best.name : null; }
   };
 })();

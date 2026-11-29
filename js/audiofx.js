@@ -74,6 +74,10 @@ window.GDAudio = (function () {
       voiceIn.male = voiceChain([biquad('highpass', 75), biquad('lowshelf', 140, null, 3), biquad('peaking', 380, 1.0, -3.5), biquad('peaking', 2500, 1.0, 4.5), biquad('highshelf', 7500, null, 2.5), shaper(1.6)], 1.35, 0.16, 0.12);
       //여성: 낮은 잡음 정리, 맑은 고음 + 살짝 단단하게
       voiceIn.female = voiceChain([biquad('highpass', 150), biquad('peaking', 260, 1.0, -2.5), biquad('peaking', 3200, 1.0, 3.5), biquad('highshelf', 8500, null, 3), shaper(1.3)], 1.4, 0.2, 0.1);
+      //관제(오퍼레이터) 목소리: 깨끗하게 - 포화(찌그러짐)/메아리 없이 가벼운 음색 정리 + 아주 작은 울림만
+      //(예전엔 조종사 목소리 음색을 같이 써서 PC 스피커에서 소리가 깨지듯 들렸음)
+      voiceIn.opMale = voiceChain([biquad('highpass', 70), biquad('lowshelf', 160, null, 2), biquad('peaking', 420, 1.0, -2), biquad('peaking', 2400, 1.0, 2)], 1.15, 0.08, 0);
+      voiceIn.opFemale = voiceChain([biquad('highpass', 140), biquad('peaking', 280, 1.0, -2), biquad('peaking', 3000, 1.0, 1.5)], 1.15, 0.08, 0);
 
       //브라우저 정책: 사용자가 화면을 누른 뒤에 소리 시작 (아이폰용 무음 재생 포함)
       var unlocked = false;

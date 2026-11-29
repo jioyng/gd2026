@@ -302,8 +302,8 @@ function joyUpdate(){
     }
 }
 
-//메인화면 상단 "버튼" 켜짐(기본) = 무기변경 버튼 보임/사용, 꺼짐 = 안 보이고 그 자리도 이동 조작으로 (무기는 아이템을 먹으면 자동으로 바뀜)
-function gdWeaponBtnOn(){ return ls_CColor != 'white'; }
+//메인화면 상단 "버튼" 켜짐 = 무기변경 버튼/조이스틱 보임, 꺼짐(기본) = 안 보이고 그 자리도 이동 조작으로 (무기는 아이템을 먹으면 자동으로 바뀜)
+function gdWeaponBtnOn(){ return ls_CColor == 'red'; }
 function inOneHandButton(p){
     return Context.isPointInPath(button02, p.x, p.y) ||
            (gdWeaponBtnOn() && ownedWeapons.length >= 2 && Context.isPointInPath(button03, p.x, p.y)) ||   //잠겨 있으면 그 자리도 조이스틱으로
@@ -2329,7 +2329,7 @@ function drawOneHandControls(){
     if (wShow && wLock){ Context2.font = "bold 20px Arial"; Context2.fillText(ownedWeapons.length + " / 2", btn03X, btn03Y + 22); }
     Context2.globalAlpha = (ls_CColor == 'red') ? 0.85 : 0.55;
 
-    if (joy.active){
+    if (joy.active && wShow){   //"버튼"이 꺼져 있으면 방향(조이스틱) 표시도 안 함 (조작은 그대로)
         Context2.globalAlpha = 0.5;
         Context2.beginPath(); Context2.arc(joy.bx, joy.by, JOY_MAX, 0, Math.PI*2); Context2.stroke();
         Context2.globalAlpha = 0.75;
@@ -2466,10 +2466,11 @@ var GD_OPS = {
     score: '좋습니다! 이대로 M.A.I까지 돌파하세요!',
     //초반 조작 안내 (게임 시작 후 약 1분 반 동안 랜덤 순서로 하나씩)
     tip_move: '누른 채로 끌면 이동, 누르는 동안 자동 사격합니다!',
+    tip_move_pc: '스페이스 키를 누르면 무기가 발사됩니다!',   //윈도우 PC(터치 없음)에서는 tip_move 대신
     tip_dodge: '회피는 같은 방향으로 두 번 빠르게 미세요!',
     tip_sword: '적이 가까이 오면 좌우로 밀어 검으로 베세요!',
     tip_parry: '적이 칼을 들 때 먼저 베면 받아칠 수 있습니다!',
-    tip_weapon: '무기변경 버튼으로 특수무기를 바꿀 수 있습니다!',
+    tip_weapon: '특수 무기 아이템을 먹으면 무기가 변경됩니다!',
     tip_capsule: '에너지 캡슐을 먹으면 출력이 올라갑니다!',
     tip_missile: '적 미사일은 공격으로 요격할 수 있습니다!',
     mission: '미션 성공! 정말 훌륭합니다!',
@@ -2478,7 +2479,7 @@ var GD_OPS = {
     tip_aim: '손을 떼면! 타겟이 중앙 원거리로 수렴합니다!',   //처음 무기 아이템을 먹었을 때 한 번
     revive: '부활 아이템 확보! 예비 기체가 추가됩니다!'
 };
-var GD_TIPS = ['tip_move', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_weapon', 'tip_capsule', 'tip_missile'];
+var GD_TIPS = [IS_PC_CONTROL ? 'tip_move_pc' : 'tip_move', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_weapon', 'tip_capsule', 'tip_missile'];   //윈도우 PC 는 스페이스 키 발사 안내
 function gdSay(key, maleText, femText, cool){
     if (ls_VColor != 'yellow' || status != 2) return;
     var now = Date.now(), base = key.replace(/[0-9]+$/, '');
@@ -2503,12 +2504,12 @@ function gdSay(key, maleText, femText, cool){
         try { v.play(); } catch (e) {}
         var d = (v.fb && v.fb._buf) ? v.fb._buf.duration / (v.fb.rate || 1) : 2.2;
         //기기 음성으로 말할 때는 (PC 에서 천천히 말하므로) 글자 수로 길이를 어림해 다음 대사가 끊지 않게
-        if (GDVoice.available(v.male)) d = Math.max(d, text.replace(/[\s!?,.…]/g, '').length * 0.17 / GDVoice.rateScale(1.4) + 0.5);
+        if (GDVoice.available(v.male)) d = Math.max(d, text.replace(/[\s!?,.…]/g, '').length * 0.17 / GDVoice.rateScale(1.4, v.male) + 0.5);
         window.__voiceBusyUntil = now + d * 1000 + 150; window.__voiceBusyBy = 'op';
     }
 }
 var GD_SAY_KEYS = ['pup', 'pmax', 'sword', 'melee', 'jet', 'intercept', 'clash', 'parry', 'lock', 'dash', 'lv', 'boss1', 'boss2', 'crit', 'score',
-    'tip_move', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_weapon', 'tip_capsule', 'tip_missile', 'mission', 'wrail', 'wlaser', 'wbomb', 'wion', 'wmissile', 'tip_aim', 'revive'];
+    'tip_move', 'tip_move_pc', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_weapon', 'tip_capsule', 'tip_missile', 'mission', 'wrail', 'wlaser', 'wbomb', 'wion', 'wmissile', 'tip_aim', 'revive'];
 //무기 아이템을 먹으면 관제가 장착한 무기를 알려줌 (다른 대사 대기/쿨타임과 상관없이 바로)
 var WEAPON_SAY = { 1: 'wrail', 2: 'wlaser', 3: 'wbomb', 4: 'wion', 5: 'wmissile' };
 function gdSayWeapon(w){
@@ -2540,7 +2541,7 @@ function gdSayVoice(vk, text){
     //관제 목소리는 플레이어와 반대 성별: 기체 01 -> 젊은 여성 관제(f_), 기체 02 -> 젊은 남성 관제(m_, 조금 낮춰 재생)
     var opFemale = !FEM;
     var fb = GDAudio.sound(new Audio('./sound/say/' + (opFemale ? 'f_' : 'm_') + vk + '.wav'),
-        opFemale ? { volume: 1, voice: 'female', noSeek: true, rate: 1.04 } : { volume: 1.1, voice: 'male', noSeek: true, rate: 0.8 });
+        opFemale ? { volume: 0.9, voice: 'opFemale', noSeek: true, rate: 1 } : { volume: 1, voice: 'opMale', noSeek: true, rate: 0.72 });   //(깨끗한 관제 음색) 남성은 0.72배로 낮춰 확실한 남성 음색
     return (gdSayVoices[vk] = GDVoice.line(text, opFemale ? 1.3 : 0.8, 1.4, fb, !opFemale));
 }
 //첫 대사가 늦지 않게 목소리 파일을 미리 불러둠
@@ -8625,7 +8626,8 @@ function gdVictoryUpdate(){
         //최고 점수 저장 (메인화면에 표시)
         try { var bs = parseInt(localStorage.getItem('best_score') || '0'); localStorage.setItem('current_score', gameScore); localStorage.setItem('current_time', gameTime); if (parseInt(gameScore) > bs){ localStorage.setItem('best_score', gameScore); localStorage.setItem('best_time', gameTime); localStorage.setItem('before_score', gameScore); localStorage.setItem('before_time', gameTime); } } catch (e) {}
         try { if (typeof $ != 'undefined') $("#GameCanvas").fadeOut(400); } catch (e) {}
-        setTimeout(function(){ location.replace('index.html'); }, 450);
+        var toDev = false; try { toDev = sessionStorage.getItem('gd_dev') == '1'; } catch (e) {}   //개발자 주소로 시작했으면 개발자 메인으로
+        setTimeout(function(){ location.replace(toDev ? 'index.html?dev' : 'index.html'); }, 450);
     }
 }
 //다음 스테이지: 점수/목숨/무기 강화는 그대로, 적·보스·시간은 처음부터 (한 단계 더 어렵게), 다시 출격

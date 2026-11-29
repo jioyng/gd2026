@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+KR:wght@400;700&display=block">
-<link rel="stylesheet" href="./css/screens.css?v=20261130d">
+<link rel="stylesheet" href="./css/screens.css?v=20261130i">
 <link rel="icon" href="img/v2/app-icon-96.png">
 <link rel="apple-touch-icon" href="img/v2/app-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,10 +32,10 @@
   <!-- 상단: 옵션 -->
   <header class="topbar">
     <div class="chips">
-      <!-- 음성/버튼/진동/DEV 는 화면에서 숨김(기능과 저장된 설정은 그대로). 개발자 주소(dev.html 또는 index.html?dev)로 들어오면 보임 -->
-      <button type="button" class="chip chip-opt" id="VColor" aria-pressed="false" hidden>음성</button>
+      <!-- 버튼/DEV 는 화면에서 숨김(기능과 저장된 설정은 그대로). 개발자 주소(dev.html 또는 index.html?dev)로 들어오면 보임 -->
+      <button type="button" class="chip" id="VColor" aria-pressed="false">음성</button>
       <button type="button" class="chip chip-opt" id="CColor" aria-pressed="false" hidden>버튼</button>
-      <button type="button" class="chip chip-opt" id="VibBtn" aria-pressed="false" hidden>진동</button>
+      <button type="button" class="chip" id="VibBtn" aria-pressed="false">진동</button>
       <button type="button" class="chip chip-dev chip-opt" id="DColor" aria-pressed="false" hidden>DEV</button>
       <button type="button" class="chip chip-install" id="installBtn" hidden>앱 설치</button>
     </div>
@@ -76,10 +76,10 @@
 <audio id="stmount" src="./sound/mount.ogg"></audio>
 
 <script src="js/jquery-3.3.1.min.js"></script>
-<script src="js/Common.js?v=20261130d"></script>
-<script src="js/audiofx.js?v=20261130d"></script>
-<script src="js/music.js?v=20261130d"></script>
-<script src="js/stars.js?v=20261130d"></script>
+<script src="js/Common.js?v=20261130i"></script>
+<script src="js/audiofx.js?v=20261130i"></script>
+<script src="js/music.js?v=20261130i"></script>
+<script src="js/stars.js?v=20261130i"></script>
 <script>
 //뒤로가기방지
 history.pushState(null, null, location.href);
@@ -177,17 +177,18 @@ $(function(){
     });
   }
   bindToggle('VColor', 'voice_color',   'yellow',  'white',   'yellow');   //음성(한글) 모드
-  bindToggle('CColor', 'control_color', 'red',     'white',   'red');      //조작 버튼 진하게
+  //개발 모드: 주소에 ?dev 가 있을 때만(dev.html 또는 index.html?dev) "버튼"/"DEV" 가 보이고 켤 수 있음
+  //  (게임 후 메인으로 돌아올 때는 ?dev 를 붙여 돌아오므로 유지, 일반 주소(index.html)로 들어오면 항상 꺼짐)
+  //  (예전엔 한 번 dev 로 들어간 창이 계속 기억해서, 같은 창에서 일반 주소로 들어가도 버튼이 보였음)
+  var isDev = /[?&]dev\b/.test(location.search);
+  try { if (isDev) sessionStorage.setItem('gd_dev', '1'); else sessionStorage.removeItem('gd_dev'); } catch(e){}
+  if (isDev) $(".chip-opt").prop('hidden', false);
+  else { localStorage.setItem('dev_color', 'white'); localStorage.setItem('control_color', 'white'); }
+  bindToggle('CColor', 'control_color', 'red',     'white',   'white');    //조작 버튼 보이기 (기본 꺼짐: 꺼지면 게임 중 조이스틱/무기변경 버튼 안 보임)
   //조작은 한손 조작으로 고정 (상단 선택 버튼은 진동으로 바뀜)
   localStorage.setItem('control_mode', 'onehand');
   bindToggle('VibBtn', 'vibrate_mode', 'on', 'off', 'on');           //진동 켜기/끄기 (켜면 게임 중 맞을 때 등 진동)
   $("#VibBtn").on('click', function(){ if (localStorage.getItem('vibrate_mode') == 'on' && navigator.vibrate) { try { navigator.vibrate(120); } catch(e){} } });   //켤 때 살짝 진동으로 알려줌
-  //개발 모드: 개발자 주소(dev.html 또는 index.html?dev)로 들어온 창에서만 버튼들이 보이고 DEV 를 켤 수 있음
-  //  (같은 창에서 게임 후 메인으로 돌아와도 유지, 일반 주소로 새로 들어오면 개발 모드는 항상 꺼짐)
-  try { if (/[?&]dev\b/.test(location.search)) sessionStorage.setItem('gd_dev', '1'); } catch(e){}
-  var isDev = false; try { isDev = sessionStorage.getItem('gd_dev') == '1'; } catch(e){}
-  if (isDev) $(".chip-opt").prop('hidden', false);
-  else localStorage.setItem('dev_color', 'white');
   bindToggle('DColor', 'dev_color',     'green',   'white',   null);       //개발 모드
 
   //앱 설치(PWA): 설치할 수 있는 휴대폰에서만 버튼 표시

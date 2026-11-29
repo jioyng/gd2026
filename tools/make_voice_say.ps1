@@ -36,10 +36,11 @@ $LINES = @(
   @("score",     "좋습니다! 이대로 M.A.I까지 돌파하세요!"),
   # 초반 조작 안내 (랜덤 순서로)
   @("tip_move",    "누른 채로 끌면 이동! 누르는 동안 자동 사격합니다!"),
+  @("tip_move_pc", "스페이스 키를 누르면! 무기가 발사됩니다!"),   # 윈도우 PC 용
   @("tip_dodge",   "회피! 같은 방향으로 두 번 빠르게 미세요!"),
   @("tip_sword",   "적이 가까이 오면! 좌우로 밀어 검으로 베세요!"),
   @("tip_parry",   "적이 칼을 들 때! 먼저 베면 받아칠 수 있습니다!"),
-  @("tip_weapon",  "무기변경 버튼으로! 특수무기를 바꿀 수 있습니다!"),
+  @("tip_weapon",  "특수 무기 아이템을 먹으면! 무기가 변경됩니다!"),
   @("tip_capsule", "에너지 캡슐을 먹으면! 출력이 올라갑니다!"),
   @("tip_missile", "적 미사일은! 공격으로 요격할 수 있습니다!"),
   # 스테이지 클리어 (최종 보스 격파)
@@ -60,7 +61,7 @@ $PLAYER = @(
   ,@("pclear", "해냈다! 우리가 이겼다!", "해냈어! 우리가 이겼어!")   # (앞의 쉼표: 하나뿐이어도 목록으로)
 )
 
-function Trim-Wav($path, $dst) {
+function Trim-Wav($path, $dst, $maxQuiet = 1280) {
   # 앞뒤 무음 잘라내기 (16bit 모노, "data" 덩어리 위치를 찾아서)
   $b = [IO.File]::ReadAllBytes($path)
   $di = 12; while ([Text.Encoding]::ASCII.GetString($b, $di, 4) -ne "data") { $di += 8 + [BitConverter]::ToInt32($b, $di + 4) }
@@ -69,8 +70,8 @@ function Trim-Wav($path, $dst) {
   while ($s0 -lt $n -and [Math]::Abs([BitConverter]::ToInt16($b, $H + $s0 * 2)) -lt $th) { $s0++ }
   while ($s1 -gt $s0 -and [Math]::Abs([BitConverter]::ToInt16($b, $H + $s1 * 2)) -lt $th) { $s1-- }
   $s0 = [Math]::Max(0, $s0 - 400); $s1 = [Math]::Min($n - 1, $s1 + 1800)
-  # 문장 사이 긴 쉼(느낌표 뒤 약 1초)을 0.08초로 줄여 빠르고 긴박하게
-  $maxQuiet = 1280; $run = 0
+  # 문장 사이 긴 쉼(느낌표 뒤 약 1초)을 줄임 (조종사 대사 0.08초: 빠르고 긴박하게, 관제 대사 0.2초: 알아듣기 쉽게)
+  $run = 0
   $ms = New-Object System.IO.MemoryStream
   for ($i = $s0; $i -le $s1; $i++) {
     $v = [BitConverter]::ToInt16($b, $H + $i * 2)
@@ -83,21 +84,21 @@ function Trim-Wav($path, $dst) {
   [BitConverter]::GetBytes([int]($H - 8 + $len)).CopyTo($o, 4); [BitConverter]::GetBytes([int]$len).CopyTo($o, $di + 4)
   [IO.File]::WriteAllBytes($dst, $o)
 }
-function Say($file, $text, $pitch, $rate, $vol) {
+function Say($file, $text, $pitch, $rate, $vol, $quiet = 1280, $gap = 60) {
   # 억양: 느낌표마다 끊어서, 앞 구절은 더 높고 빠르고 강하게, 뒤로 갈수록 조금 내려가게
   $parts = [regex]::Split($text, '(?<=!)\s*') | Where-Object { $_ -ne '' }
   $body = ''; $k = 0
   foreach ($p in $parts) {
     $pp = [int]($pitch.TrimEnd('%')) + 12 - 10 * $k; $rr = [int]($rate.TrimEnd('%')) + 8 - 4 * $k
     $ps = $(if ($pp -ge 0) { '+' } else { '' }) + $pp + '%'; $rs = $(if ($rr -ge 0) { '+' } else { '' }) + $rr + '%'
-    $body += "<prosody pitch='$ps' rate='$rs' volume='$vol'>" + $p + "</prosody><break time='60ms'/>"
+    $body += "<prosody pitch='$ps' rate='$rs' volume='$vol'>" + $p + "</prosody><break time='" + $gap + "ms'/>"
     $k++
   }
   $ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='ko-KR'>" + $body + "</speak>"
   # 음성은 임시 파일에 먼저 쓰고(엔진이 파일을 잡고 있는 문제 회피), 다듬어서 최종 파일로 저장
   $tmp = Join-Path $env:TEMP ("gdsay_" + [guid]::NewGuid().ToString("N") + ".wav")
   $syn.SetOutputToWaveFile($tmp, $fmt); $syn.SpeakSsml($ssml); $syn.SetOutputToNull()
-  Trim-Wav $tmp $file
+  Trim-Wav $tmp $file $quiet
   Remove-Item $tmp -ErrorAction SilentlyContinue
 }
 foreach ($l in $PLAYER) {
@@ -108,8 +109,8 @@ foreach ($l in $PLAYER) {
 }
 foreach ($l in $LINES) {
   if ($Only -and ($Only -notcontains $l[0])) { continue }
-  Say (Join-Path $out ("f_" + $l[0] + ".wav")) $l[1] "+18%" "+35%" "x-loud"     # 젊은 여성 관제: 높고 빠르게
-  Say (Join-Path $out ("m_" + $l[0] + ".wav")) $l[1] "-38%" "+55%" "x-loud"     # 젊은 남성 관제: 아주 빠르고 낮게 만든 뒤, 게임에서 0.8배로 재생 -> 목소리 울림까지 낮아져 남성 음색
+  Say (Join-Path $out ("f_" + $l[0] + ".wav")) $l[1] "+10%" "+0%" "x-loud" 3200 140     # 젊은 여성 관제: (PC에서 너무 빨라 못 알아듣던 문제) 보통 빠르기 + 구절 사이 쉼
+  Say (Join-Path $out ("m_" + $l[0] + ".wav")) $l[1] "-60%" "+80%" "x-loud" 2200 90     # 젊은 남성 관제: 가장 낮게(엔진 한계 약 157Hz) 빠르게 만든 뒤, 게임에서 0.72배로 재생 -> 약 120Hz 남성 음색, 보통보다 약간 빠르게
   Write-Host ($l[0] + " ok")
 }
 $syn.Dispose()
