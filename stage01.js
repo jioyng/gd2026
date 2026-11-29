@@ -1612,6 +1612,11 @@ function bombExplode(b){
         if (Math.sqrt(dx * dx + dy * dy) < R + c.r.w * 0.3) damageEnemy(e, (b.stuck === e ? 18 : 10) + powerLevel * 2.4);   //(위력 2배)
     }
     hitEnemyMissiles(b.x, b.y, R);
+    //폭발 범위 안의 적 총알도 모두 지움 (작은 불꽃만 남기고 사라짐)
+    for (var j = eBullets.length - 1; j >= 0; j--){
+        var eb = eBullets[j], ex = eb.x - b.x, ey = eb.y - b.y;
+        if (ex * ex + ey * ey < R * R){ if (j % 3 == 0) burst(eb.x, eb.y, '255,200,120', 3); eBullets.splice(j, 1); }
+    }
 }
 function bombUpdate(c){
     for (var i = bombs.length - 1; i >= 0; i--){
@@ -1858,12 +1863,13 @@ var powerText = { until: 0, text: '' };
 //캡슐 색: [빛 안, 빛 밖, 몸 어두운, 몸 밝은, 글자, 고리]
 //무기 아이템 글자/이름: 1 레일건, 2 레이저, 3 폭열탄, 4 이온포, 5 미사일
 var WEAPON_LETTER = { 1: 'R', 2: 'L', 3: 'B', 4: 'I', 5: 'M' }, WEAPON_NAME = { 1: '레일건', 2: '레이저', 3: '폭열탄', 4: '이온포', 5: '미사일' };
-var nextWeaponItem = 0, lastWeaponDrop = 0;
+var nextWeaponItem = 0, lastWeaponDrop = 0, nextReviveItem = 0;
 var CAP_COL = {
     E: ['rgba(160,255,200,0.9)', 'rgba(60,255,160,0)', '#1d6b4c', '#7dffc4', '#05301f', 'rgba(120,255,190,0.8)'],
     S: ['rgba(210,170,255,0.9)', 'rgba(150,90,255,0)', '#3b1d6b', '#c9a6ff', '#1d0b3a', 'rgba(200,160,255,0.85)'],
     G: ['rgba(255,210,140,0.9)', 'rgba(255,150,40,0)', '#6b3f12', '#ffc46b', '#3a1f05', 'rgba(255,190,100,0.85)'],
-    W: ['rgba(150,220,255,0.95)', 'rgba(60,140,255,0)', '#123a6b', '#8fd8ff', '#04203a', 'rgba(150,220,255,0.9)']   //무기 아이템
+    W: ['rgba(150,220,255,0.95)', 'rgba(60,140,255,0)', '#123a6b', '#8fd8ff', '#04203a', 'rgba(150,220,255,0.9)'],   //무기 아이템
+    L: ['rgba(255,170,200,0.95)', 'rgba(255,80,140,0)', '#6b1233', '#ff9ab8', '#3a0418', 'rgba(255,170,200,0.9)']    //부활 아이템
 };
 
 //////////////////지상 기관총 (기본 무기): 가까운 적(특히 도로 위 탱크/드론)에게 자동으로 짧은 사거리 연사
@@ -1948,6 +1954,15 @@ function capsuleUpdate(){
         var hm = aimHome();
         capsules.push({ x: hm.x, y: hm.y, tx: W * (0.2 + Math.random() * 0.6), ty: H * (0.5 + Math.random() * 0.15), t: 0, type: 'W', weapon: pickW });
     }
+    //부활 아이템: 아주 드물게 (약 1분 반~3분마다 기회, 그중 절반 정도만 실제로 나옴, 출격 후 1분 뒤부터)
+    if (!nextReviveItem) nextReviveItem = gameTime + 3000 + Math.floor(Math.random() * 3000);
+    if (gameTime > nextReviveItem){
+        nextReviveItem = gameTime + 4500 + Math.floor(Math.random() * 4500);
+        if (Math.random() < 0.5 && !capsules.some(function(q){ return q.type == 'L'; })){
+            var hr = aimHome();
+            capsules.push({ x: hr.x, y: hr.y, tx: W * (0.25 + Math.random() * 0.5), ty: H * (0.5 + Math.random() * 0.15), t: 0, type: 'L' });
+        }
+    }
     var c = Context;
     for (var i = capsules.length - 1; i >= 0; i--){
         var p = capsules[i];
@@ -1976,7 +1991,7 @@ function capsuleUpdate(){
         c.lineTo(cw / 2, ch / 2 - cw / 2); c.arc(0, ch / 2 - cw / 2, cw / 2, 0, Math.PI); c.closePath(); c.fill();
         c.strokeStyle = 'rgba(220,255,240,0.9)'; c.lineWidth = 2; c.stroke();
         c.fillStyle = CC[4]; c.font = 'bold ' + Math.round(s * 0.7) + 'px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText(p.type == 'W' ? WEAPON_LETTER[p.weapon] : p.type, 0, 1);
+        c.fillText(p.type == 'W' ? WEAPON_LETTER[p.weapon] : (p.type == 'L' ? '+' : p.type), 0, 1);
         c.restore();
         c.save(); c.globalCompositeOperation = 'lighter';
         c.strokeStyle = CC[5]; c.lineWidth = 2;
@@ -1999,7 +2014,15 @@ function capsuleUpdate(){
                 powerText = { until: gameTime + 80, text: WEAPON_NAME[nw] + (isNew ? ' 획득!' : ' 장착!') + (isNew && ownedWeapons.length == 2 ? '  무기변경 가능!' : '') };
                 try { mount_sound.currentTime = 0; mount_sound.play(); } catch (e) {}
                 gdSayWeapon(nw);   //관제: 어떤 무기를 장착했는지 말함
+                if (!gdStory.aimTip){ gdStory.aimTip = true; gdSayAimTip(); }   //처음 무기를 먹었을 때만: 조준 안내
                 burst(x, y, '150,220,255', 24);
+            } else if (p.type == 'L'){
+                //부활 아이템 (아주 드물게): 부활 횟수 +1
+                player_cnt = parseInt(player_cnt) + 1;
+                powerText = { until: gameTime + 90, text: '1UP!  부활 +1' };
+                popText.push({ x: x, y: y - 40, text: '1UP', t: 0, col: '#ff9ab8' });
+                gdSayNow('revive');
+                burst(x, y, '255,140,180', 30); burst(x, y, '255,230,240', 14);
             } else if (p.type == 'G'){
                 if (gunLevel < GUN_MAX) gunLevel++;
                 powerText = { until: gameTime + 70, text: gunLevel >= GUN_MAX ? 'GUN MAX!' : 'GUN UP!  Lv.' + gunLevel };
@@ -2451,7 +2474,9 @@ var GD_OPS = {
     tip_missile: '적 미사일은 공격으로 요격할 수 있습니다!',
     mission: '미션 성공! 정말 훌륭합니다!',
     wrail: '레일건 장착! 관통탄 사격 가능합니다!', wlaser: '레이저 장착! 드론 레이저 지원합니다!', wbomb: '폭열탄 장착! 강력한 폭발 공격입니다!',
-    wion: '이온포 장착! 충전 후 발사하세요!', wmissile: '미사일 장착! 유도 미사일 발사 가능!'
+    wion: '이온포 장착! 충전 후 발사하세요!', wmissile: '미사일 장착! 유도 미사일 발사 가능!',
+    tip_aim: '손을 떼면! 타겟이 중앙 원거리로 수렴합니다!',   //처음 무기 아이템을 먹었을 때 한 번
+    revive: '부활 아이템 확보! 예비 기체가 추가됩니다!'
 };
 var GD_TIPS = ['tip_move', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_weapon', 'tip_capsule', 'tip_missile'];
 function gdSay(key, maleText, femText, cool){
@@ -2477,11 +2502,13 @@ function gdSay(key, maleText, femText, cool){
     if (v) {
         try { v.play(); } catch (e) {}
         var d = (v.fb && v.fb._buf) ? v.fb._buf.duration / (v.fb.rate || 1) : 2.2;
+        //기기 음성으로 말할 때는 (PC 에서 천천히 말하므로) 글자 수로 길이를 어림해 다음 대사가 끊지 않게
+        if (GDVoice.available(v.male)) d = Math.max(d, text.replace(/[\s!?,.…]/g, '').length * 0.17 / GDVoice.rateScale(1.4) + 0.5);
         window.__voiceBusyUntil = now + d * 1000 + 150; window.__voiceBusyBy = 'op';
     }
 }
 var GD_SAY_KEYS = ['pup', 'pmax', 'sword', 'melee', 'jet', 'intercept', 'clash', 'parry', 'lock', 'dash', 'lv', 'boss1', 'boss2', 'crit', 'score',
-    'tip_move', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_weapon', 'tip_capsule', 'tip_missile', 'mission', 'wrail', 'wlaser', 'wbomb', 'wion', 'wmissile'];
+    'tip_move', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_weapon', 'tip_capsule', 'tip_missile', 'mission', 'wrail', 'wlaser', 'wbomb', 'wion', 'wmissile', 'tip_aim', 'revive'];
 //무기 아이템을 먹으면 관제가 장착한 무기를 알려줌 (다른 대사 대기/쿨타임과 상관없이 바로)
 var WEAPON_SAY = { 1: 'wrail', 2: 'wlaser', 3: 'wbomb', 4: 'wion', 5: 'wmissile' };
 function gdSayWeapon(w){
@@ -2490,6 +2517,22 @@ function gdSayWeapon(w){
     window.__voiceBusyUntil = 0; gdCap.text = '';   //하던 말/자막보다 새 무기 안내를 먼저
 
     gdSay(k, '', '', 1);
+}
+//다른 대사를 끊고 바로 말함 (부활 아이템 등)
+function gdSayNow(k){
+    gdCap.until = 0; gdSayAny = 0; delete gdSayLast[k];
+    window.__voiceBusyUntil = 0; gdCap.text = '';
+    gdSay(k, '', '', 1);
+}
+//처음 무기를 먹었을 때: 무기 안내가 끝나면 이어서 "손을 떼면 타겟이 중앙 원거리로 수렴합니다" (못 말하면 잠시 뒤 다시, 약 10초까지)
+function gdSayAimTip(){
+    var tries = 0;
+    (function next(){
+        if (status != 2 || gdSayLast['tip_aim']) return;
+        var now = Date.now(), wait = Math.max(window.__voiceBusyUntil || 0, gdCap.until || 0) - now;
+        if (wait > 0 && tries < 20){ tries++; setTimeout(next, Math.min(wait, 1500) + 250); return; }
+        gdSayNow('tip_aim');
+    })();
 }
 function gdSayVoice(vk, text){
     if (!window.GDVoice || !window.GDAudio || GD_SAY_KEYS.indexOf(vk) < 0) return null;
@@ -3908,7 +3951,7 @@ function game_init(){
     window.__lastVoice = null; gdCap.text = '';   //새 게임: 직전 대사 기록 지움
     gdStory = { lv: 0, melee: false, jets: false, b1: 0, b2: 0, life: 99, score: 0 }; gdSayLast = {};
     //새 게임: 파워/캡슐/레일건 탄 초기화
-    powerLevel = mechaBasePower(); gunLevel = 0; gunShots = []; mgAcc = {}; capsules = []; railShots = []; nextCapsule = 700; aimX = null;
+    powerLevel = mechaBasePower(); gunLevel = 0; gunShots = []; mgAcc = {}; capsules = []; railShots = []; nextCapsule = 700; nextReviveItem = 0; aimX = null;
     swordLevel = 0; slashes = []; sparks = []; popText = []; nextCharge = 1500;
     eBullets = [];
     //(다시 하기 버그 수정) gameTime 이 0 부터 다시 시작하므로, 지난 판 시간 기록이 남아 있으면

@@ -46,6 +46,11 @@ window.GDVoice = (function () {
     };
     wakeEvs.forEach(function (t) { document.addEventListener(t, wake, true); });
   }
+  //(PC 보완) PC 브라우저의 음성(Edge Natural, 크롬 Google 한국의 등)은 같은 빠르기 값이라도 휴대폰보다 훨씬 빨리 말해
+  //알아듣기 어려웠음 -> PC 에서는 빠르기를 크게 줄임 (휴대폰/태블릿은 그대로)
+  var DESKTOP = !/android|iphone|ipad|ipod|mobile|silk|kindle/i.test(navigator.userAgent) &&
+                !(navigator.maxTouchPoints > 1 && /mac/i.test(navigator.platform || ''));   //아이패드(데스크톱 모드) 제외
+  function adjRate(r) { return DESKTOP ? (r > 1 ? 1 + (r - 1) * 0.2 : r * 0.95) : r; }
   function usable(male) { return male ? !!(synth && bestM && bestMScore > 0) : !!(synth && best && bestScore > 0); }
 
   //대사 하나: 기존 소리(Sound)와 같은 사용법
@@ -77,7 +82,7 @@ window.GDVoice = (function () {
         if (/!$/.test(p)) { pt *= 1.06; rt *= 1.06; }
         else if (/\?$/.test(p)) pt *= 1.14;
         else if (/(\.\.\.|…)$/.test(p)) { pt *= 0.9; rt *= 0.8; }
-        u.lang = vv.lang; u.voice = vv; u.pitch = Math.min(2, pt); u.rate = Math.min(2, rt); u.volume = 1;
+        u.lang = vv.lang; u.voice = vv; u.pitch = Math.min(2, pt); u.rate = Math.min(2, adjRate(rt)); u.volume = 1;
         if (k == parts.length - 1) { u.onend = done; u.onerror = done; }
         synth.speak(u);
       }
@@ -95,6 +100,8 @@ window.GDVoice = (function () {
   return {
     line: function (text, pitch, rate, fallback, male) { return new Line(text, pitch, rate, fallback, male); },
     available: function (male) { return usable(male); },
+    desktop: DESKTOP,
+    rateScale: function (r) { return adjRate(r); },
     voiceName: function () { return best ? best.name : null; }
   };
 })();
