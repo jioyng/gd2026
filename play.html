@@ -6,7 +6,7 @@
   <!--<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">-->
   <!--<meta name="viewport" content="width=device-width, user-scalable=no">  -->
   <meta name="viewport" content="width=device-width,height=device-height, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, target-densitydpi=medium-dpi" />
-  <link rel="stylesheet" href="./css/style.css?v=20261130j">
+  <link rel="stylesheet" href="./css/style.css?v=20261130l">
   <link rel="manifest" href="./manifest.json">
   <!--마지막으로 PWA가 Safari에서는 잘 인식하지 않는 경우 가 있습니다. 그것을 대비, 출처: https://uxgjs.tistory.com/225 [UX 공작소] -->
   <!-- <link rel="apple-touch-icon" href="touch-icon-iphone.png">
@@ -17,17 +17,22 @@
     <!--<script type="text/javascript" src="https://code.jquery.com/jquery-2.1.0.min.js" ></script>-->
     <script type="text/javascript" src="./js/jquery-3.3.1.min.js"></script>   
     <!-- <script type="text/javascript" src="./js/hammer.js"></script>   -->
-    <script type="text/javascript" src="./js/Common.js?v=20261130j"></script>
-    <script type="text/javascript" src="./js/audiofx.js?v=20261130j"></script>
-    <script type="text/javascript" src="./js/voice.js?v=20261130j"></script>
-    <script type="text/javascript" src="./js/music.js?v=20261130j"></script>
+    <script type="text/javascript" src="./js/Common.js?v=20261130l"></script>
+    <script type="text/javascript" src="./js/audiofx.js?v=20261130l"></script>
+    <script type="text/javascript" src="./js/voice.js?v=20261130l"></script>
+    <script type="text/javascript" src="./js/music.js?v=20261130l"></script>
   </head>
   <link rel="icon" href="img/v2/app-icon-96.png">
 <link rel="apple-touch-icon" href="img/v2/app-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title> 건닷지 </title>  
+<title> 건닷지 </title>
+<style>
+  /* 플레이 중 손가락으로 끌 때 브라우저의 스크롤/당겨서 새로고침/좌우 넘기기가 끼어들어 전체 화면이 풀리던 문제 방지 */
+  html, body, #tot_hidden { overscroll-behavior: none; touch-action: none; }
+  html, body { height: 100%; overflow: hidden; }
+</style>
   <body style="background:#000 none; overflow:hidden; margin:0; touch-action:none;">
   <div id="tot_hidden" style="position:absolute;top:0px;left:0px;overflow:auto;background-color:black;width:100%;height:100%;">
 	<!-- <h2>가로 모드에서 실행 바랍니다.<br>기기에 설치시 좀더 쾌적하게<br>게임을 즐기실수 있습니다.</h2>
@@ -632,9 +637,9 @@
     for (var q in ES) window.eSfx[q] = GDAudio.sound(new Audio('./sound/' + ES[q][0] + '.ogg'), { volume: ES[q][1], vary: ES[q][2], maxDur: ES[q][3] });
   })();
   </script>
-  <script src="./js/spacebg.js?v=20261130j"></script>
-  <script src="./js/city.js?v=20261130j"></script>
-  <script src="stage01.js?v=20261130j"></script>
+  <script src="./js/spacebg.js?v=20261130l"></script>
+  <script src="./js/city.js?v=20261130l"></script>
+  <script src="stage01.js?v=20261130l"></script>
   </div>
  </body> 
 

@@ -341,11 +341,13 @@ if (ONE_HAND){
         }
     }, {passive:true});
     theCanvas.addEventListener('touchmove', function(e){
+        //끌기를 브라우저가 스크롤/당겨서 새로고침/화면 넘기기 동작으로 쓰지 못하게 막음 (플레이 중 전체 화면이 풀리던 문제)
+        if (e.cancelable) e.preventDefault();
         for (var i = 0; i < e.changedTouches.length; i++){
             var t = e.changedTouches[i];
             joyMove(toGameXY(t), t.identifier);
         }
-    }, {passive:true});
+    }, {passive:false});
     var joyTouchEnd = function(e){
         for (var i = 0; i < e.changedTouches.length; i++) joyEnd(e.changedTouches[i].identifier);
     };
