@@ -324,7 +324,7 @@
 	var directFactoryLaunch = false;
 	try { var launchParams = new URLSearchParams(location.search), launchBoss = launchParams.get('boss'); directFactoryLaunch = launchParams.get('stage') === '2' || launchBoss === 'centipede' || launchBoss === 'fusion' || launchBoss === 'final'; } catch (e) {}
 	if (directFactoryLaunch) window.__factoryTrack = GDMusic.track('factory', { volume: 0.62 }); //스테이지 2 바로 시작 링크는 공장 음악을 페이지 로드 즉시 준비
-	setTimeout(function(){ try { window.__finalTrack = GDMusic.track('final', { volume: 0.85 }); if (!window.__factoryTrack) window.__factoryTrack = GDMusic.track('factory', { volume: 0.62 }); GDMusic.current = audio; } catch (e) {} }, 2500);   //최종 보스/공장 지대 곡을 미리 준비
+	setTimeout(function(){ try { window.__finalTrack = GDMusic.track('final', { volume: 0.85 }); if (!window.__factoryTrack) window.__factoryTrack = GDMusic.track('factory', { volume: 0.62 }); GDMusic.current = audio; } catch (e) {} }, 2500);   //최종 보스/공업 지구 곡을 미리 준비
 
 
     /*추가된 부분: 종료되면 처음부터 다시 재생*/
@@ -641,8 +641,8 @@
   })();
   </script>
   <script src="./js/spacebg.js?v=20261130m"></script>
-  <script src="./js/city.js?v=20261202factorypipes"></script>
-  <script src="stage01.js?v=20261202shieldphase"></script>
+  <script src="./js/city.js?v=20261202factoryroadplants"></script>
+  <script src="stage01.js?v=20261202-boss-reinforcements"></script>
   </div>
  </body> 
 
