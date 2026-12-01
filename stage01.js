@@ -1,4 +1,4 @@
-﻿/////////////////////////////게임용 캔버스 관련 설정///////////////////////////////////////////
+/////////////////////////////게임용 캔버스 관련 설정///////////////////////////////////////////
 // var GAME_STATE_READY = 0; // 준비
 // var GAME_STATE_GAME = 1;  // 게임 중
 // var GAME_STATE_OVER = 2;  // 게임 오버
@@ -656,7 +656,7 @@ function drawEB(c, b){
     var size = b._size, col = b._col, vx = b._vx, vy = b._vy, spd = b._spd;
     c.globalCompositeOperation = 'lighter';
     if (b.kind == 'boomerang'){
-        c.globalCompositeOperation='source-over';c.save();c.translate(b.x,b.y);c.rotate(b.a+b.t*.16*b.turn);c.strokeStyle='#272b31';c.lineWidth=size*.62;c.beginPath();c.arc(0,0,size*1.45,-2.55,1.35);c.stroke();c.strokeStyle='#d9b16d';c.lineWidth=size*.25;c.beginPath();c.arc(0,0,size*1.45,-2.45,1.2);c.stroke();c.restore();
+        c.globalCompositeOperation='lighter';c.save();c.translate(b.x,b.y);c.rotate(b.a+b.t*.18*b.turn);c.shadowColor='#ffd56e';c.shadowBlur=size*.9;c.fillStyle='#252b32';c.beginPath();c.moveTo(-size*1.8,-size*.75);c.quadraticCurveTo(-size*.25,-size*1.25,size*1.9,-size*.45);c.lineTo(size*1.55,size*.05);c.quadraticCurveTo(-size*.15,-size*.55,-size*1.45,size*.9);c.closePath();c.fill();c.strokeStyle='#e5b763';c.lineWidth=Math.max(2,size*.19);c.stroke();c.strokeStyle='rgba(235,251,255,.95)';c.lineWidth=Math.max(1.5,size*.07);c.beginPath();c.moveTo(-size*1.4,size*.68);c.quadraticCurveTo(-size*.1,-size*.6,size*1.65,-size*.3);c.stroke();c.restore();
     } else if (b.kind == 'homing' || b.kind == 'rocket'){
         //유도/직선 미사일: 연기 + 몸체 + 불꽃
         for (var s = 0; s < b.smoke.length; s++){
@@ -728,7 +728,7 @@ function eBulletsUpdate(){
             for (var s = b.smoke.length - 1; s >= 0; s--){ var sm = b.smoke[s]; sm.a -= 0.012; sm.r += 0.6; if (sm.a <= 0) b.smoke.splice(s, 1); }
         }
         var isMis = (b.kind == 'homing' || b.kind == 'rocket');
-        b._size = (isMis ? 8 : 5) + (isMis ? 20 : 17) * pf;
+        b._size = b.kind=='boomerang' ? 15 + 11*pf : (isMis ? 8 : 5) + (isMis ? 20 : 17) * pf;
         b._col = EB_COLOR[b.kind] || EB_COLOR.aim;
         b._vx = vx; b._vy = vy; b._spd = spd;
         //맞았는지: 총알이 기체와 같은 거리까지 왔을 때만 (이번 프레임에 지나간 구간 포함)
@@ -8389,6 +8389,8 @@ function gdFactoryRoamTargets(f,W,H,poses){
     f.robots=[];for(var i=0;i<GD_FUSION_UNITS;i++){var p=poses&&poses[i]?poses[i]:gdFactoryFormationPoint(i,f.t,W,H),depth=.13+Math.random()*.27;
         f.robots.push({x:p.x,y:p.y,tx:W*(.12+Math.random()*.76),ty:H*depth,move:18+Math.random()*48,depth:depth});}
 }
+function gdFactoryLiveUnit(f,start){for(var n=0;n<GD_FUSION_UNITS;n++){var i=(start+n)%GD_FUSION_UNITS;if(!(f.destroyed&&f.destroyed[i]))return i;}return -1;}
+function gdFactoryRandomShields(f){f.shieldPatterns=[];f.shields=[];f.shieldHitByUnit=[];for(var i=0;i<GD_FUSION_UNITS;i++){f.shieldPatterns[i]={offset:Math.floor(Math.random()*220),period:165+Math.floor(Math.random()*100),on:78+Math.floor(Math.random()*65)};f.shields[i]=false;f.shieldHitByUnit[i]=0;}}
 function gdDrawFactoryUnit(c,x,y,h,t,angle,alpha,flash){
     var im=(factoryBossSprites&&factoryBossSprites[0])||(factoryBossImages&&factoryBossImages[0]);
     if(!im||!(im.width||im.naturalWidth)){gdDrawFusionHead(c,{x:x,y:y,r:h*.27},angle||0,t,flash);return;}
@@ -8402,13 +8404,27 @@ function gdDrawFactoryWormUnit(c,p,angle,index,t,flash){
     gdDrawFactoryUnit(c,p.x,p.y,h,t,turn,1,flash);
     var glow=bulletSprite(flash?'255,240,200':'255,55,45');c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.22;c.drawImage(glow,p.x-p.r*.38,p.y-p.r*.35,p.r*.76,p.r*.76);c.restore();
 }
+function gdDrawFactoryShield(c,x,y,h,t,hit){
+    var rx=h*.68,ry=h*.67;c.save();c.globalCompositeOperation='lighter';c.translate(x,y);
+    c.fillStyle=hit?'rgba(210,250,255,.2)':'rgba(45,174,226,.11)';c.beginPath();c.ellipse(0,0,rx,ry,0,0,Math.PI*2);c.fill();
+    c.shadowColor='#66e8ff';c.shadowBlur=hit?28:15;c.strokeStyle=hit?'rgba(240,255,255,.98)':'rgba(96,226,255,.86)';c.lineWidth=Math.max(2,h*.018);c.beginPath();c.ellipse(0,0,rx,ry,0,0,Math.PI*2);c.stroke();c.shadowBlur=0;
+    c.rotate(t*.035);c.setLineDash([h*.1,h*.055]);c.lineWidth=Math.max(1,h*.012);c.strokeStyle='rgba(190,247,255,.9)';c.beginPath();c.ellipse(0,0,rx*1.09,ry*1.08,0,0,Math.PI*2);c.stroke();c.setLineDash([]);
+    for(var i=0;i<6;i++){var a=t*.025+i*Math.PI/3,nx=Math.cos(a)*rx,ny=Math.sin(a)*ry;c.fillStyle=i%2?'#bafaff':'#65dfff';c.beginPath();c.arc(nx,ny,Math.max(2,h*.025),0,Math.PI*2);c.fill();}
+    c.restore();
+}
+function gdDrawFactoryCurrent(c,a,b,t,strength){
+    if(!a||!b)return;var dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),steps=7;c.save();c.globalCompositeOperation='lighter';c.globalAlpha=strength==null?.8:strength;c.shadowColor='#8df5ff';c.shadowBlur=12;c.strokeStyle='rgba(114,232,255,.95)';c.lineWidth=2.5;c.beginPath();c.moveTo(a.x,a.y);
+    for(var i=1;i<steps;i++){var q=i/steps,side=(i%2?1:-1)*Math.sin(t*.21+i*2.3)*Math.min(13,len*.055);c.lineTo(a.x+dx*q-Math.sin(Math.atan2(dy,dx))*side,a.y+dy*q+Math.cos(Math.atan2(dy,dx))*side);}c.lineTo(b.x,b.y);c.stroke();c.strokeStyle='rgba(244,255,255,.9)';c.lineWidth=1;c.stroke();c.restore();
+}
 function gdDrawFactoryUnits(f,blendFrom,blendTo,k){
     var c=Context3,W=theCanvas.clientWidth,H=theCanvas.clientHeight,h=Math.min(H*.18,W*.31),minX=W,minY=H,maxX=0,maxY=0;f.robotPoses=[];
     for(var i=GD_FUSION_UNITS-1;i>=0;i--){
         var a=blendFrom?blendFrom[i]:(f.robots&&f.robots[i]||gdFactoryFormationPoint(i,f.t,W,H)),b=blendTo?blendTo[i]:a,x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k,unitH=h*(blendFrom?.78:(f.mode==='robots'?.52+Math.max(.12,Math.min(.3,(y/H-.10)))*1.42:1)),ang=0;
         if(f.dash&&f.dash.i===i&&f.mode==='robots'){var q=Math.max(0,Math.min(1,(f.dash.t-6)/15)),ret=Math.max(0,1-(f.dash.t-22)/20),surge=q*(f.dash.t<=22?1:ret);x=f.dash.x0+(f.dash.tx-f.dash.x0)*surge;y=f.dash.y0+(f.dash.ty-f.dash.y0)*surge;unitH*=1+Math.sin(Math.PI*Math.min(1,q))*0.48;ang=Math.atan2(f.dash.ty-f.dash.y0,f.dash.tx-f.dash.x0)*.42;}
-        f.robotPoses[i]={x:x,y:y,h:unitH};minX=Math.min(minX,x-unitH*.39);maxX=Math.max(maxX,x+unitH*.39);minY=Math.min(minY,y-unitH*.5);maxY=Math.max(maxY,y+unitH*.5);gdDrawFactoryUnit(c,x,y,unitH,f.t,ang,1,f.hitFlash>0);
+        if(f.destroyed&&f.destroyed[i])continue;
+        f.robotPoses[i]={x:x,y:y,h:unitH};minX=Math.min(minX,x-unitH*.39);maxX=Math.max(maxX,x+unitH*.39);minY=Math.min(minY,y-unitH*.5);maxY=Math.max(maxY,y+unitH*.5);gdDrawFactoryUnit(c,x,y,unitH,f.t,ang,1,f.hitFlash>0);if(f.mode==='robots'&&f.shields&&f.shields[i])gdDrawFactoryShield(c,x,y,unitH,f.t,f.shieldHitByUnit[i]>0);
     }
+    if((f.mode==='merge'||f.mode==='split')&&f.robotPoses.length>1){for(var e=0;e<GD_FUSION_UNITS-1;e++)gdDrawFactoryCurrent(c,f.robotPoses[e],f.robotPoses[e+1],f.t+e*4,.9);}
     f.e.gdRect={x:minX,y:minY,w:maxX-minX,h:maxY-minY};f.e.enemyx=minX;f.e.enemyy=minY;f.e.enemyw=maxX-minX;f.e.enemyh=maxY-minY;f.e.enemy_life=f.life;
     if(f.hitFlash>0){f.hitFlash--;c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.22;c.drawImage(bulletSprite('255,238,190'),minX,minY,maxX-minX,maxY-minY);c.restore();}
 }
@@ -8416,43 +8432,54 @@ function gdFactoryFusionStart(){
     var source=enemy_array.filter(function(q){return q&&q.enemyy!=null&&q.enemy_type>0&&q.enemy_type<9&&q.enemyImage;}),e=foeMakeEnemy(9);if(!e)return;
     var W=theCanvas.clientWidth,H=theCanvas.clientHeight,parts=[];for(var i=0;i<GD_FUSION_UNITS;i++){var p=gdFactoryWormPoint(i,0,W,H);parts.push({x:p.x,y:p.y,r:Math.min(H*.047,W*.078),fromX:W*.5,fromY:-100});}
     for(var j=0;j<source.length;j++){source[j].enemyy=null;source[j].gdRect=null;}
-    foeShip={e:e,factoryFusion:true,centipede:false,parts:parts,robots:[],robotPoses:[],t:0,pt:0,mode:'robots',modeTime:0,cycle:0,life:3300,maxLife:3300,
+    foeShip={e:e,factoryFusion:true,centipede:false,parts:parts,robots:[],robotPoses:[],destroyed:[],unitHp:[],damageCursor:0,t:0,pt:0,mode:'robots',modeTime:0,cycle:0,life:3300,maxLife:3300,
         x:W*.5,y:H*.19,headX:W*.5,headY:H*.19,s:W*.16,phase:'fight',nextRobotShot:75,nextRobotLaser:250,nextRobotDash:190,
-        dash:null,nextLaser:390,nextBurst:280,nextTailBeam:500,nextLegBurst:220,nextMawFlame:180,nextClawBurst:90,nextScythe:140,nextRobotMissile:300,hitFlash:0,dying:0};
+        dash:null,shielded:true,shieldHit:0,shieldDrop:0,nextLaser:390,nextBurst:280,nextTailBeam:500,nextLegBurst:220,nextMawFlame:180,nextClawBurst:90,nextScythe:55,nextRobotMissile:300,nextLunge:0,wormLunge:null,hitFlash:0,dying:0};
+    for(var unit=0;unit<GD_FUSION_UNITS;unit++)foeShip.unitHp.push(foeShip.maxLife/GD_FUSION_UNITS*.92);
+    gdFactoryRandomShields(foeShip);
     gdFactoryRoamTargets(foeShip,W,H);
     gdFinalStage=true;e.enemyx=W*.3;e.enemyy=H*.18;e.enemyw=W*.4;e.enemyh=H*.25;e.enemy_life=foeShip.life;e.gdRect=null;eBullets=[];eLasers=[];
     popText.push({x:W*.5,y:H*.18,text:'WARNING  ·  FUSION LEGION',t:0,col:'#ff654f'});
     gdCaption(FEM?'붉은 기체들이 다가와! 서로 합쳐지는 것 같아!':'적 기체 집단이다! 합체 변형에 대비해!');
     try{alam_sound.currentTime=0;alam_sound.play();setTimeout(function(){try{alam_sound.pause();}catch(e2){}},1800);}catch(err){}
+    try{var oldTrack=audio;audio=window.__finalTrack||GDMusic.track('final',{volume:.82});audio.volume=.82;audio.currentTime=0;audio.play();if(oldTrack&&oldTrack!==audio&&oldTrack.fadeOut)oldTrack.fadeOut(1.1);}catch(musicError){}
 }
 function gdFactoryFusionDamage(dmg){
-    var f=foeShip;if(!f||f.dying)return;f.life-=Math.max(.5,dmg)*1.35;f.hitFlash=5;
+    var f=foeShip;if(!f||f.dying)return;var hit=Math.max(.5,dmg),target=-1;if(f.mode==='robots'){target=gdFactoryLiveUnit(f,f.damageCursor||0);if(target<0)return;if(f.shields&&f.shields[target]){f.shieldHitByUnit[target]=8;f.damageCursor=(target+1)%GD_FUSION_UNITS;return;}}
+    f.life-=hit*1.35;f.hitFlash=5;
+    if(f.mode==='robots'){f.unitHp[target]-=hit;if(f.unitHp[target]<=0){f.destroyed[target]=true;f.permanentSplit=true;f.damageCursor=(target+1)%GD_FUSION_UNITS;var pose=f.robotPoses[target]||f.robots[target]||{x:f.x,y:f.y};burst(pose.x,pose.y,'190,246,255',40);burst(pose.x,pose.y,'255,153,76',28);popText.push({x:pose.x,y:pose.y-45,text:'UNIT DESTROYED · NO FUSION',t:0,col:'#b8f3ff'});gdFactoryTransformSfx(true);}}
     if(f.life<=0){f.life=0;f.dying=1;gameScore=parseInt(gameScore)+7000;eBullets=[];eLasers=[];try{if(audio&&audio.fadeOut)audio.fadeOut(1.2);}catch(e){}gdCaption(FEM?'합체 기체를 전부 격파했어!':'변형 병기 집단을 격파했다!');}
 }
+function gdFactoryTransformSfx(split){try{var a=split?warp_sound:beam_sound,b=split?crash01_sound:raygun_sound;if(a){a.currentTime=0;a.play();}if(b){setTimeout(function(){try{b.currentTime=0;b.play();}catch(e){}},split?110:180);}}catch(e){}}
 function gdFactoryFusionUpdate(){
     var f=foeShip;if(!f||status!=2)return;gdEnsureListed(f.e,!!f.dying);var W=theCanvas.clientWidth,H=theCanvas.clientHeight,pc=playerCenter();
-    if(f.dying){f.dying++;if(f.dying%7===0){var n=Math.floor((f.dying/7)%GD_FUSION_UNITS),p=(f.robotPoses&&f.robotPoses[n])||f.parts[n]||{x:f.x,y:f.y};burst(p.x,p.y,'255,130,65',20);try{explosion_sound.currentTime=0;explosion_sound.play();}catch(e){}}if(f.dying>130){f.e.enemyy=null;f.e.gdRect=null;foeShip=null;gdVictoryStart();}return;}
+    if(f.dying){f.dying++;if(f.dying%6===0){var n=(GD_FUSION_UNITS-1-Math.floor(f.dying/6)%GD_FUSION_UNITS),p=f.parts[n]||f.robotPoses[n]||f.robots[n]||{x:f.x,y:f.y},large=f.mode==='centipede';burst(p.x,p.y,large?'255,196,100':'255,130,65',large?54:28);burst(p.x+(Math.random()-.5)*50,p.y+(Math.random()-.5)*40,'255,91,50',large?36:18);if(large){camKick=Math.max(camKick||0,.72);shakeUntil=gameTime+14;var c=Context3;c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.82;c.strokeStyle='rgba(255,198,112,.9)';c.lineWidth=8;c.beginPath();c.ellipse(p.x,p.y,(f.dying%48)*12+20,(f.dying%48)*7+16,0,0,Math.PI*2);c.stroke();c.restore();}try{explosion_sound.currentTime=0;explosion_sound.play();}catch(e){}}if(f.dying>150){f.e.enemyy=null;f.e.gdRect=null;foeShip=null;gdVictoryStart();}return;}
     if(f.mode==='centipede'){
+        f.shielded=false;
+        if(!f.wormLunge&&f.pt>=f.nextLunge){f.wormLunge={t:0};gdEnemySfx('jet');popText.push({x:W*.5,y:H*.15,text:'CENTIPEDE WITHDRAWAL!',t:0,col:'#ffc674'});}
+        if(f.wormLunge){var lt=++f.wormLunge.t;if(lt<=36){var rq=lt/36;f.lungeOffset=-H*.13*rq;f.lungeScale=1-.28*rq;}else if(lt<=70){var dq=(lt-36)/34;f.lungeOffset=-H*.13+H*.48*dq;f.lungeScale=.72+.68*dq;}else if(lt<=112){var aq=(lt-70)/42;f.lungeOffset=H*.35*(1-aq);f.lungeScale=1.4-.4*aq;}else{f.wormLunge=null;f.lungeOffset=0;f.lungeScale=1;f.nextLunge=f.pt+240;}}
         f.modeTime++;gdCentipedeUpdate();
-        if(foeShip===f&&f.modeTime>520){f.mode='split';f.centipede=false;f.modeTime=0;f.transitionFrom=f.parts.map(function(p){return{x:p.x,y:p.y};});popText.push({x:W*.5,y:H*.17,text:'SEPARATION!',t:0,col:'#ffb05b'});gdCaption(FEM?'지네가 풀리고 있어! 흩어지는 로봇을 조심해!':'지네가 분리된다! 기체들의 공격을 경계해!');}return;
+        if(f.factoryFusion)for(var wi=0;wi<f.parts.length-1;wi++)gdDrawFactoryCurrent(Context3,f.parts[wi],f.parts[wi+1],f.t+wi*5,.78);
+        if(foeShip===f&&f.modeTime>520){f.mode='split';f.shielded=false;f.centipede=false;f.modeTime=0;f.transitionFrom=f.parts.map(function(p){return{x:p.x,y:p.y};});gdFactoryTransformSfx(true);popText.push({x:W*.5,y:H*.17,text:'SEPARATION!',t:0,col:'#ffb05b'});gdCaption(FEM?'지네가 풀리고 있어! 흩어지는 로봇을 조심해!':'지네가 분리된다! 기체들의 공격을 경계해!');}return;
     }
     f.t++;f.pt++;f.modeTime++;
     f.x=W*.5+Math.sin(f.t*.018)*W*.12;f.y=H*.18+Math.sin(f.t*.031)*H*.025;f.s=W*.16;
     if(f.mode==='robots'){
-        for(var ri=0;ri<GD_FUSION_UNITS;ri++){var roam=f.robots[ri];if(f.dash&&f.dash.i===ri)continue;if(--roam.move<=0){roam.tx=W*(.1+Math.random()*.8);roam.ty=H*(.12+Math.random()*.31);roam.move=24+Math.random()*58;}roam.x+=(roam.tx-roam.x)*.035;roam.y+=(roam.ty-roam.y)*.035;}
+        var allShielded=true;for(var si0=0;si0<GD_FUSION_UNITS;si0++){var pat=f.shieldPatterns[si0],was=f.shields[si0];f.shields[si0]=!f.destroyed[si0]&&((f.pt+pat.offset)%pat.period)<pat.on;if(!f.destroyed[si0]&&!f.shields[si0])allShielded=false;if(f.shieldHitByUnit[si0]>0)f.shieldHitByUnit[si0]--;if(!was&&f.shields[si0]&&Math.random()<.12){try{raygun_sound.currentTime=0;raygun_sound.play();}catch(e){}}}if(allShielded&&!f.shielded)popText.push({x:W*.5,y:H*.14,text:'ALL SHIELDS ACTIVE',t:0,col:'#8defff'});if(!allShielded&&f.shielded)popText.push({x:W*.5,y:H*.14,text:'SHIELD WINDOWS OPEN',t:0,col:'#ffe29c'});f.shielded=allShielded;
+        for(var ri=0;ri<GD_FUSION_UNITS;ri++){if(f.destroyed[ri])continue;var roam=f.robots[ri];if(f.dash&&f.dash.i===ri)continue;if(--roam.move<=0){roam.tx=W*(.1+Math.random()*.8);roam.ty=H*(.12+Math.random()*.31);roam.move=24+Math.random()*58;}roam.x+=(roam.tx-roam.x)*.035;roam.y+=(roam.ty-roam.y)*.035;}
         gdDrawFactoryUnits(f,null,null,0);
         if(f.dash){f.dash.t++;if(f.dash.t>=43)f.dash=null;else if(f.dash.t===22){var dp=f.robotPoses[f.dash.i];if(dp&&Math.hypot(dp.x-pc.x,dp.y-pc.y)<playerWidth*.62+dp.h*.38){hitPlayerBy(f.e);burst(pc.x,pc.y,'255,125,75',16);}}}
-        if(f.pt>=f.nextRobotShot){f.nextRobotShot=f.pt+(f.life<f.maxLife*.45?62:86);var ri=(Math.floor(f.pt/70)+f.cycle*2)%GD_FUSION_UNITS,rp=f.robotPoses[ri],aim=angTo(rp.x,rp.y+rp.h*.22,pc.x,pc.y);for(var b=-1;b<=1;b++)eShoot(f.e,rp.x,rp.y+rp.h*.22,aim+b*.16,4.5+f.cycle*.2,'spread');gdEnemySfx('spread');}
-        if(f.pt>=f.nextRobotDash){f.nextRobotDash=f.pt+(f.life<f.maxLife*.45?175:235);var di=(f.cycle+Math.floor(f.pt/235))%GD_FUSION_UNITS,dp0=f.robotPoses[di];f.dash={i:di,t:0,x0:dp0.x,y0:dp0.y,tx:pc.x,ty:pc.y-H*.15};gdEnemySfx('jet');}
-        if(f.pt>=f.nextRobotLaser){f.nextRobotLaser=f.pt+(f.life<f.maxLife*.45?290:360);var li=(f.cycle+Math.floor(f.pt/360)+2)%GD_FUSION_UNITS;(function(index){eLasers.push({owner:null,big:true,posFn:function(){var q=foeShip,p=q&&q.factoryFusion&&q.mode==='robots'&&q.robotPoses[index];return p?{x:p.x,y:p.y+p.h*.18}:null;},t:0,ang:null,hit:false,w:30,ch:64,fire:32,rgb:'255,55,90'});})(li);gdEnemySfx('lcharge');}
-        if(f.pt>=f.nextScythe){f.nextScythe=f.pt+(f.life<f.maxLife*.45?190:265);var si=(f.cycle+Math.floor(f.pt/265))%GD_FUSION_UNITS,sp=f.robotPoses[si];for(var side=-1;side<=1;side+=2)eBullets.push({owner:f.e,x:sp.x+side*sp.h*.24,y:sp.y,a:angTo(sp.x,sp.y,pc.x,pc.y)+side*.12,s:5.1,kind:'boomerang',t:0,px:sp.x,py:sp.y,ox:sp.x,oy:sp.y,smoke:[],turn:side});gdEnemySfx('jet');}
-        if(f.pt>=f.nextRobotMissile){f.nextRobotMissile=f.pt+(f.life<f.maxLife*.45?240:330);var mp=f.robotPoses[(f.cycle+Math.floor(f.pt/330)+3)%GD_FUSION_UNITS];eShoot(f.e,mp.x,mp.y+mp.h*.2,angTo(mp.x,mp.y,pc.x,pc.y),3.5,'homing');gdEnemySfx('rocket');}
-        if(f.modeTime>430){f.mode='merge';f.modeTime=0;f.transitionFrom=f.robotPoses.map(function(p){return{x:p.x,y:p.y};});f.dash=null;popText.push({x:W*.5,y:H*.17,text:'LINK FORMATION!',t:0,col:'#ffb05b'});gdCaption(FEM?'기체들이 한 줄로 합체해!':'기체들이 지네 형태로 합체한다!');}return;
+        if(f.pt>=f.nextRobotShot){f.nextRobotShot=f.pt+(f.life<f.maxLife*.45?62:86);var ri=gdFactoryLiveUnit(f,(Math.floor(f.pt/70)+f.cycle*2)%GD_FUSION_UNITS),rp=ri>=0&&f.robotPoses[ri];if(rp){var aim=angTo(rp.x,rp.y+rp.h*.22,pc.x,pc.y);for(var b=-1;b<=1;b++)eShoot(f.e,rp.x,rp.y+rp.h*.22,aim+b*.16,4.5+f.cycle*.2,'spread');gdEnemySfx('spread');}}
+        if(f.pt>=f.nextRobotDash){f.nextRobotDash=f.pt+(f.life<f.maxLife*.45?175:235);var di=gdFactoryLiveUnit(f,(f.cycle+Math.floor(f.pt/235))%GD_FUSION_UNITS),dp0=di>=0&&f.robotPoses[di];if(dp0){f.dash={i:di,t:0,x0:dp0.x,y0:dp0.y,tx:pc.x,ty:pc.y-H*.15};gdEnemySfx('jet');}}
+        if(f.pt>=f.nextRobotLaser){f.nextRobotLaser=f.pt+(f.life<f.maxLife*.45?290:360);var li=gdFactoryLiveUnit(f,(f.cycle+Math.floor(f.pt/360)+2)%GD_FUSION_UNITS);if(li>=0)(function(index){eLasers.push({owner:null,big:true,posFn:function(){var q=foeShip,p=q&&q.factoryFusion&&q.mode==='robots'&&q.robotPoses[index];return p?{x:p.x,y:p.y+p.h*.18}:null;},t:0,ang:null,hit:false,w:30,ch:64,fire:32,rgb:'255,55,90'});})(li);gdEnemySfx('lcharge');}
+        if(f.pt>=f.nextScythe){f.nextScythe=f.pt+(f.life<f.maxLife*.45?150:190);var si=gdFactoryLiveUnit(f,(f.cycle+Math.floor(f.pt/190))%GD_FUSION_UNITS),sp=f.robotPoses[si];if(sp){for(var side=-1;side<=1;side+=2)eBullets.push({owner:f.e,x:sp.x+side*sp.h*.35,y:sp.y-sp.h*.08,a:angTo(sp.x,sp.y,pc.x,pc.y)+side*.16,s:6.1,kind:'boomerang',t:0,px:sp.x,py:sp.y,ox:sp.x,oy:sp.y,smoke:[],turn:side});gdEnemySfx('jet');popText.push({x:sp.x,y:sp.y-sp.h*.42,text:'TWIN SCYTHES!',t:0,col:'#ffdb99'});}}
+        if(f.pt>=f.nextRobotMissile){f.nextRobotMissile=f.pt+(f.life<f.maxLife*.45?240:330);var mp=f.robotPoses[gdFactoryLiveUnit(f,(f.cycle+Math.floor(f.pt/330)+3)%GD_FUSION_UNITS)];if(mp){eShoot(f.e,mp.x,mp.y+mp.h*.2,angTo(mp.x,mp.y,pc.x,pc.y),3.5,'homing');gdEnemySfx('rocket');}}
+        if(f.modeTime>430){if(f.permanentSplit){f.modeTime=160;}else{f.mode='merge';f.shielded=false;f.modeTime=0;f.transitionFrom=f.robotPoses.map(function(p){return p?{x:p.x,y:p.y}:null;});f.dash=null;gdFactoryTransformSfx(false);popText.push({x:W*.5,y:H*.17,text:'LINK FORMATION!',t:0,col:'#ffb05b'});gdCaption(FEM?'기체들이 한 줄로 합체해!':'기체들이 지네 형태로 합체한다!');}}return;
     }
     if(f.mode==='merge'||f.mode==='split'){
         var from=f.transitionFrom||[],to=[];for(var i=0;i<GD_FUSION_UNITS;i++)to.push(f.mode==='merge'?gdFactoryWormPoint(i,f.t,W,H):gdFactoryFormationPoint(i,f.t,W,H));
         gdDrawFactoryUnits(f,from,to,Math.min(1,f.modeTime/100));
-        if(f.modeTime>=100){if(f.mode==='merge'){f.mode='centipede';f.centipede=true;f.modeTime=0;f.t=260;f.pt=0;f.phase='fight';f.headX=W*.5;f.headY=H*.19;f.parts.forEach(function(p,i){var q=gdFactoryWormPoint(i,f.t,W,H);p.x=q.x;p.y=q.y;});popText.push({x:W*.5,y:H*.17,text:'FUSION CENTIPEDE!',t:0,col:'#ff6b4f'});}else{f.mode='robots';f.centipede=false;f.modeTime=0;f.cycle++;gdFactoryRoamTargets(f,W,H,f.robotPoses);f.nextRobotShot=f.pt+55;f.nextRobotDash=f.pt+135;f.nextRobotLaser=f.pt+210;f.nextScythe=f.pt+80;f.nextRobotMissile=f.pt+150;popText.push({x:W*.5,y:H*.17,text:'SPLIT ATTACK!',t:0,col:'#ff6b4f'});gdCaption(FEM?'분리했어! 다시 흩어져 공격해!':'분리했다! 다시 로봇 편대로 공격한다!');}}return;
+        if(f.modeTime>=100){if(f.mode==='merge'){f.mode='centipede';f.centipede=true;f.modeTime=0;f.t=260;f.pt=0;f.nextLunge=165;f.wormLunge=null;f.phase='fight';f.headX=W*.5;f.headY=H*.19;f.parts.forEach(function(p,i){var q=gdFactoryWormPoint(i,f.t,W,H);p.x=q.x;p.y=q.y;});popText.push({x:W*.5,y:H*.17,text:'FUSION CENTIPEDE!',t:0,col:'#ff6b4f'});}else{f.mode='robots';f.centipede=false;f.modeTime=0;f.cycle++;gdFactoryRoamTargets(f,W,H,f.robotPoses);gdFactoryRandomShields(f);f.shielded=false;f.nextRobotShot=f.pt+55;f.nextRobotDash=f.pt+135;f.nextRobotLaser=f.pt+210;f.nextScythe=f.pt+45;f.nextRobotMissile=f.pt+150;popText.push({x:W*.5,y:H*.17,text:'SPLIT ATTACK!',t:0,col:'#ff6b4f'});gdCaption(FEM?'분리했어! 다시 흩어져 공격해!':'분리했다! 다시 로봇 편대로 공격한다!');}}return;
     }
 }
 //스테이지 02 보스 시작점은 로봇 집단 ↔ 지네 합체가 반복되는 단일 전투다.
@@ -8499,8 +8526,8 @@ function gdDrawFusionHead(c,p,angle,t,flash){
  for(var side=-1;side<=1;side+=2){c.strokeStyle='#20252d';c.lineWidth=r*.2;c.lineCap='round';c.beginPath();c.moveTo(side*r*.62,-r*.1);c.lineTo(side*r*1.08,r*.2);c.lineTo(side*r*1.25,r*.64);c.stroke();c.strokeStyle='#ff5543';c.lineWidth=r*.08;c.beginPath();c.moveTo(side*r*.84,r*.05);c.lineTo(side*r*1.18,r*.48);c.stroke();c.fillStyle='#d8ad6d';c.beginPath();c.arc(side*r*.73,-r*.03,r*.13,0,Math.PI*2);c.fill();}c.restore();
 }
 function gdCentipedeUpdate(){
- var f=foeShip;if(!f||status!=2)return;gdEnsureListed(f.e,false);var W=theCanvas.clientWidth,H=theCanvas.clientHeight,c=Context3,pc=playerCenter();f.t++;f.pt++;var intro=Math.min(1,f.t/260),ease=intro*intro*(3-2*intro),gather=Math.min(1,f.t/70),cx=W*.5,cy=H*.21,swirl=(1-ease)*Math.max(W,H)*.67;if(f.factoryFusion){f.headX=cx+Math.sin(f.t*.017)*W*.22+Math.sin(f.t*.043)*W*.045;f.headY=H*(.16+Math.sin(f.t*.013)*.065+Math.sin(f.t*.037)*.025);}else{f.headX=cx+Math.cos(f.t*.041)*swirl+Math.sin(f.t*.012)*W*.08;f.headY=cy+Math.sin(f.t*.041)*swirl*.72+Math.sin(f.t*.018)*H*.06;}if(f.t>=260)f.phase='fight';var minX=W,minY=H,maxX=0,maxY=0;
- for(var i=f.parts.length-1;i>=0;i--){var p=f.parts[i],a=f.t*.031-i*.5,tx=f.factoryFusion?f.headX+Math.sin(a)*W*.19+Math.sin(a*.55+f.t*.012)*W*.055:f.headX+Math.sin(a)*W*.15,ty=f.factoryFusion?f.headY+i*H*.052+Math.sin(a*1.4)*H*.035+Math.cos(a*.7+f.t*.018)*H*.022:f.headY+i*H*.047+Math.sin(a*1.4)*12,radius=swirl*(1-i*.035);var orbitX=cx+Math.cos(-Math.PI*.7+i*.82)*Math.max(W,H)*.72,orbitY=cy+Math.sin(-Math.PI*.7+i*.82)*Math.max(W,H)*.56,spawnX=p.fromX+(orbitX-p.fromX)*gather,spawnY=p.fromY+(orbitY-p.fromY)*gather;p.x=tx+Math.cos(f.t*.041-i*.7)*radius+(spawnX-orbitX)*(1-gather);p.y=ty+Math.sin(f.t*.041-i*.7)*radius*.72+(spawnY-orbitY)*(1-gather);p.r=f.factoryFusion?Math.min(H*.047,W*.078)*(1+Math.max(0,Math.min(.22,p.y/H-.17))):(22+(f.parts.length-i)*1.25)*(.68+.32*ease);minX=Math.min(minX,p.x-p.r*1.35);maxX=Math.max(maxX,p.x+p.r*1.35);minY=Math.min(minY,p.y-p.r*1.55);maxY=Math.max(maxY,p.y+p.r*1.9);if(i<f.parts.length-1){var nx=f.parts[i+1];c.strokeStyle='#201a20';c.lineWidth=p.r*.72;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(nx.x,nx.y);c.stroke();c.strokeStyle='#d13a35';c.lineWidth=p.r*.25;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(nx.x,nx.y);c.stroke();c.strokeStyle='rgba(255,171,99,.85)';c.lineWidth=Math.max(2,p.r*.045);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(nx.x,nx.y);c.stroke();}var ahead=i===0?{x:f.headX,y:f.headY}:f.parts[i-1],heading=Math.atan2(ahead.y-p.y,ahead.x-p.x)-Math.PI/2;if(f.factoryFusion)gdDrawFactoryWormUnit(c,p,heading,i,f.t,f.hitFlash>0);else if(i===0)gdDrawFusionHead(c,p,heading,f.t,f.hitFlash>0);else gdDrawFusionLink(c,p,heading,i,f.t,f.hitFlash>0,i===f.parts.length-1);}
+ var f=foeShip;if(!f||status!=2)return;gdEnsureListed(f.e,false);var W=theCanvas.clientWidth,H=theCanvas.clientHeight,c=Context3,pc=playerCenter();f.t++;f.pt++;var intro=Math.min(1,f.t/260),ease=intro*intro*(3-2*intro),gather=Math.min(1,f.t/70),cx=W*.5,cy=H*.21,swirl=(1-ease)*Math.max(W,H)*.67;if(f.factoryFusion){f.headX=cx+Math.sin(f.t*.017)*W*.22+Math.sin(f.t*.043)*W*.045;f.headY=H*(.16+Math.sin(f.t*.013)*.065+Math.sin(f.t*.037)*.025)+(f.lungeOffset||0);}else{f.headX=cx+Math.cos(f.t*.041)*swirl+Math.sin(f.t*.012)*W*.08;f.headY=cy+Math.sin(f.t*.041)*swirl*.72+Math.sin(f.t*.018)*H*.06;}if(f.t>=260)f.phase='fight';var minX=W,minY=H,maxX=0,maxY=0;
+ for(var i=f.parts.length-1;i>=0;i--){var p=f.parts[i],a=f.t*.031-i*.5,tx=f.factoryFusion?f.headX+(Math.sin(a)*W*.19+Math.sin(a*.55+f.t*.012)*W*.055)*(f.lungeScale||1):f.headX+Math.sin(a)*W*.15,ty=f.factoryFusion?f.headY+i*H*.052*(f.lungeScale||1)+Math.sin(a*1.4)*H*.035+Math.cos(a*.7+f.t*.018)*H*.022:f.headY+i*H*.047+Math.sin(a*1.4)*12,radius=swirl*(1-i*.035);var orbitX=cx+Math.cos(-Math.PI*.7+i*.82)*Math.max(W,H)*.72,orbitY=cy+Math.sin(-Math.PI*.7+i*.82)*Math.max(W,H)*.56,spawnX=p.fromX+(orbitX-p.fromX)*gather,spawnY=p.fromY+(orbitY-p.fromY)*gather;p.x=tx+Math.cos(f.t*.041-i*.7)*radius+(spawnX-orbitX)*(1-gather);p.y=ty+Math.sin(f.t*.041-i*.7)*radius*.72+(spawnY-orbitY)*(1-gather);p.r=f.factoryFusion?Math.min(H*.047,W*.078)*(1+Math.max(0,Math.min(.22,p.y/H-.17)))*(f.lungeScale||1):(22+(f.parts.length-i)*1.25)*(.68+.32*ease);minX=Math.min(minX,p.x-p.r*1.35);maxX=Math.max(maxX,p.x+p.r*1.35);minY=Math.min(minY,p.y-p.r*1.55);maxY=Math.max(maxY,p.y+p.r*1.9);if(i<f.parts.length-1){var nx=f.parts[i+1];c.strokeStyle='#201a20';c.lineWidth=p.r*.72;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(nx.x,nx.y);c.stroke();c.strokeStyle='#d13a35';c.lineWidth=p.r*.25;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(nx.x,nx.y);c.stroke();c.strokeStyle='rgba(255,171,99,.85)';c.lineWidth=Math.max(2,p.r*.045);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(nx.x,nx.y);c.stroke();}var ahead=i===0?{x:f.headX,y:f.headY}:f.parts[i-1],heading=Math.atan2(ahead.y-p.y,ahead.x-p.x)-Math.PI/2;if(f.factoryFusion)gdDrawFactoryWormUnit(c,p,heading,i,f.t,f.hitFlash>0);else if(i===0)gdDrawFusionHead(c,p,heading,f.t,f.hitFlash>0);else gdDrawFusionLink(c,p,heading,i,f.t,f.hitFlash>0,i===f.parts.length-1);}
  f.x=f.headX;f.y=f.headY;f.s=f.parts[0].r*2;f.e.gdRect=f.phase==='spiral'?null:{x:minX,y:minY,w:maxX-minX,h:maxY-minY};f.e.enemyx=minX;f.e.enemyy=minY;f.e.enemyw=maxX-minX;f.e.enemyh=maxY-minY;f.e.enemy_life=f.life;if(f.hitFlash>0){f.hitFlash--;c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.3;c.drawImage(bulletSprite('255,238,190'),f.headX-55,f.headY-55,110,110);c.restore();}if(f.phase==='spiral'||f.dying)return;
  if(f.pt>=f.nextLaser){f.nextLaser=f.pt+(f.life<f.maxLife*.45?205:285);eLasers.push({owner:null,big:true,posFn:function(){var q=foeShip;return q&&q.centipede&&!q.dying?{x:q.headX,y:q.headY+32}:null;},t:0,ang:null,hit:false,w:40,ch:78,fire:34,rgb:'255,58,40'});gdEnemySfx('lcharge');popText.push({x:f.headX,y:f.headY-75,text:'FUSION MAW LASER!',t:0,col:'#ff7154'});}
  if(f.factoryFusion&&f.pt>=f.nextMawFlame){f.nextMawFlame=f.pt+(f.life<f.maxLife*.45?190:270);eLasers.push({owner:null,big:true,posFn:function(){var q=foeShip;return q&&q.factoryFusion&&q.mode==='centipede'&&!q.dying?{x:q.headX,y:q.headY+24}:null;},t:0,ang:null,hit:false,w:58,ch:38,fire:54,rgb:'255,145,55'});var fa=angTo(f.headX,f.headY,pc.x,pc.y);for(var fi=-2;fi<=2;fi++)eShoot(f.e,f.headX,f.headY+30,fa+fi*.16,4.7,'rocket');gdEnemySfx('rocket');popText.push({x:f.headX,y:f.headY-55,text:'THERMAL MAW CANNON!',t:0,col:'#ffc06c'});}
