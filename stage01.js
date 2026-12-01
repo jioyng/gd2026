@@ -3812,6 +3812,17 @@ function gameStart(as_keycode) {
     //게임 변수 초기화
     game_init();
 
+    //테스트 바로 진입: play.html?stage=2 로 열면 새 게임이 공장 지대에서 시작
+    var startAtFactory = false;
+    try { startAtFactory = new URLSearchParams(window.location.search).get('stage') === '2'; } catch (e) {}
+    if (startAtFactory){
+        gdStage = 2;
+        try {
+            if (window.__battleAudio && audio !== window.__battleAudio) audio.pause();
+            audio = window.__factoryTrack || GDMusic.track('factory', { volume: 0.86 });
+        } catch (e2) {}
+    }
+
     //사운드 초기화
     audio.play();
     //audio.currentTime  = 0;
