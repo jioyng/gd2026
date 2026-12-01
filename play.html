@@ -321,7 +321,10 @@
 
     //배경음악: 예전 파일 대신 자체 작곡 곡(원래 곡의 조성/빠르기/분위기에 맞춤)
 	var audio = GDMusic.track('battle', { volume: 0.8 });   //배경음악: 자체 작곡(코드로 연주) - 전투 곡
-	setTimeout(function(){ try { window.__finalTrack = GDMusic.track('final', { volume: 0.85 }); window.__factoryTrack = GDMusic.track('factory', { volume: 0.62 }); GDMusic.current = audio; } catch (e) {} }, 2500);   //최종 보스/공장 지대 곡을 미리 준비
+	var directFactoryLaunch = false;
+	try { var launchParams = new URLSearchParams(location.search), launchBoss = launchParams.get('boss'); directFactoryLaunch = launchParams.get('stage') === '2' || launchBoss === 'centipede' || launchBoss === 'fusion' || launchBoss === 'final'; } catch (e) {}
+	if (directFactoryLaunch) window.__factoryTrack = GDMusic.track('factory', { volume: 0.62 }); //스테이지 2 바로 시작 링크는 공장 음악을 페이지 로드 즉시 준비
+	setTimeout(function(){ try { window.__finalTrack = GDMusic.track('final', { volume: 0.85 }); if (!window.__factoryTrack) window.__factoryTrack = GDMusic.track('factory', { volume: 0.62 }); GDMusic.current = audio; } catch (e) {} }, 2500);   //최종 보스/공장 지대 곡을 미리 준비
 
 
     /*추가된 부분: 종료되면 처음부터 다시 재생*/
@@ -639,7 +642,7 @@
   </script>
   <script src="./js/spacebg.js?v=20261130m"></script>
   <script src="./js/city.js?v=20261202factoryforward"></script>
-  <script src="stage01.js?v=20261202fusionlegion"></script>
+  <script src="stage01.js?v=20261202stage2audio"></script>
   </div>
  </body> 
 

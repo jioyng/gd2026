@@ -157,6 +157,16 @@ var ls_DColor = localStorage.getItem('dev_color');
 
 //목소리 재생 옵션 색상
 var ls_VColor = localStorage.getItem('voice_color');
+//GitHub Pages에서 play.html?stage=2로 바로 열어도 메인 화면과 같은 기본 음성/자막 설정을 쓴다.
+//사용자가 직접 'white'로 꺼 둔 설정은 그대로 유지한다.
+if (ls_VColor == null) {
+    try {
+        var directStageParams = new URLSearchParams(window.location.search), directBoss = directStageParams.get('boss');
+        if (directStageParams.get('stage') === '2' || directBoss === 'centipede' || directBoss === 'fusion' || directBoss === 'final') {
+            ls_VColor = 'yellow'; localStorage.setItem('voice_color', ls_VColor);
+        }
+    } catch (e) {}
+}
 
 
 //////////////////세로모드 조작 버튼 배치 (화면 아래쪽: 왼쪽 방향키, 오른쪽 공격 버튼)
