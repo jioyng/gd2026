@@ -246,7 +246,8 @@ window.GDCity = (function () {
     // 원근감 있는 용광로 벽, 굴뚝과 경고등
     for (var side = -1; side <= 1; side += 2) {
       for (var i = 0; i < 13; i++) {
-        var z = 1.1 + ((i * 2.1 + factoryTravel * 2) % 25), unit = 1 / z;
+        // 전진하면 원근 깊이값이 줄어 기둥이 소실점에서 플레이어 쪽으로 커지며 다가온다.
+        var z = 1.1 + (((i * 2.1 - factoryTravel * 2) % 25 + 25) % 25), unit = 1 / z;
         var x = side * (2.35 + (i % 3) * 0.48), w = (0.75 + (i % 4) * 0.12) * unit * f;
         var top = sy(1.7 + (i % 4) * 0.65, z), bottom = sy(0, z), px = sx(x, z);
         if (bottom < vy || px < -w - W || px > W + w) continue;
