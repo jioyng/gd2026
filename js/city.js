@@ -285,7 +285,26 @@ window.GDCity = (function () {
     var glow = ctx.createRadialGradient(vx, vy + H * 0.08, 0, vx, vy + H * 0.08, W * 0.72);
     glow.addColorStop(0, 'rgba(255,116,37,0.2)'); glow.addColorStop(1, 'rgba(255,91,30,0)');
     ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
-    ctx.globalCompositeOperation = 'source-over'; ctx.restore();
+    ctx.globalCompositeOperation = 'source-over';
+
+    // 공장 구역의 열기와 금속 먼지가 낮게 흐르는 안개층
+    var haze = ctx.createLinearGradient(0, vy - H * 0.12, 0, H);
+    haze.addColorStop(0, 'rgba(115,128,132,0)');
+    haze.addColorStop(0.34, 'rgba(117,126,127,0.035)');
+    haze.addColorStop(0.68, 'rgba(105,110,108,0.11)');
+    haze.addColorStop(1, 'rgba(91,86,77,0.18)');
+    ctx.fillStyle = haze; ctx.fillRect(0, vy - H * 0.12, W, H * 1.12);
+    for (var mist = 0; mist < 6; mist++) {
+      var phase = t * (0.13 + mist * 0.012) + mist * 2.17;
+      var mx = ((phase * W * 0.16 + mist * W * 0.23) % (W * 1.45)) - W * 0.22;
+      var my = vy + H * (0.12 + (mist % 3) * 0.13) + Math.sin(phase) * H * 0.018;
+      var mw = W * (0.20 + (mist % 3) * 0.09), mh = H * (0.035 + (mist % 2) * 0.018);
+      var cloud = ctx.createRadialGradient(mx, my, 0, mx, my, mw);
+      cloud.addColorStop(0, mist % 2 ? 'rgba(166,157,137,0.105)' : 'rgba(139,157,160,0.11)');
+      cloud.addColorStop(1, 'rgba(133,145,145,0)');
+      ctx.fillStyle = cloud; ctx.fillRect(mx - mw, my - mh, mw * 2, mh * 2);
+    }
+    ctx.restore();
   }
   function draw(ctx, W, H, vx, vy, speed, t, roll, zoom) {
     if (!ready) init(W);

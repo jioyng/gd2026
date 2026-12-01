@@ -427,7 +427,12 @@ function settleIntro(){
 //////////////////게임 균형(난이도)
 //시간이 지날수록 조금씩 어려워짐: 레벨 0~6 (약 30초마다 1단계)
 //스테이지가 오를수록 처음부터 한 단계씩 더 어렵게
-var gdStage = 1, GD_STAGES = ['R-13 도시구역', 'R-14 공장 지대', 'R-15 중앙 코어구역'];
+var gdInitialStage = 1;
+try {
+    var gdInitialParams = new URLSearchParams(window.location.search);
+    if (gdInitialParams.get('stage') === '2' || gdInitialParams.get('boss') === 'centipede' || gdInitialParams.get('boss') === 'final') gdInitialStage = 2;
+} catch (e) {}
+var gdStage = gdInitialStage, GD_STAGES = ['R-13 도시구역', 'R-14 공장 지대', 'R-15 중앙 코어구역'];
 function gdLevel(){ return Math.min(6, Math.floor(gameTime / 2400) + (gdStage - 1)); }   //약 48초마다 1단계 (초반을 길고 쉽게)
 //적 한 마리가 한 번에 쏘는 총알 수: 처음 2발에서 레벨마다 1발씩, 원래 최대치까지
 function gdBulletCap(max){ return Math.max(1, Math.min(max, 2 + gdLevel())); }
