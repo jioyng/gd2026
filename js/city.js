@@ -221,7 +221,7 @@ window.GDCity = (function () {
 
   var travel = 0;   //누적 이동 거리(속도가 바뀌어도 기둥/바닥이 튀지 않도록 시간×속도 대신 사용)
   var factoryTravel = 0;
-  // STAGE 02: 도시 통로를 용광로와 배관이 둘러싼 공장 지대로 전환
+  // STAGE 02: 도시 통로를 용광로와 배관이 둘러싼 공업 지구로 전환
   function drawFactory(ctx, W, H, vx, vy, speed, t, roll, zoom) {
     factoryTravel += speed * 0.85;
     var f = W * 0.62 * (zoom || 1);
@@ -270,30 +270,58 @@ window.GDCity = (function () {
     }
     ctx.globalAlpha = 1;
 
-    // 양쪽 설비 통로: 두꺼운 송기관, 밸브, 지지대와 바닥 배수 채널이 소실점에서 다가온다.
-    for (var sidePipe = -1; sidePipe <= 1; sidePipe += 2) {
-      for (var pipe = 0; pipe < 4; pipe++) {
-        var px0 = sidePipe * (1.72 + pipe * 0.18);
-        var farX = sx(px0, 19), nearX = sx(px0, 0.38), farY = sy(0.22 + pipe * 0.07, 19), nearY = sy(0.22 + pipe * 0.07, 0.38);
-        ctx.strokeStyle = pipe % 2 ? 'rgba(102,133,139,0.78)' : 'rgba(135,106,76,0.88)';
-        ctx.lineWidth = Math.max(2, f * 0.055 / 19); ctx.beginPath(); ctx.moveTo(farX, farY); ctx.lineTo(nearX, nearY); ctx.stroke();
-        ctx.strokeStyle = 'rgba(220,194,144,0.62)'; ctx.lineWidth = Math.max(1, f * 0.012 / 19); ctx.beginPath(); ctx.moveTo(farX, farY - 1); ctx.lineTo(nearX, nearY - 1); ctx.stroke();
-        var jointZ = 0.5 + ((factoryTravel * 1.15 + pipe * 3.7) % 3.8), jx = sx(px0, jointZ), jy = sy(0.22 + pipe * 0.07, jointZ), jr = Math.max(2, f * 0.045 / jointZ);
-        ctx.fillStyle = '#252c2d'; ctx.fillRect(jx - jr, jy - jr * 0.5, jr * 2, jr);
-        ctx.strokeStyle = 'rgba(255,174,78,0.76)'; ctx.lineWidth = Math.max(1, jr * 0.12); ctx.strokeRect(jx - jr, jy - jr * 0.5, jr * 2, jr);
-      }
-      // 먼 원근에 보이는 원전 냉각탑 실루엣과 증기
-      var towerX = sx(sidePipe * 3.8, 16), towerY = sy(0, 16), towerW = f * 0.74 / 16, towerH = f * 1.7 / 16;
-      ctx.fillStyle = 'rgba(35,48,48,0.78)'; ctx.beginPath(); ctx.moveTo(towerX - towerW * 0.42, towerY); ctx.lineTo(towerX - towerW * 0.31, towerY - towerH * 0.78); ctx.quadraticCurveTo(towerX, towerY - towerH * 1.04, towerX + towerW * 0.31, towerY - towerH * 0.78); ctx.lineTo(towerX + towerW * 0.42, towerY); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = 'rgba(135,161,151,0.34)'; ctx.lineWidth = Math.max(1, f * 0.025 / 16); ctx.stroke();
-      var steamX = towerX + Math.sin(t * 0.012 + sidePipe) * towerW * 0.17, steamY = towerY - towerH;
-      ctx.fillStyle = 'rgba(187,199,184,0.13)'; ctx.beginPath(); ctx.ellipse(steamX, steamY - Math.sin(t * 0.02) * 3, towerW * 0.28, towerH * 0.18, 0, 0, Math.PI * 2); ctx.fill();
+    // 원근 지평선 위로 솟은 경수로 냉각탑과 반응로 건물
+    for (var reactorSide = -1; reactorSide <= 1; reactorSide += 2) {
+      var tz = 11, tx = reactorSide * 3.35, towerBase = sy(2.15, tz), towerTop = sy(8.1, tz), towerW = f * 2.7 / tz;
+      var towerGrad = ctx.createLinearGradient(sx(tx - 1.3, tz), towerTop, sx(tx + 1.3, tz), towerTop);
+      towerGrad.addColorStop(0, '#273235'); towerGrad.addColorStop(.42, '#64736d'); towerGrad.addColorStop(.7, '#3a4947'); towerGrad.addColorStop(1, '#1b272b');
+      ctx.fillStyle = towerGrad; ctx.beginPath();
+      ctx.moveTo(sx(tx - 1.28, tz), towerBase); ctx.lineTo(sx(tx - .93, tz), towerTop + (towerBase - towerTop) * .18);
+      ctx.quadraticCurveTo(sx(tx - .69, tz), towerTop, sx(tx, tz), towerTop);
+      ctx.quadraticCurveTo(sx(tx + .69, tz), towerTop, sx(tx + .93, tz), towerTop + (towerBase - towerTop) * .18);
+      ctx.lineTo(sx(tx + 1.28, tz), towerBase); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(198,213,184,.72)'; ctx.lineWidth = Math.max(2, towerW * .018); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,177,78,.76)'; ctx.lineWidth = Math.max(2, towerW * .022); ctx.beginPath(); ctx.moveTo(sx(tx - .99, tz), sy(6.45, tz)); ctx.lineTo(sx(tx + .99, tz), sy(6.45, tz)); ctx.stroke();
+      ctx.strokeStyle = 'rgba(184,198,176,.54)'; ctx.lineWidth = Math.max(1, towerW * .012); ctx.beginPath(); ctx.ellipse(sx(tx, tz), towerTop, towerW * .34, Math.max(2, towerW * .08), 0, 0, Math.PI * 2); ctx.stroke();
+      var plumeX = sx(tx, tz) + Math.sin(t * .012 + reactorSide) * towerW * .16;
+      for (var puff = 0; puff < 4; puff++) { var py = towerTop - puff * towerW * .16 - Math.sin(t * .02 + puff) * 3, pr = towerW * (.16 + puff * .035); ctx.fillStyle = 'rgba(183,198,193,' + (.2 - puff * .032) + ')'; ctx.beginPath(); ctx.ellipse(plumeX + Math.sin(t * .009 + puff) * towerW * .07, py, pr, pr * .52, 0, 0, Math.PI * 2); ctx.fill(); }
+      var rx = sx(reactorSide * 2.65, 7), ry = sy(3.15, 7), rw = f * 1.35 / 7, rh = f * 1.45 / 7;
+      ctx.fillStyle = 'rgba(31,42,44,.96)'; ctx.fillRect(rx - rw * .5, ry - rh, rw, rh);
+      ctx.strokeStyle = 'rgba(170,183,159,.76)'; ctx.lineWidth = Math.max(2, rw * .025); ctx.strokeRect(rx - rw * .5, ry - rh, rw, rh);
+      ctx.fillStyle = 'rgba(255,159,54,.88)'; for (var lamp = 0; lamp < 3; lamp++) { var lx = rx - rw * .32 + lamp * rw * .32; ctx.beginPath(); ctx.arc(lx, ry - rh * .72, Math.max(2, rw * .035), 0, Math.PI * 2); ctx.fill(); }
     }
 
     // 바닥의 금속 격자와 황색 안전선
     var floor = ctx.createLinearGradient(0, vy, 0, H);
     floor.addColorStop(0, '#40332c'); floor.addColorStop(0.24, '#26282a'); floor.addColorStop(1, '#11171b');
     ctx.fillStyle = floor; ctx.fillRect(-W, vy, W * 3, H * 2);
+    // 도로 양쪽을 따라 달리는 굵은 송수관: 바닥 위에 그려 화면에서 확실히 보이게 한다.
+    for (var pipeSide = -1; pipeSide <= 1; pipeSide += 2) {
+      for (var pipe = 0; pipe < 4; pipe++) {
+        var pipeX = pipeSide * (1.48 + pipe * .18), pipeY = .10 + pipe * .17, pipeZ = 24, stepZ = .65;
+        while (pipeZ > .85) {
+          var nextZ = Math.max(.85, pipeZ - stepZ), ax = sx(pipeX, pipeZ), ay = sy(pipeY, pipeZ), bx = sx(pipeX, nextZ), by = sy(pipeY, nextZ);
+          var radius = f * (.078 + (pipe % 2) * .012) / ((pipeZ + nextZ) * .5);
+          ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(16,22,25,.95)'; ctx.lineWidth = radius * 1.9; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+          ctx.strokeStyle = pipe % 2 ? 'rgba(107,145,148,.95)' : 'rgba(177,128,76,.98)'; ctx.lineWidth = radius * 1.25; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+          ctx.strokeStyle = 'rgba(238,216,163,.82)'; ctx.lineWidth = Math.max(1.5, radius * .16); ctx.beginPath(); ctx.moveTo(ax - radius * .18, ay - radius * .18); ctx.lineTo(bx - radius * .18, by - radius * .18); ctx.stroke();
+          pipeZ = nextZ;
+        }
+        // 반복 플랜지와 안전색 밴드가 도로 쪽으로 다가온다.
+        var flangeZ = 1.25 + ((factoryTravel * .9 + pipe * 2.6) % 3.2), fx = sx(pipeX, flangeZ), fy = sy(pipeY, flangeZ), fr = f * .09 / flangeZ;
+        ctx.fillStyle = '#182024'; ctx.strokeStyle = 'rgba(255,181,79,.95)'; ctx.lineWidth = Math.max(2, fr * .16); ctx.beginPath(); ctx.ellipse(fx, fy, fr * .7, fr * .35, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,185,75,.95)'; ctx.fillRect(fx - fr * .58, fy - fr * .12, fr * 1.16, Math.max(2, fr * .16));
+      }
+      // 배관을 받치는 프레임과 가로 버팀대
+      for (var rackZ = 2.4 + ((factoryTravel * .85) % 3.4); rackZ < 23; rackZ += 3.4) {
+        var rackX = sx(pipeSide * 1.8, rackZ), yTop = sy(.72, rackZ), yBot = sy(.02, rackZ), rackW = f * .48 / rackZ;
+        ctx.strokeStyle = 'rgba(193,164,111,.78)'; ctx.lineWidth = Math.max(2, f * .025 / rackZ); ctx.beginPath(); ctx.moveTo(rackX - rackW * .5, yTop); ctx.lineTo(rackX - rackW * .5, yBot); ctx.moveTo(rackX + rackW * .5, yTop); ctx.lineTo(rackX + rackW * .5, yBot); ctx.moveTo(rackX - rackW * .5, yTop); ctx.lineTo(rackX + rackW * .5, yTop); ctx.moveTo(rackX - rackW * .5, yBot); ctx.lineTo(rackX + rackW * .5, yBot); ctx.stroke();
+      }
+      // 도로 가장자리의 배수 홈과 황색 안전턱
+      var edgeX = sx(pipeSide * 1.55, 1.5), edgeY = sy(0, 1.5);
+      ctx.strokeStyle = 'rgba(255,184,68,.92)'; ctx.lineWidth = Math.max(3, f * .045 / 1.5); ctx.beginPath(); ctx.moveTo(sx(pipeSide * 1.55, 20), sy(0, 20)); ctx.lineTo(edgeX, edgeY); ctx.stroke();
+      ctx.strokeStyle = 'rgba(5,11,13,.96)'; ctx.lineWidth = Math.max(4, f * .08 / 1.5); ctx.beginPath(); ctx.moveTo(sx(pipeSide * 1.8, 20), sy(0, 20)); ctx.lineTo(sx(pipeSide * 1.8, 1.5), sy(0, 1.5)); ctx.stroke();
+    }
     // 바닥 위에 양쪽 배수로와 반복되는 그레이팅을 그려 설비 통로를 강조한다.
     for (var drainSide = -1; drainSide <= 1; drainSide += 2) {
       var drainX = sx(drainSide * 1.58, 0.42), drainY = sy(0, 0.42), drainW = f * 0.42 / 0.42, drainH = Math.max(4, H * 0.045);
