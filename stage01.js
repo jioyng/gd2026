@@ -8774,7 +8774,7 @@ function gdKeyBossBackdrop(img){
         var minX=w,minY=h,maxX=0,maxY=0;for(var yy=0;yy<h;yy++)for(var xx=0;xx<w;xx++)if(d[(yy*w+xx)*4+3]>0){minX=Math.min(minX,xx);minY=Math.min(minY,yy);maxX=Math.max(maxX,xx);maxY=Math.max(maxY,yy);}cx.putImageData(im,0,0);var pad=Math.max(8,Math.round(Math.max(maxX-minX,maxY-minY)*.035));minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(w,maxX+pad);maxY=Math.min(h,maxY+pad);var out=document.createElement('canvas');out.width=maxX-minX;out.height=maxY-minY;var ox=out.getContext('2d');ox.filter='saturate(1.22) contrast(1.12)';ox.drawImage(cv,minX,minY,out.width,out.height,0,0,out.width,out.height);ox.filter='none';ox.globalCompositeOperation='source-atop';ox.globalAlpha=.13;ox.fillStyle='#c51d2a';ox.fillRect(0,0,out.width,out.height);ox.globalAlpha=1;ox.globalCompositeOperation='source-over';return out;
     } catch (err) { return img; }
 }
-['./img/boss03.png', './img/boss03_attack.png', './img/boss03_left.png'].forEach(function(src, i){
+['./img/boss03_cutout.png', './img/boss03_attack_cutout.png', './img/boss03_left_cutout.png'].forEach(function(src, i){
     var img = new Image(); factoryBossImages[i] = img;
     img.onload = function(){ factoryBossSprites[i] = gdKeyBossBackdrop(img); if (typeof drawScreen == 'function') drawScreen(); };
     img.src = src;
