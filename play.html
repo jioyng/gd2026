@@ -20,7 +20,7 @@
     <script type="text/javascript" src="./js/Common.js?v=20261130m"></script>
     <script type="text/javascript" src="./js/audiofx.js?v=20261130m"></script>
     <script type="text/javascript" src="./js/voice.js?v=20261130m"></script>
-    <script type="text/javascript" src="./js/music.js?v=20261130m"></script>
+    <script type="text/javascript" src="./js/music.js?v=20261201stage02"></script>
   </head>
   <link rel="icon" href="img/v2/app-icon-96.png">
 <link rel="apple-touch-icon" href="img/v2/app-icon-180.png">
@@ -321,7 +321,7 @@
 
     //배경음악: 예전 파일 대신 자체 작곡 곡(원래 곡의 조성/빠르기/분위기에 맞춤)
 	var audio = GDMusic.track('battle', { volume: 0.8 });   //배경음악: 자체 작곡(코드로 연주) - 전투 곡
-	setTimeout(function(){ try { window.__finalTrack = GDMusic.track('final', { volume: 0.85 }); GDMusic.current = audio; } catch (e) {} }, 2500);   //최종 보스 곡을 미리 녹음(한 번 해두면 저장됨)
+	setTimeout(function(){ try { window.__finalTrack = GDMusic.track('final', { volume: 0.85 }); window.__factoryTrack = GDMusic.track('factory', { volume: 0.86 }); GDMusic.current = audio; } catch (e) {} }, 2500);   //최종 보스/공장 지대 곡을 미리 준비
 
 
     /*추가된 부분: 종료되면 처음부터 다시 재생*/
@@ -638,8 +638,8 @@
   })();
   </script>
   <script src="./js/spacebg.js?v=20261130m"></script>
-  <script src="./js/city.js?v=20261130m"></script>
-  <script src="stage01.js?v=20261130m"></script>
+  <script src="./js/city.js?v=20261201stage02"></script>
+  <script src="stage01.js?v=20261201stage02"></script>
   </div>
  </body> 
 

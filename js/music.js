@@ -299,13 +299,33 @@ window.GDMusic = (function () {
         }
         if (sec == 7 && pos == 8) I.riser(c, o, t, sd * 8, 0.14, rv);
       }
+    },
+    //스테이지 02 공장 지대: 148bpm, 저음 기계 펄스와 금속 타격음, 경고등처럼 반복되는 고음
+    factory: {
+      bpm: 148, vol: 0.5, tone: 6200,
+      chords: [[38, 'm'], [38, 'm'], [41, 'M'], [39, 'm'], [38, 'm'], [45, 'M'], [41, 'M'], [39, 'm']],
+      step: function (c, o, rv, t, s, sd) {
+        var bar = Math.floor(s / 16), pos = s % 16, sec = bar % 8, ch = this.chords[sec], root = ch[0];
+        var alarm = [0, 1, 7, 6, 0, 1, 10, 7, 0, 1, 7, 6, 12, 11, 7, 3];
+        if (pos % 4 == 0) I.kick(c, o, t, 0.84);
+        if (pos == 4 || pos == 12) I.snare(c, o, t, 0.35, rv);
+        if (pos == 2 || pos == 10) I.tom(c, o, t, 0.3, rv, pos == 2 ? 78 : 96);
+        if (pos % 2 == 0) I.cbass(c, o, t, midi(root - 12), sd * 1.4, pos % 4 == 0 ? 0.23 : 0.16);
+        I.spic(c, o, t, midi(root + alarm[pos]), sd * 1.1, pos % 4 == 0 ? 0.1 : 0.065, null);
+        //금속 파이프가 부딪히는 듯한 높은 단음과 저음 기계음을 교차
+        if (pos == 6 || pos == 14) I.bell(c, o, t, midi(root + 24 + (sec % 2 ? 1 : 0)), 0.035, rv);
+        if (pos == 0) I.drone(c, o, t, midi(root - 24), sd * 12, 0.04);
+        if (sec >= 2 && (pos == 0 || pos == 8)) I.brass(c, o, t, F(tones(ch, -12)), sd * 2.5, 0.045, rv);
+        if (sec >= 6 && pos % 2 == 1) I.tom(c, o, t, 0.16, rv, 110 + pos * 3);
+        if (sec == 7 && pos == 8) I.riser(c, o, t, sd * 4, 0.1, rv, 130);
+      }
     }
   };
 
   // ---------- 재생기 (Audio 요소와 같은 사용법) ----------
   //(음 끊김 수정) 예전엔 악기 수십 개를 실시간으로 계산해 휴대폰이 따라가지 못해 소리가 깨졌음.
   //이제는 곡 한 바퀴를 처음에 한 번만 조용히 "녹음"(미리 연주)해 두고, 그 녹음을 반복 재생 -> 재생 부담 거의 없음.
-  var LOOP_BARS = { battle: 16, menu: 16, intro: 16, end: 8, final: 8 };
+  var LOOP_BARS = { battle: 16, menu: 16, intro: 16, end: 8, final: 8, factory: 8 };
   var RENDER_RATE = 24000;   //음악 고음은 7kHz 아래로 정리하므로 충분
   //곡 출력 체인: 악기 -> 곡 음량 -> 전용 압축기(겹쳐도 안 찢어지게) -> 고음 정리 -> 출구
   function buildChain(c, song, out, rev) {

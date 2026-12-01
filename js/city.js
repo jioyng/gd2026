@@ -220,6 +220,73 @@ window.GDCity = (function () {
   }
 
   var travel = 0;   //누적 이동 거리(속도가 바뀌어도 기둥/바닥이 튀지 않도록 시간×속도 대신 사용)
+  var factoryTravel = 0;
+  // STAGE 02: 도시 통로를 용광로와 배관이 둘러싼 공장 지대로 전환
+  function drawFactory(ctx, W, H, vx, vy, speed, t, roll, zoom) {
+    factoryTravel += speed * 0.85;
+    var f = W * 0.62 * (zoom || 1);
+    function sx(x, z) { return vx + x / z * f; }
+    function sy(y, z) { return vy + (2.2 - y) / z * f; }
+    ctx.save();
+    if (roll) { ctx.translate(vx, vy); ctx.rotate(roll); ctx.translate(-vx, -vy); }
+    var sky = ctx.createLinearGradient(0, 0, 0, vy + 30);
+    sky.addColorStop(0, '#090d14'); sky.addColorStop(1, '#39231a');
+    ctx.fillStyle = sky; ctx.fillRect(-W, -H, W * 3, H * 3);
+
+    // 거대한 천장 보와 열기 띠
+    ctx.fillStyle = '#111820'; ctx.fillRect(-W, -H, W * 3, vy + H * 0.03);
+    ctx.strokeStyle = 'rgba(174,111,59,0.65)'; ctx.lineWidth = Math.max(4, W * 0.012);
+    for (var beam = -2; beam <= 2; beam++) {
+      ctx.beginPath(); ctx.moveTo(vx + beam * W * 0.08, -H); ctx.lineTo(vx + beam * W * 0.38, vy + 8); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(255,173,72,0.52)'; ctx.lineWidth = Math.max(3, W * 0.009);
+    ctx.beginPath(); ctx.moveTo(-W, vy * 0.32); ctx.bezierCurveTo(vx - W * 0.25, vy * 0.48, vx - W * 0.18, vy * 0.3, vx, vy * 0.36); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W * 2, vy * 0.3); ctx.bezierCurveTo(vx + W * 0.3, vy * 0.5, vx + W * 0.18, vy * 0.3, vx, vy * 0.39); ctx.stroke();
+
+    // 원근감 있는 용광로 벽, 굴뚝과 경고등
+    for (var side = -1; side <= 1; side += 2) {
+      for (var i = 0; i < 13; i++) {
+        var z = 1.1 + ((i * 2.1 + factoryTravel * 2) % 25), unit = 1 / z;
+        var x = side * (2.35 + (i % 3) * 0.48), w = (0.75 + (i % 4) * 0.12) * unit * f;
+        var top = sy(1.7 + (i % 4) * 0.65, z), bottom = sy(0, z), px = sx(x, z);
+        if (bottom < vy || px < -w - W || px > W + w) continue;
+        var h = Math.max(2, bottom - top);
+        ctx.globalAlpha = Math.min(0.92, 0.18 + 7 / z);
+        ctx.fillStyle = i % 2 ? '#373833' : '#4a3930'; ctx.fillRect(px - w / 2, top, w, h);
+        ctx.fillStyle = 'rgba(237,126,49,0.3)'; ctx.fillRect(px - w / 2, top, w, Math.max(1, h * 0.08));
+        ctx.strokeStyle = 'rgba(207,144,79,0.65)'; ctx.lineWidth = Math.max(1, 2 / z); ctx.strokeRect(px - w / 2, top, w, h);
+        for (var deck = 1; deck < 4; deck++) {
+          ctx.fillStyle = deck % 2 ? 'rgba(255,169,67,0.7)' : 'rgba(124,205,220,0.55)';
+          ctx.fillRect(px - w * 0.31, top + h * deck / 4, w * 0.62, Math.max(1, 2 / z));
+        }
+        if (i % 2 === 0) {
+          var chimneyW = Math.max(2, w * 0.13), chimneyH = h * 0.38;
+          ctx.fillStyle = '#252a2d'; ctx.fillRect(px - chimneyW / 2, top - chimneyH, chimneyW, chimneyH);
+          ctx.fillStyle = Math.sin(t * 0.15 + i) > 0 ? '#ff5938' : '#ffbb4d';
+          ctx.beginPath(); ctx.arc(px, top - chimneyH, Math.max(1.5, 4 / z), 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // 바닥의 금속 격자와 황색 안전선
+    var floor = ctx.createLinearGradient(0, vy, 0, H);
+    floor.addColorStop(0, '#40332c'); floor.addColorStop(0.24, '#26282a'); floor.addColorStop(1, '#11171b');
+    ctx.fillStyle = floor; ctx.fillRect(-W, vy, W * 3, H * 2);
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(174,156,126,0.22)'; ctx.beginPath();
+    for (var k = -12; k <= 12; k++) { ctx.moveTo(vx, vy); ctx.lineTo(sx(k * 0.8, 0.18), sy(0, 0.18)); }
+    var off = factoryTravel % 1;
+    for (var zz = 1 - off; zz < 25; zz += 1) { if (zz > 0.32) { var yy = sy(0, zz); ctx.moveTo(-W, yy); ctx.lineTo(W * 2, yy); } }
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,185,61,0.76)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(vx, vy); ctx.lineTo(sx(-1.45, 0.2), sy(0, 0.2)); ctx.moveTo(vx, vy); ctx.lineTo(sx(1.45, 0.2), sy(0, 0.2)); ctx.stroke();
+    // 용광로 불빛과 연기
+    ctx.globalCompositeOperation = 'lighter';
+    var glow = ctx.createRadialGradient(vx, vy + H * 0.08, 0, vx, vy + H * 0.08, W * 0.72);
+    glow.addColorStop(0, 'rgba(255,116,37,0.2)'); glow.addColorStop(1, 'rgba(255,91,30,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over'; ctx.restore();
+  }
   function draw(ctx, W, H, vx, vy, speed, t, roll, zoom) {
     if (!ready) init(W);
     travel += speed;
@@ -389,7 +456,7 @@ window.GDCity = (function () {
     ctx.restore();   //카메라 기울기 끝
   }
 
-  return { draw: draw, init: init };
+  return { draw: draw, drawFactory: drawFactory, init: init, resetFactory: function(){ factoryTravel = 0; } };
 })();
 
 // ===== 전진감: 소실점에서 화면 밖으로 지나가는 별빛 줄기 (메인 화면 워프처럼) =====
