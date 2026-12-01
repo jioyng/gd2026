@@ -583,7 +583,7 @@
       vsafe_sound:[1,0], vdanger_sound:[1,0], vfinish_sound:[1,0], vregret_sound:[1,0]
     };
     //목소리: 기체 01 = 원래 남성 목소리를 힘 있고 또렷하게, 기체 02 = 여성 목소리(sound/f_*.wav)
-    var FEMV = (location.search.substring(1) == '2');
+    var voiceParams = new URLSearchParams(location.search), FEMV = (location.search.substring(1) == '2' || voiceParams.get('player') == '2' || voiceParams.get('character') == '2');
     //기체 02 대사: 젊은 여성 조종사의 긴박하고 급한 말투 (높은 음, 빠른 말, 짧고 끊어지는 문장)
     var FEM_LINES = {
       vstart:  ['좋아, 간다!', 1.4, 1.3],
@@ -641,8 +641,8 @@
   })();
   </script>
   <script src="./js/spacebg.js?v=20261130m"></script>
-  <script src="./js/city.js?v=20261202factoryforward"></script>
-  <script src="stage01.js?v=20261202stage2audio"></script>
+  <script src="./js/city.js?v=20261202factorypipes"></script>
+  <script src="stage01.js?v=20261202fusionmotion"></script>
   </div>
  </body> 
 

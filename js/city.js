@@ -270,10 +270,38 @@ window.GDCity = (function () {
     }
     ctx.globalAlpha = 1;
 
+    // 양쪽 설비 통로: 두꺼운 송기관, 밸브, 지지대와 바닥 배수 채널이 소실점에서 다가온다.
+    for (var sidePipe = -1; sidePipe <= 1; sidePipe += 2) {
+      for (var pipe = 0; pipe < 4; pipe++) {
+        var px0 = sidePipe * (1.72 + pipe * 0.18);
+        var farX = sx(px0, 19), nearX = sx(px0, 0.38), farY = sy(0.22 + pipe * 0.07, 19), nearY = sy(0.22 + pipe * 0.07, 0.38);
+        ctx.strokeStyle = pipe % 2 ? 'rgba(102,133,139,0.78)' : 'rgba(135,106,76,0.88)';
+        ctx.lineWidth = Math.max(2, f * 0.055 / 19); ctx.beginPath(); ctx.moveTo(farX, farY); ctx.lineTo(nearX, nearY); ctx.stroke();
+        ctx.strokeStyle = 'rgba(220,194,144,0.62)'; ctx.lineWidth = Math.max(1, f * 0.012 / 19); ctx.beginPath(); ctx.moveTo(farX, farY - 1); ctx.lineTo(nearX, nearY - 1); ctx.stroke();
+        var jointZ = 0.5 + ((factoryTravel * 1.15 + pipe * 3.7) % 3.8), jx = sx(px0, jointZ), jy = sy(0.22 + pipe * 0.07, jointZ), jr = Math.max(2, f * 0.045 / jointZ);
+        ctx.fillStyle = '#252c2d'; ctx.fillRect(jx - jr, jy - jr * 0.5, jr * 2, jr);
+        ctx.strokeStyle = 'rgba(255,174,78,0.76)'; ctx.lineWidth = Math.max(1, jr * 0.12); ctx.strokeRect(jx - jr, jy - jr * 0.5, jr * 2, jr);
+      }
+      // 먼 원근에 보이는 원전 냉각탑 실루엣과 증기
+      var towerX = sx(sidePipe * 3.8, 16), towerY = sy(0, 16), towerW = f * 0.74 / 16, towerH = f * 1.7 / 16;
+      ctx.fillStyle = 'rgba(35,48,48,0.78)'; ctx.beginPath(); ctx.moveTo(towerX - towerW * 0.42, towerY); ctx.lineTo(towerX - towerW * 0.31, towerY - towerH * 0.78); ctx.quadraticCurveTo(towerX, towerY - towerH * 1.04, towerX + towerW * 0.31, towerY - towerH * 0.78); ctx.lineTo(towerX + towerW * 0.42, towerY); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(135,161,151,0.34)'; ctx.lineWidth = Math.max(1, f * 0.025 / 16); ctx.stroke();
+      var steamX = towerX + Math.sin(t * 0.012 + sidePipe) * towerW * 0.17, steamY = towerY - towerH;
+      ctx.fillStyle = 'rgba(187,199,184,0.13)'; ctx.beginPath(); ctx.ellipse(steamX, steamY - Math.sin(t * 0.02) * 3, towerW * 0.28, towerH * 0.18, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
     // 바닥의 금속 격자와 황색 안전선
     var floor = ctx.createLinearGradient(0, vy, 0, H);
     floor.addColorStop(0, '#40332c'); floor.addColorStop(0.24, '#26282a'); floor.addColorStop(1, '#11171b');
     ctx.fillStyle = floor; ctx.fillRect(-W, vy, W * 3, H * 2);
+    // 바닥 위에 양쪽 배수로와 반복되는 그레이팅을 그려 설비 통로를 강조한다.
+    for (var drainSide = -1; drainSide <= 1; drainSide += 2) {
+      var drainX = sx(drainSide * 1.58, 0.42), drainY = sy(0, 0.42), drainW = f * 0.42 / 0.42, drainH = Math.max(4, H * 0.045);
+      ctx.fillStyle = 'rgba(9,15,17,0.82)'; ctx.fillRect(drainX - drainW * 0.5, drainY - drainH * 0.35, drainW, drainH);
+      ctx.strokeStyle = 'rgba(192,153,91,0.48)'; ctx.lineWidth = 2; ctx.beginPath();
+      for (var grate = 0; grate <= 12; grate++) { var gx = drainX - drainW * 0.5 + drainW * grate / 12; ctx.moveTo(gx, drainY - drainH * 0.35); ctx.lineTo(gx - drainSide * drainH * 0.35, drainY + drainH * 0.6); }
+      ctx.stroke();
+    }
     ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(174,156,126,0.22)'; ctx.beginPath();
     for (var k = -12; k <= 12; k++) { ctx.moveTo(vx, vy); ctx.lineTo(sx(k * 0.8, 0.18), sy(0, 0.18)); }
     var off = factoryTravel % 1;
