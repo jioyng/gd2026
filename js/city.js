@@ -229,6 +229,7 @@ window.GDCity = (function () {
     function sy(y, z) { return vy + (2.2 - y) / z * f; }
     ctx.save();
     if (roll) { ctx.translate(vx, vy); ctx.rotate(roll); ctx.translate(-vx, -vy); }
+    window.__gdFactoryView = { vx: vx, vy: vy, f: f, m: ctx.getTransform ? ctx.getTransform() : null };   //배관 위 적(파이프 크롤러)이 같은 원근·기울기로 배관에 붙도록 공유
     var sky = ctx.createLinearGradient(0, 0, 0, vy + 30);
     sky.addColorStop(0, '#090d14'); sky.addColorStop(1, '#39231a');
     ctx.fillStyle = sky; ctx.fillRect(-W, -H, W * 3, H * 3);
