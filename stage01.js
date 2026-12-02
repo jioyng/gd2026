@@ -1884,7 +1884,7 @@ var powerText = { until: 0, text: '' };
 //캡슐 색: [빛 안, 빛 밖, 몸 어두운, 몸 밝은, 글자, 고리]
 //무기 아이템 글자/이름: 1 레일건, 2 레이저, 3 폭열탄, 4 이온포, 5 미사일
 var WEAPON_LETTER = { 1: 'R', 2: 'L', 3: 'B', 4: 'I', 5: 'M' }, WEAPON_NAME = { 1: '레일건', 2: '레이저', 3: '폭열탄', 4: '이온포', 5: '미사일' };
-var nextWeaponItem = 0, lastWeaponDrop = 0, nextReviveItem = 0;
+var nextWeaponItem = 0, lastWeaponDrop = 0, nextReviveItem = 0, stage2ReviveDropped = false;
 var CAP_COL = {
     E: ['rgba(160,255,200,0.9)', 'rgba(60,255,160,0)', '#1d6b4c', '#7dffc4', '#05301f', 'rgba(120,255,190,0.8)'],
     S: ['rgba(210,170,255,0.9)', 'rgba(150,90,255,0)', '#3b1d6b', '#c9a6ff', '#1d0b3a', 'rgba(200,160,255,0.85)'],
@@ -1980,7 +1980,8 @@ function capsuleUpdate(){
     if (gameTime > nextReviveItem){
         nextReviveItem = gameTime + (gdStage >= 2 ? 3000 + Math.floor(Math.random()*1800) : 4500 + Math.floor(Math.random()*4500));
         var reviveChance = gdStage >= 2 ? 0.82 : 0.5;
-        if (Math.random() < reviveChance && !capsules.some(function(q){ return q.type == 'L'; })){
+        if (Math.random() < reviveChance && !capsules.some(function(q){ return q.type == 'L'; }) && !(gdStage >= 2 && stage2ReviveDropped)){   //스테이지 02는 부활 캡슐 1번만
+            if (gdStage >= 2) stage2ReviveDropped = true;
             var hr = aimHome();
             capsules.push({ x: hr.x, y: hr.y, tx: W * (0.25 + Math.random() * 0.5), ty: H * (0.5 + Math.random() * 0.15), t: 0, type: 'L' });
         }
@@ -3987,7 +3988,7 @@ function game_init(){
     window.__lastVoice = null; gdCap.text = '';   //새 게임: 직전 대사 기록 지움
     gdStory = { lv: 0, melee: false, jets: false, b1: 0, b2: 0, life: 99, score: 0 }; gdSayLast = {};
     //새 게임: 파워/캡슐/레일건 탄 초기화
-    powerLevel = mechaBasePower(); gunLevel = 0; gunShots = []; mgAcc = {}; capsules = []; railShots = []; nextCapsule = 700; nextReviveItem = 0; aimX = null;
+    powerLevel = mechaBasePower(); gunLevel = 0; gunShots = []; mgAcc = {}; capsules = []; railShots = []; nextCapsule = 700; nextReviveItem = 0; stage2ReviveDropped = false; aimX = null;
     swordLevel = 0; slashes = []; sparks = []; popText = []; nextCharge = 1500;
     eBullets = [];
     //(다시 하기 버그 수정) gameTime 이 0 부터 다시 시작하므로, 지난 판 시간 기록이 남아 있으면
@@ -6436,9 +6437,12 @@ function player_energe(){
 
     penerge_bar = '';
 
-    for(var i = 1;i<=player_life;i++){
+    //게이지 칸은 최대 생명(ini_player_life)까지만: 생명이 많아져도 화면을 가로지르는 긴 줄이 되지 않게
+    var shown = Math.min(player_life, ini_player_life);
+    for(var i = 1;i<=shown;i++){
         penerge_bar += '■';
     }
+    if (player_life > ini_player_life) penerge_bar += '+' + (player_life - ini_player_life);
 
     return penerge_bar;
 }

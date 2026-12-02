@@ -285,10 +285,42 @@ window.GDCity = (function () {
       ctx.strokeStyle = 'rgba(184,198,176,.54)'; ctx.lineWidth = Math.max(1, towerW * .012); ctx.beginPath(); ctx.ellipse(sx(tx, tz), towerTop, towerW * .34, Math.max(2, towerW * .08), 0, 0, Math.PI * 2); ctx.stroke();
       var plumeX = sx(tx, tz) + Math.sin(t * .012 + reactorSide) * towerW * .16;
       for (var puff = 0; puff < 4; puff++) { var py = towerTop - puff * towerW * .16 - Math.sin(t * .02 + puff) * 3, pr = towerW * (.16 + puff * .035); ctx.fillStyle = 'rgba(183,198,193,' + (.2 - puff * .032) + ')'; ctx.beginPath(); ctx.ellipse(plumeX + Math.sin(t * .009 + puff) * towerW * .07, py, pr, pr * .52, 0, 0, Math.PI * 2); ctx.fill(); }
+      // 냉각탑 표면: 쌍곡면 느낌의 세로 골조와 가로 띠, 아래 흡기구
+      ctx.save(); ctx.beginPath();
+      ctx.moveTo(sx(tx - 1.28, tz), towerBase); ctx.lineTo(sx(tx - .93, tz), towerTop + (towerBase - towerTop) * .18);
+      ctx.quadraticCurveTo(sx(tx - .69, tz), towerTop, sx(tx, tz), towerTop);
+      ctx.quadraticCurveTo(sx(tx + .69, tz), towerTop, sx(tx + .93, tz), towerTop + (towerBase - towerTop) * .18);
+      ctx.lineTo(sx(tx + 1.28, tz), towerBase); ctx.closePath(); ctx.clip();
+      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(20,28,30,.35)';
+      for (var rib = -6; rib <= 6; rib++) { ctx.beginPath(); ctx.moveTo(sx(tx + rib * .2, tz), towerBase); ctx.quadraticCurveTo(sx(tx + rib * .1, tz), sy(5.6, tz), sx(tx + rib * .16, tz), towerTop); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(160,176,165,.18)'; for (var band = 0; band < 7; band++) { var by = sy(2.6 + band * .8, tz); ctx.beginPath(); ctx.moveTo(sx(tx - 1.4, tz), by); ctx.lineTo(sx(tx + 1.4, tz), by); ctx.stroke(); }
+      var stain = ctx.createLinearGradient(0, towerTop, 0, towerBase); stain.addColorStop(0, 'rgba(10,12,12,.35)'); stain.addColorStop(.25, 'rgba(10,12,12,0)'); stain.addColorStop(.85, 'rgba(0,0,0,0)'); stain.addColorStop(1, 'rgba(0,0,0,.35)');
+      ctx.fillStyle = stain; ctx.fillRect(sx(tx - 1.4, tz), towerTop, sx(tx + 1.4, tz) - sx(tx - 1.4, tz), towerBase - towerTop);
+      ctx.restore();
+      ctx.fillStyle = 'rgba(12,16,18,.85)'; for (var leg = -5; leg <= 5; leg++) { var lgx = sx(tx + leg * .23, tz), lgw = Math.max(1, towerW * .03); ctx.fillRect(lgx - lgw / 2, towerBase - towerW * .07, lgw, towerW * .07); }   //흡기구 기둥
+      // 앞쪽 반응로 건물: 격납 돔 + 부속 건물 + 배관 + 경고등 (예전의 단순 사각형 대체)
       var rx = sx(reactorSide * 2.65, 7), ry = sy(3.15, 7), rw = f * 1.35 / 7, rh = f * 1.45 / 7;
-      ctx.fillStyle = 'rgba(31,42,44,.96)'; ctx.fillRect(rx - rw * .5, ry - rh, rw, rh);
-      ctx.strokeStyle = 'rgba(170,183,159,.76)'; ctx.lineWidth = Math.max(2, rw * .025); ctx.strokeRect(rx - rw * .5, ry - rh, rw, rh);
-      ctx.fillStyle = 'rgba(255,159,54,.88)'; for (var lamp = 0; lamp < 3; lamp++) { var lx = rx - rw * .32 + lamp * rw * .32; ctx.beginPath(); ctx.arc(lx, ry - rh * .72, Math.max(2, rw * .035), 0, Math.PI * 2); ctx.fill(); }
+      var annexW = rw * .95, annexH = rh * .55, annexX = rx - reactorSide * rw * .28 - annexW / 2;
+      var aG = ctx.createLinearGradient(annexX, 0, annexX + annexW, 0); aG.addColorStop(0, '#1f282a'); aG.addColorStop(.5, '#34403f'); aG.addColorStop(1, '#1a2224');
+      ctx.fillStyle = aG; ctx.fillRect(annexX, ry - annexH, annexW, annexH);
+      ctx.fillStyle = '#151b1d'; ctx.fillRect(annexX - annexW * .03, ry - annexH - annexH * .06, annexW * 1.06, annexH * .07);   //지붕 처마
+      for (var wy = 0; wy < 2; wy++) for (var wx = 0; wx < 5; wx++) { var lit = ((wx * 7 + wy * 3 + reactorSide * 5) % 4) !== 0; ctx.fillStyle = lit ? 'rgba(255,196,110,' + (.55 + .2 * Math.sin(t * .03 + wx + wy)) + ')' : 'rgba(40,52,55,.9)'; ctx.fillRect(annexX + annexW * (.08 + wx * .18), ry - annexH * (.78 - wy * .34), annexW * .1, annexH * .14); }
+      var domeR = rw * .42, domeCx = rx + reactorSide * rw * .18, domeBase = ry, cylH = rh * .5;
+      var dG = ctx.createLinearGradient(domeCx - domeR, 0, domeCx + domeR, 0); dG.addColorStop(0, '#2a3536'); dG.addColorStop(.38, '#8b9a92'); dG.addColorStop(.62, '#5d6c68'); dG.addColorStop(1, '#222c2e');
+      ctx.fillStyle = dG; ctx.beginPath(); ctx.moveTo(domeCx - domeR, domeBase); ctx.lineTo(domeCx - domeR, domeBase - cylH); ctx.arc(domeCx, domeBase - cylH, domeR, Math.PI, 0); ctx.lineTo(domeCx + domeR, domeBase); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(200,214,196,.55)'; ctx.lineWidth = Math.max(1, rw * .012); ctx.stroke();
+      ctx.strokeStyle = 'rgba(25,32,34,.45)'; ctx.lineWidth = 1; for (var ring = 1; ring <= 3; ring++) { var ryy = domeBase - cylH * ring / 3.2; ctx.beginPath(); ctx.ellipse(domeCx, ryy, domeR, domeR * .12, 0, 0, Math.PI); ctx.stroke(); }
+      ctx.beginPath(); ctx.ellipse(domeCx, domeBase - cylH, domeR, domeR * .14, 0, 0, Math.PI); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,184,70,.8)'; ctx.lineWidth = Math.max(1.5, rw * .02); ctx.beginPath(); ctx.ellipse(domeCx, domeBase - cylH * .35, domeR, domeR * .12, 0, 0, Math.PI); ctx.stroke();   //노란 안전 띠
+      var hi = ctx.createRadialGradient(domeCx - domeR * .35, domeBase - cylH - domeR * .55, 0, domeCx - domeR * .35, domeBase - cylH - domeR * .55, domeR * .6); hi.addColorStop(0, 'rgba(230,240,230,.35)'); hi.addColorStop(1, 'rgba(230,240,230,0)'); ctx.fillStyle = hi; ctx.beginPath(); ctx.arc(domeCx, domeBase - cylH, domeR, Math.PI, 0); ctx.fill();   //돔 반사광
+      ctx.strokeStyle = '#3c4a4a'; ctx.lineWidth = Math.max(2, rw * .045); ctx.lineCap = 'round';   //돔과 부속 건물을 잇는 배관
+      for (var pp = 0; pp < 2; pp++) { var pyy = ry - annexH * (.25 + pp * .25); ctx.beginPath(); ctx.moveTo(annexX + (reactorSide > 0 ? annexW : 0), pyy); ctx.lineTo(domeCx - reactorSide * domeR, pyy); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(160,176,165,.5)'; ctx.lineWidth = 1; var stackX = annexX + annexW * (reactorSide > 0 ? .18 : .82); ctx.strokeRect(stackX - rw * .03, ry - annexH - rh * .55, rw * .06, rh * .55);   //배기 스택(격자 탑)
+      for (var st = 1; st < 6; st++) { var sty = ry - annexH - rh * .55 * st / 6; ctx.beginPath(); ctx.moveTo(stackX - rw * .03, sty); ctx.lineTo(stackX + rw * .03, sty - rh * .09); ctx.stroke(); }
+      var blink = (Math.floor(t / 28) + (reactorSide > 0 ? 1 : 0)) % 2 === 0;   //항공 경고등 깜빡임
+      ctx.fillStyle = blink ? 'rgba(255,70,50,.95)' : 'rgba(120,30,25,.7)'; ctx.beginPath(); ctx.arc(stackX, ry - annexH - rh * .57, Math.max(1.5, rw * .025), 0, Math.PI * 2); ctx.fill();
+      if (blink) { ctx.fillStyle = 'rgba(255,80,60,.25)'; ctx.beginPath(); ctx.arc(stackX, ry - annexH - rh * .57, Math.max(4, rw * .08), 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = 'rgba(255,159,54,.85)'; ctx.beginPath(); ctx.arc(domeCx, domeBase - cylH - domeR * .98, Math.max(1.5, rw * .022), 0, Math.PI * 2); ctx.fill();
     }
 
     // 바닥의 금속 격자와 황색 안전선
@@ -356,6 +388,7 @@ window.GDCity = (function () {
       var mx = ((phase * W * 0.16 + mist * W * 0.23) % (W * 1.45)) - W * 0.22;
       var my = vy + H * (0.12 + (mist % 3) * 0.13) + Math.sin(phase) * H * 0.018;
       var mw = W * (0.20 + (mist % 3) * 0.09), mh = H * (0.035 + (mist % 2) * 0.018);
+      if (!isFinite(mx) || !isFinite(my) || !isFinite(mw) || mw <= 0) continue;   //값이 잘못되면 이 안개만 건너뜀(예전엔 화면 그리기 전체가 멈춤)
       var cloud = ctx.createRadialGradient(mx, my, 0, mx, my, mw);
       cloud.addColorStop(0, mist % 2 ? 'rgba(166,157,137,0.105)' : 'rgba(139,157,160,0.11)');
       cloud.addColorStop(1, 'rgba(133,145,145,0)');
