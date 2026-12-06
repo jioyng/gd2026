@@ -603,7 +603,7 @@ window.GDCity = (function () {
       while (x < w) {
         var bw = W * (0.05 + r() * 0.09), bh = h * (layer ? 0.25 + r() * 0.45 : 0.4 + r() * 0.55);
         if (Math.abs(x + bw / 2 - w / 2) < W * 0.28) bh *= 0.45;   // 가운데(게이트 뒤)는 낮게
-        g.fillStyle = layer ? '#0d0a0c' : '#18100f';
+        g.fillStyle = layer ? '#121317' : '#1e1f24';
         g.beginPath(); g.moveTo(x, h);
         g.lineTo(x, h - bh);
         var cuts = 2 + Math.floor(r() * 3);   // 부서진 꼭대기: 들쭉날쭉
@@ -634,6 +634,99 @@ window.GDCity = (function () {
     g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(40,10,20,.25)'; g.fillRect(0, 0, d, d);   // 어둡고 붉게
     gateCache = c; gateSrc = im; return c;
   }
+  // ----- 반도체 기판 느낌의 기계 장치 (어두운 회색 금속 + 회로 배선 + 칩) -----
+  var coreTraces = null, coreChips = null, wallTex = null, wallTexKey = 0, glowSpr = null;
+  function coreGlowSprite() {
+    if (glowSpr) return glowSpr;
+    var c = document.createElement('canvas'); c.width = c.height = 32; var g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(220,255,255,1)'); gr.addColorStop(.3, 'rgba(80,220,255,.7)'); gr.addColorStop(1, 'rgba(40,140,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 32, 32); glowSpr = c; return c;
+  }
+  // 바닥 회로: 한 칸(깊이 6) 안의 배선을 미리 만들어 두고 반복해서 깔아 줌. 배선은 직각/45도로 꺾임
+  function coreBuildTraces() {
+    var s = 11; function r() { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }
+    coreTraces = []; coreChips = [];
+    for (var n = 0; n < 58; n++) {
+      var x = -7 + r() * 14, z = r() * 6, pts = [[x, z]], segs = 2 + Math.floor(r() * 3);
+      if (Math.abs(x) < 1.25 && r() < 0.7) x = (x < 0 ? -1 : 1) * (1.5 + r() * 5);   // 도로 위에는 드물게
+      pts[0] = [x, z];
+      for (var k = 0; k < segs; k++) {
+        var m = r(), L = 0.3 + r() * 1.6;
+        if (m < 0.45) z += L; else if (m < 0.8) x += (r() < 0.5 ? -1 : 1) * L * 0.6; else { var d = (r() < 0.5 ? -1 : 1) * L * 0.4; x += d; z += Math.abs(d); }
+        pts.push([x, z]);
+      }
+      coreTraces.push({ p: pts, glow: r() < 0.22, ph: r() });
+    }
+    for (var c = 0; c < 7; c++) {   // 바닥에 박힌 칩 (도로 바깥)
+      var side = c % 2 ? 1 : -1;
+      coreChips.push({ x: side * (1.8 + r() * 3.6), z: r() * 5.2, w: 0.5 + r() * 0.7, d: 0.4 + r() * 0.6 });
+    }
+  }
+  // 바닥 기판 그림 (위에서 내려다본 평면): 가로 x -FT_X~FT_X, 세로 깊이 6 (먼 쪽이 위). 이어 붙였을 때 끊기지 않게 위아래로 겹쳐 그림
+  var FT_X = 7, FT_U = 112, FT_ZU = 240, floorTex = null;
+  function coreFloorTexture() {
+    if (floorTex) return floorTex;
+    if (!coreTraces) coreBuildTraces();
+    var c = document.createElement('canvas'); c.width = FT_X * 2 * FT_U; c.height = 6 * FT_ZU; var g = c.getContext('2d'), sh, k, i;
+    function X(x) { return (x + FT_X) * FT_U; }
+    function Z(z, o) { return (6 - z - o) * FT_ZU; }
+    g.fillStyle = 'rgba(6,7,9,.5)'; g.fillRect(X(-1.3), 0, X(1.3) - X(-1.3), c.height);   // 도로: 더 어두운 장갑판
+    g.strokeStyle = 'rgba(130,136,146,.16)'; g.lineWidth = 2; g.beginPath();   // 판 이음새
+    for (k = -7; k <= 7; k++) { g.moveTo(X(k * 0.9), 0); g.lineTo(X(k * 0.9), c.height); }
+    for (k = 0; k < 6; k++) { g.moveTo(0, k * FT_ZU); g.lineTo(c.width, k * FT_ZU); }
+    g.stroke();
+    for (sh = -6; sh <= 6; sh += 6) {   // 깊이 방향으로 한 칸씩 밀어 두 번 더 그려 이음매를 없앰
+      g.strokeStyle = 'rgba(125,138,148,.6)'; g.lineWidth = 2.2; g.lineJoin = 'round'; g.beginPath();
+      for (i = 0; i < coreTraces.length; i++) { var P = coreTraces[i].p; g.moveTo(X(P[0][0]), Z(P[0][1], sh)); for (k = 1; k < P.length; k++) g.lineTo(X(P[k][0]), Z(P[k][1], sh)); }
+      g.stroke();
+      g.fillStyle = 'rgba(160,168,178,.7)';
+      for (i = 0; i < coreTraces.length; i++) { var Q = coreTraces[i].p, s0 = Q[0], e0 = Q[Q.length - 1]; g.beginPath(); g.arc(X(s0[0]), Z(s0[1], sh), 4, 0, Math.PI * 2); g.arc(X(e0[0]), Z(e0[1], sh), 5, 0, Math.PI * 2); g.fill(); }
+      for (i = 0; i < coreChips.length; i++) {
+        var C = coreChips[i], x0 = X(C.x), x1 = X(C.x + C.w), y0 = Z(C.z + C.d, sh), y1 = Z(C.z, sh);
+        g.fillStyle = 'rgba(165,170,180,.55)';   // 핀
+        for (k = x0 + 6; k < x1 - 6; k += 12) { g.fillRect(k, y0 - 10, 5, 10); g.fillRect(k, y1, 5, 10); }
+        for (k = y0 + 8; k < y1 - 8; k += 16) { g.fillRect(x0 - 8, k, 8, 6); g.fillRect(x1, k, 8, 6); }
+        g.fillStyle = '#0b0c0f'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+        g.strokeStyle = 'rgba(95,100,110,.9)'; g.lineWidth = 2; g.strokeRect(x0 + 1, y0 + 1, x1 - x0 - 2, y1 - y0 - 2);
+        g.fillStyle = 'rgba(120,125,135,.4)'; g.fillRect(x0 + (x1 - x0) * 0.15, y0 + (y1 - y0) * 0.45, (x1 - x0) * 0.5, 4);
+      }
+    }
+    floorTex = c; return c;
+  }
+  // 격벽 표면: 회색 장갑판 + 회로 배선 + 칩 + 표시등 (크기마다 한 번만 그림)
+  function coreWallTexture(w, h) {
+    var key = Math.round(w) * 10000 + Math.round(h);
+    if (wallTex && wallTexKey === key) return wallTex;
+    var c = document.createElement('canvas'); c.width = Math.max(4, Math.round(w)); c.height = Math.max(4, Math.round(h)); var g = c.getContext('2d');
+    var s = 29; function r() { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }
+    var gr = g.createLinearGradient(0, 0, 0, c.height); gr.addColorStop(0, '#24262b'); gr.addColorStop(1, '#16171b');
+    g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
+    var pw = c.width / 14, ph = c.height / 4, i, k;
+    g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 2; g.beginPath();   // 장갑판 이음새
+    for (i = 1; i < 14; i++) { g.moveTo(i * pw, 0); g.lineTo(i * pw, c.height); }
+    for (k = 1; k < 4; k++) { g.moveTo(0, k * ph); g.lineTo(c.width, k * ph); }
+    g.stroke();
+    g.strokeStyle = 'rgba(120,128,140,.22)'; g.lineWidth = 1; g.beginPath();
+    for (i = 1; i < 14; i++) { g.moveTo(i * pw + 2, 0); g.lineTo(i * pw + 2, c.height); }
+    g.stroke();
+    // 회로 배선 (가로·세로·45도) + 끝의 둥근 패드
+    var u = Math.max(2, c.height / 60);
+    g.lineWidth = Math.max(1, u * 0.45); g.strokeStyle = 'rgba(105,118,128,.55)'; g.fillStyle = 'rgba(150,160,170,.7)';
+    for (i = 0; i < 70; i++) {
+      var x = r() * c.width, y = r() * c.height; g.beginPath(); g.moveTo(x, y);
+      for (k = 0; k < 3; k++) { var L = u * (4 + r() * 16), m = r(); if (m < 0.4) x += (r() < .5 ? -1 : 1) * L; else if (m < 0.8) y += (r() < .5 ? -1 : 1) * L * 0.6; else { x += L * 0.5; y += L * 0.5; } g.lineTo(x, y); }
+      g.stroke(); g.beginPath(); g.arc(x, y, u * 0.7, 0, Math.PI * 2); g.fill();
+    }
+    // 칩: 검은 몸통 + 양옆 핀 + 표시 글자 자리
+    for (i = 0; i < 16; i++) {
+      var cw = u * (6 + r() * 8), ch = u * (4 + r() * 6), cx = r() * (c.width - cw), cy = r() * (c.height - ch);
+      g.fillStyle = 'rgba(160,165,175,.55)';
+      for (k = 0; k < cw / (u * 1.4); k++) { g.fillRect(cx + u * 0.7 + k * u * 1.4, cy - u * 0.8, u * 0.6, u * 0.8); g.fillRect(cx + u * 0.7 + k * u * 1.4, cy + ch, u * 0.6, u * 0.8); }
+      g.fillStyle = '#0d0e11'; g.fillRect(cx, cy, cw, ch); g.strokeStyle = 'rgba(90,95,105,.8)'; g.lineWidth = 1; g.strokeRect(cx + .5, cy + .5, cw - 1, ch - 1);
+      g.fillStyle = 'rgba(120,125,135,.35)'; g.fillRect(cx + cw * 0.15, cy + ch * 0.4, cw * 0.5, Math.max(1, u * 0.4));
+    }
+    wallTex = c; wallTexKey = key; return c;
+  }
   function drawCore(ctx, W, H, vx, vy, speed, t, roll, zoom) {
     coreTravel += speed * 0.8;
     var f = W * 0.62 * (zoom || 1), i, k;
@@ -645,8 +738,8 @@ window.GDCity = (function () {
     if (roll) { ctx.translate(vx, vy); ctx.rotate(roll); ctx.translate(-vx, -vy); }
     // 하늘: 검붉은 불빛이 지평선을 물들임
     var sky = ctx.createLinearGradient(0, vy - H * 0.35, 0, vy + 10);
-    sky.addColorStop(0, '#050408'); sky.addColorStop(0.65, '#1c0b0a'); sky.addColorStop(1, '#4a170c');
-    ctx.fillStyle = sky; ctx.fillRect(-W, -H, W * 3, vy + H + 10);
+    sky.addColorStop(0, '#0b0c0f'); sky.addColorStop(0.6, '#1c1c20'); sky.addColorStop(1, '#3a241c');   // 어두운 회색 연기 하늘 + 지평선의 불빛
+    var spad = roll ? W * 0.35 : 0; ctx.fillStyle = sky; ctx.fillRect(-spad, -spad, W + spad * 2, vy + spad + 10);
     // 먼 불타는 도시 (좌우로 천천히 흐름)
     var sw = coreSkyline.width, sh = coreSkyline.height, off = ((vx - W / 2) * 0.25) % 1;
     ctx.drawImage(coreSkyline, vx - sw / 2 + off, vy - sh + 6, sw, sh);
@@ -669,8 +762,18 @@ window.GDCity = (function () {
     ctx.globalAlpha = 1;
     // 도로 끝을 막은 거대 격벽 + 원형 게이트
     var G = f * 0.36, gcx = vx, gcy = vy - G * 0.42;
-    ctx.fillStyle = '#120d10'; ctx.fillRect(gcx - G * 2.2, gcy - G * 1.25, G * 4.4, vy - (gcy - G * 1.25));
-    ctx.fillStyle = '#1d1519'; ctx.fillRect(gcx - G * 2.2, gcy - G * 1.25, G * 4.4, G * 0.12);
+    var wallH = vy - (gcy - G * 1.25);
+    ctx.drawImage(coreWallTexture(G * 4.4, wallH), gcx - G * 2.2, gcy - G * 1.25, G * 4.4, wallH);   // 회로가 새겨진 회색 격벽
+    ctx.fillStyle = '#34363c'; ctx.fillRect(gcx - G * 2.2, gcy - G * 1.25, G * 4.4, G * 0.1);
+    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(gcx - G * 2.2, gcy - G * 1.15, G * 4.4, G * 0.03);
+    // 격벽의 작은 표시등 (초록/호박색, 깜빡)
+    for (k = 0; k < 18; k++) {
+      var lx = gcx - G * 2.1 + ((k * 0.618) % 1) * G * 4.2, ly = gcy - G * 1.1 + ((k * 0.377) % 1) * (wallH - G * 0.35);
+      if (Math.abs(lx - gcx) < G * 1.1 && Math.abs(ly - gcy) < G * 1.1) continue;
+      if ((Math.floor(t / (8 + k % 5)) + k) % 3 === 0) continue;
+      ctx.fillStyle = k % 3 ? 'rgba(90,255,160,.85)' : 'rgba(255,190,60,.85)'; ctx.fillRect(lx, ly, Math.max(2, G * 0.025), Math.max(2, G * 0.025));
+    }
+    ctx.globalCompositeOperation = 'source-over';
     ctx.save(); ctx.beginPath(); ctx.rect(gcx - G * 2.2, vy - G * 0.16, G * 4.4, G * 0.12); ctx.clip();   // 노랑/검정 경고 띠
     ctx.fillStyle = '#2a2008'; ctx.fillRect(gcx - G * 2.2, vy - G * 0.16, G * 4.4, G * 0.12); ctx.fillStyle = '#c99520';
     for (k = -12; k < 12; k++) { ctx.beginPath(); ctx.moveTo(gcx + k * G * 0.2, vy - G * 0.04); ctx.lineTo(gcx + k * G * 0.2 + G * 0.1, vy - G * 0.04); ctx.lineTo(gcx + k * G * 0.2 + G * 0.2, vy - G * 0.16); ctx.lineTo(gcx + k * G * 0.2 + G * 0.1, vy - G * 0.16); ctx.closePath(); ctx.fill(); }
@@ -689,14 +792,32 @@ window.GDCity = (function () {
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     // 바닥: 그을린 금속 + 불빛 반사
     var floor = ctx.createLinearGradient(0, vy, 0, H);
-    floor.addColorStop(0, '#2a1410'); floor.addColorStop(0.2, '#140d0d'); floor.addColorStop(1, '#070506');
-    ctx.fillStyle = floor; ctx.fillRect(-W, vy, W * 3, H * 2);
-    // 바닥 격자 (한 번에)
-    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(160,90,60,0.16)'; ctx.beginPath();
-    for (k = -10; k <= 10; k++) { ctx.moveTo(vx, vy); ctx.lineTo(sx(k * 0.9, 0.18), sy(0, 0.18)); }
-    var o = coreTravel % 1;
-    for (var zz = 1 - o; zz < 24; zz += 1) if (zz > 0.3) { var yy = sy(0, zz); ctx.moveTo(-W, yy); ctx.lineTo(W * 2, yy); }
-    ctx.stroke();
+    floor.addColorStop(0, '#3a2a24'); floor.addColorStop(0.12, '#25262a'); floor.addColorStop(0.45, '#1a1b1f'); floor.addColorStop(0.75, '#1a1517'); floor.addColorStop(1, '#2a1510');   // 어두운 회색 금속 바닥
+    var pad = roll ? W * 0.35 : 0;   // 화면이 기울 때만 바깥까지 칠함
+    ctx.fillStyle = floor; ctx.fillRect(-pad, vy, W + pad * 2, H - vy + pad);
+    // 반도체 기판 바닥: 배선·칩·판 이음새를 미리 한 장의 그림으로 그려 두고, 원근에 맞춰 가로 띠로 잘라 깖 (선을 매번 그리는 것보다 훨씬 가벼움)
+    var FT = coreFloorTexture(), TO = (coreTravel * 2) % 6, ftw = FT.width, fth = FT.height, zb = 2.2 * f / Math.max(1, (H + pad) - vy), yTop = sy(0, 22), STEP = 3;
+    for (var yy = yTop; yy < H + pad; yy += STEP) {
+      var y2 = Math.min(H + pad, yy + STEP), za = 2.2 * f / Math.max(0.5, yy - vy), zc = 2.2 * f / Math.max(0.5, y2 - vy), zmid = (za + zc) / 2;
+      if (za < zb * 0.5) break;
+      var r0 = (6 - (((za + TO) % 6) + 6) % 6) * FT_ZU, rh = Math.max(0.5, (za - zc) * FT_ZU), dxl = sx(-FT_X, zmid), dwid = 2 * FT_X * f / zmid;
+      ctx.globalAlpha = Math.min(1, 0.35 + 3.5 / zmid);
+      if (r0 + rh <= fth) ctx.drawImage(FT, 0, r0, ftw, rh, dxl, yy, dwid, y2 - yy);
+      else { var h1 = fth - r0, k1 = h1 / rh; if (h1 > 0.5) ctx.drawImage(FT, 0, r0, ftw, h1, dxl, yy, dwid, (y2 - yy) * k1); ctx.drawImage(FT, 0, 0, ftw, Math.max(0.5, rh - h1), dxl, yy + (y2 - yy) * k1, dwid, (y2 - yy) * (1 - k1)); }
+    }
+    ctx.globalAlpha = 1;
+    // 일부 배선을 따라 흐르는 푸른 신호 (기판이 살아 있는 느낌)
+    ctx.globalCompositeOperation = 'lighter'; var GS = coreGlowSprite(), tile, tr;
+    for (tile = 0; tile < 2; tile++) {
+      var base3 = tile * 6 - TO;
+      for (tr = 0; tr < coreTraces.length; tr++) {
+        var T = coreTraces[tr]; if (!T.glow) continue;
+        var q = (t * 0.012 + T.ph) % 1, seg = Math.min(T.p.length - 2, Math.floor(q * (T.p.length - 1))), qq = q * (T.p.length - 1) - seg, A = T.p[seg], Bp = T.p[seg + 1];
+        var gx = A[0] + (Bp[0] - A[0]) * qq, gz = A[1] + (Bp[1] - A[1]) * qq + base3; if (gz < 0.5 || gz > 9) continue;
+        var gs = Math.max(3, 0.18 / gz * f); ctx.globalAlpha = Math.min(1, 3 / gz); ctx.drawImage(GS, sx(gx, gz) - gs / 2, sy(0, gz) - gs * 0.3, gs, gs * 0.6);
+      }
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     // 도로 가장자리 주황 경계선 + 가운데 끊긴 선
     ctx.strokeStyle = 'rgba(255,140,50,0.75)'; ctx.lineWidth = 3; ctx.beginPath();
     ctx.moveTo(sx(-1.3, 24), sy(0, 24)); ctx.lineTo(sx(-1.3, 0.2), sy(0, 0.2)); ctx.moveTo(sx(1.3, 24), sy(0, 24)); ctx.lineTo(sx(1.3, 0.2), sy(0, 0.2)); ctx.stroke();
@@ -712,10 +833,26 @@ window.GDCity = (function () {
         if (bot < vy || px < -w - W * 0.5 || px > W * 1.5 + w) continue;
         var hh = Math.max(2, bot - top);
         ctx.globalAlpha = Math.min(0.95, 0.25 + 6 / z);
-        ctx.fillStyle = i % 2 ? '#241a1a' : '#1a1416';
-        ctx.beginPath(); ctx.moveTo(px - w / 2, bot); ctx.lineTo(px - w / 2, top + hh * 0.12); ctx.lineTo(px - w * 0.1, top); ctx.lineTo(px + w * 0.15, top + hh * 0.2); ctx.lineTo(px + w / 2, top + hh * 0.06); ctx.lineTo(px + w / 2, bot); ctx.closePath(); ctx.fill();   // 부서진 윗부분
-        ctx.fillStyle = 'rgba(255,120,40,0.35)'; ctx.fillRect(px - w * 0.35, top + hh * 0.45, w * 0.7, Math.max(1, 2 / z));   // 그을린 경고 띠
-        if (i % 3 !== 1) {   // 불길
+        // 회색 기계 장치 (서버/냉각 타워): 길 쪽 면은 밝게, 바깥은 어둡게
+        ctx.fillStyle = i % 2 ? '#33353b' : '#2c2e33';   // 회색 기계 장치 (서버/냉각 타워)
+        var hiX = side < 0 ? px + w * 0.32 : px - w * 0.5;   // 길 쪽 면을 밝게 (그라데이션 대신 띠 하나)
+        var broken = i % 3 !== 1;
+        ctx.beginPath(); ctx.moveTo(px - w / 2, bot); ctx.lineTo(px - w / 2, top + hh * 0.12);
+        if (broken) { ctx.lineTo(px - w * 0.1, top); ctx.lineTo(px + w * 0.15, top + hh * 0.2); ctx.lineTo(px + w / 2, top + hh * 0.06); } else { ctx.lineTo(px - w / 2, top); ctx.lineTo(px + w / 2, top); }   // 부서진 윗부분 / 멀쩡한 윗부분
+        ctx.lineTo(px + w / 2, bot); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(110,116,128,.35)'; ctx.fillRect(hiX, top + hh * 0.2, w * 0.18, hh * 0.8);
+        if (z < 14) {
+          var lh = Math.max(1, 1.6 / z);
+          ctx.fillStyle = 'rgba(0,0,0,.45)';   // 냉각 핀 (가로 홈)
+          for (k = 0; k < 6; k++) ctx.fillRect(px - w * 0.4, top + hh * (0.22 + k * 0.05), w * 0.8, lh);
+          ctx.fillStyle = '#0d0e11'; ctx.fillRect(px - w * 0.32, top + hh * 0.58, w * 0.64, hh * 0.2);   // 칩 모듈
+          ctx.fillStyle = 'rgba(170,175,185,.45)'; for (k = 0; k < 5; k++) ctx.fillRect(px - w * 0.28 + k * w * 0.13, top + hh * 0.56, Math.max(1, w * 0.05), hh * 0.02);
+          ctx.globalCompositeOperation = 'lighter';   // 표시등 줄 (깜빡)
+          for (k = 0; k < 4; k++) { if ((Math.floor(t / 7) + k + i) % 4 === 0) continue; ctx.fillStyle = (k + i) % 3 ? 'rgba(80,255,150,.9)' : 'rgba(255,180,60,.9)'; ctx.fillRect(px - w * 0.3 + k * w * 0.16, top + hh * 0.84, Math.max(1.5, w * 0.06), Math.max(1.5, lh * 1.4)); }
+          ctx.globalCompositeOperation = 'source-over';
+        }
+        ctx.fillStyle = 'rgba(255,120,40,0.3)'; ctx.fillRect(px - w * 0.35, top + hh * 0.45, w * 0.7, Math.max(1, 2 / z));   // 그을린 경고 띠
+        if (broken && i % 3 === 0) {   // 불길 (부서진 것 중 일부만)
           var fr2 = w * (0.55 + 0.15 * Math.sin(t * 0.3 + i * 2 + side)); ctx.globalCompositeOperation = 'lighter';
           ctx.drawImage(FS, px - fr2, top - fr2 * 1.2, fr2 * 2, fr2 * 2); ctx.globalCompositeOperation = 'source-over';
         }
@@ -739,10 +876,6 @@ window.GDCity = (function () {
       var ph3 = ((t * (0.003 + (i % 5) * 0.0007) + i * 0.618) % 1), ex = ((i * 97.3) % W) + Math.sin(t * 0.03 + i) * 20, ey = H * (1.05 - ph3 * 1.1), es = 1.5 + (i % 3);
       ctx.fillStyle = 'rgba(255,' + (120 + (i % 4) * 30) + ',50,' + (0.7 * (1 - ph3)) + ')'; ctx.fillRect(ex, ey, es, es);
     }
-    // 아래쪽에서 올라오는 붉은 불빛 (화면 전체가 불타는 분위기)
-    var glow = ctx.createLinearGradient(0, H * 0.55, 0, H);
-    glow.addColorStop(0, 'rgba(255,60,20,0)'); glow.addColorStop(1, 'rgba(255,70,20,0.16)');
-    ctx.fillStyle = glow; ctx.fillRect(0, H * 0.55, W, H * 0.45);
     ctx.restore();
     window.__gdCoreView = { vx: vx, vy: vy, f: f, gx: gcx, gy: gcy, gr: G };   // 보스 등장 위치(게이트) 공유
   }
