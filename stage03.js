@@ -235,12 +235,13 @@
     }
     function midStart(){
         var e=foeMakeEnemy(18);if(!e)return;clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
-        mid={e:e,t:0,life:1300,maxLife:1300,x:W()*.5,y:-H()*.5,ty:H()*.09,s:H()*.21,s0:H()*.21,cd:90,atk:null,at:0,hit:0,dying:0,face:1,vx:0,vz:0,z:1,tz:1,tx:W()*.5,mvT:40,speed:0};
+        mid={e:e,t:0,life:1300,maxLife:1300,x:W()*.5,y:-H()*.5,ty:H()*.09,s:midSize(),s0:midSize(),cd:90,atk:null,at:0,hit:0,dying:0,face:1,vx:0,vz:0,z:1,tz:1,tx:W()*.5,mvT:40,speed:0};
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=mid.life;
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!  HEAVY ARSENAL',t:0,col:'#ff6a4a'});
         gdCaption(FEM?'미사일투성이 중무장 기체야! 포드가 빛나면 피해!':'중무장 기체 접근! 포드가 빛나면 미사일이 온다!');
         snd(window.alam_sound);setTimeout(function(){try{alam_sound.pause();}catch(e){}},1600);
     }
+    function midSize(){var ph=(typeof playerHeight!=="undefined"&&playerHeight>20)?playerHeight:H()*.1;return Math.min(H()*.2,ph*1.3);}   //플레이어보다 약간 큰 크기
     function midPod(i){var b=mid,w=b.s*midImg.naturalWidth/midImg.naturalHeight,p=MID_PODS[i];return{x:b.x+(p[0]-.5)*w*b.face,y:b.y+p[1]*b.s};}
     //중간 보스 최후: 포드 과부하(파란 방전 + 저절로 튀어나가는 미사일) -> 엔진이 꺼지며 뒤로 넘어가 멀어짐 -> 푸른 플라스마 폭발과 함께 몸이 조각나 흩어짐
     var MID_BOOM=96;
@@ -278,11 +279,11 @@
         if(b.y<b.ty-1&&b.t<200){b.y+=(b.ty-b.y)*.04;b.speed=1.2;}
         else if(b.atk==='blades'&&b.at<BL_S1+6){   //양손 검: 엔진을 최대로 뿜으며 플레이어 바로 앞까지 돌진
             if(b.at<BL_LOCK)b.tx=Math.max(w*.18,Math.min(w*.82,pc.x));
-            var ox=b.x;b.x+=(b.tx-b.x)*.09;b.vx=b.x-ox;b.z+=(1.45-b.z)*.07;b.vz=0;b.speed=Math.min(1.6,.9+Math.abs(b.vx)*.2);
+            var ox=b.x;b.x+=(b.tx-b.x)*.09;b.vx=b.x-ox;b.z+=(1.25-b.z)*.07;b.vz=0;b.speed=Math.min(1.6,.9+Math.abs(b.vx)*.2);
             if(b.at<BL_LOCK)b.lungeY=pc.y-b.s0*b.z*(MID_HANDS[0][1]+BL_LEN*.92);
             b.y+=(Math.max(b.ty,b.lungeY||b.y)-b.y)*.1;}
         else{//앞뒤·좌우로 떠다니며 이동 (공격 중엔 느리게). 다가오면 커지고 아래로, 물러나면 작아지고 위로
-            bossDrift(b,w,h,{tmin:70,tvar:70,xl:.22,xr:.78,zl:.5,zr:1.42,acc:.0016,atkSlow:.45,maxV:3.2});
+            bossDrift(b,w,h,{tmin:70,tvar:70,xl:.22,xr:.78,zl:.55,zr:1.25,acc:.0016,atkSlow:.45,maxV:3.2});
             if(b.mvT>20&&Math.random()<.004)b.tx=pc.x;   //가끔 플레이어 쪽으로 붙음
             var wy=b.ty+(b.z-1)*h*.2+Math.sin(b.t*.05)*h*.012;b.y+=(wy-b.y)*.12;}
         b.s=b.s0*b.z;
