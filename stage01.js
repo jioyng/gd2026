@@ -8911,27 +8911,7 @@ function gdDrawSized(c, im, x, y, w, h, glow, blur){
     var k = h / e.th, p = e.pad * k;
     c.drawImage(e.cv, x - p, y - p, w + p * 2, h + p * 2);
 }
-//사진 아래쪽(77% 아래)에 깔린 회색 바닥 그림자를, 투명한 바깥에서부터 이어진 회색만 골라 지움.
-//(빨간 장갑, 푸른빛이 도는 검은 발은 남김) 지운 뒤 발 안쪽에 생긴 작은 구멍은 다시 메움.
-function gdDropFloorShadow(d, w, h){
-    var y0 = Math.floor(h * 0.77), n0 = y0 * w, total = w * h, seen = new Uint8Array(total), queue = new Uint32Array(total), head = 0, tail = 0;
-    function grey(n){
-        var p = n * 4; if (d[p + 3] === 0) return true;
-        var r = d[p], g = d[p + 1], b = d[p + 2], hi = Math.max(r, g, b), lo = Math.min(r, g, b);
-        return hi - lo <= 22 && 0.3 * r + 0.59 * g + 0.11 * b >= 18 && Math.abs(b - r) <= 6;
-    }
-    function push(n){ if (n < n0 || n >= total || seen[n] || !grey(n)) return; seen[n] = 1; queue[tail++] = n; }
-    for (var n = n0; n < total; n++) if (d[n * 4 + 3] === 0) push(n);
-    while (head < tail){ var q = queue[head++], qx = q % w; if (qx > 0) push(q - 1); if (qx + 1 < w) push(q + 1); push(q - w); push(q + w); }
-    for (var k = n0 + w; k < total - w; k++){   //주변 8칸 중 5칸 이상이 남는 칸이면 구멍이므로 되살림
-        if (!seen[k] || d[k * 4 + 3] === 0) continue;
-        var kx = k % w; if (kx === 0 || kx === w - 1) continue;
-        var keep = 0; for (var oy = -w; oy <= w; oy += w) for (var ox = -1; ox <= 1; ox++){ var m = k + oy + ox; if (m !== k && !seen[m] && d[m * 4 + 3] > 0) keep++; }
-        if (keep >= 5) seen[k] = 2;
-    }
-    for (var z = n0; z < total; z++) if (seen[z] === 1) d[z * 4 + 3] = 0;
-}
-function gdKeyBossBackdrop(img, dropFloorShadow){
+function gdKeyBossBackdrop(img){
     try {
         var scale = Math.min(1, 760 / Math.max(img.naturalWidth, img.naturalHeight));
         var cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(img.naturalWidth * scale)); cv.height = Math.max(1, Math.round(img.naturalHeight * scale));
@@ -8948,13 +8928,12 @@ function gdKeyBossBackdrop(img, dropFloorShadow){
             if (qx > 0) removeWhite(q - 1); if (qx + 1 < w) removeWhite(q + 1);
             if (qy > 0) removeWhite(q - w); if (qy + 1 < h) removeWhite(q + w);
         }
-        if (dropFloorShadow) gdDropFloorShadow(d, w, h);   //돌진 자세 그림: 발밑 회색 바닥 그림자 제거
         var minX=w,minY=h,maxX=0,maxY=0;for(var yy=0;yy<h;yy++)for(var xx=0;xx<w;xx++)if(d[(yy*w+xx)*4+3]>0){minX=Math.min(minX,xx);minY=Math.min(minY,yy);maxX=Math.max(maxX,xx);maxY=Math.max(maxY,yy);}cx.putImageData(im,0,0);var pad=Math.max(8,Math.round(Math.max(maxX-minX,maxY-minY)*.035));minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(w,maxX+pad);maxY=Math.min(h,maxY+pad);var out=document.createElement('canvas');out.width=maxX-minX;out.height=maxY-minY;var ox=out.getContext('2d');ox.filter='saturate(.76) contrast(1.06)';ox.drawImage(cv,minX,minY,out.width,out.height,0,0,out.width,out.height);ox.filter='none';ox.globalCompositeOperation='source-atop';ox.globalAlpha=.055;ox.fillStyle='#a74850';ox.fillRect(0,0,out.width,out.height);ox.globalAlpha=1;ox.globalCompositeOperation='source-over';return out;
     } catch (err) { return img; }
 }
 ['./img/boss03_cutout.png', './img/boss03_attack_cutout.png', './img/boss03_left_cutout.png'].forEach(function(src, i){
     var img = new Image(); factoryBossImages[i] = img;
-    img.onload = function(){ factoryBossSprites[i] = gdKeyBossBackdrop(img, i === 1); if (typeof drawScreen == 'function') drawScreen(); };
+    img.onload = function(){ factoryBossSprites[i] = gdKeyBossBackdrop(img); if (typeof drawScreen == 'function') drawScreen(); };
     img.src = src;
 });
 function drawFactoryBossArt(c,x,y,s,b){
@@ -9164,7 +9143,7 @@ function finalBossUpdate(){
     gdEnsureListed(b.e, b.dying);
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight, c = Context3, pc = playerCenter(), e = b.e;
     b.t++;
-    var rage = b.life < (b.maxLife || FINAL_LIFE) / 2, spd = b.__gdStage02Solo ? (rage ? 1.45 : 1.1) : (rage ? (b.factory ? 1.75 : 1.35) : (b.factory ? 1.25 : 1));   //스테이지02 최종 보스는 조금 느리게(난이도 완화)
+    var rage = b.life < (b.maxLife || FINAL_LIFE) / 2, spd = b.__gdStage02Solo ? (rage ? 1.25 : 1.0) : (rage ? (b.factory ? 1.75 : 1.35) : (b.factory ? 1.25 : 1));   //스테이지02 최종 보스는 조금 느리게(난이도 완화)
     //크기: 사람만 한 크기, 가까이(화면 아래) 올수록 크게
     //(작게) 플레이어보다 조금 큰 정도: 멀면 약간 작게, 가까우면 플레이어의 약 1.2배
     function sizeAt(yy){ var d = Math.max(0, Math.min(1, (yy - H * 0.25) / (H * 0.5))); return 105 + 60 * d; }
@@ -9283,7 +9262,7 @@ function finalBossUpdate(){
         if (--b.cool > 0) return;
         //순간이동은 아주 가끔 (약 20초에 한 번 정도까지만)
         var attackSet = b.factory ? ['melee', 'melee', 'throw', 'throw', 'wave', 'laser', 'cross'] : FB_ATTACKS;
-        var blinkDelay = b.factory ? 620 : 1000, blinkChance = b.factory ? 0.2 : 0.12;
+        var blinkDelay = b.__gdStage02Solo ? 1100 : (b.factory ? 620 : 1000), blinkChance = b.__gdStage02Solo ? 0.1 : (b.factory ? 0.2 : 0.12);   //스테이지02 최종 보스는 순간이동 기습을 드물게
         if (gameTime - (b.lastBlink || -9999) > blinkDelay && Math.random() < blinkChance){ b.atk = 'blink'; b.lastBlink = gameTime; }
         else { var pool = attackSet.filter(function(a){ return a != b.last || a == 'melee'; }); b.atk = pool[Math.floor(Math.random() * pool.length)]; }
         b.last = b.atk; b.atkT = 0; b.dash = null;
