@@ -76,13 +76,45 @@
     function bossSetRect(b,e,x,y,w,h){e.gdRect={x:x,y:y,w:w,h:h};e.enemyx=x;e.enemyy=y;e.enemyw=w;e.enemyh=h;e.enemy_life=b.life;}
     function clearMinions(keep){for(var i=0;i<enemy_array.length;i++){var q=enemy_array[i];if(q&&q!==keep&&q.enemyy!=null&&q.enemy_type>0){q.enemyy=null;q.gdRect=null;}}}
 
+    // ---------- 공통: 원근감 있는 이동 + 등 뒤 엔진 분출 ----------
+    //b.z: 깊이 (1 = 기본, 클수록 앞으로 다가와 커지고 아래로, 작을수록 뒤로 물러나 작아지고 위로)
+    function bossDrift(b,w,h,o){
+        if(--b.mvT<=0){b.mvT=o.tmin+Math.floor(Math.random()*o.tvar);var nx=w*(o.xl+Math.random()*(o.xr-o.xl));if(Math.abs(nx-b.x)<w*.12)nx=b.x<w/2?nx+w*.2:nx-w*.2;b.tx=Math.max(w*o.xl,Math.min(w*o.xr,nx));b.tz=o.zl+Math.random()*(o.zr-o.zl);}
+        var acc=o.acc*(b.atk?o.atkSlow:1);
+        b.vx+=(b.tx-b.x)*acc;b.vx*=.93;b.vz+=(b.tz-b.z)*acc;b.vz*=.93;
+        var mx=o.maxV*w/400;if(b.vx>mx)b.vx=mx;if(b.vx<-mx)b.vx=-mx;
+        b.x+=b.vx;b.z+=b.vz;
+        b.speed=Math.min(1.6,Math.abs(b.vx)/(w/400)*.55+Math.abs(b.vz)*90);   //엔진 세기
+    }
+    var trail=[];
+    //불꽃 기둥 하나: (x,y)에서 ang 방향으로 len 길이
+    function drawThrust(c,x,y,ang,len,wid,rgb,t){
+        var fl=.85+.15*Math.sin(t*1.7+x)+Math.random()*.08;len*=fl;
+        c.save();c.translate(x,y);c.rotate(ang);c.globalCompositeOperation='lighter';
+        c.globalAlpha=.75;c.drawImage(bulletSprite(rgb),-wid*.3,-wid,len+wid*.6,wid*2);
+        c.globalAlpha=.9;c.drawImage(bulletSprite('255,250,240'),-wid*.2,-wid*.45,len*.55,wid*.9);
+        c.globalAlpha=.6;c.drawImage(bulletSprite(rgb),-wid*.9,-wid*.9,wid*1.8,wid*1.8);   //분사구 빛
+        c.restore();
+    }
+    //분사구에서 흩어지는 불티 (움직일수록 많이)
+    function emitTrail(x,y,ang,sp,rgb,n){
+        for(var i=0;i<n;i++){if(trail.length>90)trail.shift();var a=ang+(Math.random()-.5)*.5,v=(2+Math.random()*3)*sp;trail.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0,life:14+Math.random()*12,r:3+Math.random()*5,rgb:rgb});}
+    }
+    function drawTrail(c){
+        if(!trail.length)return;c.save();c.globalCompositeOperation='lighter';
+        for(var i=trail.length-1;i>=0;i--){var p=trail[i];p.t++;p.x+=p.vx;p.y+=p.vy;p.vx*=.92;p.vy*=.92;if(p.t>=p.life){trail.splice(i,1);continue;}var k=1-p.t/p.life,r=p.r*(1+p.t*.08);c.globalAlpha=k*.8;c.drawImage(bulletSprite(p.rgb),p.x-r,p.y-r,r*2,r*2);}
+        c.restore();
+    }
+    //움직이는 반대쪽으로 기울어진 분사 방향 (기본은 아래쪽)
+    function thrustAng(b,base){return base+Math.max(-1,Math.min(1,b.vx/(W()/400)*.32));}
+
     // ---------- 중간 보스: HEAVY ARSENAL (enemy_type 18) ----------
     var mid=null;
     //미사일 포드 위치 (그림 비율): 왼/오른 어깨, 왼/오른 허리, 무릎
     var MID_PODS=[[.17,.10],[.80,.09],[.24,.40],[.73,.42],[.38,.62]];
     function midStart(){
         var e=foeMakeEnemy(18);if(!e)return;clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
-        mid={e:e,t:0,life:1300,maxLife:1300,x:W()*.5,y:-H()*.5,ty:H()*.09,s:H()*.30,cd:90,atk:null,at:0,hit:0,dying:0,face:1,vx:0};
+        mid={e:e,t:0,life:1300,maxLife:1300,x:W()*.5,y:-H()*.5,ty:H()*.09,s:H()*.30,s0:H()*.30,cd:90,atk:null,at:0,hit:0,dying:0,face:1,vx:0,vz:0,z:1,tz:1,tx:W()*.5,mvT:40,speed:0};
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=mid.life;
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!  HEAVY ARSENAL',t:0,col:'#ff6a4a'});
         gdCaption(FEM?'미사일투성이 중무장 기체야! 포드가 빛나면 피해!':'중무장 기체 접근! 포드가 빛나면 미사일이 온다!');
@@ -98,9 +130,12 @@
             if(b.dying>84){e.enemyy=null;e.gdRect=null;mid=null;s3After=gameTime+150;gdCaption(FEM?'해치웠어…! 잠깐, 게이트가 열리고 있어!':'격파… 아니, 게이트가 열린다. 뭔가 나온다!');}
             return;}
         //등장: 위에서 내려옴
-        if(b.y<b.ty-1&&b.t<200){b.y+=(b.ty-b.y)*.04;}
-        else{//좌우로 플레이어를 천천히 따라 움직임 (공격 중엔 느리게)
-            var want=Math.max(w*.25,Math.min(w*.75,pc.x)),sp=b.atk?.008:.02;b.x+=(want-b.x)*sp;b.y=b.ty+Math.sin(b.t*.03)*h*.012;}
+        if(b.y<b.ty-1&&b.t<200){b.y+=(b.ty-b.y)*.04;b.speed=1.2;}
+        else{//앞뒤·좌우로 떠다니며 이동 (공격 중엔 느리게). 다가오면 커지고 아래로, 물러나면 작아지고 위로
+            bossDrift(b,w,h,{tmin:70,tvar:70,xl:.22,xr:.78,zl:.78,zr:1.28,acc:.0016,atkSlow:.45,maxV:3.2});
+            if(b.mvT>20&&Math.random()<.004)b.tx=pc.x;   //가끔 플레이어 쪽으로 붙음
+            b.y=b.ty+(b.z-1)*h*.26+Math.sin(b.t*.05)*h*.012;}
+        b.s=b.s0*b.z;
         b.face=pc.x<b.x?1:-1;
         if(b.t>120&&!b.atk&&--b.cd<=0){var r=Math.random(),rage=b.life<b.maxLife*.5;b.atk=r<.42?'salvo':(r<.72?'spray':'homing');b.at=0;}
         if(b.atk){b.at++;var lv=b.life<b.maxLife*.5;
@@ -121,10 +156,14 @@
     function drawMid(c,b,alpha){
         if(!ready(midImg))return;var ih=b.s,iw=ih*midImg.naturalWidth/midImg.naturalHeight;
         c.save();c.globalAlpha=alpha;
-        //등과 발 아래 추진 불꽃
-        c.globalCompositeOperation='lighter';var fl=.7+.3*Math.sin(b.t*.6);
-        c.drawImage(bulletSprite('120,170,255'),b.x-iw*.35,b.y+ih*.88,iw*.3*fl,ih*.22*fl);c.drawImage(bulletSprite('120,170,255'),b.x+iw*.05,b.y+ih*.9,iw*.3*fl,ih*.22*fl);
-        c.globalCompositeOperation='source-over';
+        //등 뒤 엔진(어깨 뒤에서 몸 바깥으로 삐져나옴)과 발바닥 분사: 움직일수록 길고 굵게
+        if(!b.dying||b.dying<30){var sp=.35+(b.speed||0),ta=thrustAng(b,Math.PI/2),RGB='110,170,255';
+            var backs=[[.20,.14,.5],[.78,.14,-.5]];
+            for(var i=0;i<backs.length;i++){var bx=b.x+(backs[i][0]-.5)*iw*b.face,by=b.y+backs[i][1]*ih,ang=ta+backs[i][2]*b.face*.6;
+                drawThrust(c,bx,by,ang,ih*(.16+.22*sp),ih*.05,RGB,b.t);if(b.speed>.25&&!b.dying)emitTrail(bx+Math.cos(ang)*ih*.15,by+Math.sin(ang)*ih*.15,ang,.6+b.speed*.5,RGB,b.speed>.8?2:1);}
+            var feet=[[.36,.97],[.63,.98]];
+            for(var f=0;f<feet.length;f++)drawThrust(c,b.x+(feet[f][0]-.5)*iw*b.face,b.y+feet[f][1]*ih,ta,ih*(.10+.14*sp),ih*.04,RGB,b.t+f*3);}
+        drawTrail(c);c.globalAlpha=alpha;c.globalCompositeOperation='source-over';
         c.translate(b.x,b.y);c.scale(b.face,1);gdDrawSized(c,midImg,-iw/2,0,iw,ih);c.scale(b.face,1);c.translate(-b.x,-b.y);
         //공격 직전 포드가 주황빛으로 빛남 (예고)
         if(b.atk&&b.at<34&&!b.dying){c.globalCompositeOperation='lighter';var pods=b.atk==='salvo'?[0,1]:(b.atk==='spray'?[2,3]:[0,1,4]);for(var i=0;i<pods.length;i++){var p=midPod(pods[i]),r=ih*(.04+.05*b.at/34)*(Math.floor(b.t/3)%2?1:.8);c.drawImage(bulletSprite('255,150,50'),p.x-r,p.y-r,r*2,r*2);}}
@@ -138,7 +177,7 @@
     function bossStart(){
         var e=foeMakeEnemy(19);if(!e)return;clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
         var v=window.__gdCoreView||{gx:W()/2,gy:H()*.2};
-        boss={e:e,t:0,life:2600,maxLife:2600,x:v.gx,y:v.gy,scale:.12,s:H()*.42,tx:W()*.5,cd:120,atk:null,at:0,hit:0,dying:0,face:1,phase:'emerge',step:0,rage:false};
+        boss={e:e,t:0,life:2600,maxLife:2600,x:v.gx,y:v.gy,scale:.12,s:H()*.42,s0:H()*.42,tx:W()*.5,cd:120,atk:null,at:0,hit:0,dying:0,face:1,phase:'emerge',step:0,rage:false,vx:0,vz:0,z:1,tz:1,mvT:30,speed:0};
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=boss.life;
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!!  OBLITERATOR',t:0,col:'#d07bff'});
         gdCaption(FEM?'저게 뭐야… 팔의 캐논이 빛나면 절대 그 앞에 있으면 안 돼!':'괴물이 나왔다… 캐논이 빛나면 그 줄에서 무조건 벗어나라!');
@@ -163,8 +202,12 @@
             if(k>=1){b.phase='fight';b.scale=1;}}
         else{
             if(!b.rage&&b.life<b.maxLife*.45){b.rage=true;popText.push({x:b.x,y:b.y-b.s*1.05,text:'OVERDRIVE',t:0,col:'#ff4a6a'});gdCaption(FEM?'더 사나워졌어! 레이저랑 미사일이 같이 와!':'출력이 오른다! 레이저와 미사일을 동시에 쏜다!');}
-            //무거운 발걸음으로 좌우 이동 (공격 중에는 멈춤)
-            if(!b.atk){b.step++;if(b.step%160===0)b.tx=w*(.28+Math.random()*.44);var dx=b.tx-b.x;b.x+=Math.sign(dx)*Math.min(Math.abs(dx),1.6);if(Math.abs(dx)>2&&b.step%30===0){shakeUntil=Math.max(shakeUntil||0,gameTime+6);camKick=Math.max(camKick||0,.12);}}
+            //등 뒤 엔진을 뿜으며 앞뒤·좌우로 미끄러지듯 이동 (공격 중엔 느리게, 화나면 더 크게·빠르게)
+            bossDrift(b,w,h,{tmin:b.rage?60:80,tvar:70,xl:.26,xr:.74,zl:.82,zr:b.rage?1.22:1.14,acc:b.rage?.0015:.0012,atkSlow:.35,maxV:b.rage?3:2.4});
+            var lift=Math.min(1,b.speed/1.1)*h*.035;   //빠르게 움직이면 살짝 떠오름
+            b.hover=(b.hover||0)+(lift-(b.hover||0))*.08;
+            b.y=h*.52+(b.z-1)*h*.32-b.hover;b.s=b.s0*b.z;
+            b.step++;if(b.speed>.35&&b.hover<h*.012&&b.step%34===0){shakeUntil=Math.max(shakeUntil||0,gameTime+6);camKick=Math.max(camKick||0,.12);}
             b.face=pc.x<b.x?1:-1;
             if(!b.atk&&--b.cd<=0){var pool=b.rage?['cannon','barrage','burst','combo','combo']:['cannon','barrage','barrage','burst'];var pick=pool[Math.floor(Math.random()*pool.length)];if(pick===b.last&&Math.random()<.6)pick=pool[(pool.indexOf(pick)+1)%pool.length];b.atk=pick;b.last=pick;b.at=0;}
             if(b.atk)bossAttack(b,e,pc);}
@@ -197,7 +240,14 @@
         var im=bossImgNow();if(!im)return;var ih=b.s*b.scale,iw=ih*(im.width||im.naturalWidth)/(im.height||im.naturalHeight);
         c.save();c.globalAlpha=alpha;
         //발밑 붉은 불빛 (불타는 바닥에 서 있음)
-        c.globalCompositeOperation='lighter';c.globalAlpha=.35*alpha;c.drawImage(bulletSprite('255,70,30'),b.x-iw*.6,b.y-ih*.12,iw*1.2,ih*.24);c.globalCompositeOperation='source-over';c.globalAlpha=alpha;
+        c.globalCompositeOperation='lighter';c.globalAlpha=.35*alpha;c.drawImage(bulletSprite('255,70,30'),b.x-iw*.6,b.y-ih*.12+(b.hover||0),iw*1.2,ih*.24);c.globalCompositeOperation='source-over';c.globalAlpha=alpha;
+        //등 뒤 엔진 분출 (몸 뒤에서 뿜어 나옴): 움직일수록 길고 굵게, 걸어 나올 땐 약하게
+        if(b.phase==='fight'&&(!b.dying||b.dying<40)){var sp=.3+(b.speed||0)+(b.rage?.25:0),ta=thrustAng(b,Math.PI/2),RGB='185,105,255';
+            var backs=[[.86,.13,-.75,1.15],[.93,.37,-1.05,1],[.62,.04,-.35,.8]];
+            for(var i=0;i<backs.length;i++){var q=bossPt(backs[i]),ang=ta+backs[i][2]*b.face*.7,L=ih*(.17+.26*sp)*backs[i][3];
+                drawThrust(c,q.x,q.y,ang,L,ih*.065*backs[i][3],RGB,b.t+i*2);if(b.speed>.25&&!b.dying)emitTrail(q.x+Math.cos(ang)*L*.6,q.y+Math.sin(ang)*L*.6,ang,.6+b.speed*.5,RGB,b.speed>.8?2:1);}
+            c.globalAlpha=alpha;c.globalCompositeOperation='source-over';}
+        drawTrail(c);c.globalAlpha=alpha;c.globalCompositeOperation='source-over';
         c.translate(b.x,b.y);c.scale(b.face,1);gdDrawSized(c,im,-iw/2,-ih,iw,ih,'rgba(170,60,255,.55)',18);c.scale(b.face,1);c.translate(-b.x,-b.y);
         //캐논 포구: 평소엔 붉게 맥동, 충전 중엔 점점 커지는 빛
         c.globalCompositeOperation='lighter';var mz=bossPt(MUZZLE),charging=(b.atk==='cannon'||b.atk==='combo')&&b.at<(b.chargeEnd||0),cr=ih*(.03+.02*Math.sin(b.t*.2));
