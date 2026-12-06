@@ -331,7 +331,7 @@
     function bossStart(){
         var e=foeMakeEnemy(19);if(!e)return;clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
         var v=window.__gdCoreView||{gx:W()/2,gy:H()*.2};
-        boss={e:e,t:0,life:2600,maxLife:2600,x:v.gx,y:v.gy,scale:.12,s:H()*.42,s0:H()*.42,tx:W()*.5,cd:120,atk:null,at:0,hit:0,dying:0,face:1,phase:'emerge',step:0,rage:false,vx:0,vz:0,z:1,tz:1,mvT:30,speed:0};
+        boss={e:e,t:0,life:2600,maxLife:2600,x:v.gx,y:v.gy,scale:.12,s:H()*.294,s0:H()*.294,tx:W()*.5,cd:120,atk:null,at:0,hit:0,dying:0,face:1,phase:'emerge',step:0,rage:false,vx:0,vz:0,z:1,tz:1,mvT:30,speed:0};
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=boss.life;
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!!  OBLITERATOR',t:0,col:'#d07bff'});
         gdCaption(FEM?'저게 뭐야… 팔의 캐논이 빛나면 절대 그 앞에 있으면 안 돼!':'괴물이 나왔다… 캐논이 빛나면 그 줄에서 무조건 벗어나라!');
