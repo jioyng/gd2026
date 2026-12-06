@@ -574,7 +574,179 @@ window.GDCity = (function () {
     ctx.restore();   //카메라 기울기 끝
   }
 
-  return { draw: draw, drawFactory: drawFactory, init: init, resetFactory: function(){ factoryTravel = 0; } };
+  // ===== 스테이지 03: 콜로니 중앙 코어 접근 통제 구역 =====
+  // 원인 모를 사고로 불타는 어두운 구역. 도로 끝은 거대한 원형 게이트(격벽)로 막혀 있고,
+  // 양옆 통제 시설은 부서져 곳곳이 불타며, 멀리서 파괴 잔해가 떠다닌다.
+  // (성능) 먼 도시 실루엣·불빛·연기는 미리 그려 둔 그림을 쓰고, 매 프레임 그리는 횟수를 적게 유지.
+  var coreTravel = 0, coreSkyline = null, coreSkyW = 0, fireSpr = null, smokeSpr = null, gateCache = null, gateSrc = null;
+  function coreFireSprite() {
+    if (fireSpr) return fireSpr;
+    var c = document.createElement('canvas'); c.width = c.height = 64; var g = c.getContext('2d');
+    var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,236,170,1)'); gr.addColorStop(.25, 'rgba(255,150,50,.85)'); gr.addColorStop(.6, 'rgba(220,60,20,.35)'); gr.addColorStop(1, 'rgba(160,30,10,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64); fireSpr = c; return c;
+  }
+  function coreSmokeSprite() {
+    if (smokeSpr) return smokeSpr;
+    var c = document.createElement('canvas'); c.width = c.height = 64; var g = c.getContext('2d');
+    var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(26,20,20,.9)'); gr.addColorStop(.6, 'rgba(30,24,24,.45)'); gr.addColorStop(1, 'rgba(30,24,24,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64); smokeSpr = c; return c;
+  }
+  // 멀리 불타는 도시 실루엣 (부서진 빌딩 + 드문드문 켜진 창 + 불붙은 꼭대기) 을 한 번만 그려 둠
+  function coreBuildSkyline(W) {
+    var w = Math.round(W * 2.4), h = Math.round(W * 0.62), c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d'), s = 5;
+    function r() { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }
+    for (var layer = 0; layer < 2; layer++) {
+      var x = -20;
+      while (x < w) {
+        var bw = W * (0.05 + r() * 0.09), bh = h * (layer ? 0.25 + r() * 0.45 : 0.4 + r() * 0.55);
+        if (Math.abs(x + bw / 2 - w / 2) < W * 0.28) bh *= 0.45;   // 가운데(게이트 뒤)는 낮게
+        g.fillStyle = layer ? '#0d0a0c' : '#18100f';
+        g.beginPath(); g.moveTo(x, h);
+        g.lineTo(x, h - bh);
+        var cuts = 2 + Math.floor(r() * 3);   // 부서진 꼭대기: 들쭉날쭉
+        for (var k = 1; k <= cuts; k++) g.lineTo(x + bw * k / (cuts + 1), h - bh + (r() - 0.3) * bh * 0.35);
+        g.lineTo(x + bw, h - bh * (0.7 + r() * 0.3)); g.lineTo(x + bw, h); g.closePath(); g.fill();
+        if (!layer) {   // 창문 불빛
+          for (var wy = h - bh + 10; wy < h - 6; wy += 9) for (var wx = x + 4; wx < x + bw - 4; wx += 8)
+            if (r() < 0.08) { g.fillStyle = r() < 0.6 ? 'rgba(255,150,60,.75)' : 'rgba(255,90,40,.6)'; g.fillRect(wx, wy, 3, 4); }
+        }
+        x += bw + (layer ? -bw * 0.3 : W * 0.004);
+      }
+    }
+    // 실루엣 꼭대기 곳곳의 불길 (미리 그려 둠)
+    g.globalCompositeOperation = 'lighter';
+    var fs = coreFireSprite();
+    for (var f = 0; f < 26; f++) { var fx = r() * w, fy = h * (0.25 + r() * 0.5), fr = W * (0.02 + r() * 0.05); g.globalAlpha = 0.55 + r() * 0.4; g.drawImage(fs, fx - fr, fy - fr, fr * 2, fr * 2); }
+    coreSkyline = c; coreSkyW = W;
+  }
+  // 원형 게이트 그림: 바깥 흰 여백을 원으로 잘라 한 번만 준비
+  function coreGate() {
+    var im = window.__gdCoreGateImg;
+    if (!im || !(im.naturalWidth || im.width)) return null;
+    if (gateCache && gateSrc === im) return gateCache;
+    var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, d = Math.min(iw, ih), c = document.createElement('canvas');
+    c.width = c.height = d; var g = c.getContext('2d');
+    g.beginPath(); g.arc(d / 2, d / 2, d * 0.47, 0, Math.PI * 2); g.clip();
+    g.drawImage(im, (iw - d) / 2, (ih - d) / 2, d, d, 0, 0, d, d);
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(40,10,20,.25)'; g.fillRect(0, 0, d, d);   // 어둡고 붉게
+    gateCache = c; gateSrc = im; return c;
+  }
+  function drawCore(ctx, W, H, vx, vy, speed, t, roll, zoom) {
+    coreTravel += speed * 0.8;
+    var f = W * 0.62 * (zoom || 1), i, k;
+    function sx(x, z) { return vx + x / z * f; }
+    function sy(y, z) { return vy + (2.2 - y) / z * f; }
+    if (!coreSkyline || coreSkyW !== W) coreBuildSkyline(W);
+    var FS = coreFireSprite(), SS = coreSmokeSprite();
+    ctx.save();
+    if (roll) { ctx.translate(vx, vy); ctx.rotate(roll); ctx.translate(-vx, -vy); }
+    // 하늘: 검붉은 불빛이 지평선을 물들임
+    var sky = ctx.createLinearGradient(0, vy - H * 0.35, 0, vy + 10);
+    sky.addColorStop(0, '#050408'); sky.addColorStop(0.65, '#1c0b0a'); sky.addColorStop(1, '#4a170c');
+    ctx.fillStyle = sky; ctx.fillRect(-W, -H, W * 3, vy + H + 10);
+    // 먼 불타는 도시 (좌우로 천천히 흐름)
+    var sw = coreSkyline.width, sh = coreSkyline.height, off = ((vx - W / 2) * 0.25) % 1;
+    ctx.drawImage(coreSkyline, vx - sw / 2 + off, vy - sh + 6, sw, sh);
+    // 먼 불길: 깜빡이며 타오름
+    ctx.globalCompositeOperation = 'lighter';
+    for (i = 0; i < 7; i++) {
+      var fx = vx + (i - 3) * W * 0.33 + Math.sin(i * 7.1) * W * 0.08, fr = W * (0.07 + (i % 3) * 0.035) * (0.85 + 0.15 * Math.sin(t * 0.21 + i * 1.7));
+      ctx.globalAlpha = 0.55 + 0.2 * Math.sin(t * 0.13 + i);
+      ctx.drawImage(FS, fx - fr, vy - fr * 0.9, fr * 2, fr * 1.6);
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    // 검은 연기 기둥 (불길 위로 천천히 올라감)
+    for (i = 0; i < 5; i++) {
+      var bx = vx + (i - 2) * W * 0.42 + Math.sin(i * 3.3) * W * 0.1;
+      for (k = 0; k < 4; k++) {
+        var ph = ((t * 0.004 + k / 4 + i * 0.17) % 1), py = vy - H * 0.02 - ph * H * 0.32, pr = W * (0.06 + ph * 0.12);
+        ctx.globalAlpha = 0.55 * (1 - ph); ctx.drawImage(SS, bx + Math.sin(ph * 4 + i) * W * 0.04 - pr, py - pr, pr * 2, pr * 2);
+      }
+    }
+    ctx.globalAlpha = 1;
+    // 도로 끝을 막은 거대 격벽 + 원형 게이트
+    var G = f * 0.36, gcx = vx, gcy = vy - G * 0.42;
+    ctx.fillStyle = '#120d10'; ctx.fillRect(gcx - G * 2.2, gcy - G * 1.25, G * 4.4, vy - (gcy - G * 1.25));
+    ctx.fillStyle = '#1d1519'; ctx.fillRect(gcx - G * 2.2, gcy - G * 1.25, G * 4.4, G * 0.12);
+    ctx.save(); ctx.beginPath(); ctx.rect(gcx - G * 2.2, vy - G * 0.16, G * 4.4, G * 0.12); ctx.clip();   // 노랑/검정 경고 띠
+    ctx.fillStyle = '#2a2008'; ctx.fillRect(gcx - G * 2.2, vy - G * 0.16, G * 4.4, G * 0.12); ctx.fillStyle = '#c99520';
+    for (k = -12; k < 12; k++) { ctx.beginPath(); ctx.moveTo(gcx + k * G * 0.2, vy - G * 0.04); ctx.lineTo(gcx + k * G * 0.2 + G * 0.1, vy - G * 0.04); ctx.lineTo(gcx + k * G * 0.2 + G * 0.2, vy - G * 0.16); ctx.lineTo(gcx + k * G * 0.2 + G * 0.1, vy - G * 0.16); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    var gi = coreGate();
+    ctx.fillStyle = '#060406'; ctx.beginPath(); ctx.arc(gcx, gcy, G * 1.04, 0, Math.PI * 2); ctx.fill();
+    if (gi) ctx.drawImage(gi, gcx - G, gcy - G, G * 2, G * 2);
+    ctx.strokeStyle = 'rgba(150,120,130,.55)'; ctx.lineWidth = Math.max(2, G * 0.035); ctx.beginPath(); ctx.arc(gcx, gcy, G * 1.02, 0, Math.PI * 2); ctx.stroke();
+    // 게이트 둘레 경고등 (차례로 깜빡) + 가운데 붉은 코어 빛
+    ctx.globalCompositeOperation = 'lighter';
+    for (k = 0; k < 12; k++) {
+      var a = k / 12 * Math.PI * 2, on = (Math.floor(t / 6) + k) % 12 < 3, lr = G * (on ? 0.1 : 0.05);
+      ctx.globalAlpha = on ? 0.95 : 0.35; ctx.drawImage(FS, gcx + Math.cos(a) * G * 1.1 - lr, gcy + Math.sin(a) * G * 1.1 - lr, lr * 2, lr * 2);
+    }
+    var cr = G * (0.18 + 0.04 * Math.sin(t * 0.09)); ctx.globalAlpha = 0.7; ctx.drawImage(FS, gcx - cr, gcy - cr, cr * 2, cr * 2);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    // 바닥: 그을린 금속 + 불빛 반사
+    var floor = ctx.createLinearGradient(0, vy, 0, H);
+    floor.addColorStop(0, '#2a1410'); floor.addColorStop(0.2, '#140d0d'); floor.addColorStop(1, '#070506');
+    ctx.fillStyle = floor; ctx.fillRect(-W, vy, W * 3, H * 2);
+    // 바닥 격자 (한 번에)
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(160,90,60,0.16)'; ctx.beginPath();
+    for (k = -10; k <= 10; k++) { ctx.moveTo(vx, vy); ctx.lineTo(sx(k * 0.9, 0.18), sy(0, 0.18)); }
+    var o = coreTravel % 1;
+    for (var zz = 1 - o; zz < 24; zz += 1) if (zz > 0.3) { var yy = sy(0, zz); ctx.moveTo(-W, yy); ctx.lineTo(W * 2, yy); }
+    ctx.stroke();
+    // 도로 가장자리 주황 경계선 + 가운데 끊긴 선
+    ctx.strokeStyle = 'rgba(255,140,50,0.75)'; ctx.lineWidth = 3; ctx.beginPath();
+    ctx.moveTo(sx(-1.3, 24), sy(0, 24)); ctx.lineTo(sx(-1.3, 0.2), sy(0, 0.2)); ctx.moveTo(sx(1.3, 24), sy(0, 24)); ctx.lineTo(sx(1.3, 0.2), sy(0, 0.2)); ctx.stroke();
+    ctx.strokeStyle = 'rgba(230,200,150,0.35)'; ctx.beginPath();
+    for (var dz = 1.2 - (coreTravel * 2 % 1.6); dz < 22; dz += 1.6) if (dz > 0.4) { ctx.moveTo(sx(0, dz), sy(0, dz)); ctx.lineTo(sx(0, dz + 0.6), sy(0, dz + 0.6)); }
+    ctx.stroke();
+    // 양옆: 부서진 통제 시설 (기둥/방벽) 이 다가옴, 일부는 꼭대기가 불탐
+    for (var side = -1; side <= 1; side += 2) {
+      for (i = 0; i < 9; i++) {
+        var z = 1.1 + (((i * 2.6 - coreTravel * 2) % 23 + 23) % 23), u = 1 / z;
+        var x = side * (2.1 + (i % 3) * 0.55), w = (0.7 + (i % 4) * 0.18) * u * f, hgt = 0.9 + ((i * 7) % 5) * 0.45;
+        var top = sy(hgt, z), bot = sy(0, z), px = sx(x, z);
+        if (bot < vy || px < -w - W * 0.5 || px > W * 1.5 + w) continue;
+        var hh = Math.max(2, bot - top);
+        ctx.globalAlpha = Math.min(0.95, 0.25 + 6 / z);
+        ctx.fillStyle = i % 2 ? '#241a1a' : '#1a1416';
+        ctx.beginPath(); ctx.moveTo(px - w / 2, bot); ctx.lineTo(px - w / 2, top + hh * 0.12); ctx.lineTo(px - w * 0.1, top); ctx.lineTo(px + w * 0.15, top + hh * 0.2); ctx.lineTo(px + w / 2, top + hh * 0.06); ctx.lineTo(px + w / 2, bot); ctx.closePath(); ctx.fill();   // 부서진 윗부분
+        ctx.fillStyle = 'rgba(255,120,40,0.35)'; ctx.fillRect(px - w * 0.35, top + hh * 0.45, w * 0.7, Math.max(1, 2 / z));   // 그을린 경고 띠
+        if (i % 3 !== 1) {   // 불길
+          var fr2 = w * (0.55 + 0.15 * Math.sin(t * 0.3 + i * 2 + side)); ctx.globalCompositeOperation = 'lighter';
+          ctx.drawImage(FS, px - fr2, top - fr2 * 1.2, fr2 * 2, fr2 * 2); ctx.globalCompositeOperation = 'source-over';
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+    // 멀리서 떠다니는 파괴 잔해 (장식용: 게임의 잔해 그림을 작게)
+    var deb = window.__gdCoreDebrisImgs;
+    if (deb && deb.length) {
+      for (i = 0; i < 7; i++) {
+        var im = deb[i % deb.length]; if (!im || !(im.naturalWidth || im.width)) continue;
+        var ph2 = ((t * (0.0011 + i * 0.00023) + i * 0.37) % 1), dir = i % 2 ? 1 : -1;
+        var dx = vx + dir * (ph2 - 0.5) * W * 1.8, dy = vy - H * (0.04 + (i % 4) * 0.045) + Math.sin(t * 0.02 + i) * H * 0.01, ds = W * (0.03 + (i % 3) * 0.012);
+        ctx.save(); ctx.translate(dx, dy); ctx.rotate(t * 0.01 * dir + i); ctx.globalAlpha = 0.75;
+        ctx.drawImage(im, -ds / 2, -ds / 2, ds, ds * (im.height || im.naturalHeight) / (im.width || im.naturalWidth)); ctx.restore();
+      }
+    }
+    // 날리는 불씨 (위로 흩날림)
+    ctx.globalCompositeOperation = 'lighter';
+    for (i = 0; i < 34; i++) {
+      var ph3 = ((t * (0.003 + (i % 5) * 0.0007) + i * 0.618) % 1), ex = ((i * 97.3) % W) + Math.sin(t * 0.03 + i) * 20, ey = H * (1.05 - ph3 * 1.1), es = 1.5 + (i % 3);
+      ctx.fillStyle = 'rgba(255,' + (120 + (i % 4) * 30) + ',50,' + (0.7 * (1 - ph3)) + ')'; ctx.fillRect(ex, ey, es, es);
+    }
+    // 아래쪽에서 올라오는 붉은 불빛 (화면 전체가 불타는 분위기)
+    var glow = ctx.createLinearGradient(0, H * 0.55, 0, H);
+    glow.addColorStop(0, 'rgba(255,60,20,0)'); glow.addColorStop(1, 'rgba(255,70,20,0.16)');
+    ctx.fillStyle = glow; ctx.fillRect(0, H * 0.55, W, H * 0.45);
+    ctx.restore();
+    window.__gdCoreView = { vx: vx, vy: vy, f: f, gx: gcx, gy: gcy, gr: G };   // 보스 등장 위치(게이트) 공유
+  }
+  return { draw: draw, drawFactory: drawFactory, drawCore: drawCore, init: init, resetFactory: function(){ factoryTravel = 0; coreTravel = 0; } };
 })();
 
 // ===== 전진감: 소실점에서 화면 밖으로 지나가는 별빛 줄기 (메인 화면 워프처럼) =====

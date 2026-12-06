@@ -68,6 +68,7 @@
     //보스가 죽는 동안 원래 코드가 뿌리는 불꽃 선은 1/4 로 줄임 (폭죽 느낌 방지)
     function withQuietBurst(fn){var ob=burst;burst=function(x,y,rgb,n){return ob(x,y,rgb,Math.ceil(n*.25));};try{return fn();}finally{burst=ob;}}
     window.__gdBoomTest=function(x,y,s,big){s2Boom(x,y,s,big);};   //(개발용)
+    window.GDFx={boom:s2Boom,fireball:s2Fireball,ring:s2Ring,flash:s2Flash,debris:s2Debris,quietBurst:withQuietBurst,dropCapsule:function(x,y){s2DropCapsule(x,y);}};   //스테이지 03 에서도 같은 대폭발 효과 사용
     // 최종 보스 격파: 첫 대폭발(섬광) -> 몸 곳곳 연쇄 폭발 -> 마지막 초대형 폭발
     function stage02FinalDeathFx(b){
         var dy=Math.floor(b.dying),W=theCanvas.clientWidth,H=theCanvas.clientHeight,cx=b.x,cy=b.y-b.s*.35;
@@ -83,12 +84,12 @@
             if(!s2Primed&&gameTime<200){s2Primed=true;nextTank=gameTime+25;nextMinor=gameTime+35;nextJetWave=gameTime+90;nextSentry=gameTime+110;}
             //파이프 크롤러: 가끔(약 9~15초마다) 좌우 배관을 타고 다가오며 캐논포 사격, 동시에 최대 2대
             if(!nextCrawler)nextCrawler=gameTime+260+Math.floor(Math.random()*120);
-            if(gameTime>=nextCrawler&&player_size<=140&&!foeShip&&!finalBoss&&!gdFinalStage){
+            if(gdStage===2&&gameTime>=nextCrawler&&player_size<=140&&!foeShip&&!finalBoss&&!gdFinalStage){
                 nextCrawler=gameTime+360+Math.floor(Math.random()*240);
                 var alive=enemy_array.filter(function(q){return q&&q.enemy_type==15&&q.enemyy!=null;});
                 if(alive.length<2){var side=alive.length&&alive[0].gdCrawler?-alive[0].gdCrawler.side:(Math.random()<.5?-1:1);pipeCrawlerStart(side);}
             }
-            var calm=player_size<=140&&!foeShip&&!finalBoss&&!gdFinalStage;
+            var calm=gdStage===2&&player_size<=140&&!foeShip&&!finalBoss&&!gdFinalStage;   //(크롤러·크레인·드론 편대는 스테이지 02 전용)
             //크레인 집게: 약 12~18초마다 천장에서 내려와 원형 탄을 뿌리고 다시 올라감 (동시에 1대)
             if(!nextCrane)nextCrane=gameTime+520+Math.floor(Math.random()*160);
             if(gameTime>=nextCrane&&calm){nextCrane=gameTime+600+Math.floor(Math.random()*300);if(!enemy_array.some(function(q){return q&&q.enemy_type==16&&q.enemyy!=null;}))craneStart();}

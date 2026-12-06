@@ -319,13 +319,36 @@ window.GDMusic = (function () {
         if (sec >= 6 && pos % 2 == 1) I.tom(c, o, t, 0.16, rv, 110 + pos * 3);
         if (sec == 7 && pos == 8) I.riser(c, o, t, sd * 4, 0.1, rv, 130);
       }
+    },
+    //스테이지 03 중앙 코어 접근 통제 구역: C#단조 132bpm, 어둡고 무겁게. 낮은 드론 + 느린 타이코,
+    //멀리서 울리는 경보 종소리, 반음으로 내려가는 불길한 현악, 후반엔 합창과 금관이 겹쳐 긴장 고조
+    core: {
+      bpm: 132, vol: 0.5, tone: 5000,
+      chords: [[37, 'm'], [37, 'm'], [33, 'M'], [32, 'M'], [37, 'm'], [30, 'm'], [33, 'M'], [32, 'M']],   // C#m C#m A G# C#m F#m A G#
+      step: function (c, o, rv, t, s, sd) {
+        var bar = Math.floor(s / 16), pos = s % 16, sec = bar % 8, ch = this.chords[sec], root = ch[0], late = sec >= 4;
+        if (pos == 0 || pos == 10) I.kick(c, o, t, 0.9);
+        if (pos == 6) I.kick(c, o, t, 0.55);
+        if (pos == 0 || pos == 8) I.taiko(c, o, t, 0.55, rv, 58);
+        if (pos == 12) I.snare(c, o, t, 0.4, rv);
+        if (pos == 0) I.drone(c, o, t, midi(root - 24), sd * 16, 0.05);
+        if (pos % 4 == 0) I.cbass(c, o, t, midi(root - 12), sd * 3, pos == 0 ? 0.24 : 0.16);
+        var fall = [12, 11, 10, 9, 7, 6, 5, 4];   //반음씩 내려가는 불길한 선율
+        if (pos % 2 == 0) I.spic(c, o, t, midi(root + fall[pos / 2]), sd * 1.6, 0.07, null);
+        if ((pos == 4 || pos == 12) && sec % 2 == 0) I.bell(c, o, t, midi(root + 26), 0.03, rv);   //경보 종소리
+        if (pos == 0) I.strings(c, o, t, F(tones(ch, 0)), sd * 16, 0.03, rv, 1300);
+        if (late && pos == 0) I.choir(c, o, t, F(tones(ch, 12)), sd * 16, 0.05, rv);
+        if (late && (pos == 0 || pos == 8)) I.brass(c, o, t, F(tones(ch, -12)), sd * 3, 0.05, rv);
+        if (sec >= 6 && pos % 2 == 1) I.tom(c, o, t, 0.18, rv, 84 + pos * 4);
+        if (sec == 7 && pos == 8) I.riser(c, o, t, sd * 8, 0.12, rv);
+      }
     }
   };
 
   // ---------- 재생기 (Audio 요소와 같은 사용법) ----------
   //(음 끊김 수정) 예전엔 악기 수십 개를 실시간으로 계산해 휴대폰이 따라가지 못해 소리가 깨졌음.
   //이제는 곡 한 바퀴를 처음에 한 번만 조용히 "녹음"(미리 연주)해 두고, 그 녹음을 반복 재생 -> 재생 부담 거의 없음.
-  var LOOP_BARS = { battle: 16, menu: 16, intro: 16, end: 8, final: 8, factory: 8 };
+  var LOOP_BARS = { battle: 16, menu: 16, intro: 16, end: 8, final: 8, factory: 8, core: 8 };
   var RENDER_RATE = 24000;   //음악 고음은 7kHz 아래로 정리하므로 충분
   //곡 출력 체인: 악기 -> 곡 음량 -> 전용 압축기(겹쳐도 안 찢어지게) -> 고음 정리 -> 출구
   function buildChain(c, song, out, rev) {

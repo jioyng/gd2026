@@ -441,6 +441,7 @@ var gdInitialStage = 1;
 try {
     var gdInitialParams = new URLSearchParams(window.location.search);
     if (gdInitialParams.get('stage') === '2' || gdInitialParams.get('boss') === 'centipede' || gdInitialParams.get('boss') === 'final' || gdInitialParams.get('boss') === 'fusion') gdInitialStage = 2;
+    if (gdInitialParams.get('stage') === '3' || gdInitialParams.get('boss') === 's3mid' || gdInitialParams.get('boss') === 's3final') gdInitialStage = 3;   //스테이지 03 바로 시작 (테스트: ?stage=3, ?boss=s3mid, ?boss=s3final)
 } catch (e) {}
 var gdStage = gdInitialStage, GD_STAGES = ['R-13 도시구역', 'R-14 공업 지구', 'R-15 중앙 코어구역'];
 function gdLevel(){ return Math.min(6, Math.floor(gameTime / 2400) + (gdStage - 1)); }   //약 48초마다 1단계 (초반을 길고 쉽게)
@@ -3838,12 +3839,12 @@ function gameStart(as_keycode) {
 
     //테스트 바로 진입: play.html?stage=2 로 열면 새 게임이 공업 지구에서 시작
     var startAtFactory = false, startCentipedePreview = false, startFinalBossPreview = false;
-    try { var startParams = new URLSearchParams(window.location.search); startCentipedePreview = startParams.get('boss') === 'centipede' || startParams.get('boss') === 'fusion'; startFinalBossPreview = startParams.get('boss') === 'final'; startAtFactory = startParams.get('stage') === '2' || startCentipedePreview || startFinalBossPreview; } catch (e) {}
+    try { var startParams = new URLSearchParams(window.location.search); startCentipedePreview = startParams.get('boss') === 'centipede' || startParams.get('boss') === 'fusion'; startFinalBossPreview = startParams.get('boss') === 'final'; startAtFactory = startParams.get('stage') === '2' || startParams.get('stage') === '3' || startParams.get('boss') === 's3mid' || startParams.get('boss') === 's3final' || startCentipedePreview || startFinalBossPreview; } catch (e) {}
     if (startAtFactory){
-        gdStage = 2;
+        gdStage = Math.max(2, gdInitialStage);
         try {
             if (window.__battleAudio && audio !== window.__battleAudio) audio.pause();
-            audio = window.__factoryTrack || GDMusic.track('factory', { volume: 0.62 }); audio.volume = 0.62;
+            audio = (gdStage >= 3 && window.gdStage3Track) ? gdStage3Track() : (window.__factoryTrack || GDMusic.track('factory', { volume: 0.62 })); audio.volume = 0.62;   //스테이지 03은 전용 곡
         } catch (e2) {}
     }
 
@@ -7552,7 +7553,7 @@ function game_background(){
 
         //새 도시: 코드로 그리는 3D 파괴된 도시(예전 사진 조각 도시 대신)
         if (window.GDCity){
-            var sceneDraw = gdStage >= 2 && GDCity.drawFactory ? GDCity.drawFactory : GDCity.draw;
+            var sceneDraw = gdStage >= 3 && GDCity.drawCore ? GDCity.drawCore : (gdStage >= 2 && GDCity.drawFactory ? GDCity.drawFactory : GDCity.draw);
             sceneDraw.call(GDCity, Context3, theCanvas.clientWidth, theCanvas.clientHeight, theCanvas.clientWidth / 2 + cityEnd_x, theCanvas.clientHeight / 4 + cityEnd_y, 0.05, gameTime, camRoll, camZoom);
             //전진감: 소실점에서 쏟아져 나오는 별빛 (앞으로 갈 때 더 빠르게)
             if (window.GDWarp) GDWarp.draw(Context3, theCanvas.clientWidth, theCanvas.clientHeight, theCanvas.clientWidth / 2 + cityEnd_x, theCanvas.clientHeight / 4 + cityEnd_y, (wayBefore == "U" || wayBefore == "LU" || wayBefore == "RU") ? 1.8 : 1);
@@ -8834,7 +8835,7 @@ function gdVictoryUpdate(){
         if (v.t == 251){ try { if (audio && audio.fadeOut) audio.fadeOut(1.6); else audio.pause(); } catch (e) {} }
     }
     if (v.t == 345){
-        if (gdStage == 1){ gdNextStage(); return; }   //1단계 보스 격파 후 같은 기체·무기로 공업 지구에 바로 진입
+        if (gdStage < GD_STAGES.length){ gdNextStage(); return; }   //1·2단계 보스 격파 후 같은 기체·무기로 다음 구역에 바로 진입 (마지막 스테이지만 메인화면으로)
         //최고 점수 저장 (메인화면에 표시)
         try { var bs = parseInt(localStorage.getItem('best_score') || '0'); localStorage.setItem('current_score', gameScore); localStorage.setItem('current_time', gameTime); if (parseInt(gameScore) > bs){ localStorage.setItem('best_score', gameScore); localStorage.setItem('best_time', gameTime); localStorage.setItem('before_score', gameScore); localStorage.setItem('before_time', gameTime); } } catch (e) {}
         try { if (typeof $ != 'undefined') $("#GameCanvas").fadeOut(400); } catch (e) {}
@@ -8851,7 +8852,7 @@ function gdNextStage(){
         try {
             if (!window.__battleAudio) window.__battleAudio = audio;
             if (audio && audio.fadeOut) audio.fadeOut(0.8);
-            audio = window.__factoryTrack || GDMusic.track('factory', { volume: 0.62 }); audio.volume = 0.62;
+            audio = (gdStage >= 3 && window.gdStage3Track) ? gdStage3Track() : (window.__factoryTrack || GDMusic.track('factory', { volume: 0.62 })); audio.volume = 0.62;   //스테이지 03은 전용 곡
             audio.currentTime = 0; audio.play();
         } catch (e) {}
     }
