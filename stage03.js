@@ -27,7 +27,7 @@
             while(hd<tl){var k=q[hd++],kx=k%w;if(kx>0)push(k-1);if(kx<w-1)push(k+1);if(k>=w)push(k-w);if(k+w<w*h)push(k+w);}
             for(var z=0;z<w*h;z++)if(seen[z])d[z*4+3]=0;cx.putImageData(id,0,0);return cv;}catch(err){return im;}
     }
-    function ready(im){return im&&(im.naturalWidth||im.width);}
+    function ready(im){return im&&im.complete!==false&&(im.naturalWidth||im.width);}
 
     // ---------- 스테이지 03 곡 ----------
     window.gdStage3Track=function(){if(!window.__coreTrack)window.__coreTrack=GDMusic.track('core',{volume:.62});return window.__coreTrack;};

@@ -8893,6 +8893,7 @@ var FB_ATTACKS = ['melee', 'melee', 'melee', 'throw', 'wave', 'laser', 'missile'
 //(크기는 1/4옥타브 단위로 묶어 저장, glow 를 주면 빛 번짐까지 한 번만 입혀 둠)
 var gdSizedCache = [];
 function gdSizedSprite(im, h, glow, blur){
+    if (im.complete === false) return null;   //아직 받는 중인 그림은 저장하지 않음 (빈 그림이 굳는 것 방지)
     var iw = im.width || im.naturalWidth, ih = im.height || im.naturalHeight; if (!iw || !ih || !(h > 0)) return null;
     var th = Math.min(ih, Math.max(24, Math.round(Math.pow(2, Math.ceil(Math.log2(h * 1.15) * 4) / 4))));
     blur = glow ? (blur || 0) : 0;

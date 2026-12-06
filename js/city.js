@@ -625,7 +625,7 @@ window.GDCity = (function () {
   // 원형 게이트 그림: 바깥 흰 여백을 원으로 잘라 한 번만 준비
   function coreGate() {
     var im = window.__gdCoreGateImg;
-    if (!im || !(im.naturalWidth || im.width)) return null;
+    if (!im || im.complete === false || !(im.naturalWidth || im.width)) return null;   // 다 받기 전에 만들면 빈 그림이 굳어버림
     if (gateCache && gateSrc === im) return gateCache;
     var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, d = Math.min(iw, ih), c = document.createElement('canvas');
     c.width = c.height = d; var g = c.getContext('2d');
