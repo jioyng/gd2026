@@ -1046,7 +1046,9 @@ function gdClash(e){
     playerKnock = { vx: (pc.x < ec.x ? -1 : 1) * 12 };
 }
 
+var SPARK_MAX = 320;   //불꽃 입자 상한 (보스전 연쇄 폭발 때 너무 쌓여 느려지지 않게)
 function burst(x, y, rgb, n){
+    if (sparks.length + n > SPARK_MAX) n = Math.max(Math.min(n, 4), SPARK_MAX - sparks.length);
     for (var i = 0; i < n; i++){
         var a = Math.random() * Math.PI * 2, sp = 4 + Math.random() * 10;
         sparks.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: 18 + Math.random() * 14, c: rgb });
@@ -8401,7 +8403,7 @@ function gdDrawFactoryUnit(c,x,y,h,t,angle,alpha,flash){
     var ih=im.height||im.naturalHeight,iw=im.width||im.naturalWidth,w=h*iw/ih;
     c.save();c.globalAlpha=alpha==null?1:alpha;c.translate(x,y);c.rotate(angle||0);
     if(flash){c.globalCompositeOperation='lighter';c.globalAlpha*=.25;c.fillStyle='#fff0dc';c.beginPath();c.ellipse(0,0,w*.55,h*.48,0,0,Math.PI*2);c.fill();c.globalAlpha=alpha==null?1:alpha;c.globalCompositeOperation='source-over';}
-    c.drawImage(im,-w/2,-h/2,w,h);c.restore();
+    gdDrawSized(c,im,-w/2,-h/2,w,h);c.restore();
 }
 function gdDrawFactoryWormUnit(c,p,angle,index,t,flash){
     var h=p.r*2.7,turn=angle+(index?Math.PI:0);
@@ -8885,7 +8887,50 @@ var FINAL_LIFE = 900;
 //양팔에 든 거대한 초승달 칼날 두 자루로 자주 달려들어 근접 공격 (칼을 들 때 먼저 베면 PARRY, 같이 휘두르면 CLASH)
 //멀리 있을 때는 칼날을 던지거나(돌아오는 부메랑) 칼바람(빛 칼날 파동)을 날림
 var FB_ATTACKS = ['melee', 'melee', 'melee', 'throw', 'wave', 'laser', 'missile'];   //순간이동(blink)은 아주 가끔만 따로
-function gdKeyBossBackdrop(img){
+//큰 보스 그림(약 760px)을 매 프레임 작게 줄여 그리면 느려서, 화면에 그릴 크기에 맞게 미리 줄여 둔 그림을 씀.
+//(크기는 1/4옥타브 단위로 묶어 저장, glow 를 주면 빛 번짐까지 한 번만 입혀 둠)
+var gdSizedCache = [];
+function gdSizedSprite(im, h, glow, blur){
+    var iw = im.width || im.naturalWidth, ih = im.height || im.naturalHeight; if (!iw || !ih || !(h > 0)) return null;
+    var th = Math.min(ih, Math.max(24, Math.round(Math.pow(2, Math.ceil(Math.log2(h * 1.15) * 4) / 4))));
+    blur = glow ? (blur || 0) : 0;
+    for (var i = 0; i < gdSizedCache.length; i++){ var e = gdSizedCache[i]; if (e.im === im && e.th === th && e.glow === glow && e.blur === blur) return e; }
+    var tw = Math.max(1, Math.round(iw * th / ih)), pad = blur ? Math.ceil(blur * 1.6) : 0, cv = document.createElement('canvas');
+    cv.width = tw + pad * 2; cv.height = th + pad * 2;
+    var cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high';
+    if (blur){ cx.shadowColor = glow; cx.shadowBlur = blur; }
+    cx.drawImage(im, pad, pad, tw, th);
+    var entry = { im: im, th: th, glow: glow, blur: blur, cv: cv, pad: pad };
+    gdSizedCache.push(entry); if (gdSizedCache.length > 72) gdSizedCache.shift();
+    return entry;
+}
+function gdDrawSized(c, im, x, y, w, h, glow, blur){
+    var e = gdSizedSprite(im, h, glow, blur);
+    if (!e){ c.drawImage(im, x, y, w, h); return; }
+    var k = h / e.th, p = e.pad * k;
+    c.drawImage(e.cv, x - p, y - p, w + p * 2, h + p * 2);
+}
+//사진 아래쪽(77% 아래)에 깔린 회색 바닥 그림자를, 투명한 바깥에서부터 이어진 회색만 골라 지움.
+//(빨간 장갑, 푸른빛이 도는 검은 발은 남김) 지운 뒤 발 안쪽에 생긴 작은 구멍은 다시 메움.
+function gdDropFloorShadow(d, w, h){
+    var y0 = Math.floor(h * 0.77), n0 = y0 * w, total = w * h, seen = new Uint8Array(total), queue = new Uint32Array(total), head = 0, tail = 0;
+    function grey(n){
+        var p = n * 4; if (d[p + 3] === 0) return true;
+        var r = d[p], g = d[p + 1], b = d[p + 2], hi = Math.max(r, g, b), lo = Math.min(r, g, b);
+        return hi - lo <= 22 && 0.3 * r + 0.59 * g + 0.11 * b >= 18 && Math.abs(b - r) <= 6;
+    }
+    function push(n){ if (n < n0 || n >= total || seen[n] || !grey(n)) return; seen[n] = 1; queue[tail++] = n; }
+    for (var n = n0; n < total; n++) if (d[n * 4 + 3] === 0) push(n);
+    while (head < tail){ var q = queue[head++], qx = q % w; if (qx > 0) push(q - 1); if (qx + 1 < w) push(q + 1); push(q - w); push(q + w); }
+    for (var k = n0 + w; k < total - w; k++){   //주변 8칸 중 5칸 이상이 남는 칸이면 구멍이므로 되살림
+        if (!seen[k] || d[k * 4 + 3] === 0) continue;
+        var kx = k % w; if (kx === 0 || kx === w - 1) continue;
+        var keep = 0; for (var oy = -w; oy <= w; oy += w) for (var ox = -1; ox <= 1; ox++){ var m = k + oy + ox; if (m !== k && !seen[m] && d[m * 4 + 3] > 0) keep++; }
+        if (keep >= 5) seen[k] = 2;
+    }
+    for (var z = n0; z < total; z++) if (seen[z] === 1) d[z * 4 + 3] = 0;
+}
+function gdKeyBossBackdrop(img, dropFloorShadow){
     try {
         var scale = Math.min(1, 760 / Math.max(img.naturalWidth, img.naturalHeight));
         var cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(img.naturalWidth * scale)); cv.height = Math.max(1, Math.round(img.naturalHeight * scale));
@@ -8902,12 +8947,13 @@ function gdKeyBossBackdrop(img){
             if (qx > 0) removeWhite(q - 1); if (qx + 1 < w) removeWhite(q + 1);
             if (qy > 0) removeWhite(q - w); if (qy + 1 < h) removeWhite(q + w);
         }
+        if (dropFloorShadow) gdDropFloorShadow(d, w, h);   //돌진 자세 그림: 발밑 회색 바닥 그림자 제거
         var minX=w,minY=h,maxX=0,maxY=0;for(var yy=0;yy<h;yy++)for(var xx=0;xx<w;xx++)if(d[(yy*w+xx)*4+3]>0){minX=Math.min(minX,xx);minY=Math.min(minY,yy);maxX=Math.max(maxX,xx);maxY=Math.max(maxY,yy);}cx.putImageData(im,0,0);var pad=Math.max(8,Math.round(Math.max(maxX-minX,maxY-minY)*.035));minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(w,maxX+pad);maxY=Math.min(h,maxY+pad);var out=document.createElement('canvas');out.width=maxX-minX;out.height=maxY-minY;var ox=out.getContext('2d');ox.filter='saturate(.76) contrast(1.06)';ox.drawImage(cv,minX,minY,out.width,out.height,0,0,out.width,out.height);ox.filter='none';ox.globalCompositeOperation='source-atop';ox.globalAlpha=.055;ox.fillStyle='#a74850';ox.fillRect(0,0,out.width,out.height);ox.globalAlpha=1;ox.globalCompositeOperation='source-over';return out;
     } catch (err) { return img; }
 }
 ['./img/boss03_cutout.png', './img/boss03_attack_cutout.png', './img/boss03_left_cutout.png'].forEach(function(src, i){
     var img = new Image(); factoryBossImages[i] = img;
-    img.onload = function(){ factoryBossSprites[i] = gdKeyBossBackdrop(img); if (typeof drawScreen == 'function') drawScreen(); };
+    img.onload = function(){ factoryBossSprites[i] = gdKeyBossBackdrop(img, i === 1); if (typeof drawScreen == 'function') drawScreen(); };
     img.src = src;
 });
 function drawFactoryBossArt(c,x,y,s,b){
@@ -8923,7 +8969,7 @@ function drawFactoryBossArt(c,x,y,s,b){
     // 이미지 뒤의 붉은 이동 잔상
     c.globalCompositeOperation='lighter';c.globalAlpha*=.2;
     for(var streak=0;streak<6;streak++){var sy=-dh*.45+streak*dh*.18;c.strokeStyle=streak%2?'rgba(255,52,57,.5)':'rgba(255,175,105,.35)';c.lineWidth=Math.max(2,dh*.012);c.beginPath();c.moveTo(-dw*.56,sy);c.lineTo(-dw*(.15+streak*.03),sy-dh*.1);c.stroke();}
-    c.globalAlpha=deathStep>=4?0:(b.dying?Math.max(0,1-b.dying/10):1);if(b.dodge)c.globalAlpha*=.72;c.shadowColor=b.hitFlash?'rgba(255,245,210,.95)':'rgba(255,35,65,.62)';c.shadowBlur=b.hitFlash?30:22;if(deathStep<4)c.drawImage(im,-dw/2,-dh*.68,dw,dh);c.shadowBlur=0;
+    c.globalAlpha=deathStep>=4?0:(b.dying?Math.max(0,1-b.dying/10):1);if(b.dodge)c.globalAlpha*=.72;if(deathStep<4)gdDrawSized(c,im,-dw/2,-dh*.68,dw,dh,b.hitFlash?'rgba(255,245,210,.95)':'rgba(255,35,65,.62)',b.hitFlash?30:22);
     // 원본 위에 새로 얹은 주조 장갑과 반응로: 게임 전용 실루엣 디테일
     c.globalCompositeOperation='source-over';c.fillStyle='#252a33';c.strokeStyle='#d44a41';c.lineWidth=Math.max(2,dh*.012);
     for(var side=-1;side<=1;side+=2){c.beginPath();c.moveTo(side*dw*.2,-dh*.43);c.lineTo(side*dw*.34,-dh*.48);c.lineTo(side*dw*.38,-dh*.3);c.lineTo(side*dw*.29,-dh*.24);c.closePath();c.fill();c.stroke();c.fillStyle='#e3a75d';c.beginPath();c.arc(side*dw*.28,-dh*.34,Math.max(2,dh*.018),0,Math.PI*2);c.fill();c.fillStyle='#252a33';}
@@ -9117,7 +9163,7 @@ function finalBossUpdate(){
     gdEnsureListed(b.e, b.dying);
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight, c = Context3, pc = playerCenter(), e = b.e;
     b.t++;
-    var rage = b.life < (b.maxLife || FINAL_LIFE) / 2, spd = rage ? (b.factory ? 1.75 : 1.35) : (b.factory ? 1.25 : 1);
+    var rage = b.life < (b.maxLife || FINAL_LIFE) / 2, spd = b.__gdStage02Solo ? (rage ? 1.45 : 1.1) : (rage ? (b.factory ? 1.75 : 1.35) : (b.factory ? 1.25 : 1));   //스테이지02 최종 보스는 조금 느리게(난이도 완화)
     //크기: 사람만 한 크기, 가까이(화면 아래) 올수록 크게
     //(작게) 플레이어보다 조금 큰 정도: 멀면 약간 작게, 가까우면 플레이어의 약 1.2배
     function sizeAt(yy){ var d = Math.max(0, Math.min(1, (yy - H * 0.25) / (H * 0.5))); return 105 + 60 * d; }

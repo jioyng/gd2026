@@ -222,6 +222,13 @@ window.GDCity = (function () {
   var travel = 0;   //누적 이동 거리(속도가 바뀌어도 기둥/바닥이 튀지 않도록 시간×속도 대신 사용)
   var factoryTravel = 0;
   // STAGE 02: 도시 통로를 용광로와 배관이 둘러싼 공업 지구로 전환
+  // 먼 쪽(a, 반폭 ha)에서 가까운 쪽(b, 반폭 hb)으로 굵어지는 띠를 사다리꼴 하나로 칠함
+  function pipeQuad(ctx, ax, ay, bx, by, nx, ny, ha, hb, color) {
+    ctx.fillStyle = color; ctx.beginPath();
+    ctx.moveTo(ax + nx * ha, ay + ny * ha); ctx.lineTo(bx + nx * hb, by + ny * hb);
+    ctx.lineTo(bx - nx * hb, by - ny * hb); ctx.lineTo(ax - nx * ha, ay - ny * ha);
+    ctx.closePath(); ctx.fill();
+  }
   function drawFactory(ctx, W, H, vx, vy, speed, t, roll, zoom) {
     factoryTravel += speed * 0.85;
     var f = W * 0.62 * (zoom || 1);
@@ -330,16 +337,17 @@ window.GDCity = (function () {
     ctx.fillStyle = floor; ctx.fillRect(-W, vy, W * 3, H * 2);
     // 도로 양쪽을 따라 달리는 굵은 송수관: 바닥 위에 그려 화면에서 확실히 보이게 한다.
     for (var pipeSide = -1; pipeSide <= 1; pipeSide += 2) {
+      ctx.lineCap = 'round';   //(예전 관 그리기에서 설정되던 값: 아래 플랜지/받침대 선이 그대로 보이게 유지)
       for (var pipe = 0; pipe < 4; pipe++) {
-        var pipeX = pipeSide * (1.48 + pipe * .18), pipeY = .10 + pipe * .17, pipeZ = 24, stepZ = .65;
-        while (pipeZ > .85) {
-          var nextZ = Math.max(.85, pipeZ - stepZ), ax = sx(pipeX, pipeZ), ay = sy(pipeY, pipeZ), bx = sx(pipeX, nextZ), by = sy(pipeY, nextZ);
-          var radius = f * (.078 + (pipe % 2) * .012) / ((pipeZ + nextZ) * .5);
-          ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(16,22,25,.95)'; ctx.lineWidth = radius * 1.9; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
-          ctx.strokeStyle = pipe % 2 ? 'rgba(107,145,148,.95)' : 'rgba(177,128,76,.98)'; ctx.lineWidth = radius * 1.25; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
-          ctx.strokeStyle = 'rgba(238,216,163,.82)'; ctx.lineWidth = Math.max(1.5, radius * .16); ctx.beginPath(); ctx.moveTo(ax - radius * .18, ay - radius * .18); ctx.lineTo(bx - radius * .18, by - radius * .18); ctx.stroke();
-          pipeZ = nextZ;
-        }
+        var pipeX = pipeSide * (1.48 + pipe * .18), pipeY = .10 + pipe * .17;
+        // (최적화) 관은 소실점으로 모이는 직선이고 굵기도 거리에 비례하므로, 예전처럼 토막마다 선을 긋지 않고
+        // 층(그림자 / 몸통 / 반사광)마다 사다리꼴 하나로 칠한다. 모양은 같고 그리기 횟수는 약 100분의 1.
+        var zFar = 24, zNear = .85, rK = f * (.078 + (pipe % 2) * .012);
+        var ax = sx(pipeX, zFar), ay = sy(pipeY, zFar), bx = sx(pipeX, zNear), by = sy(pipeY, zNear), rA = rK / zFar, rB = rK / zNear;
+        var dl = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / dl, ny = (bx - ax) / dl;
+        pipeQuad(ctx, ax, ay, bx, by, nx, ny, rA * .95, rB * .95, 'rgba(16,22,25,.95)');
+        pipeQuad(ctx, ax, ay, bx, by, nx, ny, rA * .625, rB * .625, pipe % 2 ? 'rgba(107,145,148,.95)' : 'rgba(177,128,76,.98)');
+        pipeQuad(ctx, ax - rA * .18, ay - rA * .18, bx - rB * .18, by - rB * .18, nx, ny, Math.max(.75, rA * .08), Math.max(.75, rB * .08), 'rgba(238,216,163,.82)');
         // 반복 플랜지와 안전색 밴드가 도로 쪽으로 다가온다.
         var flangeZ = 1.25 + ((factoryTravel * .9 + pipe * 2.6) % 3.2), fx = sx(pipeX, flangeZ), fy = sy(pipeY, flangeZ), fr = f * .09 / flangeZ;
         ctx.fillStyle = '#182024'; ctx.strokeStyle = 'rgba(255,181,79,.95)'; ctx.lineWidth = Math.max(2, fr * .16); ctx.beginPath(); ctx.ellipse(fx, fy, fr * .7, fr * .35, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
