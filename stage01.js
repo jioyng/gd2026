@@ -298,9 +298,9 @@ function joyUpdate(){
     if (joy.wentOut && dist < JOY_DEAD * 2){ joy.rearm = true; joy.wentOut = false; }
     var sector = Math.round(Math.atan2(dy, dx) / (Math.PI / 4));
     var d = JOY_DIRS[(sector + 8) % 8];
-    if (joy.rearm && dist > JOY_DEAD * 2.6){ joy.rearm = false; gdDirTap(d.code); }
+    if (joy.rearm && dist > JOY_DEAD * 2.6){ joy.rearm = false; gdDirTap(d.code, true); }
     if (joy.dir != d.code){
-        if (joy.dir == null) gdDirTap(d.code);   //같은 방향을 빠르게 두 번 밀면 회피
+        if (joy.dir == null) gdDirTap(d.code, true);   //같은 방향을 빠르게 두 번 밀면 회피
         //방향이 바뀌면 이전 관성을 없애서 바로 반응하도록
         pmovex = 0;
         pmovey = 0;
@@ -915,6 +915,7 @@ function gdPlayerSpeed(){ return (PLAYER_BASE_SPEED + powerLevel * PLAYER_SPEED_
 
 //////////////////회피(대시): 같은 방향을 빠르게 두 번 -> 그 방향으로 순간 회피(잠깐 무적 + 잔상)
 var DASH_DIST = 230, DASH_FRAMES = 8, DASH_WINDOW = 32;   //(쉽게) 32프레임(약 0.65초) 안에 같은(비슷한) 방향 두 번
+var DASH_TOUCH_M_MS = 500;   //스마트폰 터치 + 남성 기체(01)만: 두 번 입력 간격 0.50초(실제 시간, 게임 프레임 수와 무관) -> 덜 민감하게
 var dash = null, dashGhosts = [];
 var dashInvulUntil = 0;
 var lastDirTap = { code: null, t: -99 };
@@ -927,13 +928,13 @@ function gdSameDir(c1, c2){
     var la = Math.hypot(a[0], a[1]), lb = Math.hypot(b[0], b[1]);
     return (a[0] * b[0] + a[1] * b[1]) / (la * lb) > 0.65;   //약 50도 안
 }
-function gdDirTap(code){
+function gdDirTap(code, touch){
     if (code == null || !CODE_WAY[code] || status != 2 || player_size > 140) return;   //출격 중에는 회피 안 함
-    if (lastDirTap.code != null && gdSameDir(lastDirTap.code, code) && gameTime - lastDirTap.t <= DASH_WINDOW){   //(쉽게) 옆 방향(약 50도 안)도 같은 방향으로 봄
+    if (lastDirTap.code != null && gdSameDir(lastDirTap.code, code) && (touch && !FEM ? performance.now() - lastDirTap.ms <= DASH_TOUCH_M_MS : gameTime - lastDirTap.t <= DASH_WINDOW)){   //(쉽게) 옆 방향(약 50도 안)도 같은 방향으로 봄
         gdDash(CODE_WAY[code]);
         lastDirTap = { code: null, t: -99 };
     } else {
-        lastDirTap = { code: code, t: gameTime };
+        lastDirTap = { code: code, t: gameTime, ms: performance.now() };
     }
 }
 function gdDash(way){
@@ -10126,7 +10127,7 @@ function clickCanvas(event, as_gb) {
     //방향키를 같은 방향으로 빠르게 두 번 누르면 회피
     if (as_gb == 4 && !ONE_HAND){
         var dps = [directonUp, directonDown, directonLeft, directonRight, directonUpLeft, directonUpRight, directonDownLeft, directonDownRight];
-        if (dps.some(function(pp){ return Context.isPointInPath(pp, x, y); })) gdDirTap(isKeyCode);
+        if (dps.some(function(pp){ return Context.isPointInPath(pp, x, y); })) gdDirTap(isKeyCode, true);
     }
 
     //레이져 버튼 터치
