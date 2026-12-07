@@ -46,7 +46,8 @@
             if(v&&ot%4===0)s3Embers(v.gx+rnd(-1,1)*v.gr,v.gy+rnd(-1,1)*v.gr,v.gr*.2,1,'200,235,255',.6);
             if(ot===0)snd(window.warp_sound);
             if(ot===GATE_OPEN&&v){s3Flash(v.gx,v.gy,.75,'190,225,255');s3Ring(v.gx,v.gy,v.gr*4,14,'200,235,255',34);}}
-        if(g.t===GATE_WAIT+GATE_OPEN+30){gdFinalStage=false;gdVictoryStart();}
+        //승리 연출 중에도 gdFinalStage 를 켜 둠: 끄면 일반 적이 한꺼번에 다시 나와 승리(-> 메인화면)를 방해함
+        if(g.t===GATE_WAIT+GATE_OPEN+30){gdFinalStage=true;clearMinions(null);eBullets=[];eLasers=[];gdVictoryStart();}
         if(g.t>GATE_WAIT+GATE_OPEN+30)s3Gate=null;   //(게이트는 열린 채로)
     }
 
@@ -499,7 +500,10 @@
         return baseMinor.apply(this,arguments);
     };
     var basePos=gdEnemyPosition;
-    gdEnemyPosition=function(e){if(e){if(e.enemy_type==17){debrisUpdate(e);return 'handled';}if(e.enemy_type==18){midUpdate(e);return 'handled';}if(e.enemy_type==19){bossUpdate(e);return 'handled';}}return basePos.apply(this,arguments);};
+    //최종 보스가 쓰러지기 시작한 뒤(폭발 -> 게이트 -> 승리)에는 조무래기를 계속 지워 둠
+    //(지운 적도 옛 이동 코드가 null 위치에 숫자를 더해 되살려 놓으므로, 여기서 이동까지 건너뜀)
+    function s3Endgame(){return gdStage>=3&&((boss&&boss.dying)||s3Gate||gdVictory);}
+    gdEnemyPosition=function(e){if(e&&e.enemy_type!=19&&s3Endgame()){e.enemyy=null;e.gdRect=null;e.gdSentry=null;e.gdDebris=null;return 'handled';}if(e){if(e.enemy_type==17){debrisUpdate(e);return 'handled';}if(e.enemy_type==18){midUpdate(e);return 'handled';}if(e.enemy_type==19){bossUpdate(e);return 'handled';}}return basePos.apply(this,arguments);};
     var baseDamage=damageEnemy;
     damageEnemy=function(e,dmg){
         if(e&&e.enemy_type==17){var r=e.gdRect;minorDamage(e,dmg);if(!e.gdSentry&&e.gdDebris){e.gdDebris=null;if(r){gameScore=parseInt(gameScore)+90;if(fx())fx().boom(r.x+r.w/2,r.y+r.h/2,r.w*.8,false);if(Math.random()<.2&&fx())fx().dropCapsule(r.x+r.w/2,r.y+r.h/2);}}return;}
