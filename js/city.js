@@ -574,7 +574,7 @@ window.GDCity = (function () {
     ctx.restore();   //카메라 기울기 끝
   }
 
-  // ===== 스테이지 03: 콜로니 중앙 코어 접근 통제 구역 =====
+  // ===== 스테이지 03: 콜로니 코어 통제 구역 =====
   // 원인 모를 사고로 불타는 어두운 구역. 도로 끝은 거대한 원형 게이트(격벽)로 막혀 있고,
   // 양옆 통제 시설은 부서져 곳곳이 불타며, 멀리서 파괴 잔해가 떠다닌다.
   // (성능) 먼 도시 실루엣·불빛·연기는 미리 그려 둔 그림을 쓰고, 매 프레임 그리는 횟수를 적게 유지.
@@ -780,7 +780,29 @@ window.GDCity = (function () {
     ctx.restore();
     var gi = coreGate();
     ctx.fillStyle = '#060406'; ctx.beginPath(); ctx.arc(gcx, gcy, G * 1.04, 0, Math.PI * 2); ctx.fill();
-    if (gi) ctx.drawImage(gi, gcx - G, gcy - G, G * 2, G * 2);
+    var gOpen = window.__gdCoreGateOpen || 0;   // 최종 보스 격파 뒤 게이트 개방 (0 닫힘 -> 1 활짝)
+    if (gOpen > 0) {
+      // 문 너머의 빛 (열릴수록 밝게)
+      ctx.save(); ctx.beginPath(); ctx.arc(gcx, gcy, G * 1.03, 0, Math.PI * 2); ctx.clip();
+      var lg = ctx.createRadialGradient(gcx, gcy, 0, gcx, gcy, G * 1.05);
+      lg.addColorStop(0, 'rgba(255,255,255,' + Math.min(1, gOpen * 1.3) + ')'); lg.addColorStop(0.45, 'rgba(190,230,255,' + (0.85 * gOpen) + ')'); lg.addColorStop(1, 'rgba(80,140,255,' + (0.5 * gOpen) + ')');
+      ctx.fillStyle = lg; ctx.fillRect(gcx - G * 1.1, gcy - G * 1.1, G * 2.2, G * 2.2);
+      if (gi) {   // 문짝이 좌우로 갈라져 열림
+        var slide = G * 1.06 * gOpen * gOpen * (3 - 2 * gOpen), gsz = gi.width;
+        ctx.drawImage(gi, 0, 0, gsz / 2, gsz, gcx - G - slide, gcy - G, G, G * 2);
+        ctx.drawImage(gi, gsz / 2, 0, gsz / 2, gsz, gcx + slide, gcy - G, G, G * 2);
+        if (gOpen < 1) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(200,235,255,' + (0.9 - 0.5 * gOpen) + ')'; ctx.fillRect(gcx - slide - G * 0.02, gcy - G, slide * 2 + G * 0.04, G * 2); }   // 갈라진 틈의 빛
+      }
+      ctx.restore();
+      // 게이트에서 쏟아지는 빛줄기 (도로 위로)
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (k = 0; k < 10; k++) {
+        var ba = k / 10 * Math.PI * 2 + t * 0.004 + Math.sin(t * 0.02 + k) * 0.05, bl = G * (2.6 + (k % 3) * 0.8) * gOpen, bw = 0.06 + (k % 2) * 0.04;   // 게이트 둘레로 퍼지는 후광
+        ctx.globalAlpha = 0.12 * gOpen * (0.8 + 0.2 * Math.sin(t * 0.1 + k * 1.7)); ctx.fillStyle = 'rgb(190,225,255)';
+        ctx.beginPath(); ctx.moveTo(gcx, gcy); ctx.lineTo(gcx + Math.cos(ba - bw) * bl, gcy + Math.sin(ba - bw) * bl); ctx.lineTo(gcx + Math.cos(ba + bw) * bl, gcy + Math.sin(ba + bw) * bl); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    } else if (gi) ctx.drawImage(gi, gcx - G, gcy - G, G * 2, G * 2);
     ctx.strokeStyle = 'rgba(150,120,130,.55)'; ctx.lineWidth = Math.max(2, G * 0.035); ctx.beginPath(); ctx.arc(gcx, gcy, G * 1.02, 0, Math.PI * 2); ctx.stroke();
     // 게이트 둘레 경고등 (차례로 깜빡) + 가운데 붉은 코어 빛
     ctx.globalCompositeOperation = 'lighter';

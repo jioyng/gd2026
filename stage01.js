@@ -443,7 +443,7 @@ try {
     if (gdInitialParams.get('stage') === '2' || gdInitialParams.get('boss') === 'centipede' || gdInitialParams.get('boss') === 'final' || gdInitialParams.get('boss') === 'fusion') gdInitialStage = 2;
     if (gdInitialParams.get('stage') === '3' || gdInitialParams.get('boss') === 's3mid' || gdInitialParams.get('boss') === 's3final') gdInitialStage = 3;   //스테이지 03 바로 시작 (테스트: ?stage=3, ?boss=s3mid, ?boss=s3final)
 } catch (e) {}
-var gdStage = gdInitialStage, GD_STAGES = ['R-13 도시구역', 'R-14 공업 지구', 'R-15 중앙 코어구역'];
+var gdStage = gdInitialStage, GD_STAGES = ['R-13 도시구역', 'R-14 공업 지구', 'R-15 코어 통제 구역'];
 function gdLevel(){ return Math.min(6, Math.floor(gameTime / 2400) + (gdStage - 1)); }   //약 48초마다 1단계 (초반을 길고 쉽게)
 //적 한 마리가 한 번에 쏘는 총알 수: 처음 2발에서 레벨마다 1발씩, 원래 최대치까지
 function gdBulletCap(max){ return Math.max(1, Math.min(max, 2 + gdLevel())); }
