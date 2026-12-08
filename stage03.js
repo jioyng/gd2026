@@ -435,7 +435,7 @@
         b.at++;var done=false,mz=bossPt(MUZZLE);
         if(b.atk==='cannon'||(b.atk==='combo'&&b.at<=1)){
             //캐논 레이저: 충전(조준선이 따라오다 마지막에 고정) -> 화면을 가르는 거대한 붉은 빛줄기 (맞으면 큰 피해)
-            if(b.at===1){var ch=b.rage?58:76;b.cFire=b.surge?104:76;eLasers.push({owner:null,big:true,wave:true,posFn:function(){return boss&&!boss.dying?bossPt(MUZZLE):null;},t:0,ang:null,hit:false,w:(b.rage?165:142)*(b.surge?1.35:1),ch:ch,fire:b.cFire,rgb:'255,40,80'});gdEnemySfx('lcharge');b.chargeEnd=ch;popText.push({x:mz.x,y:mz.y-40,text:'ANNIHILATION CANNON',t:0,col:'#ff5a7a'});}
+            if(b.at===1){var ch=b.rage?58:76;b.cFire=b.surge?104:76;eLasers.push({owner:null,big:true,wave:true,dmg:3,posFn:function(){return boss&&!boss.dying?bossPt(MUZZLE):null;},t:0,ang:null,hit:false,w:(b.rage?165:142)*(b.surge?1.35:1),ch:ch,fire:b.cFire,rgb:'255,40,80'});gdEnemySfx('lcharge');b.chargeEnd=ch;popText.push({x:mz.x,y:mz.y-40,text:'ANNIHILATION CANNON',t:0,col:'#ff5a7a'});}
             if(b.at===b.chargeEnd){camKick=Math.max(camKick||0,b.surge?1.3:.9);shakeUntil=Math.max(shakeUntil||0,gameTime+(b.surge?60:40));try{gdVibrate(300);}catch(err){}}
             //발사 순간 포구에서 퍼지는 탄막 고리 (폭주 땐 두 겹 더)
             var rings=b.surge?[0,14,28]:(b.rage?[0]:[]);

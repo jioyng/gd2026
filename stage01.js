@@ -619,7 +619,7 @@ function beamHitsPlayer(x0, y0, x1, y1, w){
 //적 레이저 + 전함 대공 레이저 (owner 가 없으면 x,y 고정 위치에서 쏨)
 function eLasersUpdate(){
     if (status != 2){ eLasers = []; return; }
-    var c = Context, hitOwner = null, hitAny = false, hitWave = false;
+    var c = Context, hitOwner = null, hitAny = false, hitWave = false, hitDmg = 1;
     for (var i = eLasers.length - 1; i >= 0; i--){
         var L = eLasers[i]; L.t++;
         if (L.owner){
@@ -635,10 +635,10 @@ function eLasersUpdate(){
         var k = (L.t - L.ch) / L.fire;
         var end = drawBeam(c, L.x, L.y, L.ang, 2400, L.w, false, k, L.rgb);
         if (L.wave) drawWaveRipples(c, L.x, L.y, L.ang, L.w, L.t - L.ch, L.rgb);
-        if (!L.hit && beamHitsPlayer(L.x, L.y, end.x1, end.y1, L.w)){ L.hit = true; hitAny = true; hitOwner = L.owner || hitOwner; if (L.wave) hitWave = true; }
+        if (!L.hit && beamHitsPlayer(L.x, L.y, end.x1, end.y1, L.w)){ L.hit = true; hitAny = true; hitOwner = L.owner || hitOwner; if (L.wave) hitWave = true; hitDmg = Math.max(hitDmg, L.dmg || (L.wave ? 2 : 1)); }
         if (L.t >= L.ch + L.fire) eLasers.splice(i, 1);
     }
-    if (hitAny){ var pc2 = playerCenter(); burst(pc2.x, pc2.y, '255,120,120', 14); hitPlayerBy(hitOwner); if (hitWave && player_life > 1){ player_life--; popText.push({ x: pc2.x, y: pc2.y - 80, text: 'CRITICAL!', t: 0, col: '#d9a8ff' }); } }   //파동포는 에너지 2칸
+    if (hitAny){ var pc2 = playerCenter(); burst(pc2.x, pc2.y, '255,120,120', 14); hitPlayerBy(hitOwner); if (hitDmg > 1 && player_life > 1){ for (var dd = 1; dd < hitDmg && player_life > 1; dd++) player_life--; popText.push({ x: pc2.x, y: pc2.y - 80, text: 'CRITICAL!', t: 0, col: '#d9a8ff' }); } }   //파동포는 에너지 2칸, L.dmg 가 있으면 그만큼 (최종 보스 캐논 = 3칸)
 }
 //플레이어가 총알에 맞음 -> 원래 게임의 피격 처리 사용
 function hitPlayerBy(owner){
