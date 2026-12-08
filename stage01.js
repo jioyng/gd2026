@@ -635,10 +635,17 @@ function eLasersUpdate(){
         var k = (L.t - L.ch) / L.fire;
         var end = drawBeam(c, L.x, L.y, L.ang, 2400, L.w, false, k, L.rgb);
         if (L.wave) drawWaveRipples(c, L.x, L.y, L.ang, L.w, L.t - L.ch, L.rgb);
-        if (!L.hit && beamHitsPlayer(L.x, L.y, end.x1, end.y1, L.w)){ L.hit = true; hitAny = true; hitOwner = L.owner || hitOwner; if (L.wave) hitWave = true; hitDmg = Math.max(hitDmg, L.dmg || (L.wave ? 2 : 1)); }
+        //grazeDmg 가 있는 레이저(최종 보스 캐논): 눈에 보이는 빛줄기 폭 전체가 판정. 중심부(정통)는 dmg 칸, 가장자리(스침)는 grazeDmg 칸
+        if (!L.hit && L.grazeDmg && beamHitsPlayer(L.x, L.y, end.x1, end.y1, L.w * 2)){
+            var gpx = playerX + playerWidth / 2, gpy = playerY + playerHeight * 0.5, gd = segDist(gpx, gpy, L.x, L.y, end.x1, end.y1);
+            L.hit = true; hitAny = true; hitOwner = L.owner || hitOwner; hitWave = true;
+            var core = gd < L.w * 0.45 + playerWidth * 0.18;
+            hitDmg = Math.max(hitDmg, core ? (L.dmg || 2) : L.grazeDmg);
+        } else if (!L.hit && !L.grazeDmg && beamHitsPlayer(L.x, L.y, end.x1, end.y1, L.w)){ L.hit = true; hitAny = true; hitOwner = L.owner || hitOwner; if (L.wave) hitWave = true; hitDmg = Math.max(hitDmg, L.dmg || (L.wave ? 2 : 1)); }
         if (L.t >= L.ch + L.fire) eLasers.splice(i, 1);
     }
-    if (hitAny){ var pc2 = playerCenter(); burst(pc2.x, pc2.y, '255,120,120', 14); hitPlayerBy(hitOwner); if (hitDmg > 1 && player_life > 1){ for (var dd = 1; dd < hitDmg && player_life > 1; dd++) player_life--; popText.push({ x: pc2.x, y: pc2.y - 80, text: 'CRITICAL!', t: 0, col: '#d9a8ff' }); } }   //파동포는 에너지 2칸, L.dmg 가 있으면 그만큼 (최종 보스 캐논 = 3칸)
+    if (hitAny){ var pc2 = playerCenter(); burst(pc2.x, pc2.y, '255,120,120', 14); var lifeBefore = player_life; hitPlayerBy(hitOwner); if (player_life == lifeBefore && player_life > 1) player_life--;   //(맞힌 주인이 없어 기본 피해가 안 들어간 경우에도 1칸)
+        if (hitDmg > 1 && player_life > 1){ for (var dd = 1; dd < hitDmg && player_life > 1; dd++) player_life--; popText.push({ x: pc2.x, y: pc2.y - 80, text: 'CRITICAL!', t: 0, col: '#d9a8ff' }); } }   //파동포는 에너지 2칸, L.dmg 가 있으면 그만큼 (최종 보스 캐논 = 3칸)
 }
 //플레이어가 총알에 맞음 -> 원래 게임의 피격 처리 사용
 function hitPlayerBy(owner){
