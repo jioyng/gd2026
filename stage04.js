@@ -377,18 +377,22 @@
             //걸을 때 몸이 들썩이고 좌우로 살짝 흔들림 (그림 한 장이라도 살아 움직이는 느낌)
             var mv=Math.min(1,(b.speed||0)*.8+.25);b.bob=-Math.abs(Math.sin(b.wp))*b.s*.022*mv;b.sway=Math.sin(b.wp)*.035*mv;
             b.turnK+=(b.turnT-b.turnK)*.12;}
-        drawRex(c,b,1);
+        drawRex(c,b,1);rexWavesTick(b,e,c,pc);
         if(b.phase==='fight'){var hh=b.s;K.setRect(b,e,b.x+b.dir*hh*.08-hh*.55,b.y-hh*1.02,hh*1.1,hh*.85);}
         else{e.gdRect=null;e.enemyx=-9999;e.enemyy=-9999;e.enemyw=1;e.enemyh=1;}
         K.gauge(b,'TYRANT REX','#8a1c30','#b05aff');
     }
     function bossAttack(b,e,pc,w,h){
         b.at++;var done=false,m=rexPt(REX_MOUTH);
-        if(b.atk==='breath'){   //화염 브레스: 입을 벌리고 불을 모으다 화면을 가르는 거대한 불줄기 (정통 4칸, 스침 2칸)
-            if(b.at===1){var ch=b.rage?60:74;b.chargeEnd=ch;b.bFire=b.surge?96:72;eLasers.push({owner:null,big:true,wave:true,dmg:4,grazeDmg:2,posFn:function(){return boss&&!boss.dying?rexPt(REX_MOUTH):null;},t:0,ang:null,hit:false,w:(b.rage?160:140)*(b.surge?1.3:1)*Math.max(.45,Math.min(1,b.z)),ch:ch,fire:b.bFire,rgb:'255,50,120'});gdEnemySfx('lcharge');popText.push({x:m.x,y:m.y-40,text:'INFERNO BREATH',t:0,col:'#ff5a9a'});}
+        if(b.atk==='breath'){   //초음파 포효: 입을 벌리고 기운을 모았다가 포효하며 부채꼴 초음파를 연달아 쏨 (가운데 맞으면 2칸, 가장자리 1칸)
+            if(b.at===1){var ch=b.rage?50:62;b.chargeEnd=ch;b.bFire=b.surge?84:64;gdEnemySfx('lcharge');popText.push({x:m.x,y:m.y-40,text:'SONIC ROAR',t:0,col:'#d9a8ff'});}
             b.mouth=Math.min(1,b.at/(b.chargeEnd*.6));
-            if(b.at===b.chargeEnd){camKick=Math.max(camKick||0,b.surge?1.2:.9);shakeUntil=Math.max(shakeUntil||0,gameTime+(b.surge?60:40));try{gdVibrate(300);}catch(err){}}
-            var rings=b.surge?[0,16]:(b.rage?[0]:[]);for(var ri=0;ri<rings.length;ri++)if(b.at===b.chargeEnd+rings[ri]){var nr=b.surge?18:14,a0=Math.random()*Math.PI*2;for(var j=0;j<nr;j++)eShoot(e,m.x,m.y,a0+j/nr*Math.PI*2,3.3,'spread');gdEnemySfx('spread');}
+            if(b.at===b.chargeEnd){rexRoar(true);b.sAng=angTo(m.x,m.y,pc.x,pc.y);camKick=Math.max(camKick||0,b.surge?1.1:.8);shakeUntil=Math.max(shakeUntil||0,gameTime+b.bFire);try{gdVibrate(300);}catch(err){}popText.push({x:m.x,y:m.y-60,text:'GRAAAOOH!!',t:0,col:'#ffb0ff'});}
+            if(b.at>=b.chargeEnd&&b.at<=b.chargeEnd+b.bFire){var gapW=b.rage?6:8;
+                b.sAng+=Math.max(-.012,Math.min(.012,angTo(m.x,m.y,pc.x,pc.y)-b.sAng));   //천천히 플레이어 쪽으로 고개를 돌림
+                if((b.at-b.chargeEnd)%gapW===0){b.waves=b.waves||[];b.waves.push({x:m.x,y:m.y,a:b.sAng,r:b.s*.15,v:(5.5+(b.rage?1:0))*Math.max(.6,Math.min(1.2,b.z)),span:b.surge?.6:.46,hit:false,life:0});}
+                if((b.at-b.chargeEnd)%20===0&&b.at>b.chargeEnd)K.ring(m.x,m.y,b.s*.5,Math.max(3,b.s*.03),'230,200,255',16);}   //입 앞의 공기 떨림
+            var rings=b.surge?[0,24]:(b.rage?[0]:[]);for(var ri=0;ri<rings.length;ri++)if(b.at===b.chargeEnd+rings[ri]){var nr=b.surge?18:14,a0=Math.random()*Math.PI*2;for(var j=0;j<nr;j++)eShoot(e,m.x,m.y,a0+j/nr*Math.PI*2,3.3,'spread');gdEnemySfx('spread');}
             if(b.at>b.chargeEnd+b.bFire+2)done=true;}
         else if(b.atk==='roar'){   //포효: 입을 벌리고 충격파 고리 + 탄막 고리 여러 겹
             b.mouth=b.at<20?b.at/20:1;var n=b.surge?4:(b.rage?3:2);
@@ -526,6 +530,20 @@
         //휘두른 자리의 잔상
         c.strokeStyle='rgba(255,180,140,.35)';c.lineWidth=b.s*.05;c.beginPath();var rt=p[0];for(var k=0;k<=8;k++){var aa=b.tailA-b.tailV*.1*k/8*3,rr2=b.s*1.4*(b.tailK||1);var qx=rt.x+Math.cos(aa)*rr2,qy=rt.y+Math.sin(aa)*rr2*.55;k?c.lineTo(qx,qy):c.moveTo(qx,qy);}c.stroke();
         c.restore();}
+    //초음파: 입에서 부채꼴 호가 퍼져 나감. 호 위에 닿으면 피해 (가운데 2칸, 가장자리 1칸)
+    function rexWavesTick(b,e,c,pc){
+        if(!b.waves||!b.waves.length)return;var big=Math.max(W(),H())*1.3;c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
+        for(var i=b.waves.length-1;i>=0;i--){var wv=b.waves[i];wv.life++;wv.r+=wv.v;var span=wv.span*(1+wv.r/big*.4);
+            if(wv.r>big){b.waves.splice(i,1);continue;}
+            var fade=Math.min(1,wv.life/6)*(1-wv.r/big),th=Math.max(3,b.s*.05)*(1+wv.r/big*1.5);
+            for(var k=0;k<3;k++){c.strokeStyle='rgba('+(k===1?'255,240,255':'200,150,255')+','+(fade*(k===1?.85:.35))+')';c.lineWidth=k===1?th*.45:th*1.4;c.beginPath();c.arc(wv.x,wv.y,wv.r+(k-1)*th*.9,wv.a-span,wv.a+span);c.stroke();}
+            c.strokeStyle='rgba(255,255,255,'+(fade*.25)+')';c.lineWidth=1;c.beginPath();c.arc(wv.x,wv.y,wv.r-th*2.2,wv.a-span*.8,wv.a+span*.8);c.stroke();   //공기 일그러짐
+            if(!wv.hit&&K.canHitPlayer()){var dx=pc.x-wv.x,dy=pc.y-wv.y,dd=Math.hypot(dx,dy),da=Math.atan2(dy,dx)-wv.a;da=Math.atan2(Math.sin(da),Math.cos(da));
+                if(Math.abs(dd-wv.r)<th+playerWidth*.2&&Math.abs(da)<span){wv.hit=true;var lb=player_life;hitPlayerBy(e);if(player_life===lb&&player_life>1)player_life--;
+                    if(Math.abs(da)<span*.35&&player_life>1){player_life--;popText.push({x:pc.x,y:pc.y-80,text:'SONIC HIT!',t:0,col:'#d9a8ff'});}
+                    K.ring(pc.x,pc.y,b.s*.6,6,'220,180,255',16);camKick=Math.max(camKick||0,.6);shakeUntil=Math.max(shakeUntil||0,gameTime+18);}}}
+        c.restore();
+    }
     //물을 밟고 선 다리: 다리 둘레의 물거품, 퍼지는 물결 고리, 물에 비친 어두운 그림자
     function rexWade(c,b,h,wl){
         var tk=b.turnK==null?1:b.turnK,legs=[.24,.62];c.save();
@@ -542,13 +560,13 @@
         if(b.tailA!=null&&!b.dying&&Math.sin(b.tailA)<.25)drawTail(c,b);   //꼬리가 몸 뒤쪽에 있을 땐 몸보다 먼저
         var wl=b.y+(b.bob||0)-h*.09;c.save();c.beginPath();c.rect(-9999,-9999,99999,wl+9999);c.clip();   //발은 강물에 잠김
         c.save();c.globalAlpha=alpha;c.translate(b.x+(b.jx||0),b.y+(b.jy||0)+(b.bob||0));var rot=(b.tilt||0)+(b.dying?0:(b.sway||0));if(rot)c.rotate(rot*b.dir);c.scale(b.dir*h*(b.turnK==null?1:b.turnK),h);
-        if(rexImg){c.drawImage(rexImg,-REX_IW/2,-REX_IH,REX_IW,REX_IH);if(rexGlow){c.globalCompositeOperation='lighter';c.globalAlpha=alpha*(.28+.16*Math.sin(b.t*.08)+(b.rage?.15:0));c.drawImage(rexGlow,-REX_IW/2,-REX_IH,REX_IW,REX_IH);c.globalAlpha=alpha;c.globalCompositeOperation='source-over';}var mo2=b.mouth||0;if(mo2>.05){c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,mo2);c.drawImage(bulletSprite('255,60,130'),REX_MOUTH[0]-.15,REX_MOUTH[1]-.12,.3,.24);c.globalAlpha=1;c.globalCompositeOperation='source-over';}}else rexBody(c,b,b.t);
+        if(rexImg){c.drawImage(rexImg,-REX_IW/2,-REX_IH,REX_IW,REX_IH);if(rexGlow){c.globalCompositeOperation='lighter';c.globalAlpha=alpha*(.28+.16*Math.sin(b.t*.08)+(b.rage?.15:0));c.drawImage(rexGlow,-REX_IW/2,-REX_IH,REX_IW,REX_IH);c.globalAlpha=alpha;c.globalCompositeOperation='source-over';}var mo2=b.mouth||0;if(mo2>.05){c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,mo2);c.drawImage(bulletSprite('210,150,255'),REX_MOUTH[0]-.15,REX_MOUTH[1]-.12,.3,.24);c.globalAlpha=1;c.globalCompositeOperation='source-over';}}else rexBody(c,b,b.t);
         c.restore();c.restore();
         if(!b.dying||b.dying<REX_IMP)rexWade(c,b,h,wl);
         if(b.tailA!=null&&!b.dying&&Math.sin(b.tailA)>=.25)drawTail(c,b);   //꼬리가 앞쪽(화면 아래)으로 휘둘릴 땐 몸 위에
         //미사일 예고: 등 판이 주황빛
         if(b.atk==='missiles'&&b.at<26){c.save();c.globalCompositeOperation='lighter';for(var i=0;i<REX_PLATES.length;i++){var p=rexPt(REX_PLATES[i]),r=h*.05*(Math.floor(b.t/3)%2?1:.75);c.drawImage(bulletSprite('255,150,50'),p.x-r,p.y-r,r*2,r*2);}c.restore();}
-        if(b.atk==='breath'&&b.at<(b.chargeEnd||0)){var m=rexPt(REX_MOUTH),q=b.at/b.chargeEnd,cr=h*(.04+.12*q);c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.6+.4*Math.sin(b.t*.8);c.drawImage(bulletSprite('255,60,130'),m.x-cr*2,m.y-cr*2,cr*4,cr*4);c.restore();}
+        if(b.atk==='breath'&&b.at<(b.chargeEnd||0)){var m=rexPt(REX_MOUTH),q=b.at/b.chargeEnd,cr=h*(.04+.12*q);c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.6+.4*Math.sin(b.t*.8);c.drawImage(bulletSprite('210,150,255'),m.x-cr*2,m.y-cr*2,cr*4,cr*4);c.restore();}
         if(b.hit>0){b.hit--;c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.2;c.drawImage(bulletSprite('255,240,220'),b.x-h*.6,b.y-h*1.05,h*1.2,h*.95);c.restore();}
         if(b.surge&&b.atk&&!b.dying){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.18+.12*Math.sin(b.t*.9);c.drawImage(bulletSprite('255,90,30'),b.x-h*.8,b.y-h*1.15,h*1.6,h*1.2);c.restore();if(b.t%4===0)K.arcs(b.x,b.y-h*.6,h*.5,1,'255,160,80');}
         if(b.dying&&b.dying<REX_BOOM){var hk=b.dying>REX_IMP?(b.dying-REX_IMP)/(REX_BOOM-REX_IMP):.15+.2*Math.random();c.save();c.globalCompositeOperation='lighter';c.globalAlpha=hk;c.drawImage(bulletSprite(PAL_REX.m),b.x-h*.8,b.y-h*1.1,h*1.6,h*1.15);c.restore();}
