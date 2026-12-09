@@ -343,29 +343,31 @@ window.GDMusic = (function () {
         if (sec == 7 && pos == 8) I.riser(c, o, t, sd * 8, 0.12, rv);
       }
     },
-    //스테이지 04 자연 지구: D장조 140bpm, 밝고 모험적인 느낌. 통통 튀는 피치카토 + 숲속 새소리 같은 종,
-    //넓게 펼쳐지는 현악, 후반엔 영웅적인 금관 주제와 합창 (하지만 전투곡이라 북은 힘차게)
+    //스테이지 04 자연 지구: D단조 168bpm, 빠르고 박진감 있게. 쉴 새 없는 4박 킥 + 16분 분산화음,
+    //옥타브로 튀는 베이스, 금관 엇박 찌르기, 타이코·탐 연타, 후반엔 영웅적인 금관 주제와 합창
     nature: {
-      bpm: 140, vol: 0.5, tone: 6800,
-      chords: [[38, 'M'], [45, 'M'], [47, 'm'], [43, 'M'], [38, 'M'], [42, 'm'], [43, 'M'], [45, 'M']],   // D A Bm G D F#m G A
+      bpm: 168, vol: 0.52, tone: 7000,
+      chords: [[38, 'm'], [46, 'M'], [48, 'M'], [45, 'm'], [38, 'm'], [43, 'm'], [46, 'M'], [45, 'M']],   // Dm Bb C Am Dm Gm Bb A
       step: function (c, o, rv, t, s, sd) {
         var bar = Math.floor(s / 16), pos = s % 16, sec = bar % 8, ch = this.chords[sec], root = ch[0], late = sec >= 4;
-        if (pos == 0 || pos == 8) I.kick(c, o, t, 0.8);
-        if (pos == 11) I.kick(c, o, t, 0.5);
-        if (pos == 4 || pos == 12) I.snare(c, o, t, 0.36, rv);
-        if (pos == 0) I.taiko(c, o, t, 0.4, rv, 70);
-        if (pos % 4 == 0 || pos == 6 || pos == 14) I.cbass(c, o, t, midi(root - 12 + (pos == 6 || pos == 14 ? 7 : 0)), sd * 1.8, pos % 8 == 0 ? 0.22 : 0.15);
-        var arp = [0, 7, 12, 16, 19, 16, 12, 7];   //통통 튀는 분산화음
-        var third = ch[1] == 'm' ? 15 : 16;
-        if (pos % 2 == 0) I.spic(c, o, t, midi(root + 12 + (arp[pos / 2] == 16 ? third : arp[pos / 2])), sd * 1.3, 0.06, rv);
-        if ((pos == 3 || pos == 7 || pos == 13) && sec % 2 == 1) I.bell(c, o, t, midi(root + 31 + (pos == 7 ? 2 : 0)), 0.022, rv);   //숲속 새소리처럼 높은 종
-        if (pos == 0) I.strings(c, o, t, F(tones(ch, 0)), sd * 16, 0.03, rv, 2000);
-        if (late && pos == 0) I.choir(c, o, t, F(tones(ch, 12)), sd * 16, 0.045, rv);
+        if (pos % 4 == 0) I.kick(c, o, t, 0.95);   //쉴 새 없는 4박 킥
+        if (pos == 14 || (late && pos == 7)) I.kick(c, o, t, 0.6);
+        if (pos == 4 || pos == 12) I.snare(c, o, t, 0.5, rv);
+        if (pos == 15 || pos == 9) I.snare(c, o, t, 0.14, rv);   //잔 스네어
+        if (pos == 0 || (late && pos == 8)) I.taiko(c, o, t, 0.5, rv, 66);
+        I.cbass(c, o, t, midi(root - 12 + (pos % 4 == 2 ? 12 : 0)), sd * 0.9, pos % 4 == 0 ? 0.24 : 0.15);   //옥타브로 튀는 베이스
+        var third = ch[1] == 'm' ? 3 : 4, arp = [0, 7, 12, third + 12, 19, third + 12, 12, 7, 0, 7, 12, third + 12, 24, 19, 12, 7];
+        I.spic(c, o, t, midi(root + 12 + arp[pos]), sd * 0.9, pos % 4 == 0 ? 0.075 : 0.05, rv);   //16분 분산화음
+        if (pos == 0) I.strings(c, o, t, F(tones(ch, 0)), sd * 16, 0.034, rv, 2600);
+        if (pos == 0 || pos == 3 || pos == 6 || pos == 10) I.brass(c, o, t, F(tones(ch, -12)), sd * (pos == 10 ? 2 : 1.2), 0.04, rv);   //엇박 금관 찌르기
+        if (late && pos == 0) I.choir(c, o, t, F(tones(ch, 12)), sd * 16, 0.05, rv);
         if (late) {   //영웅적인 금관 주제
-          var mel = { 0: 7, 6: 9, 8: 12, 12: 11 };
-          if (mel[pos] != null) I.brass(c, o, t, [midi(root + 12 + mel[pos])], sd * (pos == 8 ? 4 : 3), 0.045, rv);
+          var mel = { 0: 12, 3: 10, 6: 12, 8: 15, 11: 14, 12: 12, 14: 10 };
+          if (mel[pos] != null) I.brass(c, o, t, [midi(root + 12 + mel[pos])], sd * (pos == 8 ? 3 : 2), 0.05, rv);
         }
-        if (sec == 7 && pos == 8) I.riser(c, o, t, sd * 8, 0.1, rv);
+        if ((pos == 2 || pos == 10) && sec % 2 == 1) I.bell(c, o, t, midi(root + 31), 0.02, rv);
+        if (sec % 4 == 3 && pos >= 12) I.tom(c, o, t, 0.2 + (pos - 12) * 0.05, rv, 80 + (pos - 12) * 14);   //탐 연타 필인
+        if (sec == 7 && pos == 0) I.riser(c, o, t, sd * 16, 0.12, rv, 140);
       }
     }
   };
