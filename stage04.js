@@ -248,12 +248,15 @@
     function midSize(){var ph=(typeof playerHeight!=="undefined"&&playerHeight>20)?playerHeight:H()*.1;return Math.min(H()*.22,ph*1.15);}   //원거리에서 쏘는 느낌이 나게 작게
     function midIm(b){return b.aim?midAim:midImg;}
     //몸 기준 점 -> 화면: 좌우 방향(face), 정면을 볼 땐 가로로 좁힘(sx), 총을 겨누는 각도만큼 어깨(축) 기준으로 몸을 돌림(rot)
-    function midPt(p){var b=mid,ih=b.s,iw=ih*1020/1011,fx=b.fx==null?b.face*(b.sx==null?1:b.sx):b.fx,lx=(p[0]-MB_CX)*iw*fx,ly=p[1]*ih-ih*.4,r=(b.rot||0)+(b.bank||0),cs=Math.cos(r),sn=Math.sin(r);
+    function midPt(p){var b=mid,ih=b.s,iw=ih*1020/1011,fx=midSideFx(b),lx=(p[0]-MB_CX)*iw*fx,ly=p[1]*ih-ih*.4,r=(b.rot||0)+(b.bank||0),cs=Math.cos(r),sn=Math.sin(r);
         return{x:b.x+(b.jx||0)+lx*cs-ly*sn,y:b.y+(b.jy||0)+ih*.4+lx*sn+ly*cs};}
     function midMuzzle(){return midFrontOn()?frontPt(MF_MUZ):midPt(mid.aim?MUZ_AIM:MUZ_IDLE);}
     //정면 그림 위의 점 -> 화면 (몸 기울기 반영)
     function frontPt(p){var b=mid,fh=b.s*1.12,fw=fh*MF_W,lx=(p[0]-.5)*fw,ly=p[1]*fh-fh*.4,r=b.bank||0,cs=Math.cos(r),sn=Math.sin(r);return{x:b.x+(b.jx||0)+lx*cs-ly*sn,y:b.y-b.s*.06+(b.jy||0)+fh*.4+lx*sn+ly*cs};}
-    function midFrontOn(){return mid&&midFront&&(mid.fk||0)>.5;}
+    function midFrontK(b){return midFront&&!b.dying?Math.max(b.fk||0,b.tf||0):0;}   //정면 그림 비율: 정면 돌격 중이거나 돌아서는 도중
+    function midFrontOn(){return mid&&midFrontK(mid)>.5;}
+    //옆모습 그림의 좌우 폭: 정면 그림이 있으면 돌아설 때 종이처럼 얇아지지 않게 최소 폭 유지 (가운데는 정면 그림이 맡음)
+    function midSideFx(b){var fx=b.fx==null?b.face*(b.sx==null?1:b.sx):b.fx;if(!midFront||b.dying)return fx;var sg=fx<0?-1:fx>0?1:b.face;return sg*Math.max(.62,Math.abs(fx));}
     function midEye(){return midFrontOn()?frontPt(MF_EYE):midPt(MB_EYE);}
     //총구 방향 정하기: 목표 지점(tx,ty)이 왼쪽/오른쪽/가운데, 위/아래 어디냐에 따라 자세를 바꿈
     //  위쪽 = 총을 치켜든 그림, 아래·수평 = 조준 그림 / 가운데 = 정면을 보며 가로로 좁힌 모습 / 남는 각도는 몸을 살짝 돌려 맞춤
@@ -330,7 +333,8 @@
         //---- 총구 방향 ----
         b.fk=(b.fk||0)+((b.atk==='front'&&midFront?1:0)-(b.fk||0))*.14;   //정면 자세로 부드럽게 바뀜
         if(b.atk==='front'){b.sxT=1;b.rotT=0;b.aim=true;}else if(b.atk&&b.aimX!=null)midAimAt(b,b.aimX,b.aimY);else{if(Math.abs(pc.x-b.x)>w*.06)b.face=pc.x<b.x?1:-1;b.sxT=1;b.rotT=0;b.aim=false;}
-        var fxT=b.face*(b.sxT==null?1:b.sxT);b.fx=(b.fx==null?fxT:b.fx)+(fxT-(b.fx==null?fxT:b.fx))*.12;b.sx=Math.max(.05,Math.abs(b.fx));   //돌아설 땐 몸이 옆으로 돌아가듯 폭이 줄었다 늘어남
+        var fxT=b.face*(b.sxT==null?1:b.sxT);if(b.fx==null)b.fx=fxT;var dfx=fxT-b.fx;if(midFront&&b.fx*fxT<0||midFront&&Math.abs(b.fx)<.55&&Math.abs(fxT)>.9){b.fx+=Math.sign(dfx)*Math.min(Math.abs(dfx),Math.abs(b.fx)<.5?.03:.09);}else b.fx+=dfx*.12;   //좌->정면->우: 돌아설 땐 일정한 빠르기로, 가운데(정면)에서는 조금 천천히
+        b.tf=midFront?Math.max(0,Math.min(1,(.72-Math.abs(b.fx))/.4)):0;b.sx=Math.max(.05,Math.abs(b.fx));   //돌아설 땐 몸이 옆으로 돌아가듯 폭이 줄었다 늘어남
         b.rot=(b.rot||0)+((b.rotT||0)-(b.rot||0))*.09;var bkT=Math.max(-.28,Math.min(.28,(b.vx||0)/(w/400)*.04))+Math.sin(b.t*.045)*.025;b.bank=(b.bank||0)+(bkT-(b.bank||0))*.08;   //총구는 천천히 돌리고, 날 때는 가는 쪽으로 몸을 기울임
         //---- 공격 고르기 ----
         if(b.t>120&&!b.atk&&--b.cd<=0){var pool=lv?['mg','eyebeam','front','mg','mortar','snipe','eyebeam','front','grenade','dash']:['mg','eyebeam','front','mortar','snipe','grenade','mg','front','dash'];var pk=pool[Math.floor(Math.random()*pool.length)];if(pk===b.last&&Math.random()<.6)pk=pool[(pool.indexOf(pk)+1)%pool.length];b.atk=pk;b.last=pk;b.at=0;b.aimX=null;if(pk!=='dash'&&Math.random()<.4)rangerShout(b);}
@@ -377,14 +381,14 @@
         K.gauge(b,'WILD RANGER','#3f9a3a','#ffc04a');
     }
     function drawMid(c,b,alpha){
-        var im=midIm(b);if(!K.ready(im))return;var ih=b.s,iw=ih*1020/1011,fx=b.fx==null?b.face*(b.sx==null?1:b.sx):b.fx,rr=(b.rot||0)+(b.bank||0);
+        var im=midIm(b);if(!K.ready(im))return;var ih=b.s,iw=ih*1020/1011,fx=midSideFx(b),rr=(b.rot||0)+(b.bank||0);
         c.save();c.globalAlpha=alpha;
         if(!b.dying){var sp=.3+(b.speed||0),ta=K.thrustAng(b,Math.PI/2),RGB='150,230,120';   //발바닥·등 분사
             var fon=midFrontOn();for(var f=0;f<MB_FEET.length;f++){var fp=fon?frontPt(MF_FEET[f]):midPt(MB_FEET[f]);K.thrust(c,fp.x,fp.y,ta,ih*(.08+.12*sp),ih*.035,RGB,b.t+f*3);}
             for(var i=0;i<MB_BACK.length;i++){var bp=fon?frontPt(MF_BACK[i]):midPt(MB_BACK[i]),ang=ta+(i?-.5:.5)*b.face*.6;K.thrust(c,bp.x,bp.y,ang,ih*(.1+.18*sp),ih*.04,RGB,b.t+i);if(b.speed>.3)K.emitTrail(bp.x,bp.y,ang,.6+b.speed*.5,RGB,1);}}
         K.drawTrail(c);c.globalAlpha=alpha;c.globalCompositeOperation='source-over';
         c.save();c.translate(b.x+(b.jx||0),b.y+(b.jy||0));if(b.tilt){c.translate(0,ih*.5);c.rotate(b.tilt);c.translate(0,-ih*.5);}
-        if(rr){c.translate(0,ih*.4);c.rotate(rr);c.translate(0,-ih*.4);}c.scale(fx,1);var fk=midFront&&!b.dying?(b.fk||0):0;if(fk<.99){c.globalAlpha=alpha*(1-fk);gdDrawSized(c,im,-MB_CX*iw,0,iw,ih);}c.restore();
+        if(rr){c.translate(0,ih*.4);c.rotate(rr);c.translate(0,-ih*.4);}c.scale(fx,1);var fk=midFrontK(b);if(fk<.99){c.globalAlpha=alpha*(1-fk);gdDrawSized(c,im,-MB_CX*iw,0,iw,ih);}c.restore();
         if(fk>.01){var fh=ih*1.12,fw=fh*MF_W;c.save();c.globalAlpha=alpha*fk;c.translate(b.x+(b.jx||0),b.y-ih*.06+(b.jy||0));if(b.bank){c.translate(0,fh*.4);c.rotate(b.bank);c.translate(0,-fh*.4);}c.drawImage(midFront,-fw/2,0,fw,fh);c.restore();}   //정면 자세 (부드럽게 겹쳐 바뀜)
         c.globalAlpha=alpha;
         if(!b.dying){c.globalCompositeOperation='lighter';
