@@ -402,7 +402,7 @@
                 if(b.at>16+dur+10)b.atk=null;}
             else if(b.atk==='eyebeam'){   //눈 레이저: 노란 눈에 빛이 모이다 굵은 레이저 (정통 3칸, 스침 1칸)
                 b.aimX=pc.x;b.aimY=pc.y;var nb=lv?2:1;
-                if(b.at===1||(nb>1&&b.at===80)){eLasers.push({owner:null,big:true,dmg:3,grazeDmg:1,posFn:function(){return mid&&!mid.dying?midEye():null;},t:0,ang:null,hit:false,w:52*Math.max(.7,b.z),ch:48,fire:30,rgb:'255,120,40'});gdEnemySfx('lcharge');popText.push({x:b.x,y:b.y-10,text:'EYE BLASTER',t:0,col:'#ffb060'});}
+                if(b.at===1||(nb>1&&b.at===80)){eLasers.push({owner:null,big:true,dmg:3,grazeDmg:2,posFn:function(){return mid&&!mid.dying?midEye():null;},t:0,ang:null,hit:false,w:72*Math.max(.7,b.z),ch:44,fire:44,rgb:'255,120,40'});gdEnemySfx('lcharge');popText.push({x:b.x,y:b.y-10,text:'EYE BLASTER',t:0,col:'#ffb060'});}
                 if(b.at>(nb>1?80:1)+48+34)b.atk=null;}
             else if(b.atk==='mortar'){   //유도 포탄 3연발: 플레이어 왼쪽 / 가운데 / 오른쪽을 차례로 겨눠 쏨 (총구는 플레이어 쪽: 위에서면 아래로, 아래에서면 위로)
                 var seq=b.sw2||(b.sw2=Math.random()<.5?[-1,0,1]:[1,0,-1]),idx=Math.min(2,Math.floor((b.at-1)/26));b.aimX=pc.x+seq[idx]*w*.25;b.aimY=pc.y;
@@ -412,7 +412,7 @@
                 if(b.at===1){popText.push({x:b.x,y:b.y-10,text:'FRONT ASSAULT',t:0,col:'#ffe07a'});b.tx=w*(.4+Math.random()*.2);b.tz=Math.min(.95,b.z+.25);b.mvT=120;}
                 if(b.at>18&&b.at<110&&b.at%5===0){var af=angTo(m.x,m.y,pc.x,pc.y);for(var fq=-1;fq<=1;fq++)eShoot(e,m.x,m.y,af+fq*.13,6.4,'aim');b.flash=3;gdEnemySfx('aim');camKick=Math.max(camKick||0,.1);}
                 if(b.at===40||b.at===80){var ar=angTo(m.x,m.y,pc.x,pc.y);eShoot(e,m.x,m.y,ar-.35,6.2,'rocket');eShoot(e,m.x,m.y,ar+.35,6.2,'rocket');gdEnemySfx('rocket');}
-                if(lv&&b.at===60){eLasers.push({owner:null,big:true,dmg:3,grazeDmg:1,posFn:function(){return mid&&!mid.dying?midEye():null;},t:0,ang:null,hit:false,w:44*Math.max(.7,b.z),ch:36,fire:24,rgb:'255,120,40'});gdEnemySfx('lcharge');}
+                if(lv&&b.at===60){eLasers.push({owner:null,big:true,dmg:3,grazeDmg:2,posFn:function(){return mid&&!mid.dying?midEye():null;},t:0,ang:null,hit:false,w:64*Math.max(.7,b.z),ch:34,fire:36,rgb:'255,120,40'});gdEnemySfx('lcharge');}
                 if(b.at>130)b.atk=null;}
             else if(b.atk==='farlow'){   //원거리 저공 포격: 아주 멀리, 물 위로 낮게 내려가 작아진 채 등 유도탄 다발 + 저격 연사를 퍼부음
                 if(b.at===1){popText.push({x:b.x,y:b.y-10,text:'LONG RANGE BARRAGE',t:0,col:'#8dff8a'});b.low=1;b.tz=.3;b.tx=w*(.3+Math.random()*.4);b.mvT=300;}
@@ -698,12 +698,13 @@
         if(!b.waves||!b.waves.length)return;var big=Math.max(W(),H())*1.3;c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
         for(var i=b.waves.length-1;i>=0;i--){var wv=b.waves[i];wv.life++;wv.r+=wv.v;var span=wv.span*(1+wv.r/big*.4);
             if(wv.r>big){b.waves.splice(i,1);continue;}
-            var fade=Math.min(1,wv.life/6)*(1-wv.r/big),th=Math.max(3,b.s*.05)*(1+wv.r/big*1.5);
+            var fade=Math.min(1,wv.life/6)*(1-wv.r/big),th=Math.max(4,b.s*.07)*(1+wv.r/big*1.5);   //더 굵고 강한 초음파
             for(var k=0;k<3;k++){c.strokeStyle='rgba('+(k===1?'255,240,255':'200,150,255')+','+(fade*(k===1?.85:.35))+')';c.lineWidth=k===1?th*.45:th*1.4;c.beginPath();c.arc(wv.x,wv.y,wv.r+(k-1)*th*.9,wv.a-span,wv.a+span);c.stroke();}
             c.strokeStyle='rgba(255,255,255,'+(fade*.25)+')';c.lineWidth=1;c.beginPath();c.arc(wv.x,wv.y,wv.r-th*2.2,wv.a-span*.8,wv.a+span*.8);c.stroke();   //공기 일그러짐
             if(!wv.hit&&K.canHitPlayer()){var dx=pc.x-wv.x,dy=pc.y-wv.y,dd=Math.hypot(dx,dy),da=Math.atan2(dy,dx)-wv.a;da=Math.atan2(Math.sin(da),Math.cos(da));
                 if(Math.abs(dd-wv.r)<th+playerWidth*.2&&Math.abs(da)<span){wv.hit=true;var lb=player_life;hitPlayerBy(e);if(player_life===lb&&player_life>1)player_life--;
-                    if(Math.abs(da)<span*.35&&player_life>1){player_life--;popText.push({x:pc.x,y:pc.y-80,text:'SONIC HIT!',t:0,col:'#d9a8ff'});}
+                    if(player_life>1)player_life--;   //스치기만 해도 2칸
+                    if(Math.abs(da)<span*.35&&player_life>1){player_life--;popText.push({x:pc.x,y:pc.y-80,text:'SONIC HIT!',t:0,col:'#d9a8ff'});}   //정통으로 맞으면 3칸
                     K.ring(pc.x,pc.y,b.s*.6,6,'220,180,255',16);camKick=Math.max(camKick||0,.6);shakeUntil=Math.max(shakeUntil||0,gameTime+18);}}}
         c.restore();
     }
