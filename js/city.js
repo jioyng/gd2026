@@ -1193,6 +1193,30 @@ window.GDCity = (function () {
     ctx.save(); ctx.beginPath(); ctx.rect(vx - natCyl.ox, vy - natCyl.oy, cyl.width, cyl.height); ctx.clip();
     ctx.translate(vx, hubY0); ctx.rotate(t * 0.0006); ctx.drawImage(natSpace, -sR, -sR, sR * 2, sR * 2); ctx.restore();
     ctx.drawImage(cyl, vx - natCyl.ox, vy - natCyl.oy);
+    // 머리 위(천장) 땅도 앞으로 나아가는 만큼 뒤로 흘러감: 밭·숲·호수 조각과 원형 늑골 줄이 다가와 지나감
+    (function () {
+      var fb2 = W * 0.62 * 0.42, R = CYL_R, trav = natureTravel * 2, Dz = 5, span = 110, NJ = 14, th0 = 1.62, th1 = Math.PI * 2 - 1.62;
+      function Q(th, z) { return [vx + R * Math.sin(th) / z * fb2, vy + (2.2 - (R - R * Math.cos(th))) / z * fb2]; }
+      var TILE = ['44,86,38', '70,112,52', '120,150,80', '70,104,126', '34,70,32', '150,150,120'];
+      var bands = [];
+      for (var k = 0; k < span / Dz; k++) { var z0 = 7 + (((k * Dz - trav) % span) + span) % span; bands.push(z0); }
+      bands.sort(function (a, b) { return b - a; });
+      for (var bi = 0; bi < bands.length; bi++) {
+        var za = bands[bi], zb = za + Dz * 0.92, id = Math.round((za - 7 + trav) / Dz), fade = Math.max(0, 1 - za / (span + 7)), al = 0.42 * fade * Math.min(1, (za - 7) / 6);
+        if (al < 0.02) continue;
+        for (var jj = 0; jj < NJ; jj++) {
+          var hsh = natHash(jj * 7 + 3, id); if (hsh > 0.55) continue;
+          var ta = th0 + (th1 - th0) * jj / NJ, tb = th0 + (th1 - th0) * (jj + 0.92) / NJ, p1 = Q(ta, za), p2 = Q(tb, za), p3 = Q(tb, zb), p4 = Q(ta, zb);
+          ctx.fillStyle = 'rgba(' + TILE[Math.floor(natHash(jj, id * 3 + 1) * TILE.length)] + ',' + al + ')';
+          ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.lineTo(p4[0], p4[1]); ctx.closePath(); ctx.fill();
+        }
+        if (id % 3 === 0) {   //원형 늑골/순환 도로 줄
+          ctx.strokeStyle = 'rgba(225,232,228,' + (al * 0.9) + ')'; ctx.lineWidth = Math.max(0.8, 26 / za); ctx.beginPath();
+          for (var kk = 0; kk <= 24; kk++) { var q = Q(th0 + (th1 - th0) * kk / 24, za); kk ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }
+          ctx.stroke();
+        }
+      }
+    })();
     if (vy - natCyl.oy > -pad) { ctx.fillStyle = 'rgb(200,212,208)'; }
     // 끝 벽 허브의 빛 (깜빡이는 표시등)
     var hubY = vy + (2.2 - CYL_R) / CYL_END * f * 0.42, hubR = CYL_R / CYL_END * f * 0.42;
