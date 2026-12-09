@@ -724,7 +724,11 @@ function eBulletsUpdate(){
         var spd = b.s * (0.45 + 1.0 * pf);
         if (b.kind == 'homing' && b.t < 110){
             var want = angTo(b.x, b.y, pc.x, pc.y), diff = Math.atan2(Math.sin(want - b.a), Math.cos(want - b.a));
-            b.a += Math.max(-0.045, Math.min(0.045, diff));
+            var tr = b.green ? 0.1 : 0.045; b.a += Math.max(-tr, Math.min(tr, diff));   //초록 유도탄은 빠른 대신 더 빨리 꺾음
+        }
+        if (b.green && b.t > 16){   //초록 유도탄: 방향을 잡으면 가속하며 플레이어에게 돌진
+            if (b.gs0 == null) b.gs0 = b.s;
+            if (b.s < b.gs0 * 2.1) b.s *= 1.04;
         }
         if(b.kind==='boomerang'&&b.t>42){var back=angTo(b.x,b.y,b.ox,b.oy),bd=Math.atan2(Math.sin(back-b.a),Math.cos(back-b.a));b.a+=Math.max(-.085,Math.min(.085,bd));}
         var vx = Math.cos(b.a) * spd, vy = Math.sin(b.a) * spd;
