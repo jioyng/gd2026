@@ -671,13 +671,14 @@ function drawEB(c, b){
         for (var s = 0; s < b.smoke.length; s++){
             var sm = b.smoke[s];
             c.globalCompositeOperation = 'source-over';
-            c.fillStyle = 'rgba(180,190,210,' + sm.a.toFixed(3) + ')';
+            c.fillStyle = (b.green ? 'rgba(150,235,160,' : 'rgba(180,190,210,') + sm.a.toFixed(3) + ')';
             c.beginPath(); c.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2); c.fill();
         }
         c.globalCompositeOperation = 'source-over';
         c.save(); c.translate(b.x, b.y); c.rotate(b.a);
-        c.fillStyle = '#3a4357'; c.fillRect(-size, -size * 0.28, size * 1.6, size * 0.56);
-        c.fillStyle = '#ff5a3c'; c.beginPath(); c.moveTo(size * 0.6, -size * 0.28); c.lineTo(size * 1.1, 0); c.lineTo(size * 0.6, size * 0.28); c.fill();
+        if (b.green){ c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6; c.drawImage(bulletSprite('120,255,130'), -size * 1.2, -size * 0.9, size * 2.4, size * 1.8); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }   //초록 유도탄(스테이지4 최종 보스): 초록 빛
+        c.fillStyle = b.green ? '#2f5a34' : '#3a4357'; c.fillRect(-size, -size * 0.28, size * 1.6, size * 0.56);
+        c.fillStyle = b.green ? '#7dff7a' : '#ff5a3c'; c.beginPath(); c.moveTo(size * 0.6, -size * 0.28); c.lineTo(size * 1.1, 0); c.lineTo(size * 0.6, size * 0.28); c.fill();
         c.globalCompositeOperation = 'lighter';
         c.drawImage(bulletSprite('255,170,60'), -size * 1.9, -size * 0.9, size * 1.8, size * 1.8);
         c.restore();

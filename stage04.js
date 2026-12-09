@@ -247,10 +247,36 @@
     var PAL_REX={o:'200,40,70',m:'190,90,255',c:'255,225,245',acc:'255,80,110',bits:['#8a1c30','#c4304a','#34373e','#b8c2d6','#24262b'],glow:'200,100,255',flash:'255,210,240'};
     function midSize(){var ph=(typeof playerHeight!=="undefined"&&playerHeight>20)?playerHeight:H()*.1;return Math.min(H()*.22,ph*1.15);}   //원거리에서 쏘는 느낌이 나게 작게
     function midIm(b){return b.aim?midAim:midImg;}
-    //몸 기준 점 -> 화면: 좌우 방향(face), 정면을 볼 땐 가로로 좁힘(sx), 총을 겨누는 각도만큼 어깨(축) 기준으로 몸을 돌림(rot)
-    function midPt(p){var b=mid,ih=b.s,iw=ih*1020/1011,fx=midSideFx(b),lx=(p[0]-MB_CX)*iw*fx,ly=p[1]*ih-ih*.4,r=(b.rot||0)+(b.bank||0),cs=Math.cos(r),sn=Math.sin(r);
+    //(관절 연출) 옆모습 그림을 다리 / 몸통 / 총 든 팔 세 조각으로 나눠 따로 움직임:
+    //  총을 아래로 겨누면 몸통은 조금만 숙이고 팔이 나머지를 내림, 다리는 반대로 버티며 걷듯 흔들리고, 쏠 때는 반동으로 팔·몸통이 튐
+    var MB_HIP=[.66,.55],MB_SH=[.5,.22],MB_SH_AIM=[.5,.25],MB_ARM=[0,0,.47,.34],MB_ARM_AIM=[0,.15,.47,.52];
+    function midAngles(b){var sg=midSideFx(b)<0?-1:1,r=(b.rot||0)*sg,rc=b.rc||0;return{t:r*.4+rc*.035,a:r*.6+rc*.1,l:-r*.22+(b.aL||0)};}
+    function rotAbout(x,y,px,py,a){var cs=Math.cos(a),sn=Math.sin(a),dx=x-px,dy=y-py;return[px+dx*cs-dy*sn,py+dx*sn+dy*cs];}
+    //그림 위 점(조각 이름) -> 그림 기준 좌표 (좌우 반전 전)
+    function midLocal(b,p,part){var ih=b.s,iw=ih*1020/1011,A=midAngles(b),u=(p[0]-MB_CX)*iw,v=p[1]*ih,hx=(MB_HIP[0]-MB_CX)*iw,hy=MB_HIP[1]*ih;
+        if(part==='legs')return rotAbout(u,v,hx,hy,A.l);
+        if(part==='arm'){var S=b.aim?MB_SH_AIM:MB_SH,q=rotAbout(u,v,(S[0]-MB_CX)*iw,S[1]*ih,A.a);u=q[0];v=q[1];}
+        return rotAbout(u,v,hx,hy,A.t);}
+    //등에 멘 유도탄 다발 상자: 상자 + 위로 삐죽 나온 초록 탄두 4발 (발사 중엔 탄두가 밝게 깜빡임)
+    function drawPod(c,x,y,w,h,gl){c.save();var lw=Math.max(1,w*.05);
+        for(var i=0;i<4;i++){var mx=x+w*(.16+i*.23),mw=w*.17;c.fillStyle='#24331f';c.fillRect(mx-mw/2,y-h*.18,mw,h*.3);c.fillStyle=gl?'#c8ffbe':'#66e06a';c.beginPath();c.moveTo(mx-mw/2,y-h*.18);c.lineTo(mx,y-h*.42);c.lineTo(mx+mw/2,y-h*.18);c.closePath();c.fill();}   //탄두
+        c.fillStyle='#34452f';c.strokeStyle='#121a10';c.lineWidth=lw;c.beginPath();c.rect(x,y,w,h);c.fill();c.stroke();
+        c.fillStyle='#4b6143';c.fillRect(x+w*.06,y+h*.1,w*.88,h*.18);c.fillStyle='#1c261a';for(var k=0;k<3;k++)c.fillRect(x+w*.1,y+h*(.4+k*.18),w*.8,h*.06);
+        c.fillStyle=gl?'#d4ffcf':'#8dff8a';c.fillRect(x+w*.78,y+h*.12,w*.12,h*.12);c.restore();}
+    var MB_POD=[.77,.07,.21,.25],MF_POD=[[.04,-.03],[.76,-.03]],MF_POD_W=.2,MF_POD_H=.13;
+    function midPodGlow(b){return(b.atk==='swarm'||b.atk==='farlow')&&b.t%8<4;}
+    //유도탄이 나가는 곳: 상자 위 (옆모습은 하나, 정면은 양 어깨 두 개)
+    function midPodPt(k){var b=mid;if(midFrontOn()){var p=MF_POD[k%2];return frontPt([p[0]+MF_POD_W*(.2+.6*Math.random()),p[1]-MF_POD_H*.3]);}return midPt([MB_POD[0]+MB_POD[2]*(.15+.7*Math.random()),MB_POD[1]-MB_POD[3]*.3]);}
+    function midPt(p,part){var b=mid,ih=b.s,q=midLocal(b,p,part||'torso'),lx=q[0]*midSideFx(b),ly=q[1]-ih*.4,r=b.bank||0,cs=Math.cos(r),sn=Math.sin(r);
         return{x:b.x+(b.jx||0)+lx*cs-ly*sn,y:b.y+(b.jy||0)+ih*.4+lx*sn+ly*cs};}
-    function midMuzzle(){return midFrontOn()?frontPt(MF_MUZ):midPt(mid.aim?MUZ_AIM:MUZ_IDLE);}
+    //옆모습 그리기 (좌우 반전된 좌표계 안에서): 다리 -> 팔 -> 몸통 순서로 겹쳐 그림
+    function drawMidSide(c,b,im,ih,iw){var A=midAngles(b),X0=-MB_CX*iw,hx=(MB_HIP[0]-MB_CX)*iw,hy=MB_HIP[1]*ih,S=b.aim?MB_SH_AIM:MB_SH,R=b.aim?MB_ARM_AIM:MB_ARM,sx=(S[0]-MB_CX)*iw,sy=S[1]*ih;
+        function rot(px,py,a){if(a){c.translate(px,py);c.rotate(a);c.translate(-px,-py);}}
+        c.save();rot(hx,hy,A.t);drawPod(c,X0+MB_POD[0]*iw,MB_POD[1]*ih,MB_POD[2]*iw,MB_POD[3]*ih,midPodGlow(b));c.restore();   //등의 유도탄 상자 (몸 뒤)
+        c.save();rot(hx,hy,A.l);c.beginPath();c.rect(X0-4,ih*.52,iw+8,ih*.5);c.clip();gdDrawSized(c,im,X0,0,iw,ih);c.restore();   //다리
+        c.save();rot(hx,hy,A.t);rot(sx,sy,A.a);c.beginPath();c.rect(X0+R[0]*iw-4,R[1]*ih-4,(R[2]-R[0])*iw+4,(R[3]-R[1])*ih+8);c.clip();gdDrawSized(c,im,X0,0,iw,ih);c.restore();   //총 든 팔
+        c.save();rot(hx,hy,A.t);c.beginPath();c.rect(X0-4,-4,iw+8,ih*.58+4);c.rect(X0+R[0]*iw-4,R[1]*ih-4,(R[2]-R[0])*iw+4,(R[3]-R[1])*ih+8);c.clip('evenodd');gdDrawSized(c,im,X0,0,iw,ih);c.restore();}   //몸통·머리
+    function midMuzzle(){return midFrontOn()?frontPt(MF_MUZ):midPt(mid.aim?MUZ_AIM:MUZ_IDLE,'arm');}
     //정면 그림 위의 점 -> 화면 (몸 기울기 반영)
     function frontPt(p){var b=mid,fh=b.s*1.12,fw=fh*MF_W,lx=(p[0]-.5)*fw,ly=p[1]*fh-fh*.4,r=b.bank||0,cs=Math.cos(r),sn=Math.sin(r);return{x:b.x+(b.jx||0)+lx*cs-ly*sn,y:b.y-b.s*.06+(b.jy||0)+fh*.4+lx*sn+ly*cs};}
     function midFrontK(b){return midFront&&!b.dying?Math.max(b.fk||0,b.tf||0):0;}   //정면 그림 비율: 정면 돌격 중이거나 돌아서는 도중
@@ -291,12 +317,13 @@
                 g.gain.value=ix===0?.5:.25;o.connect(g);g.connect(lp);o.start(t0);o.stop(t0+dur);});
         }catch(err){}
     }
-    function rangerShout(b){
+    function rangerShout(b,force){if(force){b.lastShout=-99999;try{window.speechSynthesis.cancel();}catch(err){}}
         if(b.t-(b.lastShout||-9999)<480)return;b.lastShout=b.t;
-        popText.push({x:b.x,y:b.y-20,text:'RETURN TO EARTH!',t:0,col:'#ffe07a'});
+        var ln=force||Math.random()<.6?'Return to Earth!':'Get out!';   //등장 땐 항상 Return to Earth, 평소엔 가끔 Get out!
+        popText.push({x:b.x,y:b.y-20,text:ln.toUpperCase(),t:0,col:'#ffe07a'});
         try{var sy=window.speechSynthesis;if(!sy||sy.speaking)return;
             if(!rangerVoice){var vs=sy.getVoices().filter(function(v){return/^en/i.test(v.lang);});rangerVoice=vs.filter(function(v){return/male|david|guy|mark|daniel|george|ryan|christopher|eric|roger/i.test(v.name)&&!/female/i.test(v.name);})[0]||vs[0]||null;}
-            var u=new SpeechSynthesisUtterance('Return to Earth!');u.lang='en-US';if(rangerVoice)u.voice=rangerVoice;u.pitch=.05;u.rate=.72;u.volume=1;sy.speak(u);rangerRumble();}catch(err){}
+            var u=new SpeechSynthesisUtterance(ln);u.lang='en-US';if(rangerVoice)u.voice=rangerVoice;u.pitch=.05;u.rate=.72;u.volume=1;sy.speak(u);rangerRumble();}catch(err){}
     }
     function midFire(e,ang,spd,kind,n,spread){var m=midMuzzle();for(var k=0;k<n;k++)eShoot(e,m.x,m.y,ang+(k-(n-1)/2)*spread,spd,kind);mid.flash=5;}
     var MID_BOOM=90;
@@ -325,7 +352,8 @@
         if(b.y<b.ty-1&&b.t<200){b.y+=(b.ty-b.y)*.04;b.speed=1.2;}   //하늘에서 내려옴
         else if(b.dodge>0){b.dodge--;var ox=b.x;b.x+=(b.tx-b.x)*.3;b.z+=(b.dz-b.z)*.25;b.vx=b.x-ox;b.speed=1.6;if(b.t%2===0)(b.ghosts=b.ghosts||[]).push({x:b.x,y:b.y,s:b.s,fx:b.fx==null?b.face:b.fx,rot:(b.rot||0)+(b.bank||0),aim:b.aim,a:.5});}   //회피: 순간 이동하듯 옆으로
         else{K.drift(b,w,h,{tmin:lv?28:36,tvar:40,xl:.22,xr:.78,zl:.5,zr:lv?1.05:.98,acc:lv?.0045:.0038,atkSlow:b.atk==='eyebeam'?.25:.7,maxV:lv?8:6.5});}
-        if(b.t>=200||b.y>=b.ty-1){var wy=h*.07+(b.z-.5)*h*.22+Math.sin(b.t*.07)*h*.01;b.y+=(wy-b.y)*.18;}   //멀면 작고 위, 가까우면 크고 아래
+        if(b.atk!=='farlow')b.low=0;b.lowK=(b.lowK||0)+((b.low||0)-(b.lowK||0))*.03;   //저공 비행 정도
+        if(b.t>=200||b.y>=b.ty-1){var wy=h*.07+(b.z-.5)*h*.22+b.lowK*h*.2+Math.sin(b.t*.07)*h*.01;b.y+=(wy-b.y)*.18;}   //멀면 작고 위, 가까우면 크고 아래
         b.s=b.s0*b.z;
         //---- 방어막: 가끔 녹색 육각 방패를 펼쳐 총알을 막음 ----
         if(b.shield>0)b.shield--;
@@ -336,8 +364,11 @@
         var fxT=b.face*(b.sxT==null?1:b.sxT);if(b.fx==null)b.fx=fxT;var dfx=fxT-b.fx;if(midFront&&b.fx*fxT<0||midFront&&Math.abs(b.fx)<.55&&Math.abs(fxT)>.9){b.fx+=Math.sign(dfx)*Math.min(Math.abs(dfx),Math.abs(b.fx)<.5?.03:.09);}else b.fx+=dfx*.12;   //좌->정면->우: 돌아설 땐 일정한 빠르기로, 가운데(정면)에서는 조금 천천히
         b.tf=midFront?Math.max(0,Math.min(1,(.72-Math.abs(b.fx))/.4)):0;b.sx=Math.max(.05,Math.abs(b.fx));   //돌아설 땐 몸이 옆으로 돌아가듯 폭이 줄었다 늘어남
         b.rot=(b.rot||0)+((b.rotT||0)-(b.rot||0))*.09;var bkT=Math.max(-.28,Math.min(.28,(b.vx||0)/(w/400)*.04))+Math.sin(b.t*.045)*.025;b.bank=(b.bank||0)+(bkT-(b.bank||0))*.08;   //총구는 천천히 돌리고, 날 때는 가는 쪽으로 몸을 기울임
+        var mvN=(b.vx||0)/(w/400),sg2=midSideFx(b)<0?-1:1;b.rc=(b.rc||0)*.8;if(b.flash>0)b.rc=Math.max(b.rc,1);   //쏠 때 반동
+        var aLT=Math.max(-.22,Math.min(.22,mvN*.03))*sg2+Math.sin(b.t*.1)*(.035+.04*Math.min(1,Math.abs(mvN)/5))-b.rc*.03;b.aL=(b.aL||0)+(aLT-(b.aL||0))*.12;   //다리: 나는 방향 반대로 끌리고 걸음처럼 흔들림
         //---- 공격 고르기 ----
-        if(b.t>120&&!b.atk&&--b.cd<=0){var pool=lv?['mg','eyebeam','front','mg','mortar','snipe','eyebeam','front','grenade','dash']:['mg','eyebeam','front','mortar','snipe','grenade','mg','front','dash'];var pk=pool[Math.floor(Math.random()*pool.length)];if(pk===b.last&&Math.random()<.6)pk=pool[(pool.indexOf(pk)+1)%pool.length];b.atk=pk;b.last=pk;b.at=0;b.aimX=null;if(pk!=='dash'&&Math.random()<.4)rangerShout(b);}
+        if(b.t===110)rangerShout(b,true);   //등장할 때 "Return to Earth!"
+        if(b.t>120&&!b.atk&&--b.cd<=0){var pool=lv?['mg','eyebeam','front','swarm','farlow','mg','mortar','snipe','eyebeam','front','swarm','grenade','dash']:['mg','eyebeam','front','swarm','farlow','mortar','snipe','grenade','mg','front','swarm','dash'];if(b.z<.75&&Math.random()<.7)pool=['swarm','swarm','farlow','mortar','swarm','farlow'];/*멀리 있을 땐 유도탄·원거리 포격 위주*/var pk=pool[Math.floor(Math.random()*pool.length)];if(pk===b.last&&Math.random()<.6)pk=pool[(pool.indexOf(pk)+1)%pool.length];b.atk=pk;b.last=pk;b.at=0;b.aimX=null;if(pk!=='dash'&&Math.random()<.4)rangerShout(b);}
         if(b.atk){b.at++;var m=midMuzzle();
             if(b.atk==='mg'){   //연발 기관총: 총구를 왼쪽 아래 -> 가운데 아래 -> 오른쪽 아래로 휘두르며 쏟아붓기
                 if(b.at===1){b.sw=Math.random()<.5?-1:1;popText.push({x:b.x,y:b.y-10,text:'MACHINE GUN',t:0,col:'#ffd070'});}
@@ -358,6 +389,19 @@
                 if(b.at===40||b.at===80){var ar=angTo(m.x,m.y,pc.x,pc.y);eShoot(e,m.x,m.y,ar-.35,4.4,'rocket');eShoot(e,m.x,m.y,ar+.35,4.4,'rocket');gdEnemySfx('rocket');}
                 if(lv&&b.at===60){eLasers.push({owner:null,big:true,dmg:3,grazeDmg:1,posFn:function(){return mid&&!mid.dying?midEye():null;},t:0,ang:null,hit:false,w:44*Math.max(.7,b.z),ch:36,fire:24,rgb:'255,120,40'});gdEnemySfx('lcharge');}
                 if(b.at>130)b.atk=null;}
+            else if(b.atk==='farlow'){   //원거리 저공 포격: 아주 멀리, 물 위로 낮게 내려가 작아진 채 등 유도탄 다발 + 저격 연사를 퍼부음
+                if(b.at===1){popText.push({x:b.x,y:b.y-10,text:'LONG RANGE BARRAGE',t:0,col:'#8dff8a'});b.low=1;b.tz=.3;b.tx=w*(.3+Math.random()*.4);b.mvT=300;}
+                if(b.at===120)b.tx=w*(.3+Math.random()*.4);
+                if(b.at>=50&&b.at<250&&b.at%55<20&&b.at%4===0){var k5=(b.at/4)%2,pp5=midPodPt(k5);eShoot(e,pp5.x,pp5.y,-Math.PI/2+(k5?-1:1)*(.2+Math.random()*.8),2.6+Math.random()*.8,'homing');var gm5=eBullets[eBullets.length-1];if(gm5&&gm5.owner===e&&gm5.t===0)gm5.green=true;K.ring(pp5.x,pp5.y,b.s*.12,3,'140,255,140',12);if(b.at%8===0)gdEnemySfx('rocket');}
+                if(b.at>=80&&b.at<250&&b.at%55===40){var a5=angTo(m.x,m.y,pc.x,pc.y);for(var q5=-1;q5<=1;q5++)eShoot(e,m.x,m.y,a5+q5*.1,6,'aim');b.flash=4;gdEnemySfx('aim');}
+                if(b.at>270){b.low=0;b.mvT=0;b.atk=null;}}
+            else if(b.atk==='swarm'){   //등 유도탄 다발: 멀리 물러나 등의 발사구에서 초록 유도탄을 연달아 쏘아 올림
+                if(b.at===1){popText.push({x:b.x,y:b.y-10,text:'MISSILE SWARM',t:0,col:'#8dff8a'});b.tz=Math.max(.5,Math.min(b.z,.62));b.mvT=110;}
+                var nsw=lv?18:13;
+                if(b.at>=24&&b.at<24+nsw*4&&b.at%4===0){var k4=(b.at/4)%2,bp4=midPodPt(k4),ua=-Math.PI/2+(k4?-1:1)*b.face*(.25+Math.random()*.7);
+                    eShoot(e,bp4.x,bp4.y,ua,3+Math.random()*.8,'homing');var gm=eBullets[eBullets.length-1];if(gm&&gm.owner===e&&gm.t===0)gm.green=true;
+                    K.ring(bp4.x,bp4.y,b.s*.12,3,'140,255,140',12);if(b.at%8===0)gdEnemySfx('rocket');}
+                if(b.at>24+nsw*4+30)b.atk=null;}
             else if(b.atk==='snipe'){   //저격: 총구에 빛이 모이다 가는 빛줄기 (맞으면 2칸)
                 b.aimX=pc.x;b.aimY=pc.y;var n=lv?2:1;
                 if(b.at===1||(n>1&&b.at===70)){eLasers.push({owner:null,posFn:function(){return mid&&!mid.dying?midMuzzle():null;},t:0,ang:null,hit:false,w:18,ch:56,fire:16,dmg:2,rgb:'255,215,90'});gdEnemySfx('lcharge');}
@@ -381,15 +425,15 @@
         K.gauge(b,'WILD RANGER','#3f9a3a','#ffc04a');
     }
     function drawMid(c,b,alpha){
-        var im=midIm(b);if(!K.ready(im))return;var ih=b.s,iw=ih*1020/1011,fx=midSideFx(b),rr=(b.rot||0)+(b.bank||0);
+        var im=midIm(b);if(!K.ready(im))return;var ih=b.s,iw=ih*1020/1011,fx=midSideFx(b),rr=b.bank||0;
         c.save();c.globalAlpha=alpha;
         if(!b.dying){var sp=.3+(b.speed||0),ta=K.thrustAng(b,Math.PI/2),RGB='150,230,120';   //발바닥·등 분사
-            var fon=midFrontOn();for(var f=0;f<MB_FEET.length;f++){var fp=fon?frontPt(MF_FEET[f]):midPt(MB_FEET[f]);K.thrust(c,fp.x,fp.y,ta,ih*(.08+.12*sp),ih*.035,RGB,b.t+f*3);}
-            for(var i=0;i<MB_BACK.length;i++){var bp=fon?frontPt(MF_BACK[i]):midPt(MB_BACK[i]),ang=ta+(i?-.5:.5)*b.face*.6;K.thrust(c,bp.x,bp.y,ang,ih*(.1+.18*sp),ih*.04,RGB,b.t+i);if(b.speed>.3)K.emitTrail(bp.x,bp.y,ang,.6+b.speed*.5,RGB,1);}}
+            var fon=midFrontOn();for(var f=0;f<MB_FEET.length;f++){var fp=fon?frontPt(MF_FEET[f]):midPt(MB_FEET[f],'legs');K.thrust(c,fp.x,fp.y,ta,ih*(.1+.3*sp),ih*(.035+.035*(b.speed||0)),RGB,b.t+f*3);if(b.speed>.25){K.thrust(c,fp.x,fp.y,ta,ih*(.06+.22*b.speed),ih*.02,'230,255,220',b.t+f*5);K.emitTrail(fp.x,fp.y,ta,.5+b.speed*.6,RGB,1);}}
+            for(var i=0;i<MB_BACK.length;i++){var bp=fon?frontPt(MF_BACK[i]):midPt(MB_BACK[i]),ang=ta+(i?-.5:.5)*b.face*.6;K.thrust(c,bp.x,bp.y,ang,ih*(.12+.4*sp),ih*(.04+.045*(b.speed||0)),RGB,b.t+i);if(b.speed>.2){K.thrust(c,bp.x,bp.y,ang,ih*(.08+.3*b.speed),ih*.025,'230,255,220',b.t+i*4);K.emitTrail(bp.x,bp.y,ang,.7+b.speed*.8,RGB,b.speed>.5?2:1);}}}
         K.drawTrail(c);c.globalAlpha=alpha;c.globalCompositeOperation='source-over';
         c.save();c.translate(b.x+(b.jx||0),b.y+(b.jy||0));if(b.tilt){c.translate(0,ih*.5);c.rotate(b.tilt);c.translate(0,-ih*.5);}
-        if(rr){c.translate(0,ih*.4);c.rotate(rr);c.translate(0,-ih*.4);}c.scale(fx,1);var fk=midFrontK(b);if(fk<.99){c.globalAlpha=alpha*(1-fk);gdDrawSized(c,im,-MB_CX*iw,0,iw,ih);}c.restore();
-        if(fk>.01){var fh=ih*1.12,fw=fh*MF_W;c.save();c.globalAlpha=alpha*fk;c.translate(b.x+(b.jx||0),b.y-ih*.06+(b.jy||0));if(b.bank){c.translate(0,fh*.4);c.rotate(b.bank);c.translate(0,-fh*.4);}c.drawImage(midFront,-fw/2,0,fw,fh);c.restore();}   //정면 자세 (부드럽게 겹쳐 바뀜)
+        if(rr){c.translate(0,ih*.4);c.rotate(rr);c.translate(0,-ih*.4);}c.scale(fx,1);var fk=midFrontK(b);if(fk<.99){c.globalAlpha=alpha*(1-fk);drawMidSide(c,b,im,ih,iw);}c.restore();
+        if(fk>.01){var fh=ih*1.12,fw=fh*MF_W;c.save();c.globalAlpha=alpha*fk;c.translate(b.x+(b.jx||0),b.y-ih*.06+(b.jy||0));if(b.bank){c.translate(0,fh*.4);c.rotate(b.bank);c.translate(0,-fh*.4);}for(var pq=0;pq<2;pq++)drawPod(c,-fw/2+MF_POD[pq][0]*fw,MF_POD[pq][1]*fh,MF_POD_W*fw,MF_POD_H*fh,midPodGlow(b));c.drawImage(midFront,-fw/2,0,fw,fh);c.restore();}   //정면 자세 (부드럽게 겹쳐 바뀜)
         c.globalAlpha=alpha;
         if(!b.dying){c.globalCompositeOperation='lighter';
             var ep=midEye(),charging=b.atk==='eyebeam'&&eLasers.some(function(l){return l.rgb==='255,120,40'&&l.t<l.ch;}),er=ih*(charging?.05+.03*Math.random():.025+.01*Math.sin(b.t*.3));c.globalAlpha=alpha*(charging?1:.8);c.drawImage(bulletSprite(charging?'255,140,50':'255,210,60'),ep.x-er,ep.y-er,er*2,er*2);   //노란 눈 (레이저 모을 땐 크게)
