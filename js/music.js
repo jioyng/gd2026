@@ -342,13 +342,38 @@ window.GDMusic = (function () {
         if (sec >= 6 && pos % 2 == 1) I.tom(c, o, t, 0.18, rv, 84 + pos * 4);
         if (sec == 7 && pos == 8) I.riser(c, o, t, sd * 8, 0.12, rv);
       }
+    },
+    //스테이지 04 자연 지구: D장조 140bpm, 밝고 모험적인 느낌. 통통 튀는 피치카토 + 숲속 새소리 같은 종,
+    //넓게 펼쳐지는 현악, 후반엔 영웅적인 금관 주제와 합창 (하지만 전투곡이라 북은 힘차게)
+    nature: {
+      bpm: 140, vol: 0.5, tone: 6800,
+      chords: [[38, 'M'], [45, 'M'], [47, 'm'], [43, 'M'], [38, 'M'], [42, 'm'], [43, 'M'], [45, 'M']],   // D A Bm G D F#m G A
+      step: function (c, o, rv, t, s, sd) {
+        var bar = Math.floor(s / 16), pos = s % 16, sec = bar % 8, ch = this.chords[sec], root = ch[0], late = sec >= 4;
+        if (pos == 0 || pos == 8) I.kick(c, o, t, 0.8);
+        if (pos == 11) I.kick(c, o, t, 0.5);
+        if (pos == 4 || pos == 12) I.snare(c, o, t, 0.36, rv);
+        if (pos == 0) I.taiko(c, o, t, 0.4, rv, 70);
+        if (pos % 4 == 0 || pos == 6 || pos == 14) I.cbass(c, o, t, midi(root - 12 + (pos == 6 || pos == 14 ? 7 : 0)), sd * 1.8, pos % 8 == 0 ? 0.22 : 0.15);
+        var arp = [0, 7, 12, 16, 19, 16, 12, 7];   //통통 튀는 분산화음
+        var third = ch[1] == 'm' ? 15 : 16;
+        if (pos % 2 == 0) I.spic(c, o, t, midi(root + 12 + (arp[pos / 2] == 16 ? third : arp[pos / 2])), sd * 1.3, 0.06, rv);
+        if ((pos == 3 || pos == 7 || pos == 13) && sec % 2 == 1) I.bell(c, o, t, midi(root + 31 + (pos == 7 ? 2 : 0)), 0.022, rv);   //숲속 새소리처럼 높은 종
+        if (pos == 0) I.strings(c, o, t, F(tones(ch, 0)), sd * 16, 0.03, rv, 2000);
+        if (late && pos == 0) I.choir(c, o, t, F(tones(ch, 12)), sd * 16, 0.045, rv);
+        if (late) {   //영웅적인 금관 주제
+          var mel = { 0: 7, 6: 9, 8: 12, 12: 11 };
+          if (mel[pos] != null) I.brass(c, o, t, [midi(root + 12 + mel[pos])], sd * (pos == 8 ? 4 : 3), 0.045, rv);
+        }
+        if (sec == 7 && pos == 8) I.riser(c, o, t, sd * 8, 0.1, rv);
+      }
     }
   };
 
   // ---------- 재생기 (Audio 요소와 같은 사용법) ----------
   //(음 끊김 수정) 예전엔 악기 수십 개를 실시간으로 계산해 휴대폰이 따라가지 못해 소리가 깨졌음.
   //이제는 곡 한 바퀴를 처음에 한 번만 조용히 "녹음"(미리 연주)해 두고, 그 녹음을 반복 재생 -> 재생 부담 거의 없음.
-  var LOOP_BARS = { battle: 16, menu: 16, intro: 16, end: 8, final: 8, factory: 8, core: 8 };
+  var LOOP_BARS = { battle: 16, menu: 16, intro: 16, end: 8, final: 8, factory: 8, core: 8, nature: 8 };
   var RENDER_RATE = 24000;   //음악 고음은 7kHz 아래로 정리하므로 충분
   //곡 출력 체인: 악기 -> 곡 음량 -> 전용 압축기(겹쳐도 안 찢어지게) -> 고음 정리 -> 출구
   function buildChain(c, song, out, rev) {

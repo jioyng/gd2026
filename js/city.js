@@ -901,7 +901,440 @@ window.GDCity = (function () {
     ctx.restore();
     window.__gdCoreView = { vx: vx, vy: vy, f: f, gx: gcx, gy: gcy, gr: G };   // 보스 등장 위치(게이트) 공유
   }
-  return { draw: draw, drawFactory: drawFactory, drawCore: drawCore, init: init, resetFactory: function(){ factoryTravel = 0; coreTravel = 0; } };
+  // ---------- 스테이지 04 자연 지구: 우주 콜로니(원통) 안의 인공 숲 ----------
+  // 원통 안쪽에서 축 방향을 바라봄: 양옆 땅이 위로 휘어 올라가 머리 위로 이어지고(숲·초원·호수·길·채광창 띠),
+  // 멀리 원통 끝 벽(동심원 구조 + 가운데 허브)이 보임. 가까운 곳은 강과 숲. 멀수록 하얀 대기 안개에 묻힘.
+  var natureTravel = 0, natTrees = null, natSprites = null, natCyl = null, natCylKey = '';
+  var natRefl = null, natSpace = null;
+  function natRand(seed) { var s = seed; return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+  function natHash(a, b) { var h = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return h - Math.floor(h); }
+  var CYL_R = 30, CYL_END = 120;
+  // 원통 안쪽 풍경을 한 번만 그려 둠 (배경용으로 넓은 화각)
+  //콜로니 바깥 우주: 짙은 남색 + 별 + 옅은 성운 + 먼 행성
+  function natBuildSpace() {
+    var S = 1024, cv = document.createElement('canvas'); cv.width = S; cv.height = S; var c = cv.getContext('2d'), rr = natRand(311), i;
+    c.fillStyle = '#05070f'; c.fillRect(0, 0, S, S);
+    for (i = 0; i < 5; i++) { var nx = rr() * S, ny = rr() * S, nr = 120 + rr() * 200, ng = c.createRadialGradient(nx, ny, 0, nx, ny, nr), nc = i % 2 ? '70,60,140' : '40,90,150'; ng.addColorStop(0, 'rgba(' + nc + ',.28)'); ng.addColorStop(1, 'rgba(' + nc + ',0)'); c.fillStyle = ng; c.fillRect(0, 0, S, S); }
+    for (i = 0; i < 900; i++) { var b = rr(), a = 0.5 + b * 0.5, sz = b > 0.96 ? 3.4 : (b > 0.8 ? 2.2 : 1.3); c.fillStyle = b > 0.93 ? 'rgba(255,230,200,' + a + ')' : 'rgba(210,225,255,' + a + ')'; c.fillRect(rr() * S, rr() * S, sz, sz); }
+    var px = S * 0.22, py = S * 0.3, pr = S * 0.09, pg = c.createRadialGradient(px - pr * 0.4, py - pr * 0.4, pr * 0.1, px, py, pr);   //먼 행성
+    pg.addColorStop(0, '#9ec4e8'); pg.addColorStop(0.6, '#3a6a9a'); pg.addColorStop(1, '#0c1830'); c.fillStyle = pg; c.beginPath(); c.arc(px, py, pr, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(140,190,240,.35)'; c.lineWidth = 3; c.beginPath(); c.arc(px, py, pr + 2, Math.PI * 0.9, Math.PI * 1.7); c.stroke();
+    return cv;
+  }
+  function natBuildCylinder(W, H) {
+    natCylKey = W + 'x' + H;
+    var cw = Math.ceil(W * 1.7), ch = Math.ceil(H * 0.5), cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+    var c = cv.getContext('2d'), fb = W * 0.62 * 0.42, ox = cw / 2, oy = ch - 30, R = CYL_R;
+    var FOG = [200, 212, 208];
+    c.fillStyle = 'rgb(' + FOG.join(',') + ')'; c.fillRect(0, 0, cw, ch);
+    function P(th, z) { var x = R * Math.sin(th), y = R - R * Math.cos(th); return [ox + x / z * fb, oy + (2.2 - y) / z * fb]; }
+    function haze(col, th, z) { var x = R * Math.sin(th), y = R - R * Math.cos(th), d = Math.sqrt(x * x + (y - 2.2) * (y - 2.2) + z * z), k = Math.min(0.78, 1 - Math.exp(-d / 170)); return 'rgb(' + Math.round(col[0] + (FOG[0] - col[0]) * k) + ',' + Math.round(col[1] + (FOG[1] - col[1]) * k) + ',' + Math.round(col[2] + (FOG[2] - col[2]) * k) + ')'; }
+    var LAND = [[38, 74, 34], [52, 94, 42], [104, 140, 66], [136, 156, 88], [70, 98, 112], [150, 154, 146], [30, 62, 30]];
+    function isWin(th) { var a = ((th % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); return (a > 0.62 && a < 1.55) || (a > Math.PI * 2 - 1.55 && a < Math.PI * 2 - 0.62); }   // 좌우 위쪽의 채광창 띠
+    var N = 70, M = 96, i, j;
+    // 끝 벽 (먼저): 동심원 구조물 + 가운데 허브
+    var cz = CYL_END, ccx = ox, ccy = oy + (2.2 - R) / cz * fb, cr = R / cz * fb;
+    var eg = c.createRadialGradient(ccx, ccy, 0, ccx, ccy, cr); eg.addColorStop(0, 'rgb(214,222,220)'); eg.addColorStop(0.5, 'rgb(176,186,186)'); eg.addColorStop(1, 'rgb(150,162,160)');
+    c.fillStyle = eg; c.beginPath(); c.arc(ccx, ccy, cr, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(90,100,104,.55)'; for (i = 1; i <= 6; i++) { c.lineWidth = i % 2 ? 1.2 : 2.2; c.beginPath(); c.arc(ccx, ccy, cr * (0.22 + i * 0.13), 0, Math.PI * 2); c.stroke(); }
+    c.lineWidth = 1; for (i = 0; i < 16; i++) { var a = i / 16 * Math.PI * 2; c.beginPath(); c.moveTo(ccx + Math.cos(a) * cr * 0.22, ccy + Math.sin(a) * cr * 0.22); c.lineTo(ccx + Math.cos(a) * cr, ccy + Math.sin(a) * cr); c.stroke(); }
+    c.fillStyle = 'rgb(120,130,134)'; c.beginPath(); c.arc(ccx, ccy, cr * 0.2, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(235,250,255,.95)'; c.lineWidth = Math.max(1.5, cr * 0.035); c.beginPath(); c.arc(ccx, ccy, cr * 0.15, 0, Math.PI * 2); c.stroke();
+    // 원통 안쪽 땅 (먼 조각부터): 숲·초원·밭·호수·시설이 얼룩덜룩, 채광창은 어두운 유리 + 빛줄기
+    for (i = N - 1; i >= 0; i--) {
+      var z1 = 2.5 * Math.pow(CYL_END / 2.5, (i + 1) / N), z2 = 2.5 * Math.pow(CYL_END / 2.5, i / N);
+      for (j = 0; j < M; j++) {
+        var t1 = 0.33 + (j / M) * (Math.PI * 2 - 0.66), t2 = 0.33 + ((j + 1) / M) * (Math.PI * 2 - 0.66), tm = (t1 + t2) / 2;
+        var p1 = P(t1, z1), p2 = P(t2, z1), p3 = P(t2, z2), p4 = P(t1, z2);
+        if (Math.max(p1[1], p2[1], p3[1], p4[1]) < -50 || Math.min(p1[0], p2[0], p3[0], p4[0]) > cw + 50 || Math.max(p1[0], p2[0], p3[0], p4[0]) < -50) continue;
+        var col;
+        if (isWin(tm)) { var sh = 0.5 + 0.5 * Math.sin(tm * 9 + z1 * 0.05); col = [38 + sh * 30, 52 + sh * 34, 64 + sh * 40]; }
+        else {
+          var u = tm * R, cell = natHash(Math.floor(u / 3.2), Math.floor(z1 / 7)), cell2 = natHash(Math.floor(u / 1.4), Math.floor(z1 / 3));
+          var ty = cell < 0.34 ? 0 : (cell < 0.55 ? 1 : (cell < 0.72 ? 2 : (cell < 0.82 ? 3 : (cell < 0.88 ? 4 : (cell < 0.92 ? 5 : 6)))));
+          col = LAND[ty].slice(); var v = (cell2 - 0.5) * 18; col[0] += v; col[1] += v; col[2] += v * 0.6;
+        }
+        c.fillStyle = haze(col, tm, (z1 + z2) / 2); c.beginPath(); c.moveTo(p1[0], p1[1]); c.lineTo(p2[0], p2[1]); c.lineTo(p3[0], p3[1]); c.lineTo(p4[0], p4[1]); c.closePath(); c.fill();
+      }
+    }
+    // 길: 축 방향으로 뻗는 하얀 도로 몇 줄 + 원을 그리는 순환 도로
+    c.lineCap = 'round';
+    [0.62, 1.6, 2.3, 3.1, 3.9, 4.7, 5.6].forEach(function (th) {
+      if (isWin(th)) return; c.beginPath();
+      for (var k = 0; k <= 40; k++) { var zz = 3 * Math.pow(CYL_END / 3, k / 40), q = P(th + Math.sin(zz * 0.08 + th) * 0.05, zz); k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }
+      c.strokeStyle = 'rgba(225,228,222,.55)'; c.lineWidth = 1.6; c.stroke();
+    });
+    [14, 26, 45, 70].forEach(function (zz) {
+      c.beginPath(); var first = true;
+      for (var k = 0; k <= 80; k++) { var th = 0.4 + k / 80 * (Math.PI * 2 - 0.8); if (isWin(th)) { first = true; continue; } var q = P(th, zz); if (first) { c.moveTo(q[0], q[1]); first = false; } else c.lineTo(q[0], q[1]); }
+      c.strokeStyle = 'rgba(225,228,222,' + (0.5 - zz / 200) + ')'; c.lineWidth = Math.max(1, 40 / zz); c.stroke();
+    });
+    // 머리 위 땅의 둥근 무늬 (원형 정원·호수)
+    for (i = 0; i < 9; i++) {
+      var th2 = Math.PI + (natHash(i, 3) - 0.5) * 1.6, zz2 = 18 + natHash(i, 7) * 60; if (isWin(th2)) continue; var q2 = P(th2, zz2), rr = 7 / zz2 * fb * (0.6 + natHash(i, 9));
+      c.strokeStyle = 'rgba(190,205,180,.45)'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(q2[0], q2[1], rr, rr * 0.55, 0, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.ellipse(q2[0], q2[1], rr * 0.6, rr * 0.33, 0, 0, Math.PI * 2); c.stroke();
+    }
+    // 채광창 띠를 따라 흐르는 빛
+    c.globalCompositeOperation = 'lighter';
+    [1.08, Math.PI * 2 - 1.08].forEach(function (th) {
+      c.beginPath(); for (var k = 0; k <= 40; k++) { var zz = 3 * Math.pow(CYL_END / 3, k / 40), q = P(th, zz); k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }
+      c.strokeStyle = 'rgba(200,235,255,.22)'; c.lineWidth = 6; c.stroke(); c.strokeStyle = 'rgba(240,250,255,.35)'; c.lineWidth = 1.5; c.stroke();
+    });
+    c.globalCompositeOperation = 'source-over';
+    // 지평선 쪽 대기 안개
+    var hz = c.createLinearGradient(0, oy - ch * 0.35, 0, oy + 30); hz.addColorStop(0, 'rgba(200,212,208,0)'); hz.addColorStop(1, 'rgba(200,212,208,.85)');
+    c.fillStyle = hz; c.fillRect(0, oy - ch * 0.35, cw, ch * 0.35 + 30);
+    // 양옆 채광창(숲 바닥과 천장 사이의 벽)을 반투명 유리로: 그 부분을 살짝 뚫어 뒤의 우주(콜로니 바깥)가 비쳐 보이게
+    // 가까운 유리일수록 맑게(우주가 잘 보임), 멀수록 대기에 묻혀 흐림
+    c.globalCompositeOperation = 'destination-out';
+    for (i = N - 1; i >= 0; i--) {
+      var gz1 = 2.5 * Math.pow(CYL_END / 2.5, (i + 1) / N), gz2 = 2.5 * Math.pow(CYL_END / 2.5, i / N), ga = Math.max(0, 0.98 - Math.pow((gz1 + gz2) / 2 / CYL_END, 0.9) * 0.9);
+      if (ga <= 0.02) continue;
+      for (j = 0; j < M; j++) {
+        var gt1 = 0.33 + (j / M) * (Math.PI * 2 - 0.66), gt2 = 0.33 + ((j + 1) / M) * (Math.PI * 2 - 0.66);
+        if (!isWin((gt1 + gt2) / 2)) continue;
+        var g1 = P(gt1, gz1), g2 = P(gt2, gz1), g3 = P(gt2, gz2), g4 = P(gt1, gz2);
+        c.fillStyle = 'rgba(0,0,0,' + ga + ')'; c.beginPath(); c.moveTo(g1[0], g1[1]); c.lineTo(g2[0], g2[1]); c.lineTo(g3[0], g3[1]); c.lineTo(g4[0], g4[1]); c.closePath(); c.fill();
+      }
+    }
+    c.globalCompositeOperation = 'source-over';
+    // 유리창 틀: 축 방향 기둥 + 고리 모양 늑골
+    c.strokeStyle = 'rgba(120,134,140,.7)';
+    [0.62, 0.85, 1.08, 1.31, 1.55, Math.PI * 2 - 0.62, Math.PI * 2 - 0.85, Math.PI * 2 - 1.08, Math.PI * 2 - 1.31, Math.PI * 2 - 1.55].forEach(function (th, n) {
+      c.lineWidth = n % 5 == 0 || n % 5 == 4 ? 2.6 : 1.1; c.beginPath();
+      for (var k = 0; k <= 40; k++) { var zz = 2.5 * Math.pow(CYL_END / 2.5, k / 40), q = P(th, zz); k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }
+      c.stroke();
+    });
+    for (var rz = 3; rz < CYL_END; rz *= 1.22) {
+      c.lineWidth = Math.max(0.7, 14 / rz); c.strokeStyle = 'rgba(110,124,130,' + Math.max(0.2, 0.75 - rz / 160) + ')';
+      [[0.62, 1.55], [Math.PI * 2 - 1.55, Math.PI * 2 - 0.62]].forEach(function (rg) { c.beginPath(); for (var k = 0; k <= 8; k++) { var q = P(rg[0] + (rg[1] - rg[0]) * k / 8, rz); k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); });
+    }
+    natCyl = { cv: cv, ox: ox, oy: oy };
+  }
+  // 나무 그림을 미리 몇 장 그림 (침엽수 4종, 활엽수 2종, 불탄 나무) -> 매 프레임엔 크기만 바꿔 붙임
+  function natBuildSprites() {
+    function pine(seed) {
+      var cv = document.createElement('canvas'); cv.width = 160; cv.height = 320; var c = cv.getContext('2d'), rr = natRand(seed), cx = 80;
+      c.fillStyle = '#2a2219'; c.fillRect(cx - 4, 250, 8, 70);
+      for (var i = 0; i < 16; i++) {
+        var q = i / 16, y = 285 - q * 270, w = (1 - q) * 70 + 6, hgt = 34 - q * 10, d = 16 + Math.floor(rr() * 10);
+        var g = c.createLinearGradient(cx - w, 0, cx + w, 0);
+        g.addColorStop(0, 'rgb(' + (d + 18) + ',' + (d + 48) + ',' + (d + 22) + ')'); g.addColorStop(0.55, 'rgb(' + d + ',' + (d + 30) + ',' + (d + 12) + ')'); g.addColorStop(1, 'rgb(' + (d - 6) + ',' + (d + 14) + ',' + (d + 4) + ')');
+        c.fillStyle = g; c.beginPath(); c.moveTo(cx - w, y);
+        for (var k = 1; k < 9; k++) c.lineTo(cx - w + 2 * w * k / 9, y + (k % 2 ? 6 + rr() * 6 : -2 - rr() * 3));
+        c.lineTo(cx + w, y); c.lineTo(cx + w * 0.15, y - hgt); c.lineTo(cx - w * 0.15, y - hgt); c.closePath(); c.fill();
+      }
+      c.globalAlpha = 0.3; c.fillStyle = '#c8dcb0';
+      for (var j = 0; j < 36; j++) { var yy = 30 + rr() * 230, ww = (1 - (285 - yy) / 270) * 60; c.fillRect(cx - ww * rr() - 4, yy, 3, 1.5); }
+      return cv;
+    }
+    function leafy(seed) {
+      var cv = document.createElement('canvas'); cv.width = 240; cv.height = 280; var c = cv.getContext('2d'), rr = natRand(seed);
+      c.strokeStyle = '#2a2219'; c.lineCap = 'round'; c.lineWidth = 12; c.beginPath(); c.moveTo(120, 280); c.lineTo(118, 150); c.stroke();
+      c.lineWidth = 5; c.beginPath(); c.moveTo(119, 190); c.lineTo(80, 130); c.moveTo(119, 175); c.lineTo(165, 120); c.stroke();
+      for (var i = 0; i < 70; i++) {
+        var a = rr() * Math.PI * 2, dd = Math.sqrt(rr()) * 88, x = 120 + Math.cos(a) * dd * 1.1, y = 105 + Math.sin(a) * dd * 0.8, rad = 14 + rr() * 22;
+        var lit = Math.max(0, Math.min(1, 0.55 - (y - 105) / 180 - (x - 120) / 400)), g0 = 20 + lit * 44;
+        c.fillStyle = 'rgb(' + Math.floor(g0 * 0.75 + rr() * 6) + ',' + Math.floor(g0 * 1.45 + 14) + ',' + Math.floor(g0 * 0.7) + ')';
+        c.beginPath(); c.arc(x, y, rad, 0, Math.PI * 2); c.fill();
+      }
+      return cv;
+    }
+    function burnt() {
+      var cv = document.createElement('canvas'); cv.width = 120; cv.height = 300; var c = cv.getContext('2d');
+      c.strokeStyle = '#14110f'; c.lineCap = 'round'; c.lineWidth = 9; c.beginPath(); c.moveTo(60, 300); c.lineTo(62, 40); c.stroke();
+      c.lineWidth = 4; c.beginPath(); c.moveTo(61, 160); c.lineTo(25, 110); c.moveTo(61, 130); c.lineTo(98, 90); c.moveTo(62, 90); c.lineTo(40, 60); c.moveTo(62, 220); c.lineTo(95, 190); c.stroke();
+      c.fillStyle = 'rgba(255,110,40,.75)'; c.fillRect(58, 150, 3, 20); c.fillRect(62, 230, 2, 14);
+      return cv;
+    }
+    // 잎 덩어리 나무 (색·모양을 바꿔 여러 종류): pal = [[r,g,b] 어두운, 밝은], wide = 가로 폭 비율, trunk = 줄기 색
+    function crown(seed, pal, wide, trunk, n, cw, chh) {
+      var cv = document.createElement('canvas'); cv.width = cw; cv.height = chh; var c = cv.getContext('2d'), rr = natRand(seed), mx = cw / 2, top = chh * 0.38;
+      c.strokeStyle = trunk; c.lineCap = 'round'; c.lineWidth = cw * 0.045; c.beginPath(); c.moveTo(mx, chh); c.lineTo(mx - 2, chh * 0.5); c.stroke();
+      c.lineWidth = cw * 0.02; c.beginPath(); c.moveTo(mx, chh * 0.66); c.lineTo(mx - cw * 0.18, chh * 0.42); c.moveTo(mx, chh * 0.6); c.lineTo(mx + cw * 0.2, chh * 0.38); c.stroke();
+      for (var i = 0; i < n; i++) {
+        var a = rr() * Math.PI * 2, dd = Math.sqrt(rr()), x = mx + Math.cos(a) * dd * cw * 0.4 * wide, y = top + Math.sin(a) * dd * chh * 0.3, rad = cw * (0.05 + rr() * 0.08);
+        var lit = Math.max(0, Math.min(1, 0.55 - (y - top) / (chh * 0.5) - (x - mx) / (cw * 1.6))), p0 = pal[0], p1 = pal[1];
+        c.fillStyle = 'rgb(' + Math.floor(p0[0] + (p1[0] - p0[0]) * lit + rr() * 8) + ',' + Math.floor(p0[1] + (p1[1] - p0[1]) * lit + rr() * 8) + ',' + Math.floor(p0[2] + (p1[2] - p0[2]) * lit) + ')';
+        c.beginPath(); c.arc(x, y, rad, 0, Math.PI * 2); c.fill();
+      }
+      return cv;
+    }
+    function birch(seed) {   // 자작나무: 하얀 줄기 + 성긴 연두 잎
+      var cv = crown(seed, [[70, 110, 40], [170, 205, 110]], 0.7, '#e6e6dc', 40, 160, 320), c = cv.getContext('2d'), rr = natRand(seed + 5);
+      c.fillStyle = '#e8e8df'; c.fillRect(77, 150, 7, 170); c.fillStyle = '#2a2a26'; for (var i = 0; i < 12; i++) c.fillRect(77 + rr() * 4, 160 + rr() * 150, 3 + rr() * 4, 2);
+      return cv;
+    }
+    function willow(seed) {   // 버드나무: 늘어진 가지
+      var cv = crown(seed, [[52, 88, 40], [130, 170, 80]], 1.1, '#3a3026', 40, 260, 280), c = cv.getContext('2d'), rr = natRand(seed + 3);
+      c.lineWidth = 2;
+      for (var i = 0; i < 70; i++) { var x0 = 130 + (rr() - 0.5) * 220, y0 = 70 + rr() * 60, L = 80 + rr() * 110; c.strokeStyle = 'rgba(' + Math.floor(90 + rr() * 60) + ',' + Math.floor(140 + rr() * 50) + ',' + Math.floor(60 + rr() * 30) + ',.8)'; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(x0 + (x0 - 130) * 0.1, y0 + L * 0.5, x0 + (x0 - 130) * 0.15, y0 + L); c.stroke(); }
+      return cv;
+    }
+    function cypress(seed) {   // 사이프러스: 가늘고 긴 기둥 모양
+      var cv = document.createElement('canvas'); cv.width = 80; cv.height = 320; var c = cv.getContext('2d'), rr = natRand(seed);
+      c.fillStyle = '#2a2219'; c.fillRect(37, 290, 6, 30);
+      for (var i = 0; i < 60; i++) { var y = 20 + rr() * 270, w = Math.sin((y - 10) / 290 * Math.PI) * 30 + 4, x = 40 + (rr() - 0.5) * w * 1.4, lit = x < 40 ? 1 : 0; c.fillStyle = lit ? 'rgb(44,82,40)' : 'rgb(26,54,28)'; c.beginPath(); c.ellipse(x, y, 7 + rr() * 6, 10 + rr() * 8, 0, 0, Math.PI * 2); c.fill(); }
+      return cv;
+    }
+    function bush(seed, flower) {   // 낮은 덤불 (꽃 핀 것도)
+      var cv = document.createElement('canvas'); cv.width = 160; cv.height = 90; var c = cv.getContext('2d'), rr = natRand(seed);
+      for (var i = 0; i < 26; i++) { var x = 20 + rr() * 120, y = 40 + rr() * 40, rad = 12 + rr() * 16, lit = Math.max(0, 1 - y / 80); c.fillStyle = 'rgb(' + Math.floor(30 + lit * 40) + ',' + Math.floor(60 + lit * 60) + ',' + Math.floor(28 + lit * 25) + ')'; c.beginPath(); c.arc(x, y, rad, 0, Math.PI * 2); c.fill(); }
+      if (flower) for (var j = 0; j < 30; j++) { c.fillStyle = flower; c.beginPath(); c.arc(20 + rr() * 120, 25 + rr() * 45, 2 + rr() * 2.5, 0, Math.PI * 2); c.fill(); }
+      return cv;
+    }
+    function reeds(seed) {   // 강가 갈대
+      var cv = document.createElement('canvas'); cv.width = 100; cv.height = 130; var c = cv.getContext('2d'), rr = natRand(seed);
+      for (var i = 0; i < 26; i++) { var x0 = 15 + rr() * 70, h = 60 + rr() * 65, bend = (rr() - 0.5) * 20; c.strokeStyle = 'rgb(' + Math.floor(90 + rr() * 50) + ',' + Math.floor(110 + rr() * 40) + ',' + Math.floor(50 + rr() * 20) + ')'; c.lineWidth = 2; c.beginPath(); c.moveTo(x0, 130); c.quadraticCurveTo(x0 + bend * 0.3, 130 - h * 0.5, x0 + bend, 130 - h); c.stroke(); if (rr() < 0.35) { c.fillStyle = '#6a5636'; c.fillRect(x0 + bend - 2, 130 - h, 4, 12); } }
+      return cv;
+    }
+    natSprites = {
+      pine: [pine(3), pine(11), pine(29), pine(41)],
+      leaf: [leafy(7), leafy(19)],
+      oak: [crown(31, [[28, 58, 24], [84, 126, 54]], 1.25, '#33281e', 90, 300, 260), crown(37, [[34, 64, 28], [96, 136, 60]], 1.2, '#33281e', 90, 300, 260)],
+      birch: [birch(43), birch(47)],
+      willow: [willow(53)],
+      cypress: [cypress(59), cypress(61)],
+      autumn: [crown(67, [[120, 50, 24], [220, 120, 50]], 1, '#3a2a1e', 70, 240, 280), crown(71, [[140, 110, 30], [235, 195, 80]], 1, '#3a2a1e', 70, 240, 280)],
+      bush: [bush(73), bush(79, 'rgba(240,170,200,.9)'), bush(83, 'rgba(250,245,230,.9)'), bush(89)],
+      reeds: [reeds(97), reeds(101)],
+      burnt: [burnt()]
+    };
+    // 숲속 작은 동물 (오른쪽을 봄, 발이 그림 바닥에 닿게)
+    function animal(kind) {
+      var cv = document.createElement('canvas'), c, g;
+      if (kind == 'deer') {
+        cv.width = 200; cv.height = 220; c = cv.getContext('2d');
+        c.strokeStyle = '#5a3a22'; c.lineWidth = 7; c.lineCap = 'round';
+        [[62, 120, 58, 218], [80, 122, 84, 218], [130, 122, 126, 218], [146, 120, 150, 218]].forEach(function (l) { c.beginPath(); c.moveTo(l[0], l[1]); c.lineTo(l[2], l[3]); c.stroke(); });
+        g = c.createLinearGradient(0, 80, 0, 140); g.addColorStop(0, '#a87442'); g.addColorStop(1, '#6e4626'); c.fillStyle = g;
+        c.beginPath(); c.ellipse(104, 110, 56, 26, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.moveTo(140, 100); c.lineTo(160, 48); c.lineTo(178, 52); c.lineTo(160, 110); c.closePath(); c.fill();   //목
+        c.beginPath(); c.ellipse(172, 48, 18, 11, 0.3, 0, Math.PI * 2); c.fill();   //머리
+        c.fillStyle = '#f0e6d6'; c.beginPath(); c.ellipse(50, 102, 8, 10, 0, 0, Math.PI * 2); c.fill();   //흰 꼬리
+        for (var s = 0; s < 6; s++) { c.beginPath(); c.arc(80 + s * 10 + (s % 2) * 4, 100 + (s % 3) * 5, 2.5, 0, 7); c.fill(); }   //흰 점
+        c.strokeStyle = '#4a3220'; c.lineWidth = 4; c.beginPath(); c.moveTo(164, 38); c.lineTo(156, 8); c.moveTo(159, 20); c.lineTo(146, 12); c.moveTo(170, 38); c.lineTo(178, 6); c.moveTo(175, 18); c.lineTo(190, 10); c.stroke();   //뿔
+        c.fillStyle = '#1a120c'; c.beginPath(); c.arc(176, 45, 2.5, 0, 7); c.fill();
+      } else if (kind == 'rabbit') {
+        cv.width = 120; cv.height = 110; c = cv.getContext('2d');
+        c.fillStyle = '#b8aa96'; c.beginPath(); c.ellipse(52, 80, 34, 26, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(86, 60, 18, 15, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(80, 26, 6, 22, -0.15, 0, Math.PI * 2); c.fill(); c.beginPath(); c.ellipse(92, 28, 6, 22, 0.2, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#d9a9a0'; c.beginPath(); c.ellipse(80, 26, 2.5, 15, -0.15, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#f4f0ea'; c.beginPath(); c.arc(20, 76, 9, 0, 7); c.fill(); c.beginPath(); c.ellipse(62, 104, 16, 6, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#1a1410'; c.beginPath(); c.arc(92, 57, 2.6, 0, 7); c.fill();
+      } else if (kind == 'fox') {
+        cv.width = 200; cv.height = 110; c = cv.getContext('2d');
+        c.strokeStyle = '#3a2416'; c.lineWidth = 6; c.lineCap = 'round';
+        [[70, 70, 66, 108], [84, 72, 88, 108], [128, 72, 124, 108], [140, 70, 144, 108]].forEach(function (l) { c.beginPath(); c.moveTo(l[0], l[1]); c.lineTo(l[2], l[3]); c.stroke(); });
+        c.fillStyle = '#c4622a'; c.beginPath(); c.ellipse(106, 62, 46, 18, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.moveTo(64, 58); c.quadraticCurveTo(20, 50, 8, 76); c.quadraticCurveTo(30, 80, 66, 70); c.closePath(); c.fill();   //꼬리
+        c.fillStyle = '#f2ece2'; c.beginPath(); c.moveTo(8, 76); c.lineTo(22, 70); c.lineTo(20, 79); c.closePath(); c.fill();
+        c.fillStyle = '#c4622a'; c.beginPath(); c.moveTo(146, 50); c.lineTo(186, 56); c.lineTo(150, 72); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(150, 50); c.lineTo(156, 30); c.lineTo(166, 52); c.closePath(); c.fill();
+        c.fillStyle = '#f2ece2'; c.beginPath(); c.moveTo(150, 64); c.lineTo(186, 56); c.lineTo(160, 70); c.closePath(); c.fill();
+        c.fillStyle = '#1a1410'; c.beginPath(); c.arc(186, 56, 3, 0, 7); c.fill(); c.beginPath(); c.arc(164, 55, 2.2, 0, 7); c.fill();
+      } else {   // squirrel
+        cv.width = 110; cv.height = 110; c = cv.getContext('2d');
+        c.fillStyle = '#8a5230'; c.beginPath(); c.moveTo(40, 92); c.bezierCurveTo(-6, 90, 0, 10, 36, 20); c.bezierCurveTo(22, 40, 30, 70, 52, 86); c.closePath(); c.fill();   //큰 꼬리
+        c.fillStyle = '#9c6038'; c.beginPath(); c.ellipse(62, 78, 18, 24, 0.2, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(74, 50, 13, 12, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.moveTo(70, 40); c.lineTo(72, 28); c.lineTo(78, 40); c.closePath(); c.fill();
+        c.fillStyle = '#e8d6bc'; c.beginPath(); c.ellipse(70, 82, 8, 14, 0.2, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#6a4a2a'; c.beginPath(); c.arc(84, 70, 6, 0, 7); c.fill();   //도토리
+        c.fillStyle = '#1a1410'; c.beginPath(); c.arc(80, 48, 2.4, 0, 7); c.fill();
+      }
+      return cv;
+    }
+    natSprites.deer = [animal('deer')]; natSprites.rabbit = [animal('rabbit')]; natSprites.fox = [animal('fox')]; natSprites.squirrel = [animal('squirrel')];
+    //잎이 너무 밝지 않게: 모든 나무 그림을 한 번 어둡게 덮음 (그림 모양 안쪽만)
+    var ANIMALS = { deer: 1, rabbit: 1, fox: 1, squirrel: 1 };
+    for (var key in natSprites) { if (key == 'burnt' || ANIMALS[key]) continue; natSprites[key].forEach(function (cv) { var c = cv.getContext('2d'); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(6,18,10,.34)'; c.fillRect(0, 0, cv.width, cv.height); c.globalCompositeOperation = 'source-over'; }); }
+  }
+  //양옆 숲 배치: 큰 나무·작은 나무·덤불·갈대가 섞이고 종류도 다양하게
+  var NAT_KINDS = [   //[종류, 비율, 최소 높이, 높이 폭, 최소 x, x 폭]
+    ['pine', 20, 2.2, 3.0, 2.0, 4.0], ['cypress', 7, 2.4, 1.8, 1.9, 3.5], ['oak', 9, 2.0, 1.6, 2.4, 3.5], ['leaf', 12, 1.0, 2.6, 1.7, 4.0],
+    ['birch', 9, 1.8, 1.8, 1.8, 3.5], ['willow', 5, 2.0, 1.2, 1.6, 2.0], ['autumn', 6, 1.6, 1.8, 2.0, 3.5], ['bush', 20, 0.35, 0.55, 1.35, 4.5],
+    ['burnt', 4, 2.0, 1.5, 2.2, 3.0], ['pylon', 3, 1, 0, 1.6, 0]];
+  function natBuildTrees() {
+    var r = natRand(17), tot = 0, i, k; natTrees = [];
+    for (k = 0; k < NAT_KINDS.length; k++) tot += NAT_KINDS[k][1];
+    for (var side = -1; side <= 1; side += 2) {
+      for (i = 0; i < 48; i++) {
+        var roll = r() * tot, K = NAT_KINDS[0]; for (k = 0; k < NAT_KINDS.length; k++) { roll -= NAT_KINDS[k][1]; if (roll <= 0) { K = NAT_KINDS[k]; break; } }
+        natTrees.push({ side: side, z0: i * 0.49 + r() * 0.45, x: side * (K[4] + r() * K[5]), kind: K[0], h: K[2] + r() * K[3], v: Math.floor(r() * 4), fire: K[0] == 'burnt' && r() < 0.6, flip: r() < 0.5 });
+      }
+      for (i = 0; i < 16; i++) natTrees.push({ side: side, z0: i * 1.46 + r() * 0.8, x: side * (1.24 + r() * 0.2), kind: 'reeds', h: 0.45 + r() * 0.35, v: Math.floor(r() * 2), flip: r() < 0.5 });   //강가 갈대
+      for (i = 0; i < 12; i++) {   //나무 사이사이 작은 동물
+        var ak = ['deer', 'rabbit', 'rabbit', 'fox', 'squirrel', 'deer'][Math.floor(r() * 6)], ah = { deer: 0.62, rabbit: 0.17, fox: 0.26, squirrel: 0.16 }[ak];
+        natTrees.push({ side: side, z0: i * 1.95 + r() * 1.2, x: side * (1.45 + r() * 3.2), kind: ak, h: ah * (0.85 + r() * 0.3), v: 0, flip: r() < 0.5, animal: 1, ph: r() * 6.28 });
+      }
+    }
+  }
+  function drawNature(ctx, W, H, vx, vy, speed, t, roll, zoom) {
+    if (!(W > 2 && H > 2)) return;
+    natureTravel += speed * 0.8;
+    var f = W * 0.62 * (zoom || 1), i, k, z;
+    function sx(x, z) { return vx + x / z * f; }
+    function sy(y, z) { return vy + (2.2 - y) / z * f; }
+    if (natCylKey !== W + 'x' + H) natBuildCylinder(W, H);
+    if (!natSprites) natBuildSprites();
+    if (!natTrees) natBuildTrees();
+    var CY = glowSprite('90,240,220', 32), WH = glowSprite('235,245,255', 32), FOG = glowSprite('205,215,212', 32), SMK = glowSprite('40,42,44', 32), OR = glowSprite('255,110,40', 32), pad = roll ? W * 0.35 : 0;
+    ctx.save();
+    if (roll) { ctx.translate(vx, vy); ctx.rotate(roll); ctx.translate(-vx, -vy); }
+    // 원통 안쪽 풍경 (위로 휘어 올라가는 땅 + 끝 벽)
+    ctx.fillStyle = 'rgb(200,212,208)'; ctx.fillRect(-pad, -pad, W + pad * 2, vy + pad + 6);
+    var cyl = natCyl.cv;
+    // 유리창 너머 우주 (콜로니가 천천히 돌아서 별이 빙글 흐름) -> 그 위에 원통을 덮으면 유리창 부분으로만 비쳐 보임
+    if (!natSpace) natSpace = natBuildSpace();
+    var hubY0 = vy + (2.2 - CYL_R) / CYL_END * f * 0.42, sR = Math.max(W, H) * 1.3;
+    ctx.save(); ctx.beginPath(); ctx.rect(vx - natCyl.ox, vy - natCyl.oy, cyl.width, cyl.height); ctx.clip();
+    ctx.translate(vx, hubY0); ctx.rotate(t * 0.0006); ctx.drawImage(natSpace, -sR, -sR, sR * 2, sR * 2); ctx.restore();
+    ctx.drawImage(cyl, vx - natCyl.ox, vy - natCyl.oy);
+    if (vy - natCyl.oy > -pad) { ctx.fillStyle = 'rgb(200,212,208)'; }
+    // 끝 벽 허브의 빛 (깜빡이는 표시등)
+    var hubY = vy + (2.2 - CYL_R) / CYL_END * f * 0.42, hubR = CYL_R / CYL_END * f * 0.42;
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.2 + 0.1 * Math.sin(t * 0.05); ctx.drawImage(WH, vx - hubR * 0.6, hubY - hubR * 0.6, hubR * 1.2, hubR * 1.2);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    // 땅: 초록 풀밭 (멀수록 대기 안개색)
+    var ground = ctx.createLinearGradient(0, vy, 0, H);
+    ground.addColorStop(0, '#b6c3b8'); ground.addColorStop(0.07, '#5f7a52'); ground.addColorStop(0.35, '#3a5530'); ground.addColorStop(1, '#253b20');
+    ctx.fillStyle = ground; ctx.fillRect(-pad, vy, W + pad * 2, H - vy + pad);
+    ctx.fillStyle = 'rgba(20,40,15,.16)';   // 풀밭 결 (다가옴)
+    for (z = 1.1 - (natureTravel * 2 % 1.1); z < 20; z += 1.1) if (z > 0.3) { var y1 = sy(0, z), y2 = sy(0, z + 0.45); ctx.fillRect(-pad, y2, W + pad * 2, Math.max(1, y1 - y2)); }
+    // 강 둑 (콘크리트 수로 가장자리 + 청록 유도등)
+    var RB = 1.0, BK = 1.2;
+    for (var sd = -1; sd <= 1; sd += 2) {
+      var bkg = ctx.createLinearGradient(0, vy, 0, H); bkg.addColorStop(0, '#b4bca8'); bkg.addColorStop(0.1, '#8a8a6c'); bkg.addColorStop(1, '#585a42');
+      ctx.fillStyle = bkg; ctx.beginPath(); ctx.moveTo(sx(sd * RB, 24), sy(0, 24)); ctx.lineTo(sx(sd * BK, 24), sy(0, 24)); ctx.lineTo(sx(sd * BK, 0.15), sy(0, 0.15)); ctx.lineTo(sx(sd * RB, 0.15), sy(0, 0.15)); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1; ctx.beginPath();
+      for (z = 0.8 - (natureTravel * 2 % 0.8); z < 20; z += 0.8) if (z > 0.3) { ctx.moveTo(sx(sd * RB, z), sy(0, z)); ctx.lineTo(sx(sd * BK, z), sy(0, z)); }
+      ctx.stroke();
+      ctx.globalCompositeOperation = 'lighter';
+      for (z = 1.6 - (natureTravel * 2 % 1.6); z < 18; z += 1.6) if (z > 0.3) { var ls2 = Math.max(2, 0.06 / z * f); ctx.globalAlpha = Math.min(0.8, 2.5 / z); ctx.drawImage(CY, sx(sd * (RB + 0.04), z) - ls2, sy(0, z) - ls2 * 0.5, ls2 * 2, ls2); }
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    }
+    // ---- 강물: 맑은 물 아래로 강바닥이 비쳐 보이고(가까울수록 투명), 멀리는 하늘빛 반사로 은빛 ----
+    function riverPath() { ctx.beginPath(); ctx.moveTo(sx(-RB, 24), sy(0, 24)); ctx.lineTo(sx(RB, 24), sy(0, 24)); ctx.lineTo(sx(RB, 0.15), sy(0, 0.15)); ctx.lineTo(sx(-RB, 0.15), sy(0, 0.15)); ctx.closePath(); }
+    ctx.save(); riverPath(); ctx.clip();
+    var flow = natureTravel * 4.2;   //물은 땅보다 조금 빨리 흘러옴
+    // 강바닥: 모래와 자갈
+    var bed = ctx.createLinearGradient(0, vy, 0, H); bed.addColorStop(0, '#a9b4aa'); bed.addColorStop(0.12, '#9a946e'); bed.addColorStop(1, '#857a56');
+    ctx.fillStyle = bed; ctx.fillRect(-pad, vy, W + pad * 2, H - vy + pad);
+    for (z = 0.22 - (natureTravel * 2 % 0.22); z < 9; z += 0.22) if (z > 0.2) {
+      for (k = 0; k < 5; k++) { var hz2 = Math.floor((z + natureTravel * 2) / 0.22) * 7 + k, bxw = -RB + 0.1 + natHash(hz2, 1) * (RB * 2 - 0.2), br = (0.02 + natHash(hz2, 2) * 0.05) / z * f;
+        ctx.fillStyle = natHash(hz2, 3) < 0.5 ? 'rgba(40,38,26,.5)' : 'rgba(170,160,120,.45)'; ctx.beginPath(); ctx.ellipse(sx(bxw, z), sy(0, z), br, br * 0.45, 0, 0, Math.PI * 2); ctx.fill(); }
+    }
+    // 바닥에 일렁이는 빛 무늬 (물결이 빛을 모아 생기는 그물 같은 무늬)
+    ctx.globalCompositeOperation = 'lighter';
+    for (z = 0.3 - (flow % 0.3); z < 7; z += 0.3) if (z > 0.2) {
+      var cy2 = sy(0, z), ca = Math.min(0.09, 0.22 / z); ctx.strokeStyle = 'rgba(220,250,240,' + ca + ')'; ctx.lineWidth = Math.max(0.7, 0.01 / z * f);
+      ctx.beginPath();
+      var lqx = 0, lqy = 0; for (k = 0; k <= 8; k++) { var cxw = -RB + k / 8 * RB * 2, wob = Math.sin(k * 1.7 + t * 0.05 + z * 5) * 0.04 + Math.sin(k * 0.6 - t * 0.03) * 0.03; var qx = sx(cxw, z), qy = sy(0, z + wob); if (!k) ctx.moveTo(qx, qy); else ctx.quadraticCurveTo(lqx, lqy, (lqx + qx) / 2, (lqy + qy) / 2); lqx = qx; lqy = qy; }
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    // 물 층: 가까울수록 투명(바닥이 보임), 멀수록 하늘을 비춰 불투명한 은빛
+    var wl = ctx.createLinearGradient(0, vy, 0, H);
+    wl.addColorStop(0, 'rgba(210,228,242,.97)'); wl.addColorStop(0.06, 'rgba(130,190,232,.9)'); wl.addColorStop(0.2, 'rgba(38,128,196,.68)'); wl.addColorStop(0.55, 'rgba(22,108,182,.5)'); wl.addColorStop(1, 'rgba(14,92,168,.36)');
+    ctx.fillStyle = wl; ctx.fillRect(-pad, vy, W + pad * 2, H - vy + pad);
+    // 가운데는 깊어서 더 짙은 청록, 가장자리는 얕아서 연한 옥색
+    ctx.fillStyle = 'rgba(4,50,120,.22)'; ctx.beginPath(); ctx.moveTo(sx(-RB * 0.45, 24), sy(0, 24)); ctx.lineTo(sx(RB * 0.45, 24), sy(0, 24)); ctx.lineTo(sx(RB * 0.5, 0.15), sy(0, 0.15)); ctx.lineTo(sx(-RB * 0.5, 0.15), sy(0, 0.15)); ctx.closePath(); ctx.fill();
+    // 물에 비친 강가 숲 (물결에 흔들림)
+    for (sd = -1; sd <= 1; sd += 2) {
+      ctx.fillStyle = 'rgba(16,52,40,.28)'; ctx.beginPath(); ctx.moveTo(sx(sd * RB, 24), sy(0, 24));
+      for (z = 24; z > 0.2; z *= 0.88) ctx.lineTo(sx(sd * (RB * 0.62 + Math.sin(z * 4 + t * 0.05) * 0.05), z), sy(0, z));
+      ctx.lineTo(sx(sd * RB, 0.2), sy(0, 0.2)); ctx.closePath(); ctx.fill();
+    }
+    // 너울: 밝고 어두운 물결 띠가 번갈아 흘러옴
+    for (z = 0.5 - (flow % 0.5); z < 18; z += 0.5) if (z > 0.2) {
+      var wy1 = sy(0, z), wy2 = sy(0, z + 0.18), wa = Math.min(0.12, 0.5 / z);
+      ctx.fillStyle = 'rgba(230,245,245,' + wa + ')'; ctx.beginPath(); ctx.moveTo(sx(-RB, z), wy1);
+      for (k = 1; k <= 8; k++) { var wxk = -RB + k / 8 * RB * 2; ctx.lineTo(sx(wxk, z), wy1 + Math.sin(k * 1.3 + z * 7 + t * 0.07) * 0.025 / z * f); }
+      ctx.lineTo(sx(RB, z + 0.18), wy2); ctx.lineTo(sx(-RB, z + 0.18), wy2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(0,40,55,' + wa * 0.8 + ')'; var wy3 = sy(0, z + 0.25), wy4 = sy(0, z + 0.4); ctx.fillRect(sx(-RB, z + 0.25) - 2, wy4, sx(RB, z + 0.25) - sx(-RB, z + 0.25) + 4, Math.max(1, wy3 - wy4));
+    }
+    // 수면의 잔물결 (짧은 곡선, 크기·위치가 제각각)
+    for (z = 0.18 - (flow % 0.18); z < 14; z += 0.18) if (z > 0.2) {
+      var hz3 = Math.floor((z + flow) / 0.18), yy = sy(0, z), al = Math.min(0.4, 1.1 / z); ctx.strokeStyle = 'rgba(235,248,248,' + al + ')'; ctx.lineWidth = Math.max(0.6, 0.01 / z * f);
+      ctx.beginPath();
+      for (k = 0; k < 3; k++) { var xa = -RB + 0.05 + natHash(hz3, k) * (RB * 2 - 0.3), ln = 0.08 + natHash(hz3, k + 5) * 0.22; ctx.moveTo(sx(xa, z), yy); ctx.quadraticCurveTo(sx(xa + ln / 2, z), yy - 0.015 / z * f, sx(xa + ln, z), yy); }
+      ctx.stroke();
+    }
+    // 물살 줄기: 물결을 따라 길게 늘어진 빛줄기가 빠르게 흘러옴 (흐르는 느낌)
+    ctx.globalCompositeOperation = 'lighter';
+    for (k = 0; k < 26; k++) {
+      var lane = -RB * 0.88 + natHash(k, 21) * RB * 1.76, zs = 0.35 + ((k * 0.83 - flow * 1.6) % 13 + 13) % 13, ln2 = 0.6 + natHash(k, 23) * 1.2, wv = Math.sin(t * 0.05 + k) * 0.04;
+      var sa = Math.min(0.35, 0.8 / zs) * Math.min(1, zs / 0.8); ctx.strokeStyle = 'rgba(170,225,255,' + sa + ')'; ctx.lineWidth = Math.max(0.8, 0.018 / zs * f);
+      ctx.beginPath(); ctx.moveTo(sx(lane + wv, zs), sy(0, zs)); ctx.quadraticCurveTo(sx(lane - wv, zs + ln2 / 2), sy(0, zs + ln2 / 2), sx(lane + wv, zs + ln2), sy(0, zs + ln2)); ctx.stroke();
+    }
+    // 햇빛 반짝임 (수면에 부서지는 빛, 깜빡임)
+    for (k = 0; k < 70; k++) { var zz = 0.5 + ((k * 0.37 + flow * 1.2) % 13), xx = -RB * 0.85 + natHash(k, 11) * RB * 1.7, tw2 = Math.sin(t * 0.25 + k * 2.1); if (tw2 < 0.55) continue; var ss = Math.max(1.2, 0.05 / zz * f) * (tw2 - 0.4) * 2; ctx.globalAlpha = Math.min(0.85, 1.6 / zz); ctx.drawImage(WH, sx(xx, zz) - ss * 1.6, sy(0, zz) - ss * 0.3, ss * 3.2, ss * 0.6); }
+    ctx.globalAlpha = 1;
+    // 둑에 부딪혀 생기는 하얀 물거품
+    for (sd = -1; sd <= 1; sd += 2) for (z = 0.3 - (flow % 0.3); z < 12; z += 0.3) if (z > 0.2) { var fr3 = Math.max(1, 0.05 / z * f) * (0.6 + 0.4 * Math.sin(z * 9 + t * 0.2)); ctx.globalAlpha = Math.min(0.5, 1 / z); ctx.drawImage(WH, sx(sd * (RB - 0.04), z) - fr3, sy(0, z) - fr3 * 0.35, fr3 * 2, fr3 * 0.7); }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.restore();
+    // 강을 따라 난 하얀 길
+    if (0) for (sd = -1; sd <= 1; sd += 2) { ctx.fillStyle = 'rgba(205,208,200,.7)'; ctx.beginPath(); ctx.moveTo(sx(sd * 1.85, 24), sy(0, 24)); ctx.lineTo(sx(sd * 2.15, 24), sy(0, 24)); ctx.lineTo(sx(sd * 2.15, 0.2), sy(0, 0.2)); ctx.lineTo(sx(sd * 1.85, 0.2), sy(0, 0.2)); ctx.closePath(); ctx.fill(); }
+    // 양옆 숲 (먼 것부터)
+    var items = [];
+    for (i = 0; i < natTrees.length; i++) { var T = natTrees[i]; z = 0.6 + (((T.z0 - natureTravel * 2) % 23.4) + 23.4) % 23.4; items.push({ T: T, z: z }); }
+    items.sort(function (p, q) { return q.z - p.z; });
+    for (i = 0; i < items.length; i++) {
+      var T2 = items[i].T; z = items[i].z; var u = f / z, px = sx(T2.x, z), bot = sy(0, z);
+      if (px < -W * 0.6 || px > W * 1.6) continue;
+      var fogk = Math.min(0.8, Math.max(0, (z - 4) / 20));
+      if (T2.kind == 'pylon') {   // 정비용 조명 기둥
+        var lh = 1.4 * u; ctx.fillStyle = '#3a4248'; ctx.fillRect(px - Math.max(1, 0.03 * u), bot - lh, Math.max(2, 0.06 * u), lh);
+        ctx.fillStyle = '#566168'; ctx.fillRect(px - 0.08 * u, bot - lh, 0.16 * u, Math.max(2, 0.05 * u));
+        if ((Math.floor(t / 3) + i) % 11 > 1) { ctx.globalCompositeOperation = 'lighter'; var lr = 0.2 * u; ctx.drawImage(CY, px - lr, bot - lh - lr * 0.5, lr * 2, lr * 2); ctx.globalCompositeOperation = 'source-over'; }
+        continue;
+      }
+      var arr = natSprites[T2.kind] || natSprites.pine, im = arr[T2.v % arr.length];
+      var th = T2.h * u, tw = th * im.width / im.height, bot0 = bot;
+      if (T2.animal && (T2.kind == 'rabbit' || T2.kind == 'squirrel')) bot -= Math.max(0, Math.sin(t * 0.12 + T2.ph)) * th * 0.35;   //깡충깡충
+      else if (T2.animal) bot -= Math.abs(Math.sin(t * 0.05 + T2.ph)) * th * 0.03;   //고개 까딱
+      if (T2.kind != 'reeds') { ctx.fillStyle = 'rgba(10,25,8,.3)'; ctx.beginPath(); ctx.ellipse(px, bot0, tw * 0.4, tw * 0.07, 0, 0, Math.PI * 2); ctx.fill(); }
+      if (T2.flip) { ctx.save(); ctx.translate(px, 0); ctx.scale(-1, 1); ctx.drawImage(im, -tw / 2, bot - th, tw, th); ctx.restore(); }   //좌우 뒤집어 같은 그림도 달라 보이게
+      else ctx.drawImage(im, px - tw / 2, bot - th, tw, th);
+      if (fogk > 0.05) { ctx.globalAlpha = fogk * 0.7; ctx.drawImage(FOG, px - tw * 0.7, bot - th * 1.05, tw * 1.4, th * 1.1); ctx.globalAlpha = 1; }   // 먼 나무는 대기에 묻힘
+      if (T2.fire && z < 16) {
+        ctx.globalCompositeOperation = 'lighter'; var fr = tw * (0.35 + 0.1 * Math.sin(t * 0.3 + i)); ctx.globalAlpha = 0.6; ctx.drawImage(OR, px - fr, bot - th * 0.5 - fr, fr * 2, fr * 2); ctx.globalCompositeOperation = 'source-over';
+        var sp = ((t * 0.01 + i * 0.37) % 1), sr = tw * (0.3 + sp); ctx.globalAlpha = 0.4 * (1 - sp); ctx.drawImage(SMK, px - sr, bot - th * (0.6 + sp * 1.2) - sr, sr * 2, sr * 2); ctx.globalAlpha = 1;
+      }
+    }
+    // 지평선 대기 안개 띠
+    var fogb = ctx.createLinearGradient(0, vy - H * 0.04, 0, vy + H * 0.1);
+    fogb.addColorStop(0, 'rgba(200,212,208,0)'); fogb.addColorStop(0.4, 'rgba(200,212,208,.6)'); fogb.addColorStop(1, 'rgba(200,212,208,0)');
+    ctx.fillStyle = fogb; ctx.fillRect(-pad, vy - H * 0.04, W + pad * 2, H * 0.14);
+    // 떠다니는 꽃가루 + 가끔 불티
+    for (i = 0; i < 28; i++) {
+      var ph4 = ((t * (0.0022 + (i % 5) * 0.0005) + i * 0.618) % 1), ex = ((i * 131.7) % W) + Math.sin(t * 0.02 + i) * 30, ey = H * (ph4 * 1.1 - 0.05), es = 1.5 + (i % 3);
+      ctx.fillStyle = i % 6 ? 'rgba(245,250,235,.5)' : 'rgba(255,140,60,.6)'; ctx.fillRect(ex, ey, es, es);
+    }
+    ctx.restore();
+    // 콜로니 지붕(머리 위 땅)에 아래 숲과 강이 흐리게 비침: 방금 그린 땅 부분을 작게 줄여(자연스레 흐려짐) 위아래로 뒤집어 지붕에 겹침
+    // -> 아래 강물이 흘러오면 지붕의 비친 모습도 똑같이 흘러감
+    try {
+      var cvs = ctx.canvas, cs = cvs.width / W, gh = H - vy;
+      if (gh > 4 && vy > 4) {
+        if (!natRefl) natRefl = document.createElement('canvas');
+        var rw = Math.max(8, Math.round(W / 6)), rh = Math.max(8, Math.round(gh / 6));
+        if (natRefl.width !== rw || natRefl.height !== rh) { natRefl.width = rw; natRefl.height = rh; }
+        var rc = natRefl.getContext('2d'); rc.clearRect(0, 0, rw, rh); rc.drawImage(cvs, 0, vy * cs, cvs.width, gh * cs, 0, 0, rw, rh);
+        ctx.save(); ctx.globalAlpha = 0.18; ctx.translate(0, vy - H * 0.03); ctx.scale(1, -(vy - H * 0.03) / gh);
+        ctx.drawImage(natRefl, 0, 0, rw, rh, -W * 0.05, 0, W * 1.1, gh);
+        ctx.restore();
+        var rf = ctx.createLinearGradient(0, 0, 0, vy); rf.addColorStop(0, 'rgba(200,212,208,0)'); rf.addColorStop(0.75, 'rgba(200,212,208,0)'); rf.addColorStop(1, 'rgba(200,212,208,.5)');   // 지평선 쪽은 대기에 묻혀 흐려짐
+        ctx.fillStyle = rf; ctx.fillRect(0, 0, W, vy);
+      }
+    } catch (err) {}
+    window.__gdNatureView = { vx: vx, vy: vy, f: f, gx: vx, gy: vy - 3, gr: 6, rb: RB };   // 강 끝(원통 끝 벽 아래) 위치·강 폭 공유 (보스 등장, 날치 로봇)
+  }
+  return { draw: draw, drawFactory: drawFactory, drawCore: drawCore, drawNature: drawNature, init: init, resetFactory: function(){ factoryTravel = 0; coreTravel = 0; natureTravel = 0; } };
 })();
 
 // ===== 전진감: 소실점에서 화면 밖으로 지나가는 별빛 줄기 (메인 화면 워프처럼) =====

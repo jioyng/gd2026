@@ -33,7 +33,7 @@
     window.gdStage3Track=function(){if(!window.__coreTrack)window.__coreTrack=GDMusic.track('core',{volume:.62});return window.__coreTrack;};
     setTimeout(function(){try{if(gdStage>=2&&!window.__coreTrack)window.__coreTrack=GDMusic.track('core',{volume:.62});}catch(e){}},3000);   //미리 녹음 준비
     var baseNextStage=gdNextStage;
-    gdNextStage=function(){var r=baseNextStage.apply(this,arguments);if(gdStage>=3){try{if(audio&&audio!==window.gdStage3Track()&&audio.pause)audio.pause();audio=window.gdStage3Track();audio.volume=.62;audio.currentTime=0;audio.play();}catch(e){}s3Reset();gdCaption(FEM?'여기가 코어 통제 구역… 온통 불타고 있어!':'코어 통제 구역이다. 전부 불타고 있군.');}return r;};
+    gdNextStage=function(){var r=baseNextStage.apply(this,arguments);if(gdStage===3){try{if(audio&&audio!==window.gdStage3Track()&&audio.pause)audio.pause();audio=window.gdStage3Track();audio.volume=.62;audio.currentTime=0;audio.play();}catch(e){}s3Reset();gdCaption(FEM?'여기가 코어 통제 구역… 온통 불타고 있어!':'코어 통제 구역이다. 전부 불타고 있군.');}return r;};
     function s3Reset(){mid=null;boss=null;nextDebris=0;s3After=0;s3Primed=false;s3Gate=null;window.__gdCoreGateOpen=0;try{s3FxClear();}catch(e){}}
     //최종 보스 격파 뒤: 도로 끝 원형 게이트가 땅울림과 함께 갈라져 열림 -> 빛이 쏟아짐 -> 승리 연출(SUCCESS + 관제·조종사 음성) -> 메인화면
     var s3Gate=null,GATE_WAIT=40,GATE_OPEN=110;
@@ -485,11 +485,11 @@
     var baseBlast=gdFinalBlastUpdate;gdFinalBlastUpdate=function(){var r=baseBlast.apply(this,arguments);if(status==2){if(gdStage>=3)s3GateTick();s3FxDraw();}else s3FxClear();return r;};   //스테이지 03 폭발 연출을 매 프레임 그림
     // ---------- 스테이지 03 흐름 연결 ----------
     //두 번째 옛 보스를 쓰러뜨리면 원래는 수송함/합체 보스가 나옴 -> 스테이지 03 에선 중간 보스
-    var baseFoeShipStart=foeShipStart;foeShipStart=function(){if(gdStage>=3){if(!mid&&!boss)midStart();return;}return baseFoeShipStart.apply(this,arguments);};
-    var baseFusionStart=gdFactoryFusionStart;gdFactoryFusionStart=function(){if(gdStage>=3){if(!mid&&!boss)midStart();return;}return baseFusionStart.apply(this,arguments);};
+    var baseFoeShipStart=foeShipStart;foeShipStart=function(){if(gdStage===3){if(!mid&&!boss)midStart();return;}return baseFoeShipStart.apply(this,arguments);};
+    var baseFusionStart=gdFactoryFusionStart;gdFactoryFusionStart=function(){if(gdStage===3){if(!mid&&!boss)midStart();return;}return baseFusionStart.apply(this,arguments);};
     var baseMinor=gdMinorSpawner;
     gdMinorSpawner=function(){
-        if(gdStage>=3&&status==2){
+        if(gdStage===3&&status==2){
             if(gameTime<s3LastTime)s3Reset();s3LastTime=gameTime;
             if(!s3Primed){s3Primed=true;nextDebris=gameTime+120;}
             if(gameTime>=nextDebris&&player_size<=140&&!gdFinalStage&&!mid&&!boss&&!s3Gate&&!gdVictory){nextDebris=gameTime+150+Math.floor(Math.random()*140);
@@ -502,7 +502,7 @@
     var basePos=gdEnemyPosition;
     //최종 보스가 쓰러지기 시작한 뒤(폭발 -> 게이트 -> 승리)에는 조무래기를 계속 지워 둠
     //(지운 적도 옛 이동 코드가 null 위치에 숫자를 더해 되살려 놓으므로, 여기서 이동까지 건너뜀)
-    function s3Endgame(){return gdStage>=3&&((boss&&boss.dying)||s3Gate||gdVictory);}
+    function s3Endgame(){return gdStage===3&&((boss&&boss.dying)||s3Gate||gdVictory);}
     gdEnemyPosition=function(e){if(e&&e.enemy_type!=19&&s3Endgame()){e.enemyy=null;e.gdRect=null;e.gdSentry=null;e.gdDebris=null;return 'handled';}if(e){if(e.enemy_type==17){debrisUpdate(e);return 'handled';}if(e.enemy_type==18){midUpdate(e);return 'handled';}if(e.enemy_type==19){bossUpdate(e);return 'handled';}}return basePos.apply(this,arguments);};
     var baseDamage=damageEnemy;
     damageEnemy=function(e,dmg){
@@ -514,5 +514,8 @@
     //검으로 베어도 보스에 피해가 들어가도록 (enemySlashHit 이 쓰는 원래 피해 처리로 연결)
     //개발/테스트: ?boss=s3mid 는 중간 보스, ?boss=s3final 은 최종 보스부터
     try{var bp=new URLSearchParams(location.search).get('boss');if(bp==='s3mid'||bp==='s3final'){var wait=setInterval(function(){if(typeof status!=='undefined'&&status==2&&gameTime>60&&player_size<=140){clearInterval(wait);if(bp==='s3mid')midStart();else bossStart();}},300);}}catch(err){}
+    //다음 스테이지(04)에서도 같은 폭발 연출·보스 도구를 쓰도록 공개 (매 프레임 그리기는 위 gdFinalBlastUpdate 에서 계속됨)
+    window.GDS3Kit={S3:S3,rnd:rnd,plasma:s3Plasma,ring:s3Ring,bits:s3Bits,arcs:s3Arcs,embers:s3Embers,smoke:s3Smoke,flash:s3Flash,sfx:s3Sfx,pop:s3Pop,shards:s3Shards,
+        drift:bossDrift,thrust:drawThrust,emitTrail:emitTrail,drawTrail:drawTrail,thrustAng:thrustAng,gauge:drawGauge,setRect:bossSetRect,clearMinions:clearMinions,cleanWhite:cleanWhite,ready:ready,canHitPlayer:canHitPlayer};
     window.__gdS3={mid:function(){midStart();},boss:function(){bossStart();},debris:function(){debrisStart();},state:function(){return{mid:mid,boss:boss};}};   //(개발용)
 })();
