@@ -478,7 +478,7 @@
     function bossStart(){
         var e=foeMakeEnemy(24);if(!e)return;K.clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
         var v=NV();
-        boss={e:e,t:0,life:520,maxLife:520,x:v.gx,y:v.gy+v.gr*.5,scale:.12,s:H()*.24,s0:H()*.24,tx:W()*.5,cd:120,atk:null,at:0,hit:0,dying:0,dir:-1,phase:'emerge',rage:false,vx:0,vz:0,z:1,tz:1,mvT:30,speed:0,wp:0,mouth:0,vent:0,turnK:1,turnT:1,bob:0,sway:0};
+        boss={e:e,t:0,life:800,maxLife:800,x:v.gx,y:v.gy+v.gr*.5,scale:.12,s:H()*.24,s0:H()*.24,tx:W()*.5,cd:120,atk:null,at:0,hit:0,dying:0,dir:-1,phase:'emerge',rage:false,vx:0,vz:0,z:1,tz:1,mvT:30,speed:0,wp:0,mouth:0,vent:0,turnK:1,turnT:1,bob:0,sway:0};
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=boss.life;
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!!  TYRANT REX',t:0,col:'#ff9a3a'});
         gdCaption(FEM?'폭포 속에서… 기계 티라노사우루스?! 입이 빛나면 그 앞에서 피해!':'폭포를 뚫고 기계 티라노가 나온다…! 입에 불이 모이면 그 줄에서 벗어나라!');
