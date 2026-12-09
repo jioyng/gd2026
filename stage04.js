@@ -27,10 +27,10 @@
     //최종 보스 그림 (있으면 사용): img/stage4_boss.png - 오른쪽을 보는 모습, 흰 배경은 자동으로 지움. 없으면 코드로 그린 메카 티라노
     var rexImg=null,rexGlow=null,REX_IH=1.15,REX_IW=1;
     //티라노 그림: 가장자리에서 이어진 밝은 회백색 배경만 지움(불투명 그림용) + 입·노심·미사일 위치를 그림에 맞춤
-    function rexClean(im){
+    function rexClean(im,thr,sat){thr=thr||205;sat=sat||24;
         try{var w=im.naturalWidth,h=im.naturalHeight,cv=document.createElement('canvas');cv.width=w;cv.height=h;var cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);
             var id=cx.getImageData(0,0,w,h),d=id.data,seen=new Uint8Array(w*h),q=new Uint32Array(w*h),hd=0,tl=0;
-            function ok(n){var p=n*4;if(d[p+3]<12)return true;var r=d[p],g=d[p+1],b=d[p+2];return Math.min(r,g,b)>205&&Math.max(r,g,b)-Math.min(r,g,b)<24;}
+            function ok(n){var p=n*4;if(d[p+3]<12)return true;var r=d[p],g=d[p+1],b=d[p+2];return Math.min(r,g,b)>thr&&Math.max(r,g,b)-Math.min(r,g,b)<sat;}
             function push(n){if(seen[n]||!ok(n))return;seen[n]=1;q[tl++]=n;}
             for(var x=0;x<w;x++){push(x);push((h-1)*w+x);}for(var y=0;y<h;y++){push(y*w);push(y*w+w-1);}
             while(hd<tl){var k=q[hd++],kx=k%w;if(kx>0)push(k-1);if(kx<w-1)push(k+1);if(k>=w)push(k-w);if(k+w<w*h)push(k+w);}
@@ -64,10 +64,24 @@
             var ng=ac.createGain();ng.gain.value=.35;ns.connect(bp);bp.connect(ng);ng.connect(ws);ns.start(t0);
         }catch(err){}
     }
-    (function(){var im=new Image();im.onload=function(){rexImg=rexClean(im);rexGlow=rexGlowMask(rexImg);REX_IW=REX_IH*im.naturalWidth/im.naturalHeight;
-        function tb(r){return[(r[0]-.5)*REX_IW,-(1-r[1])*REX_IH];}
-        REX_MOUTH=tb([.6,.31]);REX_CORE=tb([.52,.6]);REX_PLATES=[tb([.36,.16]),tb([.62,.1]),tb([.22,.55]),tb([.73,.55]),tb([.88,.52])];};   //눈, 머리 볏, 왼어깨, 오른어깨, 등 가시
-        im.src='./img/stage4_boss.png?v=20261209a';})();
+    //티라노 자세 그림 여러 장: 걷기(옆모습), 포효(올려다본 모습), 덮치기(앞으로 달려드는 모습). 상황에 따라 바꿔 그리고 부드럽게 겹쳐 바뀜
+    //점은 원본 그림 비율 (x, y), 모두 오른쪽을 보는 기준. flip 이면 원본이 왼쪽을 봐서 좌우를 뒤집음
+    var REX_POSES={},REX_LEGS=[-.3,.14];
+    function rexUsePose(p){if(!p)return;rexImg=p.img;rexGlow=p.glow;REX_IW=p.IW;REX_IH=p.IH;REX_MOUTH=p.mouth;REX_CORE=p.core;REX_PLATES=p.plates;REX_LEGS=p.legs;}
+    function rexLoadPose(name,src,ih,flip,thr,sat,pts){
+        var im=new Image();im.onload=function(){
+            var cl=rexClean(im,thr,sat);if(!cl.getContext)return;var w=cl.width,h=cl.height,g=cl.getContext('2d',{willReadFrequently:true}),d=g.getImageData(0,0,w,h).data,x0=w,y0=h,x1=0,y1=0;
+            for(var y=0;y<h;y++)for(var x=0;x<w;x++)if(d[(y*w+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+            if(x1<=x0||y1<=y0)return;var bw=x1-x0+1,bh=y1-y0+1,cv=document.createElement('canvas');cv.width=bw;cv.height=bh;var cc=cv.getContext('2d');
+            if(flip){cc.translate(bw,0);cc.scale(-1,1);}cc.drawImage(cl,x0,y0,bw,bh,0,0,bw,bh);   //배경 지운 부분만 잘라냄
+            var IW=ih*bw/bh;function tb(r){var rx=flip?1-r[0]:r[0],nx=(rx*w-(flip?w-1-x1:x0))/bw,ny=(r[1]*h-y0)/bh;return[(nx-.5)*IW,-(1-ny)*ih];}
+            var p={img:cv,glow:rexGlowMask(cv),IW:IW,IH:ih,mouth:tb(pts.mouth),core:tb(pts.core),plates:pts.plates.map(tb),legs:pts.legs.map(function(lx){return tb([lx,1])[0];})};
+            REX_POSES[name]=p;if(!rexImg||name==='side')rexUsePose(p);};
+        im.src=src;
+    }
+    rexLoadPose('roar','./img/stage4_boss.png?v=20261209a',1.15,false,205,24,{mouth:[.6,.31],core:[.52,.6],plates:[[.36,.16],[.62,.1],[.22,.55],[.73,.55],[.88,.52]],legs:[.24,.62]});   //포효 (초음파·포효·정면 사격)
+    rexLoadPose('side','./img/stage4_boss_side.png?v=20261209a',.78,false,165,30,{mouth:[.93,.6],core:[.67,.55],plates:[[.49,.35],[.37,.42],[.62,.3],[.79,.44],[.15,.45]],legs:[.46,.68]});   //걷기 옆모습
+    rexLoadPose('lunge','./img/stage4_boss_lunge.png?v=20261209a',.95,true,205,24,{mouth:[.15,.66],core:[.42,.7],plates:[[.55,.25],[.72,.18],[.88,.33],[.45,.3],[.65,.4]],legs:[.33,.6]});   //덮치기 (돌진·꼬리)
 
     // ---------- 스테이지 04 곡 ----------
     window.gdStage4Track=function(){if(!window.__natureTrack)window.__natureTrack=GDMusic.track('nature',{volume:.62});return window.__natureTrack;};
@@ -377,8 +391,8 @@
             //걸을 때 몸이 들썩이고 좌우로 살짝 흔들림 (그림 한 장이라도 살아 움직이는 느낌)
             var mv=Math.min(1,(b.speed||0)*.8+.25);b.bob=-Math.abs(Math.sin(b.wp))*b.s*.022*mv;b.sway=Math.sin(b.wp)*.035*mv;
             b.turnK+=(b.turnT-b.turnK)*.12;}
-        drawRex(c,b,1);rexWavesTick(b,e,c,pc);
-        if(b.phase==='fight'){var hh=b.s;K.setRect(b,e,b.x+b.dir*hh*.08-hh*.55,b.y-hh*1.02,hh*1.1,hh*.85);}
+        rexPickPose(b);drawRex(c,b,1);rexWavesTick(b,e,c,pc);
+        if(b.phase==="fight"){var hh=b.s;K.setRect(b,e,b.x-REX_IW*hh*.4,b.y-REX_IH*hh*.95,REX_IW*hh*.8,REX_IH*hh*.85);}
         else{e.gdRect=null;e.enemyx=-9999;e.enemyy=-9999;e.enemyw=1;e.enemyh=1;}
         K.gauge(b,'TYRANT REX','#8a1c30','#b05aff');
     }
@@ -411,7 +425,7 @@
             var gap=b.rage?7:9;if(b.at>10&&b.at<105&&b.at%gap===0){var a4=angTo(m.x,m.y,pc.x,pc.y);eShoot(e,m.x,m.y,a4,4.4,'aim');if(b.surge||b.rage){eShoot(e,m.x,m.y,a4-.2,4,'aim');eShoot(e,m.x,m.y,a4+.2,4,'aim');}gdEnemySfx('aim');}
             if(b.at>118){b.mvT=40;done=true;}}
         else if(b.atk==='front'){   //정면 사격: 몸을 돌려 플레이어를 똑바로 보고 입에서 부채꼴 탄막 여러 번
-            b.turnT=.55;b.speed=.2;
+            b.turnT=1;b.speed=.2;
             if(b.at===1)popText.push({x:m.x,y:m.y-40,text:'LOCK ON',t:0,col:'#ff6a9a'});
             b.mouth=Math.min(1,b.at/28);
             var vols=b.surge?4:3;for(var vq=0;vq<vols;vq++)if(b.at===30+vq*18){var a5=angTo(m.x,m.y,pc.x,pc.y),nn=b.rage?9:7;for(var j5=0;j5<nn;j5++)eShoot(e,m.x,m.y,a5+(j5-(nn-1)/2)*.13,3.8+vq*.2,'spread');gdEnemySfx('spread');camKick=Math.max(camKick||0,.25);}
@@ -421,7 +435,7 @@
             if(b.at<=20){b.tilt=-.1*b.at/20;b.speed=.1;b.jx=Math.sin(b.at*1.3)*2;}   //웅크림 (예고)
             else if(b.at<=38){var kt=(b.at-20)/18,et=1-Math.pow(1-kt,3);b.jx=0;b.x=b.tx0+(b.tx1-b.tx0)*et;b.z=b.tz0+(Math.max(b.zb+.5,1.1)+(b.rage?.1:0)-b.tz0)*et;b.tz=b.z;b.vz=0;b.tilt=-.14;b.speed=2;   //확 다가옴
                 if(b.at===38){shakeUntil=Math.max(shakeUntil||0,gameTime+16);camKick=Math.max(camKick||0,.7);splash(b.x,b.y,b.s*.4);snd(window.crash01_sound);}}
-            else if(b.at<=78){b.tilt=0;b.speed=.3;b.turnT=.4;   //몸을 틀며 꼬리를 크게 휘두름
+            else if(b.at<=78){b.tilt=0;b.speed=.3;b.turnT=1;   //몸을 틀며 꼬리를 크게 휘두름
                 var sw=(b.at-38)/40,es2=sw<.15?0:Math.min(1,(sw-.15)/.7);es2=es2*es2*(3-2*es2);b.tailK=Math.min(1,sw/.15);
                 var a0=b.dir>0?Math.PI*1.08:-.08,a1=b.dir>0?-.08:Math.PI*1.08;b.tailA=a0+(a1-a0)*es2;b.tailV=(a1-a0);
                 if(b.at===46){popText.push({x:b.x,y:b.y-b.s*.6,text:'TAIL SWIPE!!',t:0,col:'#ff5a3a'});snd(window.crash02_sound);try{gdVibrate(200);}catch(err){}}
@@ -546,21 +560,36 @@
     }
     //물을 밟고 선 다리: 다리 둘레의 물거품, 퍼지는 물결 고리, 물에 비친 어두운 그림자
     function rexWade(c,b,h,wl){
-        var tk=b.turnK==null?1:b.turnK,legs=[.24,.62];c.save();
+        var tk=b.turnK==null?1:b.turnK,legs=REX_LEGS;c.save();
         c.fillStyle='rgba(8,30,44,.28)';c.beginPath();c.ellipse(b.x,wl+h*.03,h*.42*tk+h*.1,h*.05,0,0,Math.PI*2);c.fill();   //물속 그림자
         for(var i=0;i<legs.length;i++){
-            var lx=b.x+(b.jx||0)+(legs[i]-.5)*REX_IW*h*b.dir*tk,lw=h*.1,ph=(b.wp+i*Math.PI)%(Math.PI*2);
+            var lx=b.x+(b.jx||0)+legs[i]*h*b.dir*tk,lw=h*.1,ph=(b.wp+i*Math.PI)%(Math.PI*2);
             for(var r=0;r<3;r++){var q=((b.t*.012+r/3+i*.17)%1),rr=lw*(1+q*2.4);c.strokeStyle='rgba(225,245,255,'+(.5*(1-q))+')';c.lineWidth=Math.max(1,h*.008);c.beginPath();c.ellipse(lx,wl,rr,rr*.22,0,0,Math.PI*2);c.stroke();}   //퍼지는 물결
             var g=c.createRadialGradient(lx,wl,0,lx,wl,lw*1.2);g.addColorStop(0,'rgba(240,252,255,.75)');g.addColorStop(1,'rgba(240,252,255,0)');c.fillStyle=g;c.beginPath();c.ellipse(lx,wl,lw*1.2,lw*.32,0,0,Math.PI*2);c.fill();   //다리 둘레 물거품
             if(Math.sin(ph)>.7&&b.t%3===0)K.embers(lx,wl,lw*.6,1,'210,240,255',.7);}   //발을 들 때 물방울
         c.restore();
     }
+    //지금 하는 일에 맞는 자세 고르기: 걸을 땐 옆모습, 포효·초음파·정면 사격은 고개 든 모습, 돌진·꼬리는 덮치는 모습
+    function rexPickPose(b){
+        var want;if(b.phase==='emerge')want=(b.t>=185&&b.t<=245)?'roar':'side';
+        else if(b.atk==='breath'||b.atk==='roar'||b.atk==='front')want='roar';
+        else if(b.atk==='tail'||b.atk==='charge')want='lunge';else want='side';
+        if(!REX_POSES[want])want=REX_POSES.side?'side':(REX_POSES.roar?'roar':null);if(!want)return;
+        if(want!==b.poseName){b.prevPose=b.poseName;b.poseName=want;b.blend=0;}
+        b.blend=Math.min(1,(b.blend==null?1:b.blend)+.1);rexUsePose(REX_POSES[b.poseName]);
+    }
+    function rexDrawPose(c,p,a,b){c.globalAlpha=a;c.drawImage(p.img,-p.IW/2,-p.IH,p.IW,p.IH);
+        if(p.glow){c.globalCompositeOperation='lighter';c.globalAlpha=a*(.28+.16*Math.sin(b.t*.08)+(b.rage?.15:0));c.drawImage(p.glow,-p.IW/2,-p.IH,p.IW,p.IH);c.globalCompositeOperation='source-over';}
+        c.globalAlpha=a;}
     function drawRex(c,b,alpha){
         var h=b.s*b.scale;if(h<4)return;
         if(b.tailA!=null&&!b.dying&&Math.sin(b.tailA)<.25)drawTail(c,b);   //꼬리가 몸 뒤쪽에 있을 땐 몸보다 먼저
         var wl=b.y+(b.bob||0)-h*.09;c.save();c.beginPath();c.rect(-9999,-9999,99999,wl+9999);c.clip();   //발은 강물에 잠김
         c.save();c.globalAlpha=alpha;c.translate(b.x+(b.jx||0),b.y+(b.jy||0)+(b.bob||0));var rot=(b.tilt||0)+(b.dying?0:(b.sway||0));if(rot)c.rotate(rot*b.dir);c.scale(b.dir*h*(b.turnK==null?1:b.turnK),h);
-        if(rexImg){c.drawImage(rexImg,-REX_IW/2,-REX_IH,REX_IW,REX_IH);if(rexGlow){c.globalCompositeOperation='lighter';c.globalAlpha=alpha*(.28+.16*Math.sin(b.t*.08)+(b.rage?.15:0));c.drawImage(rexGlow,-REX_IW/2,-REX_IH,REX_IW,REX_IH);c.globalAlpha=alpha;c.globalCompositeOperation='source-over';}var mo2=b.mouth||0;if(mo2>.05){c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,mo2);c.drawImage(bulletSprite('210,150,255'),REX_MOUTH[0]-.15,REX_MOUTH[1]-.12,.3,.24);c.globalAlpha=1;c.globalCompositeOperation='source-over';}}else rexBody(c,b,b.t);
+        var cur=REX_POSES[b.poseName],pre=REX_POSES[b.prevPose],bl=b.blend==null?1:b.blend;
+        if(cur){if(pre&&pre!==cur&&bl<1)rexDrawPose(c,pre,alpha*(1-bl),b);rexDrawPose(c,cur,alpha*(pre&&bl<1?bl:1),b);   //자세가 바뀔 땐 부드럽게 겹쳐 바뀜
+            var mo2=b.mouth||0;if(mo2>.05){c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,mo2);c.drawImage(bulletSprite('210,150,255'),REX_MOUTH[0]-.15,REX_MOUTH[1]-.12,.3,.24);c.globalAlpha=1;c.globalCompositeOperation='source-over';}}
+        else if(rexImg){c.drawImage(rexImg,-REX_IW/2,-REX_IH,REX_IW,REX_IH);}else rexBody(c,b,b.t);
         c.restore();c.restore();
         if(!b.dying||b.dying<REX_IMP)rexWade(c,b,h,wl);
         if(b.tailA!=null&&!b.dying&&Math.sin(b.tailA)>=.25)drawTail(c,b);   //꼬리가 앞쪽(화면 아래)으로 휘둘릴 땐 몸 위에
