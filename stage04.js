@@ -26,7 +26,20 @@
     var midImg=load('./img/stage4_midboss.png'),midAim=load('./img/stage4_midboss_aim.png');
     //최종 보스 그림 (있으면 사용): img/stage4_boss.png - 오른쪽을 보는 모습, 흰 배경은 자동으로 지움. 없으면 코드로 그린 메카 티라노
     var rexImg=null,REX_IH=1.15,REX_IW=1;
-    (function(){var im=new Image();im.onload=function(){rexImg=K.cleanWhite(im);REX_IW=REX_IH*im.naturalWidth/im.naturalHeight;        function tb(r){return[(r[0]-.5)*REX_IW,-(1-r[1])*REX_IH];}REX_MOUTH=tb([.8,.72]);REX_CORE=tb([.5,.5]);REX_PLATES=[tb([.3,.12]),tb([.45,.06]),tb([.6,.08]),tb([.72,.16]),tb([.22,.3])];};im.src='./img/stage4_boss.png';})();
+    //티라노 그림: 가장자리에서 이어진 밝은 회백색 배경만 지움(불투명 그림용) + 입·노심·미사일 위치를 그림에 맞춤
+    function rexClean(im){
+        try{var w=im.naturalWidth,h=im.naturalHeight,cv=document.createElement('canvas');cv.width=w;cv.height=h;var cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);
+            var id=cx.getImageData(0,0,w,h),d=id.data,seen=new Uint8Array(w*h),q=new Uint32Array(w*h),hd=0,tl=0;
+            function ok(n){var p=n*4;if(d[p+3]<12)return true;var r=d[p],g=d[p+1],b=d[p+2];return Math.min(r,g,b)>205&&Math.max(r,g,b)-Math.min(r,g,b)<24;}
+            function push(n){if(seen[n]||!ok(n))return;seen[n]=1;q[tl++]=n;}
+            for(var x=0;x<w;x++){push(x);push((h-1)*w+x);}for(var y=0;y<h;y++){push(y*w);push(y*w+w-1);}
+            while(hd<tl){var k=q[hd++],kx=k%w;if(kx>0)push(k-1);if(kx<w-1)push(k+1);if(k>=w)push(k-w);if(k+w<w*h)push(k+w);}
+            for(var z=0;z<w*h;z++)if(seen[z])d[z*4+3]=0;cx.putImageData(id,0,0);return cv;}catch(err){return im;}
+    }
+    (function(){var im=new Image();im.onload=function(){rexImg=rexClean(im);REX_IW=REX_IH*im.naturalWidth/im.naturalHeight;
+        function tb(r){return[(r[0]-.5)*REX_IW,-(1-r[1])*REX_IH];}
+        REX_MOUTH=tb([.6,.31]);REX_CORE=tb([.52,.6]);REX_PLATES=[tb([.36,.16]),tb([.62,.1]),tb([.22,.55]),tb([.73,.55]),tb([.88,.52])];};   //눈, 머리 볏, 왼어깨, 오른어깨, 등 가시
+        im.src='./img/stage4_boss.png?v=20261209a';})();
 
     // ---------- 스테이지 04 곡 ----------
     window.gdStage4Track=function(){if(!window.__natureTrack)window.__natureTrack=GDMusic.track('nature',{volume:.62});return window.__natureTrack;};
