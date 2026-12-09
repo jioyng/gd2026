@@ -234,11 +234,12 @@
     function midMuzzle(){return midPt(mid.aim?MUZ_AIM:MUZ_IDLE);}
     function midStart(){
         var e=foeMakeEnemy(23);if(!e)return;K.clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
-        mid={e:e,t:0,life:1500,maxLife:1500,x:W()*.5,y:-H()*.5,ty:H()*.07,s:midSize(),s0:midSize(),cd:90,atk:null,at:0,hit:0,dying:0,face:1,vx:0,vz:0,z:1,tz:1,tx:W()*.5,mvT:40,speed:0,aim:false,flash:0};
+        mid={e:e,t:0,life:2600,maxLife:2600,x:W()*.5,y:-H()*.5,ty:H()*.07,s:midSize(),s0:midSize(),cd:90,atk:null,at:0,hit:0,dying:0,face:1,vx:0,vz:0,z:1,tz:1,tx:W()*.5,mvT:40,speed:0,aim:false,flash:0};
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=mid.life;
-        popText.push({x:W()/2,y:H()*.2,text:'WARNING!!  WILD RANGER',t:0,col:'#9fe07a'});
+        popText.push({x:W()/2,y:H()*.2,text:'WARNING!!!  WILD RANGER',t:0,col:'#9fe07a'});
         gdCaption(FEM?'숲에서 소총을 든 기체가 나왔어! 총구가 빛나면 피해!':'저격 기체다! 총구에 빛이 모이면 그 줄에서 벗어나라!');
         snd(window.alam_sound);setTimeout(function(){try{alam_sound.pause();}catch(e){}},1600);
+        try{if(window.__finalTrack){if(audio&&audio!==window.__finalTrack&&audio.fadeOut)audio.fadeOut(1);audio=window.__finalTrack;audio.volume=.85;audio.currentTime=0;audio.play();}}catch(err){}   //최종 보스 곡
     }
     function midFire(e,ang,spd,kind,n,spread){var m=midMuzzle();for(var k=0;k<n;k++)eShoot(e,m.x,m.y,ang+(k-(n-1)/2)*spread,spd,kind);mid.flash=5;}
     var MID_BOOM=90;
@@ -256,7 +257,7 @@
             K.shards(midIm(b),b.x-(b.face>0?MB_CX:1-MB_CX)*iw,b.y,iw,ih,b.face,P,5,5,10,cx,cy);K.bits(cx,cy,28,ih*.035,P,16);K.arcs(cx,cy,ih,8,P.m);K.embers(cx,cy,iw*.4,36,P.m,1.4);K.smoke(cx,cy,ih*.7,6);
             camKick=Math.max(camKick||0,1.6);shakeUntil=Math.max(shakeUntil||0,gameTime+45);K.sfx(true);}
         if(d===MID_BOOM+14||d===MID_BOOM+28)K.pop(cx+rnd(-1,1)*iw*.3,cy+rnd(-1,1)*ih*.4,ih*.15,P,d===MID_BOOM+28);
-        if(d>MID_BOOM+70){e.enemyy=null;e.gdRect=null;mid=null;s4After=gameTime+150;gdCaption(FEM?'해치웠어…! 근데 이 땅울림은 뭐지…?':'격파. …잠깐, 폭포 쪽에서 땅이 울린다.');}
+        if(d>MID_BOOM+70){e.enemyy=null;e.gdRect=null;mid=null;s4Win={t:0};}
     }
     function midUpdate(e){
         var b=mid;if(!b||b.e!==e){e.enemyy=null;e.gdRect=null;return;}
@@ -314,12 +315,11 @@
     function bossStart(){
         var e=foeMakeEnemy(24);if(!e)return;K.clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
         var v=NV();
-        boss={e:e,t:0,life:3000,maxLife:3000,x:v.gx,y:v.gy+v.gr*.5,scale:.12,s:H()*.27,s0:H()*.27,tx:W()*.5,cd:120,atk:null,at:0,hit:0,dying:0,dir:-1,phase:'emerge',rage:false,vx:0,vz:0,z:1,tz:1,mvT:30,speed:0,wp:0,mouth:0,vent:0,turnK:1,turnT:1,bob:0,sway:0};
+        boss={e:e,t:0,life:2200,maxLife:2200,x:v.gx,y:v.gy+v.gr*.5,scale:.12,s:H()*.27,s0:H()*.27,tx:W()*.5,cd:120,atk:null,at:0,hit:0,dying:0,dir:-1,phase:'emerge',rage:false,vx:0,vz:0,z:1,tz:1,mvT:30,speed:0,wp:0,mouth:0,vent:0,turnK:1,turnT:1,bob:0,sway:0};
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=boss.life;
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!!  TYRANT REX',t:0,col:'#ff9a3a'});
         gdCaption(FEM?'폭포 속에서… 기계 티라노사우루스?! 입이 빛나면 그 앞에서 피해!':'폭포를 뚫고 기계 티라노가 나온다…! 입에 불이 모이면 그 줄에서 벗어나라!');
         snd(window.alam_sound);setTimeout(function(){try{alam_sound.pause();}catch(e){}},2400);setTimeout(function(){rexRoar(false);},700);   //폭포 너머에서 들려오는 비명
-        try{if(window.__finalTrack){if(audio&&audio!==window.__finalTrack&&audio.fadeOut)audio.fadeOut(1);audio=window.__finalTrack;audio.volume=.85;audio.currentTime=0;audio.play();}}catch(err){}
     }
     function roarFx(b){rexRoar(true);var m=rexPt(REX_MOUTH);K.ring(m.x,m.y,W()*.6,14,'255,200,140',30);K.ring(m.x,m.y,W()*.4,8,'255,255,255',22,6);camKick=Math.max(camKick||0,.8);shakeUntil=Math.max(shakeUntil||0,gameTime+40);snd(window.crash02_sound);try{gdVibrate(400);}catch(err){}}
     var REX_IMP=110,REX_BOOM=136;
@@ -345,7 +345,7 @@
             camKick=Math.max(camKick||0,2.2);shakeUntil=Math.max(shakeUntil||0,gameTime+70);K.sfx(true);}
         if(d>REX_BOOM&&d<REX_BOOM+60&&d%12===0)K.pop(cx+rnd(-1,1)*hh*.8,cy+rnd(-1,1)*hh*.4,hh*.16,P,d%24===0);
         if(d>REX_BOOM&&d%4===0&&d<REX_BOOM+90)K.embers(cx,cy+hh*.3,hh,2,P.m,1.2);
-        if(d>REX_BOOM+110){e.enemyy=null;e.gdRect=null;boss=null;s4Win={t:0};}
+        if(d>REX_BOOM+110){e.enemyy=null;e.gdRect=null;boss=null;s4After=gameTime+150;gdCaption(FEM?'해치웠어…! 근데 숲 속에서 누가 노려보고 있어…':'격파. …숲 속에서 조준경이 번쩍였다. 아직 끝이 아니다.');}
     }
     //승리: 잠시 숨을 고른 뒤 SUCCESS + 관제·조종사 음성 -> (마지막 스테이지면) 메인화면
     function s4WinTick(){var g=s4Win;if(!g)return;g.t++;gdFinalStage=true;
@@ -360,14 +360,15 @@
         if(b.vent>0)b.vent--;
         if(b.phase==='emerge'){   //폭포를 뚫고 강을 따라 걸어 나옴: 작게 -> 크게, 걸음마다 물보라와 땅울림
             var k=Math.min(1,b.t/240),ek=k*k*(3-2*k),v=NV();
-            b.scale=.12+.88*ek;b.x=v.gx+(w*.5-v.gx)*ek;b.y=(v.gy+v.gr*.5)+(h*.68-(v.gy+v.gr*.5))*ek;b.wp+=.11;b.dir=pc.x<b.x?-1:1;
+            b.scale=1;b.z=.1+(.38-.1)*ek;b.zb=.38;b.tz=b.z;b.s=b.s0*b.z;b.x=v.gx+(w*.5-v.gx)*ek;b.y=v.vy+(h*.68-v.vy)*b.z;b.wp+=.09;b.dir=pc.x<b.x?-1:1;   //멀리 강 끝에서 물을 밟으며 걸어 나옴
             if(b.t%48===0){shakeUntil=Math.max(shakeUntil||0,gameTime+10+Math.floor(14*ek));camKick=Math.max(camKick||0,.2+.5*ek);snd(window.crash01_sound);try{gdVibrate(60);}catch(err){}splash(b.x,b.y,b.s*b.scale*.35);}
             if(b.t===200){b.mouth=1;roarFx(b);popText.push({x:b.x,y:b.y-b.s*1.05,text:'GRAAAOOH!!',t:0,col:'#ffb060'});}
-            if(k>=1){b.phase='fight';b.scale=1;}}
+            if(k>=1){b.phase='fight';b.scale=1;b.ft=0;}}
         else{
             if(!b.rage&&b.life<b.maxLife*.45){b.rage=true;b.mouth=1;roarFx(b);popText.push({x:b.x,y:b.y-b.s*1.05,text:'BERSERK',t:0,col:'#ff4a3a'});gdCaption(FEM?'완전히 화났어! 불꽃이랑 미사일이 같이 와!':'광폭화했다! 화염과 미사일을 같이 퍼붓는다!');}
-            if(b.atk!=='charge'&&b.atk!=='strafe'&&b.atk!=='tail')K.drift(b,w,h,{tmin:b.rage?60:80,tvar:70,xl:.28,xr:.72,zl:.6,zr:b.rage?1.25:1.18,acc:b.rage?.0016:.0012,atkSlow:.3,maxV:b.rage?3.2:2.6});
-            b.y=h*.68+(b.z-1)*h*.3;b.s=b.s0*b.z;
+            b.ft=(b.ft||0)+1;var cyc=b.rage?2000:2500,ph=b.ft%cyc,ap=ph<cyc*.72?ph/(cyc*.72):1-(ph-cyc*.72)/(cyc*.28)*.6;b.zb=.38+(1.12-.38)*ap*ap*(3-2*ap);   //강을 따라 조금씩 다가왔다가 물러남 (멀리서 쏘다 가까이서 쏨)
+            if(b.atk!=='charge'&&b.atk!=='strafe'&&b.atk!=='tail')K.drift(b,w,h,{tmin:b.rage?60:80,tvar:70,xl:Math.max(.22,.5-.24*b.zb),xr:Math.min(.78,.5+.24*b.zb),zl:b.zb-.05,zr:b.zb+.05,acc:b.rage?.0016:.0012,atkSlow:.3,maxV:b.rage?3.2:2.6});
+            var nv=NV();b.y=nv.vy+(h*.68-nv.vy)*b.z;b.s=b.s0*b.z;   //원근: 멀수록 작고 지평선 쪽
             var ow=b.wp;b.wp+=.05+Math.min(.2,(b.speed||0)*.15);if(Math.floor(ow/Math.PI)!==Math.floor(b.wp/Math.PI)&&b.speed>.2){shakeUntil=Math.max(shakeUntil||0,gameTime+6);camKick=Math.max(camKick||0,.15);splash(b.x+b.dir*b.s*.05,b.y,b.s*.25);}   //한 걸음마다 물보라
             if(!(b.atk==='breath'&&b.at>b.chargeEnd-20))b.dir=pc.x<b.x?-1:1;
             if(!b.atk&&--b.cd<=0){var pool=b.rage?['breath','roar','missiles','charge','tail','strafe','front','breath','tail']:['breath','roar','missiles','charge','strafe','front','tail'];var pick=pool[Math.floor(Math.random()*pool.length)];if(pick===b.last&&Math.random()<.6)pick=pool[(pool.indexOf(pick)+1)%pool.length];b.atk=pick;b.last=pick;b.at=0;
@@ -384,7 +385,7 @@
     function bossAttack(b,e,pc,w,h){
         b.at++;var done=false,m=rexPt(REX_MOUTH);
         if(b.atk==='breath'){   //화염 브레스: 입을 벌리고 불을 모으다 화면을 가르는 거대한 불줄기 (정통 4칸, 스침 2칸)
-            if(b.at===1){var ch=b.rage?60:74;b.chargeEnd=ch;b.bFire=b.surge?96:72;eLasers.push({owner:null,big:true,wave:true,dmg:4,grazeDmg:2,posFn:function(){return boss&&!boss.dying?rexPt(REX_MOUTH):null;},t:0,ang:null,hit:false,w:(b.rage?160:140)*(b.surge?1.3:1),ch:ch,fire:b.bFire,rgb:'255,50,120'});gdEnemySfx('lcharge');popText.push({x:m.x,y:m.y-40,text:'INFERNO BREATH',t:0,col:'#ff5a9a'});}
+            if(b.at===1){var ch=b.rage?60:74;b.chargeEnd=ch;b.bFire=b.surge?96:72;eLasers.push({owner:null,big:true,wave:true,dmg:4,grazeDmg:2,posFn:function(){return boss&&!boss.dying?rexPt(REX_MOUTH):null;},t:0,ang:null,hit:false,w:(b.rage?160:140)*(b.surge?1.3:1)*Math.max(.45,Math.min(1,b.z)),ch:ch,fire:b.bFire,rgb:'255,50,120'});gdEnemySfx('lcharge');popText.push({x:m.x,y:m.y-40,text:'INFERNO BREATH',t:0,col:'#ff5a9a'});}
             b.mouth=Math.min(1,b.at/(b.chargeEnd*.6));
             if(b.at===b.chargeEnd){camKick=Math.max(camKick||0,b.surge?1.2:.9);shakeUntil=Math.max(shakeUntil||0,gameTime+(b.surge?60:40));try{gdVibrate(300);}catch(err){}}
             var rings=b.surge?[0,16]:(b.rage?[0]:[]);for(var ri=0;ri<rings.length;ri++)if(b.at===b.chargeEnd+rings[ri]){var nr=b.surge?18:14,a0=Math.random()*Math.PI*2;for(var j=0;j<nr;j++)eShoot(e,m.x,m.y,a0+j/nr*Math.PI*2,3.3,'spread');gdEnemySfx('spread');}
@@ -402,7 +403,7 @@
             if(b.at>26+gp*vol+16)done=true;}
         else if(b.atk==='strafe'){   //옆걸음 사격: 좌우로 성큼성큼 가로지르며 입에서 조준탄
             if(b.at===1){b.sx0=b.x;b.sx1=b.x<w*.5?w*(.72+Math.random()*.08):w*(.2+Math.random()*.08);b.sz0=b.z;popText.push({x:b.x,y:b.y-b.s,text:'STRAFE',t:0,col:'#ff9a5a'});}
-            var ks=Math.min(1,b.at/110),es=ks*ks*(3-2*ks);b.x=b.sx0+(b.sx1-b.sx0)*es;b.z=b.sz0+(.92-b.sz0)*Math.min(1,b.at/30)+Math.sin(ks*Math.PI)*.12;b.tz=b.z;b.vz=0;b.vx=0;b.speed=1.4;b.mouth=.7;
+            var ks=Math.min(1,b.at/110),es=ks*ks*(3-2*ks);b.x=b.sx0+(b.sx1-b.sx0)*es;b.z=b.sz0+(b.zb-b.sz0)*Math.min(1,b.at/30)+Math.sin(ks*Math.PI)*.1;b.tz=b.z;b.vz=0;b.vx=0;b.speed=1.4;b.mouth=.7;
             var gap=b.rage?7:9;if(b.at>10&&b.at<105&&b.at%gap===0){var a4=angTo(m.x,m.y,pc.x,pc.y);eShoot(e,m.x,m.y,a4,4.4,'aim');if(b.surge||b.rage){eShoot(e,m.x,m.y,a4-.2,4,'aim');eShoot(e,m.x,m.y,a4+.2,4,'aim');}gdEnemySfx('aim');}
             if(b.at>118){b.mvT=40;done=true;}}
         else if(b.atk==='front'){   //정면 사격: 몸을 돌려 플레이어를 똑바로 보고 입에서 부채꼴 탄막 여러 번
@@ -414,7 +415,7 @@
         else if(b.atk==='tail'){   //꼬리 휘두르기: 웅크렸다가 갑자기 화면 앞으로 달려들어 몸을 틀며 거대한 꼬리로 쓸어버림
             if(b.at===1){b.tx0=b.x;b.tz0=b.z;b.tx1=Math.max(w*.28,Math.min(w*.72,pc.x));popText.push({x:b.x,y:b.y-b.s,text:'!!',t:0,col:'#ff4a3a'});b.mouth=1;b.tailA=null;b.hit3=0;}
             if(b.at<=20){b.tilt=-.1*b.at/20;b.speed=.1;b.jx=Math.sin(b.at*1.3)*2;}   //웅크림 (예고)
-            else if(b.at<=38){var kt=(b.at-20)/18,et=1-Math.pow(1-kt,3);b.jx=0;b.x=b.tx0+(b.tx1-b.tx0)*et;b.z=b.tz0+((b.rage?1.62:1.52)-b.tz0)*et;b.tz=b.z;b.vz=0;b.tilt=-.14;b.speed=2;   //확 다가옴
+            else if(b.at<=38){var kt=(b.at-20)/18,et=1-Math.pow(1-kt,3);b.jx=0;b.x=b.tx0+(b.tx1-b.tx0)*et;b.z=b.tz0+(Math.max(b.zb+.5,1.1)+(b.rage?.1:0)-b.tz0)*et;b.tz=b.z;b.vz=0;b.tilt=-.14;b.speed=2;   //확 다가옴
                 if(b.at===38){shakeUntil=Math.max(shakeUntil||0,gameTime+16);camKick=Math.max(camKick||0,.7);splash(b.x,b.y,b.s*.4);snd(window.crash01_sound);}}
             else if(b.at<=78){b.tilt=0;b.speed=.3;b.turnT=.4;   //몸을 틀며 꼬리를 크게 휘두름
                 var sw=(b.at-38)/40,es2=sw<.15?0:Math.min(1,(sw-.15)/.7);es2=es2*es2*(3-2*es2);b.tailK=Math.min(1,sw/.15);
@@ -424,16 +425,16 @@
                     if(!b.hit3&&K.canHitPlayer()){for(var ti=1;ti<tp.length;ti++){if(segD(pc.x,pc.y,tp[ti-1].x,tp[ti-1].y,tp[ti].x,tp[ti].y)<tp[ti].r+playerWidth*.22){b.hit3=1;tailSmash(b,e,pc);break;}}}
                     if(b.at%3===0){var tip=tp[tp.length-1];K.embers(tip.x,tip.y,b.s*.1,2,'255,200,150');if(b.at%6===0)K.ring(tip.x,tip.y,b.s*.5,Math.max(3,b.s*.03),'255,220,190',14);}}
                 if(b.at===78){var tp2=rexTail(b),tip2=tp2[tp2.length-1],cn=b.rage?12:8;for(var j6=0;j6<cn;j6++)eShoot(e,tip2.x,tip2.y,angTo(tip2.x,tip2.y,pc.x,pc.y)+(j6-(cn-1)/2)*.16,3.4,'spread');gdEnemySfx('spread');}}   //꼬리 끝에서 흩어지는 파편탄
-            else{b.tailK=Math.max(0,(b.tailK||0)-.08);if(b.tailK<=0)b.tailA=null;b.turnT=1;b.z+=(1-b.z)*.06;b.tz=1;b.speed=.8;b.mvT=50;}   //뒤로 물러남
+            else{b.tailK=Math.max(0,(b.tailK||0)-.08);if(b.tailK<=0)b.tailA=null;b.turnT=1;b.z+=(b.zb-b.z)*.06;b.tz=b.zb;b.speed=.8;b.mvT=50;}   //뒤로 물러남
             if(b.at>112){b.tailA=null;b.turnT=1;done=true;}}
         else{   //돌진: 머리를 숙이고 화면 앞으로 달려들었다가 쿵 -> 땅을 타고 퍼지는 탄
-            if(b.at===1){b.cx0=b.x;b.ctx=Math.max(w*.25,Math.min(w*.75,pc.x));popText.push({x:b.x,y:b.y-b.s,text:'!!',t:0,col:'#ff7a3a'});b.mouth=1;}
+            if(b.at===1){b.cx0=b.x;b.cz0=b.zb;b.ctx=Math.max(w*.25,Math.min(w*.75,pc.x));popText.push({x:b.x,y:b.y-b.s,text:'!!',t:0,col:'#ff7a3a'});b.mouth=1;}
             if(b.at<=24){b.tilt=-.08*b.at/24;b.speed=.1;}   //웅크림 (예고)
-            else if(b.at<=60){var k=(b.at-24)/36;b.x=b.cx0+(b.ctx-b.cx0)*k;b.z=1+(b.surge?.55:.42)*Math.sin(k*Math.PI*.5);b.tilt=-.12;b.speed=1.6;b.tz=b.z;b.vz=0;
-                if(b.z>1.25&&!b.hit2&&K.canHitPlayer()){var hh=b.s;if(Math.abs(pc.x-b.x)<hh*.45&&pc.y>b.y-hh*.95&&pc.y<b.y+hh*.1){b.hit2=1;hitPlayerBy(e);burst(pc.x,pc.y,'255,160,80',18);}}}
+            else if(b.at<=60){var k=(b.at-24)/36;b.x=b.cx0+(b.ctx-b.cx0)*k;b.z=b.cz0+(b.surge?.55:.42)*Math.sin(k*Math.PI*.5);b.tilt=-.12;b.speed=1.6;b.tz=b.z;b.vz=0;
+                if(b.z>b.cz0+.25&&!b.hit2&&K.canHitPlayer()){var hh=b.s;if(Math.abs(pc.x-b.x)<hh*.45&&pc.y>b.y-hh*.95&&pc.y<b.y+hh*.1){b.hit2=1;hitPlayerBy(e);burst(pc.x,pc.y,'255,160,80',18);}}}
             if(b.at===61){b.tilt=0;shakeUntil=Math.max(shakeUntil||0,gameTime+30);camKick=Math.max(camKick||0,1);snd(window.crash02_sound);splash(b.x,b.y,b.s*.6);
                 var cnt2=b.surge?16:11;for(var j3=0;j3<cnt2;j3++){var a3=Math.PI+j3/(cnt2-1)*Math.PI;eShoot(e,b.x,b.y-b.s*.05,a3+Math.PI,3.6,'spread');}gdEnemySfx('spread');}   //쿵! 아래쪽으로 퍼지는 탄
-            if(b.at>61){b.z+=(1-b.z)*.08;b.tz=1;b.mvT=50;}
+            if(b.at>61){b.z+=(b.zb-b.z)*.08;b.tz=b.zb;b.mvT=50;}
             if(b.at>90){b.hit2=0;done=true;}}
         if(done){b.atk=null;b.surge=false;b.tilt=0;b.cd=(b.rage?40:62)+Math.floor(Math.random()*30);}
     }
@@ -525,12 +526,25 @@
         //휘두른 자리의 잔상
         c.strokeStyle='rgba(255,180,140,.35)';c.lineWidth=b.s*.05;c.beginPath();var rt=p[0];for(var k=0;k<=8;k++){var aa=b.tailA-b.tailV*.1*k/8*3,rr2=b.s*1.4*(b.tailK||1);var qx=rt.x+Math.cos(aa)*rr2,qy=rt.y+Math.sin(aa)*rr2*.55;k?c.lineTo(qx,qy):c.moveTo(qx,qy);}c.stroke();
         c.restore();}
+    //물을 밟고 선 다리: 다리 둘레의 물거품, 퍼지는 물결 고리, 물에 비친 어두운 그림자
+    function rexWade(c,b,h,wl){
+        var tk=b.turnK==null?1:b.turnK,legs=[.24,.62];c.save();
+        c.fillStyle='rgba(8,30,44,.28)';c.beginPath();c.ellipse(b.x,wl+h*.03,h*.42*tk+h*.1,h*.05,0,0,Math.PI*2);c.fill();   //물속 그림자
+        for(var i=0;i<legs.length;i++){
+            var lx=b.x+(b.jx||0)+(legs[i]-.5)*REX_IW*h*b.dir*tk,lw=h*.1,ph=(b.wp+i*Math.PI)%(Math.PI*2);
+            for(var r=0;r<3;r++){var q=((b.t*.012+r/3+i*.17)%1),rr=lw*(1+q*2.4);c.strokeStyle='rgba(225,245,255,'+(.5*(1-q))+')';c.lineWidth=Math.max(1,h*.008);c.beginPath();c.ellipse(lx,wl,rr,rr*.22,0,0,Math.PI*2);c.stroke();}   //퍼지는 물결
+            var g=c.createRadialGradient(lx,wl,0,lx,wl,lw*1.2);g.addColorStop(0,'rgba(240,252,255,.75)');g.addColorStop(1,'rgba(240,252,255,0)');c.fillStyle=g;c.beginPath();c.ellipse(lx,wl,lw*1.2,lw*.32,0,0,Math.PI*2);c.fill();   //다리 둘레 물거품
+            if(Math.sin(ph)>.7&&b.t%3===0)K.embers(lx,wl,lw*.6,1,'210,240,255',.7);}   //발을 들 때 물방울
+        c.restore();
+    }
     function drawRex(c,b,alpha){
         var h=b.s*b.scale;if(h<4)return;
         if(b.tailA!=null&&!b.dying&&Math.sin(b.tailA)<.25)drawTail(c,b);   //꼬리가 몸 뒤쪽에 있을 땐 몸보다 먼저
+        var wl=b.y+(b.bob||0)-h*.09;c.save();c.beginPath();c.rect(-9999,-9999,99999,wl+9999);c.clip();   //발은 강물에 잠김
         c.save();c.globalAlpha=alpha;c.translate(b.x+(b.jx||0),b.y+(b.jy||0)+(b.bob||0));var rot=(b.tilt||0)+(b.dying?0:(b.sway||0));if(rot)c.rotate(rot*b.dir);c.scale(b.dir*h*(b.turnK==null?1:b.turnK),h);
         if(rexImg){c.drawImage(rexImg,-REX_IW/2,-REX_IH,REX_IW,REX_IH);if(rexGlow){c.globalCompositeOperation='lighter';c.globalAlpha=alpha*(.28+.16*Math.sin(b.t*.08)+(b.rage?.15:0));c.drawImage(rexGlow,-REX_IW/2,-REX_IH,REX_IW,REX_IH);c.globalAlpha=alpha;c.globalCompositeOperation='source-over';}var mo2=b.mouth||0;if(mo2>.05){c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,mo2);c.drawImage(bulletSprite('255,60,130'),REX_MOUTH[0]-.15,REX_MOUTH[1]-.12,.3,.24);c.globalAlpha=1;c.globalCompositeOperation='source-over';}}else rexBody(c,b,b.t);
-        c.restore();
+        c.restore();c.restore();
+        if(!b.dying||b.dying<REX_IMP)rexWade(c,b,h,wl);
         if(b.tailA!=null&&!b.dying&&Math.sin(b.tailA)>=.25)drawTail(c,b);   //꼬리가 앞쪽(화면 아래)으로 휘둘릴 땐 몸 위에
         //미사일 예고: 등 판이 주황빛
         if(b.atk==='missiles'&&b.at<26){c.save();c.globalCompositeOperation='lighter';for(var i=0;i<REX_PLATES.length;i++){var p=rexPt(REX_PLATES[i]),r=h*.05*(Math.floor(b.t/3)%2?1:.75);c.drawImage(bulletSprite('255,150,50'),p.x-r,p.y-r,r*2,r*2);}c.restore();}
@@ -545,8 +559,8 @@
     // ================= 흐름 연결 =================
     var baseBlast=gdFinalBlastUpdate;gdFinalBlastUpdate=function(){var r=baseBlast.apply(this,arguments);if(status==2&&gdStage===4)s4WinTick();return r;};
     //옛 보스 둘을 쓰러뜨리면 원래 수송함/합체 보스 -> 스테이지 04 에선 중간 보스
-    var baseFoeShipStart=foeShipStart;foeShipStart=function(){if(gdStage>=4){if(!mid&&!boss)midStart();return;}return baseFoeShipStart.apply(this,arguments);};
-    var baseFusionStart=gdFactoryFusionStart;gdFactoryFusionStart=function(){if(gdStage>=4){if(!mid&&!boss)midStart();return;}return baseFusionStart.apply(this,arguments);};
+    var baseFoeShipStart=foeShipStart;foeShipStart=function(){if(gdStage>=4){if(!mid&&!boss)bossStart();return;}return baseFoeShipStart.apply(this,arguments);};
+    var baseFusionStart=gdFactoryFusionStart;gdFactoryFusionStart=function(){if(gdStage>=4){if(!mid&&!boss)bossStart();return;}return baseFusionStart.apply(this,arguments);};
     function count(t){return enemy_array.filter(function(q){return q&&q.enemy_type==t&&q.enemyy!=null;}).length;}
     var baseMinor=gdMinorSpawner;
     gdMinorSpawner=function(){
@@ -559,7 +573,7 @@
             if(calm&&gameTime>=nextDino){nextDino=gameTime+260+Math.floor(Math.random()*160);if(count(21)<2)dinoStart();}
             if(calm&&gameTime>=nextFish){nextFish=gameTime+200+Math.floor(Math.random()*140);var nf=1+Math.floor(Math.random()*3);for(var i=0;i<nf&&count(22)<5;i++)(function(dl){setTimeout(function(){if(gdStage===4&&status==2&&!gdFinalStage)fishStart();},dl);})(i*260);}
             //중간 보스가 쓰러진 뒤 잠시 후 최종 보스가 폭포에서 나옴
-            if(s4After&&gameTime>=s4After&&!boss){s4After=0;bossStart();}
+            if(s4After&&gameTime>=s4After&&!mid&&!boss){s4After=0;midStart();}
         }
         return baseMinor.apply(this,arguments);
     };
@@ -582,7 +596,7 @@
         if(e&&e.enemy_type==24&&boss&&boss.e===e){if(boss.dying||boss.phase!=='fight')return;boss.life-=Math.max(.5,dmg);boss.hit=4;if(boss.life<=0){boss.life=0;boss.dying=1;boss.atk=null;eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+15000;gdCaption(FEM?'쓰러진다…! 전부 날아가!':'놈이 무너진다…! 피해라!');}return;}
         return baseDamage.apply(this,arguments);
     };
-    //개발/테스트: ?boss=s4mid 는 중간 보스, ?boss=s4final 은 최종 보스부터
-    try{var bp=new URLSearchParams(location.search).get('boss');if(bp==='s4mid'||bp==='s4final'){var wait=setInterval(function(){if(typeof status!=='undefined'&&status==2&&gameTime>60&&player_size<=140){clearInterval(wait);if(bp==='s4mid')midStart();else bossStart();}},300);}}catch(err){}
+    //개발/테스트: ?boss=s4mid 는 중간 보스(티라노), ?boss=s4final 은 최종 보스(WILD RANGER)부터
+    try{var bp=new URLSearchParams(location.search).get('boss');if(bp==='s4mid'||bp==='s4final'){var wait=setInterval(function(){if(typeof status!=='undefined'&&status==2&&gameTime>60&&player_size<=140){clearInterval(wait);if(bp==='s4mid')bossStart();else midStart();}},300);}}catch(err){}
     window.__gdS4={mid:function(){midStart();},boss:function(){bossStart();},bird:birdStart,dino:dinoStart,fish:fishStart,state:function(){return{mid:mid,boss:boss,win:s4Win};}};   //(개발용)
 })();
