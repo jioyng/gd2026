@@ -299,7 +299,7 @@
     function midStart(){rangerLoad();   //외침 음성 미리 불러옴
 
         var e=foeMakeEnemy(23);if(!e)return;K.clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
-        mid={e:e,t:0,life:900,maxLife:900,x:NV().gx,y:NV().gy,ty:H()*.07,s:midSize(),s0:midSize(),cd:90,atk:null,at:0,hit:0,dying:0,face:1,vx:0,vz:0,z:.05,tz:1,tx:W()*.5,mvT:40,speed:0,aim:false,flash:0};
+        mid={e:e,t:0,life:1150,maxLife:1150,x:NV().gx,y:NV().gy,ty:H()*.07,s:midSize(),s0:midSize(),cd:90,atk:null,at:0,hit:0,dying:0,face:1,vx:0,vz:0,z:.05,tz:1,tx:W()*.5,mvT:40,speed:0,aim:false,flash:0};
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=mid.life;
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!!  WILD RANGER',t:0,col:'#9fe07a'});
         gdCaption(FEM?'엄청 빠른 기체야! 눈에서 레이저, 총에선 기관총! 방어막도 쳐!':'초고속 기체다! 눈 레이저와 기관총 조심, 방어막을 칠 땐 기다려라!');
@@ -398,7 +398,7 @@
             if(b.atk==='mg'){   //연발 기관총: 총구를 왼쪽 아래 -> 가운데 아래 -> 오른쪽 아래로 휘두르며 쏟아붓기
                 if(b.at===1){b.sw=Math.random()<.5?-1:1;popText.push({x:b.x,y:b.y-10,text:'MACHINE GUN',t:0,col:'#ffd070'});}
                 var dur=lv?110:90,k=Math.min(1,Math.max(0,(b.at-16)/dur));b.aimX=pc.x+b.sw*(k*2-1)*w*.32;b.aimY=pc.y;
-                if(b.at>16&&b.at<16+dur&&b.at%(lv?2:3)===0){var a=angTo(m.x,m.y,b.aimX,b.aimY)+(Math.random()-.5)*.08;eShoot(e,m.x,m.y,a,7.5,'aim');b.flash=2;if(b.at%6===0)gdEnemySfx('aim');camKick=Math.max(camKick||0,.06);K.embers(m.x,m.y,b.s*.05,1,'255,220,140',1.2);}
+                if(b.at>16&&b.at<16+dur&&b.at%(lv?2:3)===0){var a=angTo(m.x,m.y,b.aimX,b.aimY)+(Math.random()-.5)*.08;eShoot(e,m.x,m.y,a,8.6,'aim');if(lv&&b.at%4===0)eShoot(e,m.x,m.y,a+(Math.random()<.5?-.12:.12),8.6,'aim');b.flash=2;if(b.at%6===0)gdEnemySfx('aim');camKick=Math.max(camKick||0,.06);K.embers(m.x,m.y,b.s*.05,1,'255,220,140',1.2);}
                 if(b.at>16+dur+10)b.atk=null;}
             else if(b.atk==='eyebeam'){   //눈 레이저: 노란 눈에 빛이 모이다 굵은 레이저 (정통 3칸, 스침 1칸)
                 b.aimX=pc.x;b.aimY=pc.y;var nb=lv?2:1;
@@ -438,7 +438,7 @@
                 b.aimX=pc.x;b.aimY=pc.y;if(b.at===1){b.tx=Math.max(w*.15,Math.min(w*.85,b.x+(Math.random()<.5?-1:1)*w*.4));b.dz=.55+Math.random()*.45;b.dodge=16;}
                 if(b.at===18||b.at===30){midFire(e,angTo(m.x,m.y,pc.x,pc.y),4,'spread',lv?7:5,.15);gdEnemySfx('spread');}
                 if(b.at>40){b.atk=null;b.mvT=20;}}
-            if(!b.atk){b.aimX=null;b.cd=(lv?28:42)+Math.floor(Math.random()*30);}}
+            if(!b.atk){b.aimX=null;b.cd=(lv?20:30)+Math.floor(Math.random()*24);}}   //공격 사이 쉬는 시간을 줄여 더 몰아침
         //잔상
         if(b.ghosts){for(var gi=b.ghosts.length-1;gi>=0;gi--){var gh=b.ghosts[gi];gh.a-=.06;if(gh.a<=0){b.ghosts.splice(gi,1);continue;}var gim=gh.aim?midAim:midImg;if(!K.ready(gim))continue;var gih=gh.s,giw=gih*1020/1011;c.save();c.globalAlpha=gh.a;c.globalCompositeOperation='lighter';c.translate(gh.x,gh.y+gih*.4);c.rotate(gh.rot||0);c.translate(0,-gih*.4);c.scale(gh.fx,1);gdDrawSized(c,gim,-MB_CX*giw,0,giw,gih);c.restore();}}
         drawMid(c,b,1);
