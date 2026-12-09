@@ -905,7 +905,7 @@ window.GDCity = (function () {
   // 원통 안쪽에서 축 방향을 바라봄: 양옆 땅이 위로 휘어 올라가 머리 위로 이어지고(숲·초원·호수·길·채광창 띠),
   // 멀리 원통 끝 벽(동심원 구조 + 가운데 허브)이 보임. 가까운 곳은 강과 숲. 멀수록 하얀 대기 안개에 묻힘.
   var natureTravel = 0, natTrees = null, natSprites = null, natCyl = null, natCylKey = '';
-  var natRefl = null, natSpace = null;
+  var natRefl = null, natSpace = null, natSun = { phase: "off", f: 0, next: 400 + Math.floor(Math.random() * 600), k: 0, peak: 1, hold: 0, rot: 0 };
   function natRand(seed) { var s = seed; return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
   function natHash(a, b) { var h = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return h - Math.floor(h); }
   var CYL_R = 30, CYL_END = 120;
@@ -1356,9 +1356,28 @@ window.GDCity = (function () {
         ctx.fillStyle = rf; ctx.fillRect(0, 0, W, vy);
       }
     } catch (err) {}
+    // 인공태양: 가끔 강 끝 원형 통로(허브)가 환하게 켜지며 안개가 걷히듯 전체가 밝아졌다가 다시 흐려짐 (랜덤)
+    var S = natSun; S.f++;
+    if (S.phase === 'off' && S.f >= S.next) { S.phase = 'up'; S.f = 0; S.hold = 240 + Math.floor(Math.random() * 300); S.peak = 0.7 + Math.random() * 0.3; }
+    if (S.phase === 'up') { S.k = Math.min(S.peak, S.k + S.peak / 150); if (S.k >= S.peak) { S.phase = 'hold'; S.f = 0; } }
+    else if (S.phase === 'hold') { S.k = S.peak * (0.94 + 0.06 * Math.sin(S.f * 0.05)); if (S.f >= S.hold) { S.phase = 'down'; S.f = 0; } }
+    else if (S.phase === 'down') { S.k = Math.max(0, S.k - S.peak / 220); if (S.k <= 0) { S.phase = 'off'; S.f = 0; S.next = 700 + Math.floor(Math.random() * 1100); } }
+    if (S.k > 0.01) {
+      var sk = S.k, hy = vy + (2.2 - CYL_R) / CYL_END * f * 0.42, big = Math.max(W, H);
+      ctx.save();
+      ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = 'rgba(255,244,214,' + (0.5 * sk) + ')'; ctx.fillRect(0, 0, W, H);   //안개가 걷히며 색이 또렷해짐
+      ctx.globalCompositeOperation = 'screen';
+      var sg = ctx.createRadialGradient(vx, hy, 0, vx, hy, big * 0.9);
+      sg.addColorStop(0, 'rgba(255,250,228,' + (0.75 * sk) + ')'); sg.addColorStop(0.08, 'rgba(255,240,200,' + (0.4 * sk) + ')'); sg.addColorStop(0.35, 'rgba(255,230,190,' + (0.12 * sk) + ')'); sg.addColorStop(1, 'rgba(255,230,190,0)');
+      ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'lighter';   //허브에서 뻗는 빛살
+      for (var ri2 = 0; ri2 < 10; ri2++) { var ra = ri2 / 10 * Math.PI * 2 + S.rot, rl = big * (0.7 + 0.3 * Math.sin(ri2 * 2.3 + S.rot * 3)); ctx.fillStyle = 'rgba(255,245,215,' + (0.05 * sk) + ')'; ctx.beginPath(); ctx.moveTo(vx, hy); ctx.lineTo(vx + Math.cos(ra - 0.035) * rl, hy + Math.sin(ra - 0.035) * rl); ctx.lineTo(vx + Math.cos(ra + 0.035) * rl, hy + Math.sin(ra + 0.035) * rl); ctx.closePath(); ctx.fill(); }
+      var hr = W * (0.05 + 0.04 * sk); ctx.globalAlpha = sk; ctx.drawImage(WH, vx - hr, hy - hr, hr * 2, hr * 2);   //빛나는 원형 통로
+      ctx.restore(); S.rot += 0.0015;
+    }
     window.__gdNatureView = { vx: vx, vy: vy, f: f, gx: vx, gy: vy - 3, gr: 6, rb: RB };   // 강 끝(원통 끝 벽 아래) 위치·강 폭 공유 (보스 등장, 날치 로봇)
   }
-  return { draw: draw, drawFactory: drawFactory, drawCore: drawCore, drawNature: drawNature, init: init, resetFactory: function(){ factoryTravel = 0; coreTravel = 0; natureTravel = 0; } };
+  return { draw: draw, drawFactory: drawFactory, drawCore: drawCore, drawNature: drawNature, init: init, sunNow: function(){ natSun.phase = "off"; natSun.next = natSun.f; }, resetFactory: function(){ factoryTravel = 0; coreTravel = 0; natureTravel = 0; } };
 })();
 
 // ===== 전진감: 소실점에서 화면 밖으로 지나가는 별빛 줄기 (메인 화면 워프처럼) =====
