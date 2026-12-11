@@ -113,7 +113,7 @@
         camKick=Math.max(camKick||0,.35);shakeUntil=Math.max(shakeUntil||0,gameTime+8);s3Sfx(false);}
     //보스 그림을 실제 조각으로 잘라 폭발 중심에서 사방으로 날림 (일부는 화면 앞으로 날아와 커짐)
     function s3Shards(im,x,y,w,h,face,P,cols,rows,power,ox,oy){
-        try{var W2=Math.max(2,Math.round(w)),H2=Math.max(2,Math.round(h)),cv=document.createElement('canvas');cv.width=W2;cv.height=H2;var g=cv.getContext('2d',{willReadFrequently:true});
+        try{var KS=Math.min(1,320/Math.max(w,h,1)),W2=Math.max(2,Math.round(w*KS)),H2=Math.max(2,Math.round(h*KS)),   /*(최적화) 조각은 작게(최대 320px) 만들어 크게 그림 -> 폭발 순간 멈칫 줄임*/cv=document.createElement('canvas');cv.width=W2;cv.height=H2;var g=cv.getContext('2d',{willReadFrequently:true});
             if(face<0){g.translate(W2,0);g.scale(-1,1);}g.drawImage(im,0,0,W2,H2);g.setTransform(1,0,0,1,0,0);
             var data=g.getImageData(0,0,W2,H2).data,G=[],i,j;
             for(i=0;i<=cols;i++){G[i]=[];for(j=0;j<=rows;j++){var jx=(i&&i<cols)?rnd(-.35,.35)*W2/cols:0,jy=(j&&j<rows)?rnd(-.35,.35)*H2/rows:0;G[i][j]=[i/cols*W2+jx,j/rows*H2+jy];}}
@@ -123,8 +123,8 @@
                 if(op<3)continue;
                 var pc=document.createElement('canvas');pc.width=bw;pc.height=bh;var pg=pc.getContext('2d');pg.beginPath();for(var k=0;k<4;k++){var pt=poly[k];k?pg.lineTo(pt[0]-bx,pt[1]-by):pg.moveTo(pt[0]-bx,pt[1]-by);}pg.closePath();pg.clip();pg.drawImage(cv,-bx,-by);
                 var hot=document.createElement('canvas');hot.width=bw;hot.height=bh;var hg=hot.getContext('2d');hg.drawImage(pc,0,0);hg.globalCompositeOperation='source-atop';hg.fillStyle='rgba('+P.m+',.9)';hg.fillRect(0,0,bw,bh);
-                var cx=x+bx+bw/2,cy=y+by+bh/2,dx=cx-ox,dy=cy-oy,dl=Math.max(1,Math.sqrt(dx*dx+dy*dy)),sp=power*rnd(.55,1.35),toward=Math.random()<.28;
-                S3.shards.push({cv:pc,hot:hot,w:bw,h:bh,x:cx,y:cy,vx:dx/dl*sp+rnd(-2,2),vy:dy/dl*sp-rnd(1,power*.45),rot:0,vr:rnd(-.22,.22),sc:1,vs:toward?rnd(.02,.045):-rnd(.003,.008),t:0,life:toward?rnd(45,70):rnd(80,130),glow:P.glow,emb:P.m});}
+                var cx=x+(bx+bw/2)/KS,cy=y+(by+bh/2)/KS,dx=cx-ox,dy=cy-oy,dl=Math.max(1,Math.sqrt(dx*dx+dy*dy)),sp=power*rnd(.55,1.35),toward=Math.random()<.28;
+                S3.shards.push({cv:pc,hot:hot,w:bw/KS,h:bh/KS,x:cx,y:cy,vx:dx/dl*sp+rnd(-2,2),vy:dy/dl*sp-rnd(1,power*.45),rot:0,vr:rnd(-.22,.22),sc:1,vs:toward?rnd(.02,.045):-rnd(.003,.008),t:0,life:toward?rnd(45,70):rnd(80,130),glow:P.glow,emb:P.m});}
         }catch(err){}
     }
     function s3FxDraw(){
@@ -255,7 +255,7 @@
             c.drawImage(bulletSprite('120,190,255'),-wd*2.5,-wd*2.5,wd*5,wd*5);c.restore();}
     }
     function midStart(){
-        var e=foeMakeEnemy(18);if(!e)return;clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
+        var e=foeMakeEnemy(18);if(!e)return;if(window.gdSyn){gdSyn.robotLoad();setTimeout(function(){if(mid&&!mid.dying&&status==2){mid.shoutAt=gameTime;gdSyn.robotSay('sh_getoutofhere',{rate:.74,gain:1.0});}},1400);}   //나타나며 외침clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
         mid={e:e,t:0,life:1300,maxLife:1300,x:W()*.5,y:-H()*.5,ty:H()*.09,s:midSize(),s0:midSize(),cd:90,atk:null,at:0,hit:0,dying:0,face:1,vx:0,vz:0,z:1,tz:1,tx:W()*.5,mvT:40,speed:0};
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=mid.life;
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!  HEAVY ARSENAL',t:0,col:'#ff6a4a'});
@@ -322,7 +322,9 @@
         b.s=b.s0*b.z;
         if(b.atk!=='blades'||b.at<BL_LOCK)b.face=pc.x<b.x?1:-1;
         if(b.t>120&&!b.atk&&--b.cd<=0){var r=Math.random(),rage=b.life<b.maxLife*.5;
-            if(r<(rage?.32:.24))b.atk='blades';else{r=Math.random();b.atk=r<.3?'salvo':(r<.52?'spray':(r<.8?'eyes':'homing'));}b.at=0;}
+            if(r<(rage?.32:.24))b.atk='blades';else{r=Math.random();b.atk=r<.3?'salvo':(r<.52?'spray':(r<.8?'eyes':'homing'));}b.at=0;
+            //공격하며 가끔 외침 (Get out of here! - 약 5초 안엔 반복 안 함, 칼 공격 땐 꼭)
+            if(window.gdSyn&&gameTime-(b.shoutAt||-9999)>300&&(b.atk==='blades'||Math.random()<.45)){b.shoutAt=gameTime;gdSyn.robotSay('sh_getoutofhere',{rate:.74,gain:1.0});}}
         if(b.atk){b.at++;var lv=b.life<b.maxLife*.5;
             if(b.atk==='blades')midBlades(b,e,lv,w);
             else if(b.atk==='eyes')midEyeBeams(b,lv);
@@ -457,7 +459,7 @@
         }
         if(b.atk==='burst'){   //캐논 연사: 굵은 조준탄 여덟 발 (화나면 3갈래, 폭주하면 5갈래로 더 빠르게 열두 발)
             var bi=b.surge?5:7,bn=b.surge?12:8,bw=b.surge?2:(b.rage?1:0);
-            if(b.at>=30&&(b.at-30)%bi===0&&(b.at-30)/bi<bn){var ba=angTo(mz.x,mz.y,pc.x,pc.y);for(var m=-bw;m<=bw;m++)eShoot(e,mz.x,mz.y,ba+m*.16,b.surge?7.4:6.6,'aim');gdEnemySfx('aim');camKick=Math.max(camKick||0,b.surge?.22:.12);}
+            if(b.at>=30&&(b.at-30)%bi===0&&(b.at-30)/bi<bn){var ba=angTo(mz.x,mz.y,pc.x,pc.y);for(var m=-bw;m<=bw;m++)eShoot(e,mz.x,mz.y,ba+m*.16,b.surge?7.4:6.6,'aim');gdEnemySfx('aim');if(window.gdSyn)gdSyn.gunshot(b.surge||b.rage);   /*연발 총소리 탕!*/camKick=Math.max(camKick||0,b.surge?.22:.12);}
             if(b.at>30+bi*bn+12)done=true;
         }
         if(done){b.atk=null;b.surge=false;b.cd=(b.rage?40:62)+Math.floor(Math.random()*30);}

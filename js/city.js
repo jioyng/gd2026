@@ -113,6 +113,7 @@ window.GDCity = (function () {
   }
 
   function drawCeiling(ctx, W, H, vx, vy, speed, t, f) {
+    if (!(W >= 1 && H >= 1)) return;   //(안전) 화면 크기가 0일 때(창이 숨겨지거나 줄어든 순간) 그리지 않음 -> 오류로 게임이 멈추지 않게
     var travelNow = travel;
     if (!lampSprite) { lampSprite = glowSprite('120,220,255', 32); beaconSprite = glowSprite('255,70,70', 32); }
     var key = W + 'x' + H;
