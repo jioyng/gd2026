@@ -590,11 +590,11 @@ var gdSyn = (function(){
         var ng = ctx.createGain(); ng.gain.value = 0.55; ns.connect(nf); nf.connect(ng); ng.connect(g); ns.start();
         var lfo = ctx.createOscillator(); lfo.frequency.value = 0.4; var lg = ctx.createGain(); lg.gain.value = 50; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
         //(웅장하게) 몸을 울리는 초저음 + 한 옥타브 아래 묵직한 층 + 넓은 공간 울림
-        var sub = ctx.createOscillator(); sub.type = 'sine'; sub.frequency.value = HUM_F[0] / 2; var sg = ctx.createGain(); sg.gain.value = 0.9; sub.connect(sg); sg.connect(g); sub.start();
-        var sub2 = ctx.createOscillator(); sub2.type = 'sine'; sub2.frequency.value = HUM_F[0]; var sg2 = ctx.createGain(); sg2.gain.value = 0.6; sub2.connect(sg2); sg2.connect(g); sub2.start();
-        var am = ctx.createOscillator(); am.frequency.value = 0.9; var ag = ctx.createGain(); ag.gain.value = 0.25; am.connect(ag); ag.connect(sg.gain); am.start();   //거대한 엔진이 천천히 맥동
+        var sub = ctx.createOscillator(); sub.type = 'sine'; sub.frequency.value = HUM_F[0] / 2; var sg = ctx.createGain(); sg.gain.value = 0.25; sub.connect(sg); sg.connect(g); sub.start();
+        var sub2 = ctx.createOscillator(); sub2.type = 'sine'; sub2.frequency.value = HUM_F[0]; var sg2 = ctx.createGain(); sg2.gain.value = 0.35; sub2.connect(sg2); sg2.connect(g); sub2.start();
+        var am = ctx.createOscillator(); am.frequency.value = 0.9; var ag = ctx.createGain(); ag.gain.value = 0.08; am.connect(ag); ag.connect(sg.gain); am.start();   //거대한 엔진이 천천히 맥동
         //(작은 폰 스피커에서도 들리게) 거대한 터빈이 도는 '위이잉' 중음 + 살짝 어긋난 배음, 엔진 높낮이를 따라감
-        var wh = [], wbp = ctx.createBiquadFilter(); wbp.type = 'bandpass'; wbp.frequency.value = 520; wbp.Q.value = 1.2; var wg = ctx.createGain(); wg.gain.value = 0.16; wbp.connect(wg); wg.connect(g);
+        var wh = [], wbp = ctx.createBiquadFilter(); wbp.type = 'bandpass'; wbp.frequency.value = 520; wbp.Q.value = 1.2; var wg = ctx.createGain(); wg.gain.value = 0.3; wbp.connect(wg); wg.connect(g);
         [[1, 'triangle', 0.6], [1.006, 'triangle', 0.6], [1.5, 'sine', 0.35], [3.02, 'sine', 0.12]].forEach(function(q){ var o = ctx.createOscillator(); o.type = q[1]; o.frequency.value = 260 * q[0]; o._m = q[0]; var og = ctx.createGain(); og.gain.value = q[2]; o.connect(og); og.connect(wbp); o.start(); wh.push(o); });
         var wl = ctx.createOscillator(); wl.frequency.value = 5.5; var wlg = ctx.createGain(); wlg.gain.value = 3; wl.connect(wlg); wh.forEach(function(o){ wlg.connect(o.frequency); }); wl.start();
         if (e.rev){ var rs = ctx.createGain(); rs.gain.value = 0.7; g.connect(rs); rs.connect(e.rev); }
@@ -644,7 +644,7 @@ var gdSyn = (function(){
         shipHum: function(level, pitch){
             if (!hum){ if (level <= 0.001) return; hum = humStart(); if (!hum) return; }
             var t = hum.ctx.currentTime, p = pitch || 1;
-            hum.g.gain.setTargetAtTime(Math.max(0.0001, level * 1.0), t, 0.3);
+            hum.g.gain.setTargetAtTime(Math.max(0.0001, level * 0.5), t, 0.3);   //(소리 깨짐 방지) 예전 1.0
             for (var i = 0; i < hum.oscs.length; i++) hum.oscs[i].frequency.setTargetAtTime(HUM_F[i] * p, t, 0.5);
             hum.subs[0].frequency.setTargetAtTime(HUM_F[0] / 2 * p, t, 0.5); hum.subs[1].frequency.setTargetAtTime(HUM_F[0] * p, t, 0.5);
             hum.lp.frequency.setTargetAtTime(150 + 300 * level * p, t, 0.3);
@@ -835,7 +835,7 @@ var gdSyn = (function(){
             var ns = ctx.createBufferSource(); ns.buffer = noise(ctx); ns.loop = true;
             var nbp = ctx.createBiquadFilter(); nbp.type = 'bandpass'; nbp.Q.value = 0.7; nbp.frequency.setValueAtTime(350, t); nbp.frequency.exponentialRampToValueAtTime(1100, pk);
             var nlp = ctx.createBiquadFilter(); nlp.type = 'lowpass'; nlp.frequency.value = 2200;
-            var ng = ctx.createGain(); ng.gain.value = 0.9; ns.connect(nbp); nbp.connect(nlp); nlp.connect(ng); ng.connect(tr); srcs.push(ns);
+            var ng = ctx.createGain(); ng.gain.value = 0.5; ns.connect(nbp); nbp.connect(nlp); nlp.connect(ng); ng.connect(tr); srcs.push(ns);
             //묵직한 엔진 몸통 (폰에서도 들리는 110~220Hz 배음 포함)
             var blp = ctx.createBiquadFilter(); blp.type = 'lowpass'; blp.frequency.value = 500; blp.Q.value = 2; blp.connect(tr);
             [[55, 'sawtooth', 0.35], [55.4, 'sawtooth', 0.35], [110, 'triangle', 0.3]].forEach(function(q){ var o = ctx.createOscillator(), og = ctx.createGain(); o.type = q[1]; o.frequency.setValueAtTime(q[0], t); o.frequency.exponentialRampToValueAtTime(q[0] * 1.3, pk); og.gain.value = q[2]; o.connect(og); og.connect(blp); srcs.push(o); });
@@ -9070,8 +9070,8 @@ function foeShipUpdate(){
     //모함 엔진음: 다가올 때 점점 크게, 떠 있을 땐 낮게 웅웅, 날아갈 땐 크고 높게, 멀리 있거나 멈춤이면 꺼짐, 격침되면 잦아듦
     if (status != 2) gdSyn.shipHum(0);
     else if (f.dying) gdSyn.shipHum(Math.max(0, 0.6 * (1 - f.dying / 120)), 0.8);
-    else if (f.phase == "in" && f.pt == 0){ gdSyn.engineIn(FOE_IN / gameFrame); gdSyn.flyby(FOE_IN / gameFrame); gdSyn.shipHum(0.35, 0.9); }   //뒤에서 나타날 때 거대한 비행체가 지나가는 소리
-    else if (f.phase == "in") gdSyn.shipHum(0.35 + 0.65 * Math.min(1, f.pt / FOE_IN), 0.9 + 0.15 * Math.min(1, f.pt / FOE_IN));
+    else if (f.phase == "in" && f.pt == 0){ gdSyn.engineIn(FOE_IN / gameFrame); gdSyn.shipHum(0.2, 0.9);   /*(소리 깨짐 방지) 지나가는 소리는 빼고 새 엔진음만*/ }   //뒤에서 나타날 때 거대한 비행체가 지나가는 소리
+    else if (f.phase == "in") gdSyn.shipHum(0.2 + 0.8 * Math.pow(Math.min(1, f.pt / FOE_IN), 2), 0.9 + 0.15 * Math.min(1, f.pt / FOE_IN));
     else if (f.phase == "out") gdSyn.shipHum(1 - 0.8 * Math.min(1, f.pt / FOE_OUT), 1.05 + 0.35 * Math.min(1, f.pt / FOE_OUT));
     else if (f.phase == "hold") gdSyn.shipHum(0.4, 1);
     else gdSyn.shipHum(0);
