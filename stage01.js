@@ -1068,7 +1068,7 @@ var playerKnock = null;    //칼 부딪힘 때 살짝 밀려남
 //칼끼리 부딪힘: 금속 소리 + 큰 불꽃 + 서로 튕겨남 (나는 피해 없음, 적은 약간 피해 후 물러남)
 function gdClash(e){
     var healed = player_life < ini_player_life;   //칼끼리 부딪혀 깡! 하면 체력 1칸 회복 (최대 칸까지)
-    if (healed) gdSay('clashheal', '', '', 12000); else gdSay('clash', '칼을 받아냈다!', '칼이 부딪혔어!', 25000);
+    gdSayClash(healed ? 'clashheal' : 'clash', healed ? 6000 : 15000);   //검 충돌 대사는 다른 대사·자막을 끊고 바로 (같은 대사는 6초/15초 안에 반복 안 함)
     var ec = enemyCenter(e), pc = playerCenter(); if (!ec) return;
     var mx = (ec.x + pc.x) / 2, my = (ec.y + pc.y) / 2 - 20;
     try { if (GDAudio.clang) GDAudio.clang(); } catch (err) {}
@@ -1595,7 +1595,7 @@ function gdFireWeapon(sk, tx, ty){
 //---- 2. 레이저: 기체 둘레 드론 4기가 엄호하며 조준점 쪽 4방향(약간씩 랜덤)으로 초록 레이저 ----
 var droneBeams = [], droneShow = 0;
 //드론 수: 파워 0 = 1대 -> Lv3 2대 -> Lv6 3대 -> Lv9 4대 (드론 수만큼 레이저가 나감)
-function droneCount(){ return 4; }
+function droneCount(){ var p = gdPL(); return p >= 4 ? 5 : (p >= 3 ? 3 : (p >= 2 ? 2 : 1)); }   //드론(레이저) 수: 0~1칸 1개, 2칸 2개, 3칸 3개, 4~5칸 5개
 function dronePos(i){
     var pc = playerCenter(), a = gameTime * 0.035 + i * Math.PI * 2 / droneCount();   //드론 수에 맞춰 고르게 둘러쌈
     return { x: pc.x + Math.cos(a) * playerWidth * 0.62, y: pc.y - playerHeight * 0.12 + Math.sin(a) * playerHeight * 0.26 + Math.sin(gameTime * 0.1 + i) * 4, a: a };
@@ -1824,7 +1824,7 @@ function missileTarget(tx, ty){
 }
 function fireMissiles(tx, ty){
     try { missile_sound.currentTime = 0.8; missile_sound.play(); } catch (e) {}
-    var n = gdPL() >= 3 ? 4 : 2;
+    var n = Math.max(1, Math.floor(gdPL()));   //유도 미사일 수: 0~1칸 1발, 2칸 2발, 3칸 3발, 4칸 4발, 5칸 5발
     var tgt = missileTarget(tx, ty);
     for (var i = 0; i < n; i++){
         var side = (i % 2 == 0) ? -1 : 1, sp = shoulderPos(side);
@@ -2628,6 +2628,14 @@ function gdSayNow(k){
     gdCap.until = 0; gdSayAny = 0; delete gdSayLast[k];
     window.__voiceBusyUntil = 0; gdCap.text = '';
     gdSay(k, '', '', 1);
+}
+//검 충돌 관제 대사: 근접전 중에는 다른 자막·대사가 거의 늘 떠 있어서 보통 대사(gdSay)는 건너뛰어졌음 -> 바로 끊고 말함
+function gdSayClash(k, cool){
+    if (ls_VColor != 'yellow' || status != 2) return;
+    var now = Date.now();
+    if (gdSayLast[k] && now - gdSayLast[k] < cool) return;
+    try { for (var vk in gdSayVoices){ var vv = gdSayVoices[vk]; if (vv && vv.pause) vv.pause(); } } catch (e) {}   //하던 관제 말은 멈춤 (겹치지 않게)
+    gdSayNow(k);
 }
 //처음 무기를 먹었을 때: 무기 안내가 끝나면 이어서 "손을 떼면 타겟이 중앙 원거리로 수렴합니다" (못 말하면 잠시 뒤 다시, 약 10초까지)
 function gdSayAimTip(){
