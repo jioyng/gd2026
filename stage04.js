@@ -51,13 +51,16 @@
             g.putImageData(id,0,0);mc.putImageData(md,0,0);return mk;}catch(err){return null;}
     }
     //티라노 포효 소리 (합성): 낮은 톱니파가 미끄러지며 일그러지고, 거친 숨소리 잡음이 섞임
-    var rexAC=null;
+    //(소리 깨짐 보완) 따로 소리 장치(AudioContext)를 하나 더 만들면 게임 소리와 합쳐질 때 리미터를 거치지 않아 깨지고, 장치 두 개가 겹쳐 지직거림
+    // -> 게임 소리 장치(GDAudio)를 같이 쓰고, 효과음 입구로 보내 리미터를 거치게 함
+    var rexAC=null,rexOut=null;
+    function rexCtx(){if(rexAC)return rexAC;var E=window.GDAudio&&GDAudio._sfx&&GDAudio._sfx();if(E){rexAC=E.ctx;rexOut=E.out;}else{rexAC=new (window.AudioContext||window.webkitAudioContext)();rexOut=rexAC.destination;}return rexAC;}
     function rexRoar(big){
-        try{if(!rexAC)rexAC=new (window.AudioContext||window.webkitAudioContext)();var ac=rexAC;if(ac.state==='suspended')ac.resume();
+        try{rexCtx();var ac=rexAC;if(ac.state==='suspended')ac.resume();
             var t0=ac.currentTime,dur=big?2.4:1.6,out=ac.createGain();out.gain.setValueAtTime(0,t0);out.gain.linearRampToValueAtTime(big?.55:.4,t0+.12);out.gain.setValueAtTime(big?.55:.4,t0+dur*.55);out.gain.exponentialRampToValueAtTime(.001,t0+dur);
             var ws=ac.createWaveShaper(),cv=new Float32Array(1024);for(var i=0;i<1024;i++){var x=i/512-1;cv[i]=Math.tanh(x*4);}ws.curve=cv;
             var lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(900,t0);lp.frequency.linearRampToValueAtTime(2200,t0+.3);lp.frequency.linearRampToValueAtTime(500,t0+dur);lp.Q.value=4;
-            ws.connect(lp);lp.connect(out);out.connect(ac.destination);
+            ws.connect(lp);lp.connect(out);out.connect(rexOut);
             [[1,0],[1.5,8],[.5,-6],[2.02,3]].forEach(function(v,ix){var o=ac.createOscillator(),og=ac.createGain();o.type=ix===2?'square':'sawtooth';var f0=(big?95:120)*v[0];
                 o.frequency.setValueAtTime(f0*.7,t0);o.frequency.linearRampToValueAtTime(f0*1.35,t0+.25);o.frequency.linearRampToValueAtTime(f0*1.1,t0+dur*.6);o.frequency.linearRampToValueAtTime(f0*.55,t0+dur);o.detune.value=v[1]*10;
                 var lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=22+ix*7;lg.gain.value=f0*.08;lfo.connect(lg);lg.connect(o.frequency);lfo.start(t0);lfo.stop(t0+dur);   //목 떨림
@@ -310,9 +313,9 @@
     var rangerVoice=null;
     //목소리 밑에 깔리는 육중한 기계 울림 (낮은 톱니파 + 떨림): 보스 목소리를 무겁게
     function rangerRumble(){
-        try{if(!rexAC)rexAC=new (window.AudioContext||window.webkitAudioContext)();var ac=rexAC;if(ac.state==='suspended')ac.resume();
+        try{rexCtx();var ac=rexAC;if(ac.state==='suspended')ac.resume();
             var t0=ac.currentTime,dur=1.7,out=ac.createGain();out.gain.setValueAtTime(0,t0);out.gain.linearRampToValueAtTime(.32,t0+.08);out.gain.setValueAtTime(.32,t0+1.1);out.gain.exponentialRampToValueAtTime(.001,t0+dur);
-            var lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;lp.Q.value=3;lp.connect(out);out.connect(ac.destination);
+            var lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;lp.Q.value=3;lp.connect(out);out.connect(rexOut);
             [[48,0],[72,6],[36,-4]].forEach(function(v,ix){var o=ac.createOscillator(),g=ac.createGain();o.type=ix===2?'square':'sawtooth';o.frequency.setValueAtTime(v[0],t0);o.frequency.linearRampToValueAtTime(v[0]*.82,t0+dur);o.detune.value=v[1]*10;
                 var lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=9+ix*3;lg.gain.value=v[0]*.06;lfo.connect(lg);lg.connect(o.frequency);lfo.start(t0);lfo.stop(t0+dur);
                 g.gain.value=ix===0?.5:.25;o.connect(g);g.connect(lp);o.start(t0);o.stop(t0+dur);});
@@ -322,7 +325,7 @@
     //느리게(낮게) 재생해 육중한 목소리로 만듦: 같은 소리를 살짝 다른 빠르기로 겹쳐 기계음처럼 두껍게 + 낮은 울림
     var rangerBufs={},rangerLoading=false;
     function rangerLoad(){if(rangerLoading)return;rangerLoading=true;
-        try{if(!rexAC)rexAC=new (window.AudioContext||window.webkitAudioContext)();}catch(err){return;}
+        try{rexCtx();}catch(err){return;}
         ['return','getout'].forEach(function(k){fetch('./sound/s4_'+k+'.wav?v=20261210a').then(function(r){return r.arrayBuffer();}).then(function(a){return new Promise(function(res,rej){rexAC.decodeAudioData(a,res,rej);});}).then(function(buf){var d=buf.getChannelData(0),e=d.length-1;while(e>0&&Math.abs(d[e])<.02)e--;buf.__len=(e+1)/buf.sampleRate;rangerBufs[k]=buf;}).catch(function(){});});}
     //빠르고 위협적으로: 이전보다 빠르게(0.62 -> 0.8배) 재생, 찌그러뜨린 거친 소리(왜곡) + 금속성 울림 + 짧은 메아리
     var rangerCurve=null;
@@ -332,8 +335,8 @@
         var ws=ac.createWaveShaper();ws.curve=rangerCurve;ws.oversample='2x';   //거친 왜곡
         var lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;var bs=ac.createBiquadFilter();bs.type='lowshelf';bs.frequency.value=200;bs.gain.value=8;
         var pk=ac.createBiquadFilter();pk.type='peaking';pk.frequency.value=1100;pk.Q.value=4;pk.gain.value=7;   //금속성(로봇) 울림
-        ws.connect(lp);lp.connect(bs);bs.connect(pk);pk.connect(out);out.connect(ac.destination);
-        var dl=ac.createDelay(.5),fb=ac.createGain(),dg=ac.createGain();dl.delayTime.value=.13;fb.gain.value=.28;dg.gain.value=.35;pk.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(dg);dg.connect(ac.destination);   //짧은 메아리
+        ws.connect(lp);lp.connect(bs);bs.connect(pk);pk.connect(out);out.connect(rexOut);
+        var dl=ac.createDelay(.5),fb=ac.createGain(),dg=ac.createGain();dl.delayTime.value=.13;fb.gain.value=.28;dg.gain.value=.35;pk.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(dg);dg.connect(rexOut);   //짧은 메아리
         [[.8,.9],[.77,.5],[.4,.35]].forEach(function(v){var s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf;s.playbackRate.value=v[0];g.gain.value=v[1];s.connect(g);g.connect(ws);s.start(t0);});
         return true;}
     function rangerShout(b,force){rangerLoad();if(force)b.lastShout=-99999;
@@ -589,6 +592,8 @@
                 var a0=b.dir>0?Math.PI*1.08:-.08,a1=b.dir>0?-.08:Math.PI*1.08;b.tailA=a0+(a1-a0)*es2;b.tailV=(a1-a0);
                 if(b.at===46){popText.push({x:b.x,y:b.y-b.s*.6,text:'TAIL SWIPE!!',t:0,col:'#ff5a3a'});snd(window.crash02_sound);try{gdVibrate(200);}catch(err){}}
                 if(es2>0&&es2<1){var tp=rexTail(b);camKick=Math.max(camKick||0,.3);
+                    //꼬리를 검으로 막기: 꼬리가 다가오는 동안 검을 휘두르면(최근 약 0.25초 안에 베기) 서로 맞부딪쳐 깡! -> 피해 없음 + 체력 1칸 회복
+                    if(!b.hit3&&typeof lastSlash!=="undefined"&&gameTime-lastSlash<12){for(var tj=1;tj<tp.length;tj++){if(segD(pc.x,pc.y,tp[tj-1].x,tp[tj-1].y,tp[tj].x,tp[tj].y)<tp[tj].r+playerWidth*1.1){b.hit3=1;gdClash(e);break;}}}
                     if(!b.hit3&&K.canHitPlayer()){for(var ti=1;ti<tp.length;ti++){if(segD(pc.x,pc.y,tp[ti-1].x,tp[ti-1].y,tp[ti].x,tp[ti].y)<tp[ti].r+playerWidth*.22){b.hit3=1;tailSmash(b,e,pc);break;}}}
                     if(b.at%3===0){var tip=tp[tp.length-1];K.embers(tip.x,tip.y,b.s*.1,2,'255,200,150');if(b.at%6===0)K.ring(tip.x,tip.y,b.s*.5,Math.max(3,b.s*.03),'255,220,190',14);}}
                 if(b.at===78){var tp2=rexTail(b),tip2=tp2[tp2.length-1],cn=b.rage?12:8;for(var j6=0;j6<cn;j6++)eShoot(e,tip2.x,tip2.y,angTo(tip2.x,tip2.y,pc.x,pc.y)+(j6-(cn-1)/2)*.16,3.4,'spread');gdEnemySfx('spread');}}   //꼬리 끝에서 흩어지는 파편탄
@@ -769,6 +774,9 @@
             if(calm&&gameTime>=nextBird){nextBird=gameTime+330+Math.floor(Math.random()*200);if(count(20)<2)birdStart();}   //(쉽게) 익룡: 더 드물게, 동시에 2마리까지
             if(calm&&gameTime>=nextDino){nextDino=gameTime+380+Math.floor(Math.random()*200);if(count(21)<1)dinoStart();}   //(쉽게) 물뱀: 더 드물게, 한 번에 1마리
             if(calm&&gameTime>=nextFish){nextFish=gameTime+280+Math.floor(Math.random()*180);var nf=1+Math.floor(Math.random()*2);for(var i=0;i<nf&&count(22)<3;i++)(function(dl){setTimeout(function(){if(gdStage===4&&status==2&&!gdFinalStage)fishStart();},dl);})(i*260);}
+            //(보스 안 나오던 문제) 스테이지 04 는 예전 스테이지용 보스 2마리(체력 100)를 다 잡아야 티라노가 나왔는데, 이 보스들이 잘 안 잡혀 다음 보스가 계속 안 나왔음
+            // -> 시간이 되면 예전 보스 2마리는 건너뛰고(파괴된 것으로 처리) 약 2초 뒤 바로 티라노(중간 보스) 등장
+            if(gameTime>=1840&&enemy_boss_01_status==0&&enemy_boss_02_status==0&&!mid&&!boss&&!s4Win){enemy_boss_01_status=2;enemy_boss_02_status=2;}
             //중간 보스가 쓰러진 뒤 잠시 후 최종 보스가 폭포에서 나옴
             if(s4After&&gameTime>=s4After&&!mid&&!boss){s4After=0;midStart();}
         }

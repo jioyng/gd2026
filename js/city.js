@@ -1174,6 +1174,7 @@ window.GDCity = (function () {
   }
   function drawNature(ctx, W, H, vx, vy, speed, t, roll, zoom) {
     if (!(W > 2 && H > 2)) return;
+    var LITE = !!window.__gdNatLite;   //(자동 가볍게) 기기가 버거우면 먼 나무·작은 빛·물결을 더 줄여 그림
     natureTravel += speed * 0.56;   //(보완) 숲·강이 촘촘해서 너무 빠르게 느껴짐 -> 30% 느리게 (0.8 -> 0.56)
     var f = W * 0.62 * (zoom || 1), i, k, z;
     function sx(x, z) { return vx + x / z * f; }
@@ -1267,7 +1268,7 @@ window.GDCity = (function () {
     // 바닥에 일렁이는 빛 무늬 (물결이 빛을 모아 생기는 그물 같은 무늬)
     ctx.globalCompositeOperation = 'lighter';
     { var caG = {}, caKeys = [];   //(최적화) 투명도·굵기가 같은 줄끼리 묶어 한 번에 그림
-    for (z = 0.3 - (flow % 0.3); z < 7; z += 0.3) if (z > 0.2) {
+    for (z = 0.3 - (flow % 0.3); z < (LITE ? 0 : 7); z += 0.3) if (z > 0.2) {
       var ca = Math.round(Math.min(0.09, 0.22 / z) * 100) / 100, clw = Math.round(Math.max(0.7, 0.01 / z * f) * 2) / 2, ck = ca + '|' + clw, cp = caG[ck];
       if (!cp) { cp = caG[ck] = new Path2D(); caKeys.push(ck); }
       var lqx = 0, lqy = 0; for (k = 0; k <= 8; k++) { var cxw = -RB + k / 8 * RB * 2, wob = Math.sin(k * 1.7 + t * 0.05 + z * 5) * 0.04 + Math.sin(k * 0.6 - t * 0.03) * 0.03; var qx = sx(cxw, z), qy = sy(0, z + wob); if (!k) cp.moveTo(qx, qy); else cp.quadraticCurveTo(lqx, lqy, (lqx + qx) / 2, (lqy + qy) / 2); lqx = qx; lqy = qy; }
@@ -1302,7 +1303,7 @@ window.GDCity = (function () {
     for (k = 0; k < wkeys.length; k++) { var wk = wkeys[k]; ctx.fillStyle = 'rgba(230,245,245,' + wk + ')'; ctx.fill(wvL[wk]); ctx.fillStyle = 'rgba(0,40,55,' + wk * 0.8 + ')'; ctx.fill(wvD[wk]); }
     // 수면의 잔물결 (짧은 곡선, 크기·위치가 제각각)
     var rpG = {}, rpKeys = [];
-    for (z = 0.18 - (flow % 0.18); z < 9.5; z += 0.18) if (z > 0.2) {
+    for (z = 0.18 - (flow % 0.18); z < (LITE ? 5 : 9.5); z += 0.18) if (z > 0.2) {
       var hz3 = Math.floor((z + flow) / 0.18), yy = sy(0, z), al = Math.round(Math.min(0.4, 1.1 / z) * 20) / 20, lw = Math.round(Math.max(0.6, 0.01 / z * f) * 2) / 2, rk = al + '|' + lw, rp = rpG[rk];
       if (!rp) { rp = rpG[rk] = new Path2D(); rpKeys.push(rk); }
       for (k = 0; k < 3; k++) { var xa = -RB + 0.05 + natHash(hz3, k) * (RB * 2 - 0.3), ln = 0.08 + natHash(hz3, k + 5) * 0.22; rp.moveTo(sx(xa, z), yy); rp.quadraticCurveTo(sx(xa + ln / 2, z), yy - 0.015 / z * f, sx(xa + ln, z), yy); }
@@ -1310,16 +1311,16 @@ window.GDCity = (function () {
     for (k = 0; k < rpKeys.length; k++) { var rkp = rpKeys[k].split('|'); ctx.strokeStyle = 'rgba(235,248,248,' + rkp[0] + ')'; ctx.lineWidth = +rkp[1]; ctx.stroke(rpG[rpKeys[k]]); } }
     // 물살 줄기: 물결을 따라 길게 늘어진 빛줄기가 빠르게 흘러옴 (흐르는 느낌)
     ctx.globalCompositeOperation = 'lighter';
-    for (k = 0; k < 26; k++) {
+    for (k = 0; k < (LITE ? 12 : 26); k++) {
       var lane = -RB * 0.88 + natHash(k, 21) * RB * 1.76, zs = 0.35 + ((k * 0.83 - flow * 1.6) % 13 + 13) % 13, ln2 = 0.6 + natHash(k, 23) * 1.2, wv = Math.sin(t * 0.05 + k) * 0.04;
       var sa = Math.min(0.35, 0.8 / zs) * Math.min(1, zs / 0.8); ctx.strokeStyle = 'rgba(170,225,255,' + sa + ')'; ctx.lineWidth = Math.max(0.8, 0.018 / zs * f);
       ctx.beginPath(); ctx.moveTo(sx(lane + wv, zs), sy(0, zs)); ctx.quadraticCurveTo(sx(lane - wv, zs + ln2 / 2), sy(0, zs + ln2 / 2), sx(lane + wv, zs + ln2), sy(0, zs + ln2)); ctx.stroke();
     }
     // 햇빛 반짝임 (수면에 부서지는 빛, 깜빡임)
-    for (k = 0; k < 40; k++) { var zz = 0.5 + ((k * 0.37 + flow * 1.2) % 9), xx = -RB * 0.85 + natHash(k, 11) * RB * 1.7, tw2 = Math.sin(t * 0.25 + k * 2.1); if (tw2 < 0.55) continue; var ss = Math.max(1.2, 0.05 / zz * f) * (tw2 - 0.4) * 2; ctx.globalAlpha = Math.min(0.85, 1.6 / zz); ctx.drawImage(WH, sx(xx, zz) - ss * 1.6, sy(0, zz) - ss * 0.3, ss * 3.2, ss * 0.6); }
+    for (k = 0; k < (LITE ? 18 : 40); k++) { var zz = 0.5 + ((k * 0.37 + flow * 1.2) % 9), xx = -RB * 0.85 + natHash(k, 11) * RB * 1.7, tw2 = Math.sin(t * 0.25 + k * 2.1); if (tw2 < 0.55) continue; var ss = Math.max(1.2, 0.05 / zz * f) * (tw2 - 0.4) * 2; ctx.globalAlpha = Math.min(0.85, 1.6 / zz); ctx.drawImage(WH, sx(xx, zz) - ss * 1.6, sy(0, zz) - ss * 0.3, ss * 3.2, ss * 0.6); }
     ctx.globalAlpha = 1;
     // 둑에 부딪혀 생기는 하얀 물거품
-    for (sd = -1; sd <= 1; sd += 2) for (z = 0.5 - (flow % 0.5); z < 6; z += 0.5) if (z > 0.2) {   //(최적화) 물거품 간격을 넓히고 먼 것은 생략 (그림 수 절반 이하로)
+    for (sd = -1; sd <= 1; sd += 2) for (z = 0.5 - (flow % 0.5); z < (LITE ? 3.5 : 6); z += 0.5) if (z > 0.2) {   //(최적화) 물거품 간격을 넓히고 먼 것은 생략 (그림 수 절반 이하로)
       var fr3 = Math.max(1, 0.065 / z * f) * (0.6 + 0.4 * Math.sin(z * 9 + t * 0.2)); ctx.globalAlpha = Math.min(0.5, 1 / z); ctx.drawImage(WH, sx(sd * (RB - 0.04), z) - fr3, sy(0, z) - fr3 * 0.35, fr3 * 2, fr3 * 0.7); }
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     ctx.restore();
@@ -1335,7 +1336,7 @@ window.GDCity = (function () {
       var Ts = items[i].T; if (Ts.kind == 'reeds' || Ts.kind == 'pylon') continue;
       var zs2 = items[i].z, us = f / zs2, pxs = sx(Ts.x, zs2); if (pxs < -W * 0.6 || pxs > W * 1.6) continue;
       var ims = (natSprites[Ts.kind] || natSprites.pine)[Ts.v % (natSprites[Ts.kind] || natSprites.pine).length], tws = Ts.h * us * ims.width / ims.height, bys = sy(0, zs2);
-      if (tws < 5 || zs2 > 13) continue;
+      if (tws < (LITE ? 8 : 5) || zs2 > (LITE ? 9.5 : 13)) continue;
       shd.moveTo(pxs + tws * 0.4, bys); shd.ellipse(pxs, bys, tws * 0.4, tws * 0.07, 0, 0, Math.PI * 2);
     }
     ctx.fillStyle = 'rgba(10,25,8,.3)'; ctx.fill(shd);
@@ -1353,7 +1354,7 @@ window.GDCity = (function () {
       var th = T2.h * u, tw = th * im.width / im.height, bot0 = bot;
       if (T2.animal && (T2.kind == 'rabbit' || T2.kind == 'squirrel')) bot -= Math.max(0, Math.sin(t * 0.12 + T2.ph)) * th * 0.35;   //깡충깡충
       else if (T2.animal) bot -= Math.abs(Math.sin(t * 0.05 + T2.ph)) * th * 0.03;   //고개 까딱
-      if (th < 7 || z > 13) continue;   //(최적화) 아주 작은 먼 나무는 생략 (대기 안개에 묻혀 거의 안 보임)
+      if (th < (LITE ? 11 : 7) || z > (LITE ? 9.5 : 13)) continue;   //(최적화) 아주 작은 먼 나무는 생략 (대기 안개에 묻혀 거의 안 보임)
       //먼 나무는 대기에 묻힘: (최적화) 안개 그림을 한 장 더 덮지 않고 나무를 반투명하게 그려 지평선 안개색이 비치게
       if (fogk > 0.05) ctx.globalAlpha = 1 - fogk * 0.6;
       if (T2.flip) { ctx.save(); ctx.translate(px, 0); ctx.scale(-1, 1); ctx.drawImage(im, -tw / 2, bot - th, tw, th); ctx.restore(); }   //좌우 뒤집어 같은 그림도 달라 보이게

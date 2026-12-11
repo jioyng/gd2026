@@ -37,7 +37,7 @@ window.GDAudio = (function () {
       //마지막 리미터: 너무 빠르게 누르면 저음이 찌그러져 소리가 깨짐 -> 조금 부드럽게
       limiter.threshold.value = -3; limiter.knee.value = 4; limiter.ratio.value = 12;
       limiter.attack.value = 0.004; limiter.release.value = 0.25;
-      bus = ctx.createGain(); bus.gain.value = 1;
+      bus = ctx.createGain(); bus.gain.value = 0.85;   //(소리 깨짐 보완) 배경음·효과음·목소리가 한꺼번에 겹칠 때 여유(헤드룸)를 둠
       chain([bus, comp, limiter, ctx.destination]);
 
       var conv = ctx.createConvolver(); conv.buffer = impulse(2.2, 2.8);
@@ -151,8 +151,16 @@ window.GDAudio = (function () {
     try { el.volume = Math.min(1, this._vol); } catch (e) {}
   }
   Sound.prototype._usable = function () { return ctx && this._buf && !this._fail; };
+  //(소리 깨짐 보완) 소리를 한 번에 뚝 끊으면 "틱/지직" 잡음이 남 -> 아주 짧게(약 0.02초) 줄이면서 끊음
+  function softStop(v) {
+    try {
+      var t = ctx.currentTime; v.s.onended = null;
+      v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.g.gain.value, t); v.g.gain.linearRampToValueAtTime(0.0001, t + 0.02);
+      v.s.stop(t + 0.03);
+    } catch (e) { try { v.s.stop(0); } catch (e2) {} }
+  }
   Sound.prototype._stopAll = function () {
-    this._voices.forEach(function (v) { try { v.s.onended = null; v.s.stop(0); } catch (e) {} });
+    this._voices.forEach(softStop);
     this._voices = [];
   };
   Sound.prototype.play = function () {
@@ -176,8 +184,8 @@ window.GDAudio = (function () {
     if (this.music) this._stopAll();
     else {
       //같은 소리를 아주 짧은 간격으로 두 번 부르면 겹치지 않고 다시 시작
-      if (now - this._lastStart < 0.05 && this._voices.length) { var last = this._voices.pop(); try { last.s.onended = null; last.s.stop(0); } catch (e) {} }
-      while (this._voices.length >= 4) { var old = this._voices.shift(); try { old.s.onended = null; old.s.stop(0); } catch (e) {} }
+      if (now - this._lastStart < 0.05 && this._voices.length) { softStop(this._voices.pop()); }
+      while (this._voices.length >= 4) softStop(this._voices.shift());
     }
     var s = ctx.createBufferSource();
     s.buffer = this._buf;
@@ -226,7 +234,8 @@ window.GDAudio = (function () {
   });
   Object.defineProperty(Sound.prototype, 'volume', {
     get: function () { return this._vol; },
-    set: function (v) { this._vol = v; this._voices.forEach(function (x) { x.g.gain.value = v; }); try { this.el.volume = Math.min(1, v); } catch (e) {} }
+    //(소리 깨짐 보완) 음량도 부드럽게 바꿈
+    set: function (v) { this._vol = v; this._voices.forEach(function (x) { try { x.g.gain.setTargetAtTime(v, ctx.currentTime, 0.015); } catch (e) { x.g.gain.value = v; } }); try { this.el.volume = Math.min(1, v); } catch (e) {} }
   });
   Object.defineProperty(Sound.prototype, 'duration', {
     get: function () { return this._buf ? this._buf.duration : this.el.duration; }
@@ -323,6 +332,8 @@ window.GDAudio = (function () {
     },
     resume: function () { if (ctx && ctx.state !== 'running') ctx.resume(); },
     //자체 작곡 배경음악(js/music.js)이 쓰는 소리 출구
-    _engine: function () { ensure(); return ctx ? { ctx: ctx, out: musicIn, rev: reverbIn } : null; }
+    _engine: function () { ensure(); return ctx ? { ctx: ctx, out: musicIn, rev: reverbIn } : null; },
+    //다른 코드가 만든 효과음(스테이지 04 공룡 울음 등)이 쓰는 소리 출구 (같은 장치 + 리미터를 거치게)
+    _sfx: function () { ensure(); return ctx ? { ctx: ctx, out: sfxIn, rev: reverbIn } : null; }
   };
 })();

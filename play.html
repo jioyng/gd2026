@@ -18,9 +18,9 @@
     <script type="text/javascript" src="./js/jquery-3.3.1.min.js"></script>   
     <!-- <script type="text/javascript" src="./js/hammer.js"></script>   -->
     <script type="text/javascript" src="./js/Common.js?v=20261130m"></script>
-    <script type="text/javascript" src="./js/audiofx.js?v=20261130m"></script>
+    <script type="text/javascript" src="./js/audiofx.js?v=20261212-stage8h"></script>
     <script type="text/javascript" src="./js/voice.js?v=20261130m"></script>
-    <script type="text/javascript" src="./js/music.js?v=20261212-stage7v"></script>
+    <script type="text/javascript" src="./js/music.js?v=20261212-stage8h"></script>
   </head>
   <link rel="icon" href="img/v2/app-icon-96.png">
 <link rel="apple-touch-icon" href="img/v2/app-icon-180.png">
@@ -635,17 +635,17 @@
     //적 무기별 효과음: 조준탄=빔, 3갈래=산탄, 물결=물결빔, 원형=충격포, 회전=레이저, 유도=미사일, 제트기=짧은 빔
     var ES = { aim:['beam',0.45,0.06,0], spread:['threegun',0.5,0.05,0.5], wave:['beam03',0.45,0.12,0.6], ring:['shootgun02',0.55,0.05,0.6],
                spiral:['laser01',0.35,0.08,0.5], homing:['missile_sound',0.6,0.04,1.1], jet:['beam02',0.35,0.1,0.35],
-               rocket:['longgun',0.5,0.06,0.6], lcharge:['laser02',0.4,0.03,0.9], laser:['laser',0.55,0.05,0.7], aalaser:['raygun',0.8,0,1.4], drone:['autogun02',0.3,0.12,0.3], pmg:['autogun',0.16,0.12,0.12], wave:['raygun',1,0,2.4] };
+               rocket:['longgun',0.5,0.06,0.6], lcharge:['laser02',0.4,0.03,0.9], laser:['laser',0.55,0.05,0.7], aalaser:['raygun',1,0,1.8], drone:['autogun02',0.3,0.12,0.3], pmg:['autogun',0.16,0.12,0.12], wave:['raygun',1,0,2.4] };
     window.eSfx = {};
     for (var q in ES) window.eSfx[q] = GDAudio.sound(new Audio('./sound/' + ES[q][0] + '.ogg'), { volume: ES[q][1], vary: ES[q][2], maxDur: ES[q][3] });
   })();
   </script>
   <script src="./js/spacebg.js?v=20261130m"></script>
-  <script src="./js/city.js?v=20261212-stage7v"></script>
-  <script src="stage01.js?v=20261212-stage7v"></script>
-  <script src="stage02.js?v=20261212-stage7v"></script>
-  <script src="stage03.js?v=20261212-stage7v"></script>
-  <script src="stage04.js?v=20261212-stage7v"></script>
+  <script src="./js/city.js?v=20261212-stage8h"></script>
+  <script src="stage01.js?v=20261212-stage8h"></script>
+  <script src="stage02.js?v=20261212-stage8h"></script>
+  <script src="stage03.js?v=20261212-stage8h"></script>
+  <script src="stage04.js?v=20261212-stage8h"></script>
   </div>
  </body> 
 

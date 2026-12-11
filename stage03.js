@@ -226,9 +226,15 @@
         var s2=lv?BL_S2:9999,ease=function(k){return 1-Math.pow(1-Math.min(1,k),3);};
         if(b.at>=BL_S1&&b.at<=BL_S1+9){B.p=ease((b.at-BL_S1)/9);B.dir=1;B.sl=true;}
         else if(b.at>=s2&&b.at<=s2+9){B.p=1-ease((b.at-s2)/9);B.dir=-1;B.sl=true;}
+        if(b.at===BL_S1||b.at===s2)B.parried=false;   //베기마다 다시 막을 수 있게
         if(b.at===BL_S1||b.at===s2){try{sword_sound.currentTime=0;sword_sound.play();}catch(err){}camKick=Math.max(camKick||0,.5);shakeUntil=Math.max(shakeUntil||0,gameTime+10);}
         B.zone=(b.at>=26&&b.at<BL_S1)||(lv&&b.at>BL_S1+12&&b.at<s2);
-        if(B.sl&&canHitPlayer()){var pc=playerCenter(),L=b.s*BL_LEN,pr=Math.min(playerWidth,playerHeight)*.3;
+        //검으로 막기: 칼날이 휘둘러 오는 순간 플레이어도 검을 휘둘렀으면(최근 약 0.25초) 서로 맞부딪쳐 깡! -> 이번 베기는 피해 없음 + 체력 1칸 회복
+        if(B.sl&&!B.parried&&typeof lastSlash!=='undefined'&&gameTime-lastSlash<12){var pcP=playerCenter(),LP=b.s*BL_LEN,prP=Math.max(playerWidth,playerHeight)*.9;
+            for(var iP=0;iP<2;iP++){var hdP=midHand(iP),dxP=pcP.x-hdP.x,dyP=pcP.y-hdP.y,dP=Math.sqrt(dxP*dxP+dyP*dyP);if(dP>LP+prP)continue;
+                var a0P=bladeAng(b,iP,B.pp),spanP=angNorm(bladeAng(b,iP,B.p)-a0P),offP=angNorm(Math.atan2(dyP,dxP)-a0P),tolP=prP/Math.max(dP,1);if(spanP<0){spanP=-spanP;offP=-offP;}
+                if(offP>=-tolP&&offP<=spanP+tolP){B.parried=true;gdClash(e);break;}}}
+        if(B.sl&&!B.parried&&canHitPlayer()){var pc=playerCenter(),L=b.s*BL_LEN,pr=Math.min(playerWidth,playerHeight)*.3;
             for(var i=0;i<2;i++){var hd=midHand(i),dx=pc.x-hd.x,dy=pc.y-hd.y,d=Math.sqrt(dx*dx+dy*dy);if(d>L+pr)continue;
                 var a0=bladeAng(b,i,B.pp),span=angNorm(bladeAng(b,i,B.p)-a0),off=angNorm(Math.atan2(dy,dx)-a0),tol=pr/Math.max(d,1);if(span<0){span=-span;off=-off;}
                 if(off>=-tol&&off<=span+tol){hitPlayerBy(e);burst(pc.x,pc.y,'150,210,255',16);break;}}}
