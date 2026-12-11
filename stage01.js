@@ -1191,7 +1191,7 @@ function gdPlayerSpeed(){ return (PLAYER_BASE_SPEED + powerLevel * PLAYER_SPEED_
 
 //////////////////회피(대시): 같은 방향을 빠르게 두 번 -> 그 방향으로 순간 회피(잠깐 무적 + 잔상)
 var DASH_DIST = 322, DASH_FRAMES = 8, DASH_WINDOW = 24;   //회피 거리(230 -> 460 -> 322, 30% 짧게)   //DASH_DIST = 최대 파워(Lv10)일 때 회피 거리, DASH_WINDOW = 파워 0일 때 두 번 입력 간격(약 0.40초)
-var DASH_TOUCH_M_MS = 370;   //스마트폰 터치 + 남성 기체(01)만: 파워 0일 때 두 번 입력 간격 0.37초(실제 시간, 게임 프레임 수와 무관)
+var DASH_TOUCH_M_MS = 395;   //스마트폰 터치 + 남성 기체(01)만: 파워 0일 때 두 번 입력 간격 0.395초 (예전 0.37초에서 조금 늘림, 여성형(약 0.41~0.43초)보다는 짧게)(실제 시간, 게임 프레임 수와 무관)
 //회피는 이동 속도에 비례: 파워가 오를수록 더 멀리 + 더 민감하게(두 번 입력 간격이 길어짐)
 function gdDashSpeedK(){ return (PLAYER_BASE_SPEED + powerLevel * PLAYER_SPEED_PER_POWER) / (PLAYER_BASE_SPEED + POWER_MAX * PLAYER_SPEED_PER_POWER); }   //파워 0 = 약 0.44, Lv10 = 1
 var DASH_DIST_MIN = 85;   //파워 0일 때 회피 거리 (141 -> 85, 60%)
@@ -1211,7 +1211,7 @@ function gdSameDir(c1, c2){
 }
 function gdDirTap(code, touch){
     if (code == null || !CODE_WAY[code] || status != 2 || player_size > 140) return;   //출격 중에는 회피 안 함
-    if (lastDirTap.code != null && gdSameDir(lastDirTap.code, code) && (touch && !FEM ? performance.now() - lastDirTap.ms <= DASH_TOUCH_M_MS * gdDashWinK() : gameTime - lastDirTap.t <= DASH_WINDOW * gdDashWinK())){   //(쉽게) 옆 방향(약 50도 안)도 같은 방향으로 봄
+    if (lastDirTap.code != null && gdSameDir(lastDirTap.code, code) && (touch && !FEM ? performance.now() - lastDirTap.ms <= Math.min(DASH_TOUCH_M_MS, DASH_WINDOW * 1000 / gameFrame * 0.95) * gdDashWinK() : gameTime - lastDirTap.t <= DASH_WINDOW * gdDashWinK())){   //(쉽게) 옆 방향(약 50도 안)도 같은 방향으로 봄
         gdDash(CODE_WAY[code]);
         lastDirTap = { code: null, t: -99 };
     } else {
