@@ -515,7 +515,7 @@
     var baseDamage=damageEnemy;
     damageEnemy=function(e,dmg){
         if(e&&e.enemy_type==17){var r=e.gdRect;minorDamage(e,dmg);if(!e.gdSentry&&e.gdDebris){e.gdDebris=null;if(r){gameScore=parseInt(gameScore)+90;if(fx())fx().boom(r.x+r.w/2,r.y+r.h/2,r.w*.8,false);if(Math.random()<.2&&fx())fx().dropCapsule(r.x+r.w/2,r.y+r.h/2);}}return;}
-        if(e&&e.enemy_type==18&&mid&&mid.e===e){if(mid.dying||mid.t<150)return;mid.life-=Math.max(.5,dmg);mid.hit=4;if(mid.life<=0){mid.life=0;mid.dying=1;mid.atk=null;eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+6000;}return;}
+        if(e&&e.enemy_type==18&&mid&&mid.e===e){if(mid.dying||mid.t<150)return;mid.life-=Math.max(.5,dmg);mid.hit=4;if(mid.life<=0){mid.life=0;mid.dying=1;try{gdDropRevive(mid.x,mid.y+mid.s*.4);}catch(err){}mid.atk=null;eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+6000;}return;}
         if(e&&e.enemy_type==19&&boss&&boss.e===e){if(boss.dying||boss.phase!=='fight')return;boss.life-=Math.max(.5,dmg);boss.hit=4;if(boss.life<=0){boss.life=0;boss.dying=1;boss.atk=null;eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+12000;gdCaption(FEM?'쓰러진다…! 전부 날아가!':'놈이 무너진다…! 피해라!');}return;}
         return baseDamage.apply(this,arguments);
     };

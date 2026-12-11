@@ -802,7 +802,7 @@
             if(mid.shield>0){if(mid.t%4===0){var sp2=midPt([MB_CX,.45]);K.arcs(sp2.x,sp2.y,mid.s*.6,1,'140,255,170');}return;}   //방어막이 막음
             if(mid.dodge>0)return;if(mid.atk!=='eyebeam'&&mid.t-(mid.lastDodge||0)>(mid.life<mid.maxLife*.5?150:220)&&Math.random()<.035){var w0=W();mid.lastDodge=mid.t;mid.dodge=14;mid.tx=Math.max(w0*.15,Math.min(w0*.85,mid.x+(playerCenter().x<mid.x?1:-1)*w0*(.25+Math.random()*.15)));mid.dz=Math.max(.5,Math.min(1.05,mid.z+(Math.random()-.5)*.5));popText.push({x:mid.x,y:mid.y,text:'EVADE',t:0,col:'#c8ffb0'});snd(window.warp_sound);return;}   //회피: 맞기 직전 순간 이동
             mid.life-=Math.max(.5,dmg);mid.hit=4;if(mid.life<=0){mid.life=0;mid.dying=1;mid.atk=null;mid.aim=false;mid.shield=0;mid.dodge=0;eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+15000;}return;}
-        if(e&&e.enemy_type==24&&boss&&boss.e===e){if(boss.dying||boss.phase!=='fight')return;boss.life-=Math.max(.5,dmg);boss.hit=4;if(boss.life<=0){boss.life=0;boss.dying=1;boss.atk=null;eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+7000;gdCaption(FEM?'쓰러진다…! 전부 날아가!':'놈이 무너진다…! 피해라!');}return;}
+        if(e&&e.enemy_type==24&&boss&&boss.e===e){if(boss.dying||boss.phase!=='fight')return;boss.life-=Math.max(.5,dmg);boss.hit=4;if(boss.life<=0){boss.life=0;boss.dying=1;try{gdDropRevive(boss.x,boss.y-boss.s*.3);}catch(err){}boss.atk=null;eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+7000;gdCaption(FEM?'쓰러진다…! 전부 날아가!':'놈이 무너진다…! 피해라!');}return;}
         return baseDamage.apply(this,arguments);
     };
     //(조준 보조) 조준점은 손을 떼면 화면 가운데로 돌아가는데, 스테이지4 보스는 화면 여기저기를 빠르게 날아다녀서 거의 맞지 않았음

@@ -457,7 +457,7 @@ function gdReloadFrames(type){
 var playerInvulUntil = 0;
 var PLAYER_INVUL_FRAMES = 75;
 //피격 판정은 기체 몸통 중심만 (가장자리 빛/팔다리는 제외)
-var HIT_MARGIN_X = 0.30, HIT_MARGIN_Y = 0.22;
+var HIT_MARGIN_X = 0.33, HIT_MARGIN_Y = 0.22;
 
 //////////////////근접전: 적은 평소 멀리서 싸우다가 가끔 한 기씩 돌격해 와서 검으로 공격.
 //적이 가까이 오면 내 검이 자동으로 활성화되고, 화면을 좌우로 밀면 그 방향으로 베기.
@@ -536,11 +536,13 @@ var EB_COLOR = { rocket:'255,200,90', aim:'255,90,70', spread:'255,150,60', wave
 var EB_PATTERNS = ['aim', 'spread', 'rocket', 'laser', 'wave', 'ring', 'spiral', 'homing'];
 //레벨별로 쓸 수 있는 공격 수: 초반(0)은 조준탄만, 1단계 3갈래+직선 미사일, 2단계부터 (얇은) 레이저, 이후 하나씩
 function gdUnlockedPatterns(lv, boss){ var n = lv <= 0 ? 1 : (lv == 1 ? 3 : 2 + lv); if (boss) n = Math.max(5, n + 2); return Math.min(EB_PATTERNS.length, n); }
-function gdMaxBullets(){ return 14 + gdLevel() * (gdStage >= 4 ? 7 : 14); }   //화면에 동시에 있는 적 총알 최대 수 (스테이지 04는 조금 적게)
+function gdMaxBullets(){ return 12 + gdLevel() * (gdStage >= 4 ? 6 : 10); }   /*(쉽게) 동시에 있는 총알 최대 수 줄임 (예전 14 + 단계*14)*/   //화면에 동시에 있는 적 총알 최대 수 (스테이지 04는 조금 적게)
 function eShoot(owner, x, y, ang, spd, kind){
     if (eBullets.length >= gdMaxBullets()) return;
     //스테이지 04: 일반 적(익룡·날치·비행기·드론 등)의 총알을 절반만 쏨 (중간/최종 보스는 그대로)
     if (gdStage >= 4 && !(owner && (owner.enemy_type == 23 || owner.enemy_type == 24)) && Math.random() < 0.5) return;
+    //(쉽게, 게임 전체) 총알을 약 4발 중 1발 빼고 쏨 -> 탄막 사이에 피할 틈이 생김
+    if (Math.random() < 0.25) return;
     eBullets.push({ owner: owner, x: x, y: y, a: ang, s: spd, kind: kind, t: 0, px: x, py: y, smoke: [] });
 }
 function angTo(x, y, tx, ty){ return Math.atan2(ty - y, tx - x); }
@@ -962,7 +964,7 @@ function eBulletsUpdate(){
     }
     //피격 판정: 가로는 몸통 중심, 세로(=거리)는 기체와 같은 깊이의 얇은 띠
     var hx0 = playerX + playerWidth * HIT_MARGIN_X, hx1 = playerX + playerWidth * (1 - HIT_MARGIN_X);
-    var dY = playerDepthY(), dTol = playerHeight * 0.16;
+    var dY = playerDepthY(), dTol = playerHeight * 0.14;
     c.save();
     c.lineCap = 'round';
     for (var i = eBullets.length - 1; i >= 0; i--){
@@ -970,7 +972,7 @@ function eBulletsUpdate(){
         b.t++; b.px = b.x; b.py = b.y;
         //원근: 지평선 근처는 작고 느리게, 플레이어 쪽으로 올수록 크고 빠르게
         var pf = Math.max(0, Math.min(1, (b.y - H * 0.18) / (H * 0.62)));
-        var spd = b.s * (0.45 + 1.0 * pf);
+        var spd = b.s * (0.45 + 1.0 * pf) * 0.9;   //(쉽게) 적 총알 10% 느리게
         if (b.kind == 'homing' && b.t < 110){
             var want = angTo(b.x, b.y, pc.x, pc.y), diff = Math.atan2(Math.sin(want - b.a), Math.cos(want - b.a));
             var tr = b.green ? 0.1 : 0.045; b.a += Math.max(-tr, Math.min(tr, diff));   //초록 유도탄은 빠른 대신 더 빨리 꺾음
@@ -995,7 +997,7 @@ function eBulletsUpdate(){
         b._col = EB_COLOR[b.kind] || EB_COLOR.aim;
         b._vx = vx; b._vy = vy; b._spd = spd;
         //맞았는지: 총알이 기체와 같은 거리까지 왔을 때만 (이번 프레임에 지나간 구간 포함)
-        var rr = b._size * 0.45;
+        var rr = b._size * 0.36;   //(쉽게) 총알 맞는 판정을 눈에 보이는 크기보다 작게 (예전 0.45) -> 스치듯 피할 수 있음
         var yLo = Math.min(b.py, b.y) - rr, yHi = Math.max(b.py, b.y) + rr;
         if (gameTime >= playerInvulUntil && gameTime >= dashInvulUntil &&
             ready_time <= 0 &&   //시작/부활 방어막 중에는 맞지 않음
@@ -2262,11 +2264,20 @@ function gdNextCapType(){
     }
     return 'E';
 }
+//중간 보스를 쓰러뜨리면 그 자리에서 부활 아이템(+)이 떨어짐 (모든 스테이지)
+function gdDropRevive(x, y){
+    try {
+        var W = theCanvas.clientWidth, H = theCanvas.clientHeight;
+        if (!(x >= 0 && x <= W)) x = W / 2; if (!(y >= 0 && y <= H)) y = H * 0.25;
+        capsules.push({ x: x, y: y, tx: W * (0.3 + Math.random() * 0.4), ty: H * (0.5 + Math.random() * 0.12), t: 0, type: 'L' });
+        popText.push({ x: x, y: y - 40, text: '1UP ITEM!', t: 0, col: '#ff9ab8' });
+    } catch (err) {}
+}
 function capsuleUpdate(){
     if (status != 2) return;
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight;
     if (gameTime > nextCapsule){
-        nextCapsule = gameTime + (gdStage >= 2 ? 270 + Math.floor(Math.random() * 150) : 400 + Math.floor(Math.random() * 220));   /*(더 자주) 스테이지1 약 7~11초, 스테이지2 이후 약 5~7초마다*/   //스테이지 02는 에너지 캡슐을 더 자주 제공 (게이지 5칸이라 예전 간격으로)
+        nextCapsule = gameTime + (gdStage >= 2 ? 200 + Math.floor(Math.random() * 120) : 300 + Math.floor(Math.random() * 170));   /*(더 자주) 스테이지1 약 5~8초, 스테이지2 이후 약 3.5~5.5초마다*/   //스테이지 02는 에너지 캡슐을 더 자주 제공 (게이지 5칸이라 예전 간격으로)
         var home = aimHome();
         var ctype = gdNextCapType();   //캡슐 종류: 파워 -> 총 -> 파워 -> 검 순서로 돌아가며 (최대인 것은 건너뜀)
         capsules.push({ x: home.x, y: home.y, tx: W * (0.2 + Math.random() * 0.6), ty: H * (0.55 + Math.random() * 0.15), t: 0, type: ctype });
@@ -8760,7 +8771,7 @@ function foeShipDamage(dmg){
     if (f.centipede){ gdCentipedeDamage(dmg); return; }
     f.life -= Math.max(0.5, dmg) * 1.4; f.hitFlash = 4;   //(보완) 맞을 때 더 잘 깎이게
     if (f.life <= 0){
-        f.life = 0; f.dying = 1;
+        f.life = 0; f.dying = 1; gdDropRevive(f.x, f.y);   //중간 보스(모함) 격파 -> 부활 아이템
         gameScore = parseInt(gameScore) + 3000;
         gdFinalBlastStart(f.x, f.y - f.s * 0.2);   //거대한 폭발 -> 모든 적 사라짐 -> 음악 바뀜 -> 최종 보스
         //갑판 위 로봇도 함께 폭발
@@ -8837,7 +8848,7 @@ function gdFactoryFusionDamage(dmg){
     var f=foeShip;if(!f||f.dying)return;var hit=Math.max(.5,dmg),target=-1;if(f.mode==='robots'){target=gdFactoryLiveUnit(f,f.damageCursor||0);if(target<0)return;if(f.shields&&f.shields[target]){f.shieldHitByUnit[target]=8;f.damageCursor=(target+1)%GD_FUSION_UNITS;return;}}
     f.life-=hit*1.35;f.hitFlash=5;
     if(f.mode==='robots'){f.unitHp[target]-=hit;if(f.unitHp[target]<=0){f.destroyed[target]=true;f.permanentSplit=true;f.damageCursor=(target+1)%GD_FUSION_UNITS;var pose=f.robotPoses[target]||f.robots[target]||{x:f.x,y:f.y};burst(pose.x,pose.y,'190,246,255',40);burst(pose.x,pose.y,'255,153,76',28);popText.push({x:pose.x,y:pose.y-45,text:'UNIT DESTROYED · NO FUSION',t:0,col:'#b8f3ff'});gdFactoryTransformSfx(true);}}
-    if(f.life<=0){f.life=0;f.dying=1;gameScore=parseInt(gameScore)+7000;eBullets=[];eLasers=[];try{if(audio&&audio.fadeOut)audio.fadeOut(1.2);}catch(e){}gdCaption(FEM?'합체 기체를 전부 격파했어!':'변형 병기 집단을 격파했다!');}
+    if(f.life<=0){f.life=0;f.dying=1;gdDropRevive(f.headX||f.x,f.headY||f.y);gameScore=parseInt(gameScore)+7000;eBullets=[];eLasers=[];try{if(audio&&audio.fadeOut)audio.fadeOut(1.2);}catch(e){}gdCaption(FEM?'합체 기체를 전부 격파했어!':'변형 병기 집단을 격파했다!');}
 }
 function gdFactoryTransformSfx(split){try{var a=split?warp_sound:beam_sound,b=split?crash01_sound:raygun_sound;if(a){a.currentTime=0;a.play();}if(b){setTimeout(function(){try{b.currentTime=0;b.play();}catch(e){}},split?110:180);}}catch(e){}}
 function gdFactoryFusionUpdate(){
@@ -9119,7 +9130,7 @@ function gdFinalBlastStart(x, y){
     for (var i = 0; i < enemy_array.length; i++){ var ec = enemyCenter(enemy_array[i]); if (ec) burst(ec.x, ec.y, '255,200,140', 20); }
     gdProto = (foeShip && foeShip.e) || enemy_array.find(function(q){ return q; }) || null;
     if (foeShip && foeShip.e){ foeShip.e.enemy_index = 0; enemy_array = [foeShip.e]; } else enemy_array = [];
-    eBullets = []; eLasers = []; capsules = [];
+    eBullets = []; eLasers = []; capsules = capsules.filter(function(q){ return q.type == 'L'; });   //(부활 아이템은 남김)
     shakeUntil = gameTime + 90; camKick = 0.3;
     try { explosion_sound.currentTime = 0; explosion_sound.play(); } catch (e) {}
     try { crash02_sound.currentTime = 0; crash02_sound.play(); } catch (e) {}
