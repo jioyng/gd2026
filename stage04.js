@@ -1,4 +1,4 @@
-/* Stage 04: 콜로니 자연 지구 (R-16). stage01.js, stage02.js, stage03.js 다음에 불러옴.
+/* Stage 04: 콜로니 원시 지구 (R-16). stage01.js, stage02.js, stage03.js 다음에 불러옴.
    - 배경: js/city.js 의 GDCity.drawNature (가운데 강 + 양옆 숲·공원, 강 끝 폭포)
    - 기계 익룡 (enemy_type 20): 하늘을 미끄러지듯 날다 탄을 뿌리고 플레이어에게 급강하
    - 기계 물뱀 (enemy_type 21): 강물 속에서 몸을 아치처럼 솟구쳐 머리를 들고 레이저를 쏜 뒤 다시 물속으로
@@ -90,7 +90,7 @@
     window.gdStage4Track=function(){if(!window.__natureTrack)window.__natureTrack=GDMusic.track('nature',{volume:.62});return window.__natureTrack;};
     setTimeout(function(){try{if(gdStage>=3&&!window.__natureTrack)window.__natureTrack=GDMusic.track('nature',{volume:.62});}catch(e){}},4000);   //미리 녹음 준비
     var baseNextStage=gdNextStage;
-    gdNextStage=function(){var r=baseNextStage.apply(this,arguments);if(gdStage===4){s4Reset();gdCaption(FEM?'여기가 자연 지구… 콜로니 안에 이런 숲이 있었다니!':'자연 지구다. 강을 따라간다… 숲에 뭔가 숨어 있다.');}return r;};
+    gdNextStage=function(){var r=baseNextStage.apply(this,arguments);if(gdStage===4){s4Reset();gdCaption(FEM?'여기가 원시 지구… 콜로니 안에 이런 숲이 있었다니!':'원시 지구다. 강을 따라간다… 숲에 뭔가 숨어 있다.');}return r;};
     var nextBird=0,nextDino=0,nextFish=0,s4Primed=false,s4LastTime=-1,s4After=0,s4Win=null;
     function s4Reset(){mid=null;boss=null;nextBird=0;nextDino=0;nextFish=0;s4Primed=false;s4After=0;s4Win=null;}
 
@@ -812,4 +812,11 @@
     //개발/테스트: ?boss=s4mid 는 중간 보스(티라노), ?boss=s4final 은 최종 보스(WILD RANGER)부터
     try{var bp=new URLSearchParams(location.search).get('boss');if(bp==='s4mid'||bp==='s4final'){var wait=setInterval(function(){if(typeof status!=='undefined'&&status==2&&gameTime>60&&player_size<=140){clearInterval(wait);if(bp==='s4mid')bossStart();else midStart();}},300);}}catch(err){}
     window.__gdS4={mid:function(){midStart();},boss:function(){bossStart();},bird:birdStart,dino:dinoStart,fish:fishStart,state:function(){return{mid:mid,boss:boss,win:s4Win};}};   //(개발용)
+})();
+
+//기체별 공격력: 모든 스테이지의 피해 처리(damageEnemy)가 다 덮어쓴 뒤 맨 바깥에서 한 번만 곱함 (남성형 기체 = 1.2배)
+(function(){
+    if (typeof damageEnemy !== 'function' || typeof mechaAttackMul !== 'function') return;
+    var baseDamage = damageEnemy;
+    damageEnemy = function(e, dmg){ return baseDamage(e, (typeof dmg === 'number') ? dmg * mechaAttackMul() : dmg); };
 })();

@@ -901,7 +901,7 @@ window.GDCity = (function () {
     ctx.restore();
     window.__gdCoreView = { vx: vx, vy: vy, f: f, gx: gcx, gy: gcy, gr: G };   // 보스 등장 위치(게이트) 공유
   }
-  // ---------- 스테이지 04 자연 지구: 우주 콜로니(원통) 안의 인공 숲 ----------
+  // ---------- 스테이지 04 원시 지구: 우주 콜로니(원통) 안의 인공 숲 ----------
   // 원통 안쪽에서 축 방향을 바라봄: 양옆 땅이 위로 휘어 올라가 머리 위로 이어지고(숲·초원·호수·길·채광창 띠),
   // 멀리 원통 끝 벽(동심원 구조 + 가운데 허브)이 보임. 가까운 곳은 강과 숲. 멀수록 하얀 대기 안개에 묻힘.
   var natureTravel = 0, natTrees = null, natSprites = null, natCyl = null, natCylKey = '';

@@ -444,7 +444,7 @@ try {
     if (gdInitialParams.get('stage') === '3' || gdInitialParams.get('boss') === 's3mid' || gdInitialParams.get('boss') === 's3final') gdInitialStage = 3;   //스테이지 03 바로 시작 (테스트: ?stage=3, ?boss=s3mid, ?boss=s3final)
     if (gdInitialParams.get('stage') === '4' || gdInitialParams.get('boss') === 's4mid' || gdInitialParams.get('boss') === 's4final') gdInitialStage = 4;   //스테이지 04 바로 시작 (테스트: ?stage=4, ?boss=s4mid, ?boss=s4final)
 } catch (e) {}
-var gdStage = gdInitialStage, GD_STAGES = ['R-13 도시구역', 'R-14 공업 지구', 'R-15 코어 통제 구역', 'R-16 자연 지구'];
+var gdStage = gdInitialStage, GD_STAGES = ['R-13 도시구역', 'R-14 공업 지구', 'R-15 코어 통제 구역', 'R-16 원시 지구'];
 function gdLevel(){ return Math.min(6, Math.floor(gameTime / 2400) + (gdStage - 1)); }   //약 48초마다 1단계 (초반을 길고 쉽게)
 //적 한 마리가 한 번에 쏘는 총알 수: 처음 2발에서 레벨마다 1발씩, 원래 최대치까지
 function gdBulletCap(max){ return Math.max(1, Math.min(max, 2 + gdLevel())); }
@@ -921,15 +921,18 @@ function jetDamage(e, dmg){
 }
 
 //////////////////이동 속도: 기본 속도 + 파워 레벨마다 빨라짐
-var PLAYER_BASE_SPEED = 6, PLAYER_SPEED_PER_POWER = 0.7;
-//기체별 성능: 기체 01(남성형) = 파워 1단계로 시작(강함), 기체 02(여성형) = 파워 0으로 시작하지만 25% 더 빠름
-function mechaBasePower(){ return (mNum == 2) ? 0 : 1; }
+var PLAYER_BASE_SPEED = 3.8, PLAYER_SPEED_PER_POWER = 0.7;   //기본 속도 6 -> 4.2 -> 3.8, 에너지 가속은 그대로
+//기체별 성능: 둘 다 파워 0으로 시작
+//  기체 01(남성형) = 여성형보다 20% 느리지만(1 / 1.25 = 0.8) 공격력 20% 더 높음
+//  기체 02(여성형) = 25% 더 빠름, 공격력 기본
+function mechaBasePower(){ return 0; }
 function mechaSpeedMul(){ return (mNum == 2) ? 1.25 : 1; }
+function mechaAttackMul(){ return (mNum == 2) ? 1 : 1.2; }
 function gdPlayerSpeed(){ return (PLAYER_BASE_SPEED + powerLevel * PLAYER_SPEED_PER_POWER) * mechaSpeedMul(); }
 
 //////////////////회피(대시): 같은 방향을 빠르게 두 번 -> 그 방향으로 순간 회피(잠깐 무적 + 잔상)
-var DASH_DIST = 230, DASH_FRAMES = 8, DASH_WINDOW = 32;   //(쉽게) 32프레임(약 0.65초) 안에 같은(비슷한) 방향 두 번
-var DASH_TOUCH_M_MS = 500;   //스마트폰 터치 + 남성 기체(01)만: 두 번 입력 간격 0.50초(실제 시간, 게임 프레임 수와 무관) -> 덜 민감하게
+var DASH_DIST = 230, DASH_FRAMES = 8, DASH_WINDOW = 24;   //32 -> 27 -> 24프레임(약 0.40초, 조금 덜 민감하게) 안에 같은(비슷한) 방향 두 번
+var DASH_TOUCH_M_MS = 370;   //스마트폰 터치 + 남성 기체(01)만: 두 번 입력 간격 0.37초(0.50 -> 0.42 -> 0.37)(실제 시간, 게임 프레임 수와 무관) -> 덜 민감하게
 var dash = null, dashGhosts = [];
 var dashInvulUntil = 0;
 var lastDirTap = { code: null, t: -99 };
@@ -1894,7 +1897,7 @@ function weaponsUpdate(){
 }
 
 //////////////////에너지 캡슐: 가끔 나타나서 먹으면 파워 업 (총알 속도/연사/개수/공격력)
-var powerLevel = (window.location.search.substring(1) == '2' || new URLSearchParams(window.location.search).get('player') == '2' || new URLSearchParams(window.location.search).get('character') == '2') ? 0 : 1, POWER_MAX = 5;   //첫 시작 파워: 기체 01 = 1, 기체 02 = 0
+var powerLevel = 0, POWER_MAX = 5;   //첫 시작 파워: 두 기체 모두 0 (기체 01은 대신 공격력 1.2배)
 var capsules = [];
 var nextCapsule = 700;
 var powerText = { until: 0, text: '' };
@@ -3408,7 +3411,7 @@ var playerY = ini_playerY;
 //플레이어 이동 거리
 var pmovex = 0;
 var pmovey = 0;
-var ini_Pspeed = 6;         //플레이어 초기 스피드 (예전 2 -> 빠르게)
+var ini_Pspeed = 3.8;       //플레이어 초기 스피드 (6 -> 4.2 -> 3.8)
 var Pspeed = ini_Pspeed;
 var before_pspeed = 10;      //이전 스피트(스트드 업버튼 누르면 바로 속도 증가하도록 하기위해)
 var ini_player_life = 5;    //플레이어 생명
