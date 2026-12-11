@@ -103,7 +103,7 @@
     //격파 보상: 그 자리에서 강화 캡슐(G 기관총 / S 검 / E 총)이 떨어짐
     function s2DropCapsule(x,y){
         if(typeof capsules==='undefined')return;var W=theCanvas.clientWidth,H=theCanvas.clientHeight,r=Math.random();
-        var type=gdNextCapType(),tx=Math.max(W*.15,Math.min(W*.85,x)),ty=Math.max(y+H*.1,H*.56),t0=150,e=Math.pow(t0/260,2);
+        var type=gdNextCapType();if(!type)return;var tx=Math.max(W*.15,Math.min(W*.85,x)),ty=Math.max(y+H*.1,H*.56),t0=150,e=Math.pow(t0/260,2);
         capsules.push({x:(x-tx*e)/(1-e),y:(y-ty*e)/(1-e),tx:tx,ty:ty,t:t0,type:type});   //(캡슐은 시간에 따라 x,y -> tx,ty 로 움직이므로, 지금 위치가 격파 지점이 되도록 시작점을 역산)
     }
     // ===== 크레인 집게 (enemy_type 16) =====
