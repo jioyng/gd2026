@@ -938,7 +938,7 @@ function gdPowerDown(){ powerLevel = Math.max(mechaBasePower(), powerLevel - LV_
 function mechaBasePower(){ return 0; }
 function mechaSpeedMul(){ return (mNum == 2) ? 1.25 : 1; }
 var PLAYER_DMG_MUL = 1;   //플레이어 무기 전체 위력 (처음 5단계 시절 그대로)
-function mechaAttackMul(){ return ((mNum == 2) ? 1 : 1.2) * PLAYER_DMG_MUL; }   //남성형 1.2배 x 전체 위력
+function mechaAttackMul(){ return ((mNum == 2) ? 1 : 1.3) * PLAYER_DMG_MUL; }   //남성형 공격력 1.3배 (1.2 -> 1.3, 조금 더 강하게) x 전체 위력
 function gdPlayerSpeed(){ return (PLAYER_BASE_SPEED + powerLevel * PLAYER_SPEED_PER_POWER) * mechaSpeedMul(); }
 
 //////////////////회피(대시): 같은 방향을 빠르게 두 번 -> 그 방향으로 순간 회피(잠깐 무적 + 잔상)
@@ -1576,7 +1576,8 @@ function shoulderPos(side){
 
 var lastWeaponFire = -99;
 //폭열탄 발사 간격: 파워가 오를수록 조금씩 짧아짐 (파워 0 = 140프레임 약 2.4초 -> Lv10 = 80프레임 약 1.4초)
-function gdBombGap(){ return AUTO_FIRE_GAP[3]; }
+//폭열탄 발사 간격: 파워 칸이 오를수록 짧아짐, 4칸부터 더 짧게 (0칸 140프레임 약 2.8초 -> 5칸 82프레임 약 1.6초)
+function gdBombGap(){ return Math.round(AUTO_FIRE_GAP[3] - gdPL() * 8 - Math.max(0, gdPL() - 3) * 9); }
 function gdFireWeapon(sk, tx, ty){
     if (status != 2) return;
     if (gameTime - lastWeaponFire < Math.max(6, sk == 3 ? gdBombGap() : (AUTO_FIRE_GAP[sk] || 20) * 0.5)) return;   //폭열탄은 버튼으로 쏴도 간격 그대로(파워에 따라 조금씩 짧아짐)
@@ -1664,7 +1665,7 @@ function fireBomb(tx, ty){
     bombs.push({ x: sx, y: sy, sx: sx, sy: sy, tx: tx, ty: ty, t: 0, stuck: null, ox: 0, oy: 0, fuse: -1 });
 }
 function bombExplode(b){
-    var R = (190 + gdPL() * 22) * depthScale(b.y) + 58;
+    var R = (200 + gdPL() * 30 + Math.max(0, gdPL() - 3) * 30) * depthScale(b.y) + 60;   //폭발 범위: 더 넓게, 4칸부터 더 넓어짐 (0칸 200 -> 5칸 410, 예전 5칸 300)
     blasts.push({ x: b.x, y: b.y, R: R, t: 0 });
     burst(b.x, b.y, '255,140,50', 30); burst(b.x, b.y, '255,230,150', 16);
     try { explosion_sound.currentTime = 0; explosion_sound.play(); } catch (e) {}
@@ -1777,7 +1778,7 @@ function ionUpdate(c){
             var f = (s.t - CH) / FIRE, fade = f < 0.15 ? f / 0.15 : 1 - (f - 0.15) / 0.85;
             var x1 = s.ex, y1 = s.ey;
             //파워를 먹을수록 굵어짐
-            var w0 = (34 + gdPL() * 4) * fade, w1 = w0 * 0.35;   //원근: 멀어질수록 가늘게
+            var w0 = (34 + gdPL() * 4 + Math.max(0, gdPL() - 3) * 9) * fade, w1 = w0 * 0.35;   //원근: 멀어질수록 가늘게
             var ang = Math.atan2(y1 - mz.y, x1 - mz.x), nx = -Math.sin(ang), ny = Math.cos(ang);
             var grd = c.createLinearGradient(mz.x, mz.y, x1, y1);
             grd.addColorStop(0, 'rgba(' + wcol('ion') + ',0.9)'); grd.addColorStop(1, 'rgba(' + wcol('ionEnd') + ',0.25)');
@@ -2662,13 +2663,14 @@ function drawDeathFx(x, y, w, h){
     var cx = x + w / 2, cy = y + h * 0.5, t = D.t;
     if (t == 1){
         burst(cx, cy, '255,200,120', 60); burst(cx, cy, '255,110,50', 46); burst(cx, cy, '255,255,230', 24);
-        shakeUntil = gameTime + 50; camKick = Math.max(camKick, 0.22);
+        shakeUntil = gameTime + 22; camKick = Math.max(camKick, 0.22);
+        try { explosion_sound.currentTime = 0; explosion_sound.play(); } catch (err) {}   //꽝
         deathBits = [];
         for (var i = 0; i < 26; i++) deathBits.push({ x: cx, y: cy, vx: (Math.random() - 0.5) * 18, vy: (Math.random() - 0.75) * 15, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, s: w * (0.03 + Math.random() * 0.09) });
         D.rings = [];
     }
     //(보완) 연쇄 폭발: 몸통 여기저기서 계속 터짐 (소리·흔들림·충격파 고리)
-    if (t == 8 || t == 18 || t == 28 || t == 40 || t == 54 || t == 70 || t == 88){
+    if (false){   //(짧게) 연쇄 폭발은 뺌 - 한 번 꽝 하고 끝
         var ox2 = (Math.random() - 0.5) * w * 0.9, oy2 = (Math.random() - 0.5) * h * 0.7, big2 = (t == 40 || t == 70);
         burst(cx + ox2, cy + oy2, '255,170,80', big2 ? 34 : 20); burst(cx + ox2, cy + oy2, '255,240,200', big2 ? 16 : 8);
         clashFx.push({ x: cx + ox2, y: cy + oy2, t: 2 });
@@ -2680,19 +2682,19 @@ function drawDeathFx(x, y, w, h){
     //충격파 고리
     c.save(); c.globalCompositeOperation = 'lighter';
     for (var ri = D.rings.length - 1; ri >= 0; ri--){
-        var rg = D.rings[ri]; rg.t++; var rk = rg.t / 26; if (rk >= 1){ D.rings.splice(ri, 1); continue; }
+        var rg = D.rings[ri]; rg.t++; var rk = rg.t / 20; if (rk >= 1){ D.rings.splice(ri, 1); continue; }
         c.strokeStyle = 'rgba(255,210,150,' + (0.7 * (1 - rk)) + ')'; c.lineWidth = Math.max(1, 10 * (1 - rk));
         c.beginPath(); c.ellipse(rg.x, rg.y, rg.R * rk, rg.R * rk * 0.6, 0, 0, Math.PI * 2); c.stroke();
     }
     c.restore();
     c.save(); c.globalCompositeOperation = 'lighter';
     //불덩이: 빠르게 커졌다가 서서히 사그라듦
-    var k = Math.min(1, t / 16), fade = t < 60 ? 1 : Math.max(0, 1 - (t - 60) / 70);   //(보완) 불덩이가 더 크고 오래 타오름
+    var k = Math.min(1, t / 8), fade = t < 14 ? 1 : Math.max(0, 1 - (t - 14) / 22);   //(짧게) 불덩이가 확 커졌다가 금방 사그라듦
     var R = w * (0.4 + 1.05 * k) * (1 + 0.06 * Math.sin(t * 0.6));
     c.globalAlpha = fade;
     c.drawImage(bulletSprite('255,120,40'), cx - R * 1.3, cy - R * 1.3, R * 2.6, R * 2.6);
     c.drawImage(bulletSprite('255,220,150'), cx - R * 0.7, cy - R * 0.7, R * 1.4, R * 1.4);
-    if (t < 10){ c.globalAlpha = 1 - t / 10; c.fillStyle = 'rgba(255,240,220,0.65)'; c.fillRect(0, 0, scrW(), scrH()); }   //번쩍 (더 밝고 길게)
+    if (t < 6){ c.globalAlpha = 1 - t / 6; c.fillStyle = 'rgba(255,240,220,0.65)'; c.fillRect(0, 0, scrW(), scrH()); }   //번쩍 (더 밝고 길게)
     c.restore();
     //흩어지는 파편 (불타는 조각)
     c.save();
@@ -2708,10 +2710,10 @@ function drawDeathFx(x, y, w, h){
     //검은 연기
     if (t > 8 && t % 2 == 0) dmgParts.push({ k: 's', x: cx + (Math.random() - 0.5) * w * 0.5, y: cy, vx: (Math.random() - 0.5) * 1.2, vy: -1 - Math.random() * 1.5, r: w * 0.08, a: 0.5 });
     drawDamageFxParticlesOnly();
-    //(보완) 약 2.5초(150프레임) 동안 폭발을 보여 준 뒤: 목숨이 남았으면 부활, 아니면 게임 오버
-    if (t >= 150 && !D.done){
+    //(짧게) 약 0.6초(36프레임) 꽝 터진 뒤 바로: 목숨이 남았으면 부활, 아니면 게임 오버
+    if (t >= 36 && !D.done){
         D.done = true;
-        if (D.revive){ var rv = D.revive; D.revive = null; status = 4; rv(); return; }
+        if (D.revive){ var rv = D.revive; D.revive = null; status = 4; rv(); playerInvulUntil = gameTime + 120; eBullets = []; return; }   //부활 직후 2초 무적 + 화면의 적 총알 지움 (바로 이어서 진행)
         status = 4;   //게임 END (다음 화면에서 멈춤)
         setTimeout(function(){ if (status == 4){ game_status(); gameRetryExitButton(); } }, 120);
     }
@@ -7636,6 +7638,16 @@ function game_background(){
         //새 도시: 코드로 그리는 3D 파괴된 도시(예전 사진 조각 도시 대신)
         if (window.GDCity){
             var sceneDraw = gdStage >= 4 && GDCity.drawNature ? GDCity.drawNature : gdStage >= 3 && GDCity.drawCore ? GDCity.drawCore : (gdStage >= 2 && GDCity.drawFactory ? GDCity.drawFactory : GDCity.draw);
+            if (sceneDraw === GDCity.drawNature){
+                //(최적화) 스테이지 04 배경(숲·강·원통)은 그릴 것이 많아 화면이 끊겼음 -> 60% 크기 캔버스에 그린 뒤 화면 크기로 늘려 붙임
+                // (기체·적·총알은 그대로 원래 해상도)
+                var nW = theCanvas.clientWidth, nH = theCanvas.clientHeight, nb = window.__gdNatBuf || (window.__gdNatBuf = document.createElement('canvas'));
+                var nbw = Math.max(2, Math.round(theCanvas.width * 0.6)), nbh = Math.max(2, Math.round(theCanvas.height * 0.6));
+                if (nb.width !== nbw || nb.height !== nbh){ nb.width = nbw; nb.height = nbh; }
+                var nbc = nb.getContext('2d'); nbc.setTransform(nbw / nW, 0, 0, nbh / nH, 0, 0);
+                sceneDraw.call(GDCity, nbc, nW, nH, nW / 2 + cityEnd_x, nH / 4 + cityEnd_y, 0.05, gameTime, camRoll, camZoom);
+                Context3.drawImage(nb, 0, 0, nW, nH);
+            } else
             sceneDraw.call(GDCity, Context3, theCanvas.clientWidth, theCanvas.clientHeight, theCanvas.clientWidth / 2 + cityEnd_x, theCanvas.clientHeight / 4 + cityEnd_y, 0.05, gameTime, camRoll, camZoom);
             //전진감: 소실점에서 쏟아져 나오는 별빛 (앞으로 갈 때 더 빠르게)
             if (window.GDWarp) GDWarp.draw(Context3, theCanvas.clientWidth, theCanvas.clientHeight, theCanvas.clientWidth / 2 + cityEnd_x, theCanvas.clientHeight / 4 + cityEnd_y, (wayBefore == "U" || wayBefore == "LU" || wayBefore == "RU") ? 1.8 : 1);

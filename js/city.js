@@ -1181,7 +1181,8 @@ window.GDCity = (function () {
     if (natCylKey !== W + 'x' + H) natBuildCylinder(W, H);
     if (!natSprites) natBuildSprites();
     if (!natTrees) natBuildTrees();
-    var CY = glowSprite('90,240,220', 32), WH = glowSprite('235,245,255', 32), FOG = glowSprite('205,215,212', 32), SMK = glowSprite('40,42,44', 32), OR = glowSprite('255,110,40', 32), pad = roll ? W * 0.35 : 0;
+    //(최적화) 빛 그림 5장을 매 프레임 새로 만들던 것을 한 번만 만들어 다시 씀 (스테이지 04 끊김의 주원인)
+    var CY = lampFor('90,240,220'), WH = lampFor('235,245,255'), FOG = lampFor('205,215,212'), SMK = lampFor('40,42,44'), OR = lampFor('255,110,40'), pad = roll ? W * 0.35 : 0;
     ctx.save();
     if (roll) { ctx.translate(vx, vy); ctx.rotate(roll); ctx.translate(-vx, -vy); }
     // 원통 안쪽 풍경 (위로 휘어 올라가는 땅 + 끝 벽)
@@ -1244,7 +1245,8 @@ window.GDCity = (function () {
       for (z = 0.8 - (natureTravel * 2 % 0.8); z < 20; z += 0.8) if (z > 0.3) { ctx.moveTo(sx(sd * RB, z), sy(0, z)); ctx.lineTo(sx(sd * BK, z), sy(0, z)); }
       ctx.stroke();
       ctx.globalCompositeOperation = 'lighter';
-      for (z = 1.6 - (natureTravel * 2 % 1.6); z < 18; z += 1.6) if (z > 0.3) { var ls2 = Math.max(2, 0.06 / z * f); ctx.globalAlpha = Math.min(0.8, 2.5 / z); ctx.drawImage(CY, sx(sd * (RB + 0.04), z) - ls2, sy(0, z) - ls2 * 0.5, ls2 * 2, ls2); }
+      for (z = 1.6 - (natureTravel * 2 % 1.6); z < 11; z += 1.6) if (z > 0.3) {   //(최적화) 먼 유도등은 점이라 생략(18 -> 11)
+        var ls2 = Math.max(2, 0.06 / z * f); ctx.globalAlpha = Math.min(0.8, 2.5 / z); ctx.drawImage(CY, sx(sd * (RB + 0.04), z) - ls2, sy(0, z) - ls2 * 0.5, ls2 * 2, ls2); }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     }
     // ---- 강물: 맑은 물 아래로 강바닥이 비쳐 보이고(가까울수록 투명), 멀리는 하늘빛 반사로 은빛 ----
@@ -1314,11 +1316,11 @@ window.GDCity = (function () {
       ctx.beginPath(); ctx.moveTo(sx(lane + wv, zs), sy(0, zs)); ctx.quadraticCurveTo(sx(lane - wv, zs + ln2 / 2), sy(0, zs + ln2 / 2), sx(lane + wv, zs + ln2), sy(0, zs + ln2)); ctx.stroke();
     }
     // 햇빛 반짝임 (수면에 부서지는 빛, 깜빡임)
-    for (k = 0; k < 70; k++) { var zz = 0.5 + ((k * 0.37 + flow * 1.2) % 13), xx = -RB * 0.85 + natHash(k, 11) * RB * 1.7, tw2 = Math.sin(t * 0.25 + k * 2.1); if (tw2 < 0.55) continue; var ss = Math.max(1.2, 0.05 / zz * f) * (tw2 - 0.4) * 2; ctx.globalAlpha = Math.min(0.85, 1.6 / zz); ctx.drawImage(WH, sx(xx, zz) - ss * 1.6, sy(0, zz) - ss * 0.3, ss * 3.2, ss * 0.6); }
+    for (k = 0; k < 40; k++) { var zz = 0.5 + ((k * 0.37 + flow * 1.2) % 9), xx = -RB * 0.85 + natHash(k, 11) * RB * 1.7, tw2 = Math.sin(t * 0.25 + k * 2.1); if (tw2 < 0.55) continue; var ss = Math.max(1.2, 0.05 / zz * f) * (tw2 - 0.4) * 2; ctx.globalAlpha = Math.min(0.85, 1.6 / zz); ctx.drawImage(WH, sx(xx, zz) - ss * 1.6, sy(0, zz) - ss * 0.3, ss * 3.2, ss * 0.6); }
     ctx.globalAlpha = 1;
     // 둑에 부딪혀 생기는 하얀 물거품
-    for (sd = -1; sd <= 1; sd += 2) for (z = 0.3 - (flow % 0.3); z < 8; z += 0.3) if (z > 0.2) {   //(최적화) 먼 물거품은 점보다 작아 생략(12 -> 8)
-      var fr3 = Math.max(1, 0.05 / z * f) * (0.6 + 0.4 * Math.sin(z * 9 + t * 0.2)); ctx.globalAlpha = Math.min(0.5, 1 / z); ctx.drawImage(WH, sx(sd * (RB - 0.04), z) - fr3, sy(0, z) - fr3 * 0.35, fr3 * 2, fr3 * 0.7); }
+    for (sd = -1; sd <= 1; sd += 2) for (z = 0.5 - (flow % 0.5); z < 6; z += 0.5) if (z > 0.2) {   //(최적화) 물거품 간격을 넓히고 먼 것은 생략 (그림 수 절반 이하로)
+      var fr3 = Math.max(1, 0.065 / z * f) * (0.6 + 0.4 * Math.sin(z * 9 + t * 0.2)); ctx.globalAlpha = Math.min(0.5, 1 / z); ctx.drawImage(WH, sx(sd * (RB - 0.04), z) - fr3, sy(0, z) - fr3 * 0.35, fr3 * 2, fr3 * 0.7); }
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     ctx.restore();
     // 강을 따라 난 하얀 길
@@ -1333,7 +1335,7 @@ window.GDCity = (function () {
       var Ts = items[i].T; if (Ts.kind == 'reeds' || Ts.kind == 'pylon') continue;
       var zs2 = items[i].z, us = f / zs2, pxs = sx(Ts.x, zs2); if (pxs < -W * 0.6 || pxs > W * 1.6) continue;
       var ims = (natSprites[Ts.kind] || natSprites.pine)[Ts.v % (natSprites[Ts.kind] || natSprites.pine).length], tws = Ts.h * us * ims.width / ims.height, bys = sy(0, zs2);
-      if (tws < 3) continue;
+      if (tws < 5 || zs2 > 13) continue;
       shd.moveTo(pxs + tws * 0.4, bys); shd.ellipse(pxs, bys, tws * 0.4, tws * 0.07, 0, 0, Math.PI * 2);
     }
     ctx.fillStyle = 'rgba(10,25,8,.3)'; ctx.fill(shd);
@@ -1351,7 +1353,7 @@ window.GDCity = (function () {
       var th = T2.h * u, tw = th * im.width / im.height, bot0 = bot;
       if (T2.animal && (T2.kind == 'rabbit' || T2.kind == 'squirrel')) bot -= Math.max(0, Math.sin(t * 0.12 + T2.ph)) * th * 0.35;   //깡충깡충
       else if (T2.animal) bot -= Math.abs(Math.sin(t * 0.05 + T2.ph)) * th * 0.03;   //고개 까딱
-      if (th < 1.5) continue;   //(최적화) 점보다 작은 먼 나무는 생략
+      if (th < 7 || z > 13) continue;   //(최적화) 아주 작은 먼 나무는 생략 (대기 안개에 묻혀 거의 안 보임)
       //먼 나무는 대기에 묻힘: (최적화) 안개 그림을 한 장 더 덮지 않고 나무를 반투명하게 그려 지평선 안개색이 비치게
       if (fogk > 0.05) ctx.globalAlpha = 1 - fogk * 0.6;
       if (T2.flip) { ctx.save(); ctx.translate(px, 0); ctx.scale(-1, 1); ctx.drawImage(im, -tw / 2, bot - th, tw, th); ctx.restore(); }   //좌우 뒤집어 같은 그림도 달라 보이게
@@ -1376,7 +1378,7 @@ window.GDCity = (function () {
     // -> 아래 강물이 흘러오면 지붕의 비친 모습도 똑같이 흘러감
     try {
       var cvs = ctx.canvas, cs = cvs.width / W, gh = H - vy;
-      if (gh > 4 && vy > 4) {
+      if (false && gh > 4 && vy > 4) {   //(최적화) 화면을 자기 자신에게 다시 그리면 매 프레임 전체 복사가 생겨 스테이지 04가 끊겼음 -> 비침 효과 끔
         //(최적화) 예전에는 매 프레임 화면을 작은 캔버스로 읽어 와서(GPU -> CPU 되읽기) 스테이지 04 진입 순간부터 크게 느려졌음
         // -> 화면 캔버스를 자기 자신에게 바로 겹쳐 그림 (GPU 안에서 복사만 함)
         ctx.save(); ctx.globalAlpha = 0.14; ctx.translate(0, vy - H * 0.03); ctx.scale(1, -(vy - H * 0.03) / gh);
