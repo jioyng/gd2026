@@ -1174,7 +1174,7 @@ window.GDCity = (function () {
   }
   function drawNature(ctx, W, H, vx, vy, speed, t, roll, zoom) {
     if (!(W > 2 && H > 2)) return;
-    natureTravel += speed * 0.8;
+    natureTravel += speed * 0.56;   //(보완) 숲·강이 촘촘해서 너무 빠르게 느껴짐 -> 30% 느리게 (0.8 -> 0.56)
     var f = W * 0.62 * (zoom || 1), i, k, z;
     function sx(x, z) { return vx + x / z * f; }
     function sy(y, z) { return vy + (2.2 - y) / z * f; }
@@ -1201,20 +1201,27 @@ window.GDCity = (function () {
       var bands = [];
       for (var k = 0; k < span / Dz; k++) { var z0 = 7 + (((k * Dz - trav) % span) + span) % span; bands.push(z0); }
       bands.sort(function (a, b) { return b - a; });
+      //(최적화) 조각 140여 개를 하나씩 칠하지 않고 '색 + 투명도(0.04 단위)'가 같은 것끼리 묶어 한 번에 칠함 (조각끼리 겹치지 않아서 모양은 같음)
+      var tileGroups = {}, tileKeys = [], rings = [];
       for (var bi = 0; bi < bands.length; bi++) {
         var za = bands[bi], zb = za + Dz * 0.92, id = Math.round((za - 7 + trav) / Dz), fade = Math.max(0, 1 - za / (span + 7)), al = 0.42 * fade * Math.min(1, (za - 7) / 6);
         if (al < 0.02) continue;
+        var alq = Math.max(0.04, Math.round(al * 25) / 25);
         for (var jj = 0; jj < NJ; jj++) {
           var hsh = natHash(jj * 7 + 3, id); if (hsh > 0.55) continue;
           var ta = th0 + (th1 - th0) * jj / NJ, tb = th0 + (th1 - th0) * (jj + 0.92) / NJ, p1 = Q(ta, za), p2 = Q(tb, za), p3 = Q(tb, zb), p4 = Q(ta, zb);
-          ctx.fillStyle = 'rgba(' + TILE[Math.floor(natHash(jj, id * 3 + 1) * TILE.length)] + ',' + al + ')';
-          ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.lineTo(p4[0], p4[1]); ctx.closePath(); ctx.fill();
+          var tk = TILE[Math.floor(natHash(jj, id * 3 + 1) * TILE.length)] + ',' + alq, tp = tileGroups[tk];
+          if (!tp) { tp = tileGroups[tk] = new Path2D(); tileKeys.push(tk); }
+          tp.moveTo(p1[0], p1[1]); tp.lineTo(p2[0], p2[1]); tp.lineTo(p3[0], p3[1]); tp.lineTo(p4[0], p4[1]); tp.closePath();
         }
-        if (id % 3 === 0) {   //원형 늑골/순환 도로 줄
-          ctx.strokeStyle = 'rgba(225,232,228,' + (al * 0.9) + ')'; ctx.lineWidth = Math.max(0.8, 26 / za); ctx.beginPath();
-          for (var kk = 0; kk <= 24; kk++) { var q = Q(th0 + (th1 - th0) * kk / 24, za); kk ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }
-          ctx.stroke();
-        }
+        if (id % 3 === 0) rings.push({ za: za, al: al });   //원형 늑골/순환 도로 줄 (조각 위에 그림)
+      }
+      for (var gi = 0; gi < tileKeys.length; gi++) { ctx.fillStyle = 'rgba(' + tileKeys[gi] + ')'; ctx.fill(tileGroups[tileKeys[gi]]); }
+      for (var ri = 0; ri < rings.length; ri++) {
+        var rz = rings[ri].za;
+        ctx.strokeStyle = 'rgba(225,232,228,' + (rings[ri].al * 0.9) + ')'; ctx.lineWidth = Math.max(0.8, 26 / rz); ctx.beginPath();
+        for (var kk = 0; kk <= 24; kk++) { var q = Q(th0 + (th1 - th0) * kk / 24, rz); kk ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }
+        ctx.stroke();
       }
     })();
     if (vy - natCyl.oy > -pad) { ctx.fillStyle = 'rgb(200,212,208)'; }
@@ -1243,22 +1250,27 @@ window.GDCity = (function () {
     // ---- 강물: 맑은 물 아래로 강바닥이 비쳐 보이고(가까울수록 투명), 멀리는 하늘빛 반사로 은빛 ----
     function riverPath() { ctx.beginPath(); ctx.moveTo(sx(-RB, 24), sy(0, 24)); ctx.lineTo(sx(RB, 24), sy(0, 24)); ctx.lineTo(sx(RB, 0.15), sy(0, 0.15)); ctx.lineTo(sx(-RB, 0.15), sy(0, 0.15)); ctx.closePath(); }
     ctx.save(); riverPath(); ctx.clip();
-    var flow = natureTravel * 4.2;   //물은 땅보다 조금 빨리 흘러옴
+    var flow = natureTravel * 3;   //물은 땅보다 조금 빨리 흘러옴 (4.2 -> 3, 덜 정신없게)
     // 강바닥: 모래와 자갈
     var bed = ctx.createLinearGradient(0, vy, 0, H); bed.addColorStop(0, '#a9b4aa'); bed.addColorStop(0.12, '#9a946e'); bed.addColorStop(1, '#857a56');
     ctx.fillStyle = bed; ctx.fillRect(-pad, vy, W + pad * 2, H - vy + pad);
+    //(최적화) 자갈 200여 개를 하나씩 칠하지 않고 어두운 것/밝은 것 두 묶음으로 한 번씩만 칠함, 아주 작은 먼 자갈은 생략
+    { var pebD = new Path2D(), pebL = new Path2D();
     for (z = 0.22 - (natureTravel * 2 % 0.22); z < 9; z += 0.22) if (z > 0.2) {
       for (k = 0; k < 5; k++) { var hz2 = Math.floor((z + natureTravel * 2) / 0.22) * 7 + k, bxw = -RB + 0.1 + natHash(hz2, 1) * (RB * 2 - 0.2), br = (0.02 + natHash(hz2, 2) * 0.05) / z * f;
-        ctx.fillStyle = natHash(hz2, 3) < 0.5 ? 'rgba(40,38,26,.5)' : 'rgba(170,160,120,.45)'; ctx.beginPath(); ctx.ellipse(sx(bxw, z), sy(0, z), br, br * 0.45, 0, 0, Math.PI * 2); ctx.fill(); }
+        if (br < 0.8) continue;
+        var pp = natHash(hz2, 3) < 0.5 ? pebD : pebL, pcx = sx(bxw, z), pcy = sy(0, z); pp.moveTo(pcx + br, pcy); pp.ellipse(pcx, pcy, br, br * 0.45, 0, 0, Math.PI * 2); }
     }
+    ctx.fillStyle = 'rgba(40,38,26,.5)'; ctx.fill(pebD); ctx.fillStyle = 'rgba(170,160,120,.45)'; ctx.fill(pebL); }
     // 바닥에 일렁이는 빛 무늬 (물결이 빛을 모아 생기는 그물 같은 무늬)
     ctx.globalCompositeOperation = 'lighter';
+    { var caG = {}, caKeys = [];   //(최적화) 투명도·굵기가 같은 줄끼리 묶어 한 번에 그림
     for (z = 0.3 - (flow % 0.3); z < 7; z += 0.3) if (z > 0.2) {
-      var cy2 = sy(0, z), ca = Math.min(0.09, 0.22 / z); ctx.strokeStyle = 'rgba(220,250,240,' + ca + ')'; ctx.lineWidth = Math.max(0.7, 0.01 / z * f);
-      ctx.beginPath();
-      var lqx = 0, lqy = 0; for (k = 0; k <= 8; k++) { var cxw = -RB + k / 8 * RB * 2, wob = Math.sin(k * 1.7 + t * 0.05 + z * 5) * 0.04 + Math.sin(k * 0.6 - t * 0.03) * 0.03; var qx = sx(cxw, z), qy = sy(0, z + wob); if (!k) ctx.moveTo(qx, qy); else ctx.quadraticCurveTo(lqx, lqy, (lqx + qx) / 2, (lqy + qy) / 2); lqx = qx; lqy = qy; }
-      ctx.stroke();
+      var ca = Math.round(Math.min(0.09, 0.22 / z) * 100) / 100, clw = Math.round(Math.max(0.7, 0.01 / z * f) * 2) / 2, ck = ca + '|' + clw, cp = caG[ck];
+      if (!cp) { cp = caG[ck] = new Path2D(); caKeys.push(ck); }
+      var lqx = 0, lqy = 0; for (k = 0; k <= 8; k++) { var cxw = -RB + k / 8 * RB * 2, wob = Math.sin(k * 1.7 + t * 0.05 + z * 5) * 0.04 + Math.sin(k * 0.6 - t * 0.03) * 0.03; var qx = sx(cxw, z), qy = sy(0, z + wob); if (!k) cp.moveTo(qx, qy); else cp.quadraticCurveTo(lqx, lqy, (lqx + qx) / 2, (lqy + qy) / 2); lqx = qx; lqy = qy; }
     }
+    for (k = 0; k < caKeys.length; k++) { var ckp = caKeys[k].split('|'); ctx.strokeStyle = 'rgba(220,250,240,' + ckp[0] + ')'; ctx.lineWidth = +ckp[1]; ctx.stroke(caG[caKeys[k]]); } }
     ctx.globalCompositeOperation = 'source-over';
     // 물 층: 가까울수록 투명(바닥이 보임), 멀수록 하늘을 비춰 불투명한 은빛
     var wl = ctx.createLinearGradient(0, vy, 0, H);
@@ -1273,20 +1285,27 @@ window.GDCity = (function () {
       ctx.lineTo(sx(sd * RB, 0.2), sy(0, 0.2)); ctx.closePath(); ctx.fill();
     }
     // 너울: 밝고 어두운 물결 띠가 번갈아 흘러옴
-    for (z = 0.5 - (flow % 0.5); z < 18; z += 0.5) if (z > 0.2) {
-      var wy1 = sy(0, z), wy2 = sy(0, z + 0.18), wa = Math.min(0.12, 0.5 / z);
-      ctx.fillStyle = 'rgba(230,245,245,' + wa + ')'; ctx.beginPath(); ctx.moveTo(sx(-RB, z), wy1);
-      for (k = 1; k <= 8; k++) { var wxk = -RB + k / 8 * RB * 2; ctx.lineTo(sx(wxk, z), wy1 + Math.sin(k * 1.3 + z * 7 + t * 0.07) * 0.025 / z * f); }
-      ctx.lineTo(sx(RB, z + 0.18), wy2); ctx.lineTo(sx(-RB, z + 0.18), wy2); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = 'rgba(0,40,55,' + wa * 0.8 + ')'; var wy3 = sy(0, z + 0.25), wy4 = sy(0, z + 0.4); ctx.fillRect(sx(-RB, z + 0.25) - 2, wy4, sx(RB, z + 0.25) - sx(-RB, z + 0.25) + 4, Math.max(1, wy3 - wy4));
+    //(최적화) 너울·잔물결은 줄마다 따로 칠하지 않고 투명도(·굵기)가 같은 줄끼리 묶어 한 번에 칠함
+    // 아주 먼 줄은 화면에서 1픽셀도 안 되게 겹쳐서 보이지 않으므로 생략 (너울 z < 15, 잔물결 z < 9.5)
+    { var wvL = {}, wvD = {}, wkeys = [];
+    for (z = 0.5 - (flow % 0.5); z < 15; z += 0.5) if (z > 0.2) {
+      var wy1 = sy(0, z), wy2 = sy(0, z + 0.18), wa = Math.round(Math.min(0.12, 0.5 / z) * 50) / 50;
+      if (wa <= 0) continue;
+      if (!wvL[wa]) { wvL[wa] = new Path2D(); wvD[wa] = new Path2D(); wkeys.push(wa); }
+      var wp = wvL[wa]; wp.moveTo(sx(-RB, z), wy1);
+      for (k = 1; k <= 8; k++) { var wxk = -RB + k / 8 * RB * 2; wp.lineTo(sx(wxk, z), wy1 + Math.sin(k * 1.3 + z * 7 + t * 0.07) * 0.025 / z * f); }
+      wp.lineTo(sx(RB, z + 0.18), wy2); wp.lineTo(sx(-RB, z + 0.18), wy2); wp.closePath();
+      var wy3 = sy(0, z + 0.25), wy4 = sy(0, z + 0.4); wvD[wa].rect(sx(-RB, z + 0.25) - 2, wy4, sx(RB, z + 0.25) - sx(-RB, z + 0.25) + 4, Math.max(1, wy3 - wy4));
     }
+    for (k = 0; k < wkeys.length; k++) { var wk = wkeys[k]; ctx.fillStyle = 'rgba(230,245,245,' + wk + ')'; ctx.fill(wvL[wk]); ctx.fillStyle = 'rgba(0,40,55,' + wk * 0.8 + ')'; ctx.fill(wvD[wk]); }
     // 수면의 잔물결 (짧은 곡선, 크기·위치가 제각각)
-    for (z = 0.18 - (flow % 0.18); z < 14; z += 0.18) if (z > 0.2) {
-      var hz3 = Math.floor((z + flow) / 0.18), yy = sy(0, z), al = Math.min(0.4, 1.1 / z); ctx.strokeStyle = 'rgba(235,248,248,' + al + ')'; ctx.lineWidth = Math.max(0.6, 0.01 / z * f);
-      ctx.beginPath();
-      for (k = 0; k < 3; k++) { var xa = -RB + 0.05 + natHash(hz3, k) * (RB * 2 - 0.3), ln = 0.08 + natHash(hz3, k + 5) * 0.22; ctx.moveTo(sx(xa, z), yy); ctx.quadraticCurveTo(sx(xa + ln / 2, z), yy - 0.015 / z * f, sx(xa + ln, z), yy); }
-      ctx.stroke();
+    var rpG = {}, rpKeys = [];
+    for (z = 0.18 - (flow % 0.18); z < 9.5; z += 0.18) if (z > 0.2) {
+      var hz3 = Math.floor((z + flow) / 0.18), yy = sy(0, z), al = Math.round(Math.min(0.4, 1.1 / z) * 20) / 20, lw = Math.round(Math.max(0.6, 0.01 / z * f) * 2) / 2, rk = al + '|' + lw, rp = rpG[rk];
+      if (!rp) { rp = rpG[rk] = new Path2D(); rpKeys.push(rk); }
+      for (k = 0; k < 3; k++) { var xa = -RB + 0.05 + natHash(hz3, k) * (RB * 2 - 0.3), ln = 0.08 + natHash(hz3, k + 5) * 0.22; rp.moveTo(sx(xa, z), yy); rp.quadraticCurveTo(sx(xa + ln / 2, z), yy - 0.015 / z * f, sx(xa + ln, z), yy); }
     }
+    for (k = 0; k < rpKeys.length; k++) { var rkp = rpKeys[k].split('|'); ctx.strokeStyle = 'rgba(235,248,248,' + rkp[0] + ')'; ctx.lineWidth = +rkp[1]; ctx.stroke(rpG[rpKeys[k]]); } }
     // 물살 줄기: 물결을 따라 길게 늘어진 빛줄기가 빠르게 흘러옴 (흐르는 느낌)
     ctx.globalCompositeOperation = 'lighter';
     for (k = 0; k < 26; k++) {
@@ -1298,7 +1317,8 @@ window.GDCity = (function () {
     for (k = 0; k < 70; k++) { var zz = 0.5 + ((k * 0.37 + flow * 1.2) % 13), xx = -RB * 0.85 + natHash(k, 11) * RB * 1.7, tw2 = Math.sin(t * 0.25 + k * 2.1); if (tw2 < 0.55) continue; var ss = Math.max(1.2, 0.05 / zz * f) * (tw2 - 0.4) * 2; ctx.globalAlpha = Math.min(0.85, 1.6 / zz); ctx.drawImage(WH, sx(xx, zz) - ss * 1.6, sy(0, zz) - ss * 0.3, ss * 3.2, ss * 0.6); }
     ctx.globalAlpha = 1;
     // 둑에 부딪혀 생기는 하얀 물거품
-    for (sd = -1; sd <= 1; sd += 2) for (z = 0.3 - (flow % 0.3); z < 12; z += 0.3) if (z > 0.2) { var fr3 = Math.max(1, 0.05 / z * f) * (0.6 + 0.4 * Math.sin(z * 9 + t * 0.2)); ctx.globalAlpha = Math.min(0.5, 1 / z); ctx.drawImage(WH, sx(sd * (RB - 0.04), z) - fr3, sy(0, z) - fr3 * 0.35, fr3 * 2, fr3 * 0.7); }
+    for (sd = -1; sd <= 1; sd += 2) for (z = 0.3 - (flow % 0.3); z < 8; z += 0.3) if (z > 0.2) {   //(최적화) 먼 물거품은 점보다 작아 생략(12 -> 8)
+      var fr3 = Math.max(1, 0.05 / z * f) * (0.6 + 0.4 * Math.sin(z * 9 + t * 0.2)); ctx.globalAlpha = Math.min(0.5, 1 / z); ctx.drawImage(WH, sx(sd * (RB - 0.04), z) - fr3, sy(0, z) - fr3 * 0.35, fr3 * 2, fr3 * 0.7); }
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     ctx.restore();
     // 강을 따라 난 하얀 길
@@ -1307,6 +1327,16 @@ window.GDCity = (function () {
     var items = [];
     for (i = 0; i < natTrees.length; i++) { var T = natTrees[i]; z = 0.6 + (((T.z0 - natureTravel * 2) % 23.4) + 23.4) % 23.4; items.push({ T: T, z: z }); }
     items.sort(function (p, q) { return q.z - p.z; });
+    //(최적화) 나무 그림자 150여 개를 하나씩 칠하지 않고 먼저 한 번에 칠함
+    var shd = new Path2D();
+    for (i = 0; i < items.length; i++) {
+      var Ts = items[i].T; if (Ts.kind == 'reeds' || Ts.kind == 'pylon') continue;
+      var zs2 = items[i].z, us = f / zs2, pxs = sx(Ts.x, zs2); if (pxs < -W * 0.6 || pxs > W * 1.6) continue;
+      var ims = (natSprites[Ts.kind] || natSprites.pine)[Ts.v % (natSprites[Ts.kind] || natSprites.pine).length], tws = Ts.h * us * ims.width / ims.height, bys = sy(0, zs2);
+      if (tws < 3) continue;
+      shd.moveTo(pxs + tws * 0.4, bys); shd.ellipse(pxs, bys, tws * 0.4, tws * 0.07, 0, 0, Math.PI * 2);
+    }
+    ctx.fillStyle = 'rgba(10,25,8,.3)'; ctx.fill(shd);
     for (i = 0; i < items.length; i++) {
       var T2 = items[i].T; z = items[i].z; var u = f / z, px = sx(T2.x, z), bot = sy(0, z);
       if (px < -W * 0.6 || px > W * 1.6) continue;
@@ -1321,10 +1351,12 @@ window.GDCity = (function () {
       var th = T2.h * u, tw = th * im.width / im.height, bot0 = bot;
       if (T2.animal && (T2.kind == 'rabbit' || T2.kind == 'squirrel')) bot -= Math.max(0, Math.sin(t * 0.12 + T2.ph)) * th * 0.35;   //깡충깡충
       else if (T2.animal) bot -= Math.abs(Math.sin(t * 0.05 + T2.ph)) * th * 0.03;   //고개 까딱
-      if (T2.kind != 'reeds') { ctx.fillStyle = 'rgba(10,25,8,.3)'; ctx.beginPath(); ctx.ellipse(px, bot0, tw * 0.4, tw * 0.07, 0, 0, Math.PI * 2); ctx.fill(); }
+      if (th < 1.5) continue;   //(최적화) 점보다 작은 먼 나무는 생략
+      //먼 나무는 대기에 묻힘: (최적화) 안개 그림을 한 장 더 덮지 않고 나무를 반투명하게 그려 지평선 안개색이 비치게
+      if (fogk > 0.05) ctx.globalAlpha = 1 - fogk * 0.6;
       if (T2.flip) { ctx.save(); ctx.translate(px, 0); ctx.scale(-1, 1); ctx.drawImage(im, -tw / 2, bot - th, tw, th); ctx.restore(); }   //좌우 뒤집어 같은 그림도 달라 보이게
       else ctx.drawImage(im, px - tw / 2, bot - th, tw, th);
-      if (fogk > 0.05) { ctx.globalAlpha = fogk * 0.7; ctx.drawImage(FOG, px - tw * 0.7, bot - th * 1.05, tw * 1.4, th * 1.1); ctx.globalAlpha = 1; }   // 먼 나무는 대기에 묻힘
+      ctx.globalAlpha = 1;
       if (T2.fire && z < 16) {
         ctx.globalCompositeOperation = 'lighter'; var fr = tw * (0.35 + 0.1 * Math.sin(t * 0.3 + i)); ctx.globalAlpha = 0.6; ctx.drawImage(OR, px - fr, bot - th * 0.5 - fr, fr * 2, fr * 2); ctx.globalCompositeOperation = 'source-over';
         var sp = ((t * 0.01 + i * 0.37) % 1), sr = tw * (0.3 + sp); ctx.globalAlpha = 0.4 * (1 - sp); ctx.drawImage(SMK, px - sr, bot - th * (0.6 + sp * 1.2) - sr, sr * 2, sr * 2); ctx.globalAlpha = 1;
@@ -1345,12 +1377,10 @@ window.GDCity = (function () {
     try {
       var cvs = ctx.canvas, cs = cvs.width / W, gh = H - vy;
       if (gh > 4 && vy > 4) {
-        if (!natRefl) natRefl = document.createElement('canvas');
-        var rw = Math.max(8, Math.round(W / 6)), rh = Math.max(8, Math.round(gh / 6));
-        if (natRefl.width !== rw || natRefl.height !== rh) { natRefl.width = rw; natRefl.height = rh; }
-        var rc = natRefl.getContext('2d'); rc.clearRect(0, 0, rw, rh); rc.drawImage(cvs, 0, vy * cs, cvs.width, gh * cs, 0, 0, rw, rh);
-        ctx.save(); ctx.globalAlpha = 0.18; ctx.translate(0, vy - H * 0.03); ctx.scale(1, -(vy - H * 0.03) / gh);
-        ctx.drawImage(natRefl, 0, 0, rw, rh, -W * 0.05, 0, W * 1.1, gh);
+        //(최적화) 예전에는 매 프레임 화면을 작은 캔버스로 읽어 와서(GPU -> CPU 되읽기) 스테이지 04 진입 순간부터 크게 느려졌음
+        // -> 화면 캔버스를 자기 자신에게 바로 겹쳐 그림 (GPU 안에서 복사만 함)
+        ctx.save(); ctx.globalAlpha = 0.14; ctx.translate(0, vy - H * 0.03); ctx.scale(1, -(vy - H * 0.03) / gh);
+        ctx.drawImage(cvs, 0, vy * cs, cvs.width, gh * cs, -W * 0.05, 0, W * 1.1, gh);
         ctx.restore();
         var rf = ctx.createLinearGradient(0, 0, 0, vy); rf.addColorStop(0, 'rgba(200,212,208,0)'); rf.addColorStop(0.75, 'rgba(200,212,208,0)'); rf.addColorStop(1, 'rgba(200,212,208,.5)');   // 지평선 쪽은 대기에 묻혀 흐려짐
         ctx.fillStyle = rf; ctx.fillRect(0, 0, W, vy);

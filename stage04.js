@@ -100,7 +100,7 @@
     // ---------- 기계 익룡 (enemy_type 20) ----------
     function birdStart(){
         var w=W(),h=H(),dir=Math.random()<.5?1:-1;
-        natStart(20,{kind:'bird',t:0,phase:'glide',dir:dir,x:dir>0?-w*.08:w*1.08,y:h*(.08+Math.random()*.14),vx:dir*(2.2+Math.random()*1.4),s:w*.16,glide:70+(Math.random()*70|0),shot:25+(Math.random()*30|0),life:4});
+        natStart(20,{kind:'bird',t:0,phase:'glide',dir:dir,x:dir>0?-w*.08:w*1.08,y:h*(.08+Math.random()*.14),vx:dir*(2.2+Math.random()*1.4),s:w*.16,glide:70+(Math.random()*70|0),shot:25+(Math.random()*30|0),life:3});   //(쉽게) 체력 4 -> 3
     }
     function birdUpdate(e){
         var d=e.gdNat,c=Context,w=W(),h=H();d.t++;
@@ -153,7 +153,7 @@
     // ---------- 기계 물뱀 (enemy_type 21): 강물 속에서 몸을 아치처럼 솟구치며 머리를 들고 -> 레이저 -> 다시 물속으로 ----------
     function dinoStart(){
         var v=NV(),z=4.2+Math.random()*3,wx=(Math.random()*2-1)*(v.rb-.3);
-        natStart(21,{kind:'serpent',t:0,phase:'rise',wx:wx,z:z,r:0,side:wx<0?1:-1,life:7,hold:60+(Math.random()*20|0)});
+        natStart(21,{kind:'serpent',t:0,phase:'rise',wx:wx,z:z,r:0,side:wx<0?1:-1,life:5,hold:60+(Math.random()*20|0)});
     }
     function serpPts(d){   //몸 마디 위치 (화면 좌표): 뒤쪽 물속 혹 + 솟아오른 몸 + 머리
         var p=proj(d.wx,0,d.z),s=p.s,bx=p.x,by=p.y,r=d.r,sd=d.side,sw=Math.sin(d.t*.06)*s*.08;
@@ -207,7 +207,7 @@
     // ---------- 날치 로봇 (enemy_type 22) ----------
     function fishStart(){
         var v=NV(),z=6+Math.random()*6,wx=(Math.random()*2-1)*(v.rb-.25);
-        natStart(22,{kind:'fish',t:0,wx:wx,z:z,phase:'leap',dur:70+(Math.random()*20|0),life:2,splashed:false});
+        natStart(22,{kind:'fish',t:0,wx:wx,z:z,phase:'leap',dur:70+(Math.random()*20|0),life:1.5,splashed:false});
     }
     function fishUpdate(e){
         var d=e.gdNat,c=Context,w=W(),h=H();d.t++;
@@ -508,7 +508,7 @@
             camKick=Math.max(camKick||0,2.2);shakeUntil=Math.max(shakeUntil||0,gameTime+70);K.sfx(true);}
         if(d>REX_BOOM&&d<REX_BOOM+60&&d%12===0)K.pop(cx+rnd(-1,1)*hh*.8,cy+rnd(-1,1)*hh*.4,hh*.16,P,d%24===0);
         if(d>REX_BOOM&&d%4===0&&d<REX_BOOM+90)K.embers(cx,cy+hh*.3,hh,2,P.m,1.2);
-        if(d>REX_BOOM+110){e.enemyy=null;e.gdRect=null;boss=null;s4After=gameTime+150;gdCaption(FEM?'해치웠어…! 근데 숲 속에서 누가 노려보고 있어…':'격파. …숲 속에서 조준경이 번쩍였다. 아직 끝이 아니다.');}
+        if(d>REX_BOOM+110){e.enemyy=null;e.gdRect=null;boss=null;s4After=gameTime+90;gdCaption(FEM?'해치웠어…! 근데 숲 속에서 누가 노려보고 있어…':'격파. …숲 속에서 조준경이 번쩍였다. 아직 끝이 아니다.');}
     }
     //승리: 잠시 숨을 고른 뒤 SUCCESS + 관제·조종사 음성 -> (마지막 스테이지면) 메인화면
     function s4WinTick(){var g=s4Win;if(!g)return;g.t++;gdFinalStage=true;
@@ -766,9 +766,9 @@
             if(!s4Primed){s4Primed=true;nextBird=gameTime+150;nextDino=gameTime+200;nextFish=gameTime+90;}
             nextTank=gameTime+1500;nextSentry=gameTime+1500;   //(강 위를 달리는 탱크·공장 감시 로봇은 이 구역에 없음: 대신 물뱀·익룡·날치)
             var calm=player_size<=140&&!gdFinalStage&&!mid&&!boss&&!s4Win&&!gdVictory;
-            if(calm&&gameTime>=nextBird){nextBird=gameTime+240+Math.floor(Math.random()*160);if(count(20)<3)birdStart();}
-            if(calm&&gameTime>=nextDino){nextDino=gameTime+260+Math.floor(Math.random()*160);if(count(21)<2)dinoStart();}
-            if(calm&&gameTime>=nextFish){nextFish=gameTime+200+Math.floor(Math.random()*140);var nf=1+Math.floor(Math.random()*3);for(var i=0;i<nf&&count(22)<5;i++)(function(dl){setTimeout(function(){if(gdStage===4&&status==2&&!gdFinalStage)fishStart();},dl);})(i*260);}
+            if(calm&&gameTime>=nextBird){nextBird=gameTime+330+Math.floor(Math.random()*200);if(count(20)<2)birdStart();}   //(쉽게) 익룡: 더 드물게, 동시에 2마리까지
+            if(calm&&gameTime>=nextDino){nextDino=gameTime+380+Math.floor(Math.random()*200);if(count(21)<1)dinoStart();}   //(쉽게) 물뱀: 더 드물게, 한 번에 1마리
+            if(calm&&gameTime>=nextFish){nextFish=gameTime+280+Math.floor(Math.random()*180);var nf=1+Math.floor(Math.random()*2);for(var i=0;i<nf&&count(22)<3;i++)(function(dl){setTimeout(function(){if(gdStage===4&&status==2&&!gdFinalStage)fishStart();},dl);})(i*260);}
             //중간 보스가 쓰러진 뒤 잠시 후 최종 보스가 폭포에서 나옴
             if(s4After&&gameTime>=s4After&&!mid&&!boss){s4After=0;midStart();}
         }
@@ -814,7 +814,7 @@
     window.__gdS4={mid:function(){midStart();},boss:function(){bossStart();},bird:birdStart,dino:dinoStart,fish:fishStart,state:function(){return{mid:mid,boss:boss,win:s4Win};}};   //(개발용)
 })();
 
-//기체별 공격력: 모든 스테이지의 피해 처리(damageEnemy)가 다 덮어쓴 뒤 맨 바깥에서 한 번만 곱함 (남성형 기체 = 1.2배)
+//기체별 공격력: 모든 스테이지의 피해 처리(damageEnemy)가 다 덮어쓴 뒤 맨 바깥에서 한 번만 곱함 (남성형 기체 = 1.2배, 전체 위력 PLAYER_DMG_MUL)
 (function(){
     if (typeof damageEnemy !== 'function' || typeof mechaAttackMul !== 'function') return;
     var baseDamage = damageEnemy;

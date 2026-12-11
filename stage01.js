@@ -413,7 +413,7 @@ function playerFire(tx, ty){
 
 function autoFire(){
     if (!ONE_HAND || !autoFireOn || !skill || status != 2 || ready_time > 0 || window.__gdDying) return;
-    var gap = Math.max(4, Math.round((AUTO_FIRE_GAP[skill] || 20) / (1 + 0.22 * powerLevel)));   //파워가 오르면 연사 빨라짐
+    var gap = skill == 3 ? gdBombGap() : Math.max(4, Math.round((AUTO_FIRE_GAP[skill] || 20) / (1 + 0.22 * gdPL())));   //파워가 오르면 연사 빨라짐 (폭열탄은 조금씩)
     if (gameTime - lastAutoFire < gap) return;
     lastAutoFire = gameTime;
     var t = gdShotTarget();   //움직이는 방향(멈추면 앞)으로 발사
@@ -445,7 +445,7 @@ try {
     if (gdInitialParams.get('stage') === '4' || gdInitialParams.get('boss') === 's4mid' || gdInitialParams.get('boss') === 's4final') gdInitialStage = 4;   //스테이지 04 바로 시작 (테스트: ?stage=4, ?boss=s4mid, ?boss=s4final)
 } catch (e) {}
 var gdStage = gdInitialStage, GD_STAGES = ['R-13 도시구역', 'R-14 공업 지구', 'R-15 코어 통제 구역', 'R-16 원시 지구'];
-function gdLevel(){ return Math.min(6, Math.floor(gameTime / 2400) + (gdStage - 1)); }   //약 48초마다 1단계 (초반을 길고 쉽게)
+function gdLevel(){ return Math.min(6, Math.floor(gameTime / 2400) + Math.min(2, gdStage - 1)); }   //약 48초마다 1단계 (초반을 길고 쉽게), 스테이지 04는 총알이 너무 많아 스테이지 03과 같은 레벨로
 //적 한 마리가 한 번에 쏘는 총알 수: 처음 2발에서 레벨마다 1발씩, 원래 최대치까지
 function gdBulletCap(max){ return Math.max(1, Math.min(max, 2 + gdLevel())); }
 //한 번 쏜 뒤 다음 발사까지 쉬는 시간(프레임): 보스는 짧게, 레벨이 오를수록 조금씩 짧아짐
@@ -465,7 +465,7 @@ var MELEE_RANGE = 250;          //이 거리 안이면 적이 검을 휘두름
 var MELEE_ALERT = 420;          //이 거리 안이면 내 검 자동 활성화
 var meleeActive = false;
 var nextCharge = 1500;   //첫 돌격은 약 30초 뒤
-var swordLevel = 0, SWORD_MAX = 3;
+var swordLevel = 0, SWORD_MAX = 10;
 var slashes = [];               //화면에 그려지는 베기 효과
 var sparks = [];                //불꽃 파편
 var lastSlash = -99, lastSwipeDir = 1;
@@ -536,9 +536,11 @@ var EB_COLOR = { rocket:'255,200,90', aim:'255,90,70', spread:'255,150,60', wave
 var EB_PATTERNS = ['aim', 'spread', 'rocket', 'laser', 'wave', 'ring', 'spiral', 'homing'];
 //레벨별로 쓸 수 있는 공격 수: 초반(0)은 조준탄만, 1단계 3갈래+직선 미사일, 2단계부터 (얇은) 레이저, 이후 하나씩
 function gdUnlockedPatterns(lv, boss){ var n = lv <= 0 ? 1 : (lv == 1 ? 3 : 2 + lv); if (boss) n = Math.max(5, n + 2); return Math.min(EB_PATTERNS.length, n); }
-function gdMaxBullets(){ return 14 + gdLevel() * 14; }
+function gdMaxBullets(){ return 14 + gdLevel() * (gdStage >= 4 ? 7 : 14); }   //화면에 동시에 있는 적 총알 최대 수 (스테이지 04는 조금 적게)
 function eShoot(owner, x, y, ang, spd, kind){
     if (eBullets.length >= gdMaxBullets()) return;
+    //스테이지 04: 일반 적(익룡·날치·비행기·드론 등)의 총알을 절반만 쏨 (중간/최종 보스는 그대로)
+    if (gdStage >= 4 && !(owner && (owner.enemy_type == 23 || owner.enemy_type == 24)) && Math.random() < 0.5) return;
     eBullets.push({ owner: owner, x: x, y: y, a: ang, s: spd, kind: kind, t: 0, px: x, py: y, smoke: [] });
 }
 function angTo(x, y, tx, ty){ return Math.atan2(ty - y, tx - x); }
@@ -921,18 +923,32 @@ function jetDamage(e, dmg){
 }
 
 //////////////////이동 속도: 기본 속도 + 파워 레벨마다 빨라짐
-var PLAYER_BASE_SPEED = 3.8, PLAYER_SPEED_PER_POWER = 0.7;   //기본 속도 6 -> 4.2 -> 3.8, 에너지 가속은 그대로
+var PLAYER_BASE_SPEED = 3.2, PLAYER_SPEED_PER_POWER = 0.41;   //파워 0 = 3.2(느리게) -> Lv10 = 7.3(최대는 예전과 같음)
+
+//////////////////레벨: 내부는 0~10단계, 게이지는 5칸 (캡슐 하나 = 게이지 1칸 = 내부 2단계)
+var LV_STEP = 2;
+//무기 공식은 '예전 기준 세기'로 계산하고, 상위 레벨에서는 예전 최대보다 더 가파르게 강해짐
+function gdPL(){ return powerLevel / 2; }    //파워 위력 단계: 게이지 칸 수(0~5) = 처음 5단계 시절과 같은 세기
+function gdSL(){ return swordLevel * 0.3; }   //검 위력 단계: 5칸 = 처음 시절 최대(3)
+function gdGL(){ return gunLevel * 0.4; }     //기관총 위력 단계: 5칸 = 처음 시절 최대(4)
+function gdPowerDown(){ powerLevel = Math.max(mechaBasePower(), powerLevel - LV_STEP); }   //맞으면 게이지 1칸(= 2단계) 내려감
 //기체별 성능: 둘 다 파워 0으로 시작
 //  기체 01(남성형) = 여성형보다 20% 느리지만(1 / 1.25 = 0.8) 공격력 20% 더 높음
 //  기체 02(여성형) = 25% 더 빠름, 공격력 기본
 function mechaBasePower(){ return 0; }
 function mechaSpeedMul(){ return (mNum == 2) ? 1.25 : 1; }
-function mechaAttackMul(){ return (mNum == 2) ? 1 : 1.2; }
+var PLAYER_DMG_MUL = 1;   //플레이어 무기 전체 위력 (처음 5단계 시절 그대로)
+function mechaAttackMul(){ return ((mNum == 2) ? 1 : 1.2) * PLAYER_DMG_MUL; }   //남성형 1.2배 x 전체 위력
 function gdPlayerSpeed(){ return (PLAYER_BASE_SPEED + powerLevel * PLAYER_SPEED_PER_POWER) * mechaSpeedMul(); }
 
 //////////////////회피(대시): 같은 방향을 빠르게 두 번 -> 그 방향으로 순간 회피(잠깐 무적 + 잔상)
-var DASH_DIST = 230, DASH_FRAMES = 8, DASH_WINDOW = 24;   //32 -> 27 -> 24프레임(약 0.40초, 조금 덜 민감하게) 안에 같은(비슷한) 방향 두 번
-var DASH_TOUCH_M_MS = 370;   //스마트폰 터치 + 남성 기체(01)만: 두 번 입력 간격 0.37초(0.50 -> 0.42 -> 0.37)(실제 시간, 게임 프레임 수와 무관) -> 덜 민감하게
+var DASH_DIST = 322, DASH_FRAMES = 8, DASH_WINDOW = 24;   //회피 거리(230 -> 460 -> 322, 30% 짧게)   //DASH_DIST = 최대 파워(Lv10)일 때 회피 거리, DASH_WINDOW = 파워 0일 때 두 번 입력 간격(약 0.40초)
+var DASH_TOUCH_M_MS = 370;   //스마트폰 터치 + 남성 기체(01)만: 파워 0일 때 두 번 입력 간격 0.37초(실제 시간, 게임 프레임 수와 무관)
+//회피는 이동 속도에 비례: 파워가 오를수록 더 멀리 + 더 민감하게(두 번 입력 간격이 길어짐)
+function gdDashSpeedK(){ return (PLAYER_BASE_SPEED + powerLevel * PLAYER_SPEED_PER_POWER) / (PLAYER_BASE_SPEED + POWER_MAX * PLAYER_SPEED_PER_POWER); }   //파워 0 = 약 0.44, Lv10 = 1
+var DASH_DIST_MIN = 85;   //파워 0일 때 회피 거리 (141 -> 85, 60%)
+function gdDashDist(){ return DASH_DIST_MIN + (DASH_DIST - DASH_DIST_MIN) * powerLevel / POWER_MAX; }   //회피 거리: 파워 0 = 85 -> Lv10 = 322 (최대), 파워마다 고르게 늘어남
+function gdDashWinK(){ return 1 + 0.3 * powerLevel / POWER_MAX; }            //두 번 입력 간격: 파워 0 = 지금 그대로 -> Lv10 = 1.3배(더 민감)
 var dash = null, dashGhosts = [];
 var dashInvulUntil = 0;
 var lastDirTap = { code: null, t: -99 };
@@ -947,7 +963,7 @@ function gdSameDir(c1, c2){
 }
 function gdDirTap(code, touch){
     if (code == null || !CODE_WAY[code] || status != 2 || player_size > 140) return;   //출격 중에는 회피 안 함
-    if (lastDirTap.code != null && gdSameDir(lastDirTap.code, code) && (touch && !FEM ? performance.now() - lastDirTap.ms <= DASH_TOUCH_M_MS : gameTime - lastDirTap.t <= DASH_WINDOW)){   //(쉽게) 옆 방향(약 50도 안)도 같은 방향으로 봄
+    if (lastDirTap.code != null && gdSameDir(lastDirTap.code, code) && (touch && !FEM ? performance.now() - lastDirTap.ms <= DASH_TOUCH_M_MS * gdDashWinK() : gameTime - lastDirTap.t <= DASH_WINDOW * gdDashWinK())){   //(쉽게) 옆 방향(약 50도 안)도 같은 방향으로 봄
         gdDash(CODE_WAY[code]);
         lastDirTap = { code: null, t: -99 };
     } else {
@@ -957,7 +973,7 @@ function gdDirTap(code, touch){
 function gdDash(way){
     if (status == 2 && player_size <= 140) gdSay('dash', '아슬아슬했군.', '휴, 아슬아슬했어!', 45000);
     var v = DIR_VEC[way]; if (!v || dash) return;
-    var dd = DASH_DIST * mechaSpeedMul();   //기체 02는 회피도 더 멀리
+    var dd = gdDashDist() * mechaSpeedMul();   //파워가 오를수록 더 멀리, 기체 02는 회피도 더 멀리
     dash = { vx: v[0] * dd / DASH_FRAMES, vy: v[1] * dd / DASH_FRAMES, t: 0 };
     dashInvulUntil = gameTime + DASH_FRAMES + 10;   //회피 중 총알 무적(검 공격은 못 피함)
     camKick = 0.18;   //회피 순간 화각이 잠깐 넓어짐
@@ -1013,9 +1029,9 @@ function gdSlash(dir){
     lastSlash = gameTime;
     lastSwipeDir = dir;
     var pc = playerCenter();
-    var R = 190 + swordLevel * 35;
-    var dmg = 3 + swordLevel * 2.5 + powerLevel * 0.5;
-    slashes.push({ x: pc.x, y: pc.y, dir: dir, R: R, t: 0, life: 16, cross: swordLevel >= 2 });
+    var R = 190 + gdSL() * 35;
+    var dmg = 3 + gdSL() * 2.5 + gdPL() * 0.5;
+    slashes.push({ x: pc.x, y: pc.y, dir: dir, R: R, t: 0, life: 16, cross: gdSL() >= 2 });
     playerLunge = { dir: dir, t: 0 };   //베는 방향으로 힘차게 내딛음
     shakeUntil = Math.max(shakeUntil, gameTime + 4);
     try { sword_sound.currentTime = 0; sword_sound.play(); } catch (e) {}
@@ -1035,9 +1051,10 @@ function gdSlash(dir){
             else if (e.gdState == 'charge' || e.gdState == 'slash'){ e.gdState = 'retreat'; e.gdStateT = 0; }
         }
     }
-    //Lv3: 검기(초승달 빛) 날리기
-    if (swordLevel >= 3){
-        slashes.push({ x: pc.x, y: pc.y, dir: dir, R: 70, t: 0, life: 40, wave: true, vx: dir * 22 });
+    //검 최대: 검기(초승달 빛) 날리기
+    if (gdSL() >= 3){
+        var big = false;
+        slashes.push({ x: pc.x, y: pc.y, dir: dir, R: big ? 100 : 70, t: 0, life: 40, wave: true, vx: dir * (big ? 30 : 22) });
     }
 }
 
@@ -1181,7 +1198,7 @@ function meleeUpdate(){
         c.globalCompositeOperation = 'lighter';
         if (e.gdState == 'charge'){
             //돌격 경고: 붉은 고리 + !
-            var pr = ec.r.w * 0.8 + 10 * Math.sin(gameTime * 0.4);
+            var pr = Math.max(2, ec.r.w * 0.8 + 10 * Math.sin(gameTime * 0.4));   //(버그 수정) 멀리 있는 작은 적은 반지름이 음수가 되어 그리기가 멈췄음
             c.strokeStyle = 'rgba(255,70,70,0.85)'; c.lineWidth = 3;
             c.beginPath(); c.arc(ec.x, ec.y, pr, 0, Math.PI * 2); c.stroke();
             c.globalCompositeOperation = 'source-over';
@@ -1456,7 +1473,7 @@ function spawnRail(){
     lastRailShot = gameTime;
     aimKick = 1;
     var sx = playerX + playerWidth * 0.67, sy = playerY + playerHeight * 0.0;   //오른쪽 어깨 총구
-    var spread = powerLevel >= 4 ? [-1, 0, 1] : (powerLevel >= 2 ? [-0.5, 0.5] : [0]);
+    var spread = gdPL() >= 4 ? [-1, 0, 1] : (gdPL() >= 2 ? [-0.5, 0.5] : [0]);
     spread.forEach(function(o){
         railShots.push({ x: sx + o * 14, y: sy, tx: aimX + o * 5, ty: aimY + o * 2, sx: sx, sy: sy, life: 0 });
     });
@@ -1464,7 +1481,7 @@ function spawnRail(){
 function railUpdate(){
     //다른 경로(공격 버튼, 키보드)로 발사 명령이 오면 레일건 탄으로 바꿔서 발사
     if (laser_yn == 'Y'){ spawnRail(); laser_yn = 'N'; }
-    var speed = 20 * (1 + 0.22 * powerLevel);
+    var speed = 20 * (1 + 0.22 * gdPL());
     var c = Context;
     c.save();
     c.globalCompositeOperation = 'lighter';
@@ -1477,7 +1494,7 @@ function railUpdate(){
         //멀어질수록(조준점 쪽으로 갈수록) 작아져서 원근감
         var total = Math.max(1, Math.sqrt((b.tx - b.sx) * (b.tx - b.sx) + (b.ty - b.sy) * (b.ty - b.sy)));
         var prog = 1 - Math.min(1, d / total);
-        var size = (22 + powerLevel * 3) * (1 - prog * 0.6);
+        var size = (22 + gdPL() * 3) * (1 - prog * 0.6);
         //꼬리 빛줄기
         var tx0 = px - dx / d * size * 2.5, ty0 = py - dy / d * size * 2.5;   //(최적화) 그라데이션 대신 두 줄
         c.lineCap = 'round';
@@ -1494,7 +1511,7 @@ function railUpdate(){
             var e = enemy_array[k], r = enemyRect(e); if (!r) continue;
             if (b.x > r.x && b.x < r.x + r.w && b.y > r.y && b.y < r.y + r.h){
                 //맞은 적에게 피해 (파워 Lv3부터 추가 피해, 뒤 비행기도 포함)
-                damageEnemy(e, 1 + (powerLevel >= 3 ? 0.5 * (powerLevel - 2) : 0));
+                damageEnemy(e, 1 + (gdPL() >= 3 ? 0.5 * (gdPL() - 2) : 0));
                 hit = true;
             }
         }
@@ -1558,9 +1575,11 @@ function shoulderPos(side){
 }
 
 var lastWeaponFire = -99;
+//폭열탄 발사 간격: 파워가 오를수록 조금씩 짧아짐 (파워 0 = 140프레임 약 2.4초 -> Lv10 = 80프레임 약 1.4초)
+function gdBombGap(){ return AUTO_FIRE_GAP[3]; }
 function gdFireWeapon(sk, tx, ty){
     if (status != 2) return;
-    if (gameTime - lastWeaponFire < Math.max(6, (AUTO_FIRE_GAP[sk] || 20) * (sk == 3 ? 1 : 0.5))) return;   //폭열탄은 버튼으로 쏴도 간격 그대로
+    if (gameTime - lastWeaponFire < Math.max(6, sk == 3 ? gdBombGap() : (AUTO_FIRE_GAP[sk] || 20) * 0.5)) return;   //폭열탄은 버튼으로 쏴도 간격 그대로(파워에 따라 조금씩 짧아짐)
     lastWeaponFire = gameTime;
     aimKick = 1;
     if (sk == 2) fireDroneLasers(tx, ty);
@@ -1571,20 +1590,22 @@ function gdFireWeapon(sk, tx, ty){
 
 //---- 2. 레이저: 기체 둘레 드론 4기가 엄호하며 조준점 쪽 4방향(약간씩 랜덤)으로 초록 레이저 ----
 var droneBeams = [], droneShow = 0;
+//드론 수: 파워 0 = 1대 -> Lv3 2대 -> Lv6 3대 -> Lv9 4대 (드론 수만큼 레이저가 나감)
+function droneCount(){ return 4; }
 function dronePos(i){
-    var pc = playerCenter(), a = gameTime * 0.035 + i * Math.PI / 2;
+    var pc = playerCenter(), a = gameTime * 0.035 + i * Math.PI * 2 / droneCount();   //드론 수에 맞춰 고르게 둘러쌈
     return { x: pc.x + Math.cos(a) * playerWidth * 0.62, y: pc.y - playerHeight * 0.12 + Math.sin(a) * playerHeight * 0.26 + Math.sin(gameTime * 0.1 + i) * 4, a: a };
 }
 function fireDroneLasers(tx, ty){
     try { laser_sound.currentTime = 0; laser_sound.play(); } catch (e) {}
     var spreadX = 18 + Math.random() * 14, spreadY = 9 + Math.random() * 8;   //조준점 쪽으로 초점이 모이게 (살짝만 벌어짐)
     var pc = playerCenter();
-    for (var i = 0; i < 4; i++){
+    for (var i = 0, dn = droneCount(); i < dn; i++){
         var dp = dronePos(i), ox = dp.x < pc.x ? -1 : 1, oy = dp.y < pc.y - playerHeight * 0.12 ? -1 : 1;   //드론이 있는 쪽으로 벌어지게 (빔이 엇갈리지 않음)
         var offs = [[0, 0], [0, 0], [0, 0], [0, 0]]; offs[i] = [ox, oy];
         var ex = tx + offs[i][0] * spreadX * (0.5 + Math.random() * 0.7) + (Math.random() - 0.5) * 10;
         var ey = ty + offs[i][1] * spreadY * (0.5 + Math.random() * 0.7) + (Math.random() - 0.5) * 6;
-        droneBeams.push({ d: i, x1: ex, y1: ey, t: -i * 2, life: 12, dmg: 0.8 + powerLevel * 0.15 });
+        droneBeams.push({ d: i, x1: ex, y1: ey, t: -i * 2, life: 12, dmg: 0.8 + gdPL() * 0.15 });
     }
 }
 function droneUpdate(c){
@@ -1592,7 +1613,7 @@ function droneUpdate(c){
     if (droneShow <= 0 && !droneBeams.length) return;
     //드론 그리기
     if (droneShow > 0 && playerImage != noneImage && playerImage != explosionImage01){
-        for (var i = 0; i < 4; i++){
+        for (var i = 0, dn2 = droneCount(); i < dn2; i++){
             var p = dronePos(i), s = playerWidth * 0.075 * (0.7 + 0.3 * droneShow);
             c.save(); c.translate(p.x, p.y); c.globalAlpha = droneShow;
             c.fillStyle = '#26303d'; c.strokeStyle = 'rgba(' + wcol('drone') + ',0.9)'; c.lineWidth = 1.5;
@@ -1613,14 +1634,15 @@ function droneUpdate(c){
         if (bm.t < 0) continue;
         if (bm.t > bm.life){ droneBeams.splice(j, 1); continue; }
         var dp = dronePos(bm.d), x0 = dp.x, y0 = dp.y;
+        var bw = 10;
         if (bm.t == 1){
-            damageEnemiesLine(x0, y0, bm.x1, bm.y1, 10, bm.dmg);
-            hitEnemyMissilesLine(x0, y0, bm.x1, bm.y1, 10);
+            damageEnemiesLine(x0, y0, bm.x1, bm.y1, bw, bm.dmg);
+            hitEnemyMissilesLine(x0, y0, bm.x1, bm.y1, bw);
         }
-        //파워(에너지 캡슐)에 따라 굵기/밝기: 처음엔 가는 선, 먹을수록 굵고 강하게
-        var pw = 0.22 + 0.156 * Math.min(5, powerLevel);
+        //파워(에너지 캡슐)에 따라 굵기/밝기: 처음엔 가는 선, 먹을수록 굵고 강하게 (Lv10 = 예전 최대보다 약 1.6배 굵게)
+        var pw = 0.22 + 0.156 * gdPL();
         var f = 1 - bm.t / bm.life, wd = (2 + 8 * depthScale(y0)) * (0.4 + f) * pw;
-        c.strokeStyle = 'rgba(' + wcol('laserOut') + ',' + (0.35 * f * pw) + ')'; c.lineWidth = wd * 2.4;
+        c.strokeStyle = 'rgba(' + wcol('laserOut') + ',' + Math.min(0.6, 0.35 * f * pw) + ')'; c.lineWidth = wd * 2.4;
         c.beginPath(); c.moveTo(x0, y0); c.lineTo(bm.x1, bm.y1); c.stroke();
         c.strokeStyle = 'rgba(' + wcol('laserMid') + ',' + (0.8 * f) + ')'; c.lineWidth = wd;
         c.beginPath(); c.moveTo(x0, y0); c.lineTo(bm.x1, bm.y1); c.stroke();
@@ -1642,7 +1664,7 @@ function fireBomb(tx, ty){
     bombs.push({ x: sx, y: sy, sx: sx, sy: sy, tx: tx, ty: ty, t: 0, stuck: null, ox: 0, oy: 0, fuse: -1 });
 }
 function bombExplode(b){
-    var R = (190 + powerLevel * 22) * depthScale(b.y) + 58;   //(위력 2배) 폭발 범위도 넓게
+    var R = (190 + gdPL() * 22) * depthScale(b.y) + 58;
     blasts.push({ x: b.x, y: b.y, R: R, t: 0 });
     burst(b.x, b.y, '255,140,50', 30); burst(b.x, b.y, '255,230,150', 16);
     try { explosion_sound.currentTime = 0; explosion_sound.play(); } catch (e) {}
@@ -1650,7 +1672,7 @@ function bombExplode(b){
     for (var k = 0; k < enemy_array.length; k++){
         var e = enemy_array[k], c = enemyCenter(e); if (!c) continue;
         var dx = c.x - b.x, dy = c.y - b.y;
-        if (Math.sqrt(dx * dx + dy * dy) < R + c.r.w * 0.3) damageEnemy(e, (b.stuck === e ? 18 : 10) + powerLevel * 2.4);   //(위력 2배)
+        if (Math.sqrt(dx * dx + dy * dy) < R + c.r.w * 0.3) damageEnemy(e, (b.stuck === e ? 18 : 10) + gdPL() * 2.4);
     }
     hitEnemyMissiles(b.x, b.y, R);
     //폭발 범위 안의 적 총알도 모두 지움 (작은 불꽃만 남기고 사라짐)
@@ -1754,7 +1776,8 @@ function ionUpdate(c){
         } else {
             var f = (s.t - CH) / FIRE, fade = f < 0.15 ? f / 0.15 : 1 - (f - 0.15) / 0.85;
             var x1 = s.ex, y1 = s.ey;
-            var w0 = (34 + powerLevel * 4) * fade, w1 = w0 * 0.35;   //원근: 멀어질수록 가늘게
+            //파워를 먹을수록 굵어짐
+            var w0 = (34 + gdPL() * 4) * fade, w1 = w0 * 0.35;   //원근: 멀어질수록 가늘게
             var ang = Math.atan2(y1 - mz.y, x1 - mz.x), nx = -Math.sin(ang), ny = Math.cos(ang);
             var grd = c.createLinearGradient(mz.x, mz.y, x1, y1);
             grd.addColorStop(0, 'rgba(' + wcol('ion') + ',0.9)'); grd.addColorStop(1, 'rgba(' + wcol('ionEnd') + ',0.25)');
@@ -1776,7 +1799,7 @@ function ionUpdate(c){
             c.stroke();
             var mr = w0 * 1.8 + 4; c.drawImage(bulletSprite(wcol('ion')), mz.x - mr, mz.y - mr, mr * 2, mr * 2);
             if (s.t % 4 == 0){
-                damageEnemiesLine(mz.x, mz.y, x1, y1, w0 * 0.7 + 6, 1.4 + powerLevel * 0.3);
+                damageEnemiesLine(mz.x, mz.y, x1, y1, w0 * 0.7 + 6, 1.4 + gdPL() * 0.3);
                 hitEnemyMissilesLine(mz.x, mz.y, x1, y1, w0 * 0.7 + 6);
             }
         }
@@ -1797,7 +1820,7 @@ function missileTarget(tx, ty){
 }
 function fireMissiles(tx, ty){
     try { missile_sound.currentTime = 0.8; missile_sound.play(); } catch (e) {}
-    var n = powerLevel >= 3 ? 4 : 2;
+    var n = gdPL() >= 3 ? 4 : 2;
     var tgt = missileTarget(tx, ty);
     for (var i = 0; i < n; i++){
         var side = (i % 2 == 0) ? -1 : 1, sp = shoulderPos(side);
@@ -1817,7 +1840,7 @@ function missileUpdate(c){
         var lit = m.t > 7;   //포드에서 튀어나온 뒤 점화
         if (!lit){ m.v *= 0.9; }
         else {
-            m.v = Math.min(16 + powerLevel, m.v + 0.9);
+            m.v = Math.min(16 + gdPL(), m.v + 0.9);
             var want = Math.atan2(m.ty - m.y, m.tx - m.x), diff = Math.atan2(Math.sin(want - m.a), Math.cos(want - m.a));
             var tdist = Math.sqrt((m.tx - m.x) * (m.tx - m.x) + (m.ty - m.y) * (m.ty - m.y));
             var turn = Math.min(0.3, 0.07 + m.t * 0.006);
@@ -1835,7 +1858,7 @@ function missileUpdate(c){
         var hit = false;
         for (var k = 0; k < enemy_array.length && !hit; k++){
             var r = enemyRect(enemy_array[k]); if (!r) continue;
-            if (m.x > r.x && m.x < r.x + r.w && m.y > r.y && m.y < r.y + r.h){ damageEnemy(enemy_array[k], 2.5 + powerLevel * 0.4); hit = true; }
+            if (m.x > r.x && m.x < r.x + r.w && m.y > r.y && m.y < r.y + r.h){ damageEnemy(enemy_array[k], 2.5 + gdPL() * 0.4); hit = true; }
         }
         if (!hit && hitEnemyMissiles(m.x, m.y, size)) hit = true;
         var arrived = !m.tgt && Math.abs(m.x - m.tx) < 14 && Math.abs(m.y - m.ty) < 14;
@@ -1897,7 +1920,7 @@ function weaponsUpdate(){
 }
 
 //////////////////에너지 캡슐: 가끔 나타나서 먹으면 파워 업 (총알 속도/연사/개수/공격력)
-var powerLevel = 0, POWER_MAX = 5;   //첫 시작 파워: 두 기체 모두 0 (기체 01은 대신 공격력 1.2배)
+var powerLevel = 0, POWER_MAX = 10;   //첫 시작 파워: 두 기체 모두 0 (기체 01은 대신 공격력 1.2배)
 var capsules = [];
 var nextCapsule = 700;
 var powerText = { until: 0, text: '' };
@@ -1915,13 +1938,13 @@ var CAP_COL = {
 
 //////////////////지상 기관총 (기본 무기): 가까운 적(특히 도로 위 탱크/드론)에게 자동으로 짧은 사거리 연사
 //G 캡슐을 먹을수록 강해짐: 연사 속도, 사거리, 한 번에 쏘는 발 수, 위력
-var gunLevel = 0, GUN_MAX = 4, gunShots = [], lastGun = 0, mgAcc = {}, gunFlash = 0;
-function gunRange(){ return 330 + gunLevel * 55; }
+var gunLevel = 0, GUN_MAX = 10, gunShots = [], lastGun = 0, mgAcc = {}, gunFlash = 0;
+function gunRange(){ return 330 + gdGL() * 55; }
 function gunUpdate(){
     if (status != 2 || window.__gdDying || player_size > 140 || gdFinalBlast) return;
     var c = Context, mx = playerX + playerWidth * 0.5, my = playerY + playerHeight * 0.55, R = gunRange();
     //쏘기: 사거리 안의 가장 가까운 적
-    if (gameTime - lastGun >= 13 - gunLevel * 2){
+    if (gameTime - lastGun >= Math.max(3, 13 - gdGL() * 2)){   //예전 최대(Lv8) 5프레임 -> Lv10 3프레임
         var best = null, bd = R * R;
         for (var i = 0; i < enemy_array.length; i++){
             var ec = enemyCenter(enemy_array[i]); if (!ec) continue;
@@ -1933,7 +1956,7 @@ function gunUpdate(){
         if (!best){ var ft = gdShotTarget(); best = { x: ft.x, y: ft.y }; }
         if (best){
             lastGun = gameTime;
-            var a = angTo(mx, my, best.x, best.y), n = 1 + Math.floor(gunLevel / 2);
+            var a = angTo(mx, my, best.x, best.y), n = 1 + Math.floor(gdGL() / 2);
             for (var b = 0; b < n; b++){
                 var aa = a + (b - (n - 1) / 2) * 0.07 + (Math.random() - 0.5) * 0.05, sp = 24;
                 gunShots.push({ x: mx, y: my, vx: Math.cos(aa) * sp, vy: Math.sin(aa) * sp, life: Math.ceil(R / sp) + 1 });
@@ -1945,12 +1968,12 @@ function gunUpdate(){
     //총구 불꽃 (쏠 때 잠깐 번쩍)
     if (gunFlash > 0){
         gunFlash--;
-        c.save(); c.globalCompositeOperation = 'lighter'; var fr = 16 + gunLevel * 3;
+        c.save(); c.globalCompositeOperation = 'lighter'; var fr = 16 + gdGL() * 3;
         c.drawImage(bulletSprite('255,210,110'), mx - fr, my - fr, fr * 2, fr * 2); c.restore();
     }
     //총알 이동 + 맞추기 (적 미사일도 요격)
     c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
-    var dmg = 0.4 + gunLevel * 0.15;
+    var dmg = 0.4 + gdGL() * 0.15;
     for (var j = gunShots.length - 1; j >= 0; j--){
         var s = gunShots[j]; s.x += s.vx; s.y += s.vy; s.life--;
         var hit = false;
@@ -1973,13 +1996,26 @@ function gunUpdate(){
     }
     c.restore();
 }
+//강화 캡슐 종류: 무작위면 운 나쁘게 한 종류(특히 GUN)가 한참 안 나올 수 있어서 순서를 정해 돌아가며 냄
+//파워 -> 총 -> 파워 -> 검 (4개 중 파워 2, 총 1, 검 1). 이미 최대인 종류는 건너뜀
+var CAP_ORDER = ['E', 'G', 'E', 'S'], capOrderIdx = 0;
+function gdNextCapType(){
+    for (var tries = 0; tries < CAP_ORDER.length; tries++){
+        var ty = CAP_ORDER[capOrderIdx % CAP_ORDER.length]; capOrderIdx++;
+        if (ty == 'G' && gunLevel >= GUN_MAX) continue;
+        if (ty == 'S' && swordLevel >= SWORD_MAX) continue;
+        if (ty == 'E' && powerLevel >= POWER_MAX && (gunLevel < GUN_MAX || swordLevel < SWORD_MAX)) continue;
+        return ty;
+    }
+    return 'E';
+}
 function capsuleUpdate(){
     if (status != 2) return;
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight;
     if (gameTime > nextCapsule){
-        nextCapsule = gameTime + (gdStage >= 2 ? 390 + Math.floor(Math.random() * 180) : 600 + Math.floor(Math.random() * 300));   //스테이지 02는 에너지 캡슐을 더 자주 제공
+        nextCapsule = gameTime + (gdStage >= 2 ? 390 + Math.floor(Math.random() * 180) : 600 + Math.floor(Math.random() * 300));   //스테이지 02는 에너지 캡슐을 더 자주 제공 (게이지 5칸이라 예전 간격으로)
         var home = aimHome();
-        var cr0 = Math.random(), ctype = (cr0 < 0.3 && gunLevel < GUN_MAX) ? 'G' : ((cr0 < 0.6 && swordLevel < SWORD_MAX) ? 'S' : 'E');   //G: 지상 기관총 강화, S: 검 강화, E: 총 강화
+        var ctype = gdNextCapType();   //캡슐 종류: 파워 -> 총 -> 파워 -> 검 순서로 돌아가며 (최대인 것은 건너뜀)
         capsules.push({ x: home.x, y: home.y, tx: W * (0.2 + Math.random() * 0.6), ty: H * (0.55 + Math.random() * 0.15), t: 0, type: ctype });
     }
     //무기 아이템: 수시로 무작위 특수무기가 내려옴 (안 가진 무기가 더 잘 나옴). 먹으면 바로 그 무기로 바뀜
@@ -2067,18 +2103,18 @@ function capsuleUpdate(){
                 gdSayNow('revive');
                 burst(x, y, '255,140,180', 30); burst(x, y, '255,230,240', 14);
             } else if (p.type == 'G'){
-                if (gunLevel < GUN_MAX) gunLevel++;
-                powerText = { until: gameTime + 70, text: gunLevel >= GUN_MAX ? 'GUN MAX!' : 'GUN UP!  Lv.' + gunLevel };
+                gunLevel = Math.min(GUN_MAX, gunLevel + LV_STEP);   //캡슐 하나 = 게이지 1칸(내부 2단계)
+                powerText = { until: gameTime + 70, text: gunLevel >= GUN_MAX ? 'GUN MAX!' : 'GUN UP!  Lv.' + (gunLevel / LV_STEP) };
                 gdCaption(FEM ? '기관총 강화! 더 멀리, 더 많이!' : '기관총 강화. 화력이 올랐다.');
                 burst(x, y, '255,190,90', 24);
             } else if (p.type == 'S'){
-                if (swordLevel < SWORD_MAX) swordLevel++;
-                powerText = { until: gameTime + 70, text: swordLevel >= SWORD_MAX ? 'SWORD MAX!' : 'SWORD UP!  Lv.' + swordLevel };
+                swordLevel = Math.min(SWORD_MAX, swordLevel + LV_STEP);
+                powerText = { until: gameTime + 70, text: swordLevel >= SWORD_MAX ? 'SWORD MAX!' : 'SWORD UP!  Lv.' + (swordLevel / LV_STEP) };
                 gdSay('sword', '검이 더 날카로워졌다.', '검이 더 강해졌어!', 15000);
                 burst(x, y, '200,160,255', 24);
             } else {
-                if (powerLevel < POWER_MAX) powerLevel++;
-                powerText = { until: gameTime + 70, text: powerLevel >= POWER_MAX ? 'POWER MAX!' : 'POWER UP!  Lv.' + powerLevel };
+                powerLevel = Math.min(POWER_MAX, powerLevel + LV_STEP);
+                powerText = { until: gameTime + 70, text: powerLevel >= POWER_MAX ? 'POWER MAX!' : 'POWER UP!  Lv.' + (powerLevel / LV_STEP) };
                 if (powerLevel >= POWER_MAX) gdSay('pmax', '최대 출력이다! 전부 쓸어버린다!', '최대 출력! 이제 안 무서워!', 1);
                 else gdSay('pup', '출력 상승! 기체가 가벼워졌다.', '출력 올라갔어! 좋아!', 15000);
                 burst(x, y, '125,255,196', 20);
@@ -2091,22 +2127,25 @@ function capsuleUpdate(){
     //파워 게이지 (오른쪽 위)
     c.save();
     c.font = 'bold 20px Arial'; c.textAlign = 'right'; c.fillStyle = 'rgba(160,255,210,0.95)';
-    c.fillText('POWER', W - 16 - POWER_MAX * 22, 44);
-    for (var q = 0; q < POWER_MAX; q++){
-        c.fillStyle = q < powerLevel ? '#7dffc4' : 'rgba(125,255,196,0.18)';
-        c.fillRect(W - 16 - (POWER_MAX - q) * 22 + 4, 28, 16, 20);
+
+    //게이지 5칸: 한 칸 = 내부 2단계 (예전 5칸 모양 그대로)
+    var GW = 22, GBX = 4, GBW = 16, GN = 5;
+    c.fillText('POWER', W - 16 - GN * GW, 44);
+    for (var q = 0; q < GN; q++){
+        c.fillStyle = q < powerLevel / LV_STEP ? '#7dffc4' : 'rgba(125,255,196,0.18)';
+        c.fillRect(W - 16 - (GN - q) * GW + GBX, 28, GBW, 20);
     }
     c.fillStyle = 'rgba(210,180,255,0.95)';
-    c.fillText('SWORD', W - 16 - POWER_MAX * 22, 76);
-    for (var q2 = 0; q2 < SWORD_MAX; q2++){
-        c.fillStyle = q2 < swordLevel ? '#c9a6ff' : 'rgba(201,166,255,0.18)';
-        c.fillRect(W - 16 - (POWER_MAX - q2) * 22 + 4, 60, 16, 20);
+    c.fillText('SWORD', W - 16 - GN * GW, 76);
+    for (var q2 = 0; q2 < GN; q2++){
+        c.fillStyle = q2 < swordLevel / LV_STEP ? '#c9a6ff' : 'rgba(201,166,255,0.18)';
+        c.fillRect(W - 16 - (GN - q2) * GW + GBX, 60, GBW, 20);
     }
     c.fillStyle = 'rgba(255,200,120,0.95)';
-    c.fillText('GUN', W - 16 - POWER_MAX * 22, 108);
-    for (var q3 = 0; q3 < GUN_MAX; q3++){
-        c.fillStyle = q3 < gunLevel ? '#ffc46b' : 'rgba(255,196,107,0.18)';
-        c.fillRect(W - 16 - (POWER_MAX - q3) * 22 + 4, 92, 16, 20);
+    c.fillText('GUN', W - 16 - GN * GW, 108);
+    for (var q3 = 0; q3 < GN; q3++){
+        c.fillStyle = q3 < gunLevel / LV_STEP ? '#ffc46b' : 'rgba(255,196,107,0.18)';
+        c.fillRect(W - 16 - (GN - q3) * GW + GBX, 92, GBW, 20);
     }
     c.restore();
 
@@ -2622,20 +2661,38 @@ function drawDeathFx(x, y, w, h){
     var D = window.__gdDying, c = Context; D.t++;
     var cx = x + w / 2, cy = y + h * 0.5, t = D.t;
     if (t == 1){
-        burst(cx, cy, '255,200,120', 40); burst(cx, cy, '255,110,50', 30);
-        shakeUntil = gameTime + 24; camKick = Math.max(camKick, 0.15);
+        burst(cx, cy, '255,200,120', 60); burst(cx, cy, '255,110,50', 46); burst(cx, cy, '255,255,230', 24);
+        shakeUntil = gameTime + 50; camKick = Math.max(camKick, 0.22);
         deathBits = [];
-        for (var i = 0; i < 14; i++) deathBits.push({ x: cx, y: cy, vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.7) * 12, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, s: w * (0.04 + Math.random() * 0.07) });
+        for (var i = 0; i < 26; i++) deathBits.push({ x: cx, y: cy, vx: (Math.random() - 0.5) * 18, vy: (Math.random() - 0.75) * 15, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, s: w * (0.03 + Math.random() * 0.09) });
+        D.rings = [];
     }
-    if (t == 10 || t == 20 || t == 32){ var ox = (Math.random() - 0.5) * w * 0.7, oy = (Math.random() - 0.5) * h * 0.6; burst(cx + ox, cy + oy, '255,160,70', 18); clashFx.push({ x: cx + ox, y: cy + oy, t: 4 }); try { crash02_sound.currentTime = 0; crash02_sound.play(); } catch (e) {} }
+    //(보완) 연쇄 폭발: 몸통 여기저기서 계속 터짐 (소리·흔들림·충격파 고리)
+    if (t == 8 || t == 18 || t == 28 || t == 40 || t == 54 || t == 70 || t == 88){
+        var ox2 = (Math.random() - 0.5) * w * 0.9, oy2 = (Math.random() - 0.5) * h * 0.7, big2 = (t == 40 || t == 70);
+        burst(cx + ox2, cy + oy2, '255,170,80', big2 ? 34 : 20); burst(cx + ox2, cy + oy2, '255,240,200', big2 ? 16 : 8);
+        clashFx.push({ x: cx + ox2, y: cy + oy2, t: 2 });
+        D.rings.push({ x: cx + ox2, y: cy + oy2, t: 0, R: w * (big2 ? 1.6 : 0.9) });
+        shakeUntil = Math.max(shakeUntil, gameTime + (big2 ? 18 : 10)); camKick = Math.max(camKick, big2 ? 0.14 : 0.07);
+        try { var es = big2 ? explosion_sound : crash02_sound; es.currentTime = 0; es.play(); } catch (err) {}
+    }
+    if (t == 1) D.rings.push({ x: cx, y: cy, t: 0, R: w * 2.4 });
+    //충격파 고리
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (var ri = D.rings.length - 1; ri >= 0; ri--){
+        var rg = D.rings[ri]; rg.t++; var rk = rg.t / 26; if (rk >= 1){ D.rings.splice(ri, 1); continue; }
+        c.strokeStyle = 'rgba(255,210,150,' + (0.7 * (1 - rk)) + ')'; c.lineWidth = Math.max(1, 10 * (1 - rk));
+        c.beginPath(); c.ellipse(rg.x, rg.y, rg.R * rk, rg.R * rk * 0.6, 0, 0, Math.PI * 2); c.stroke();
+    }
+    c.restore();
     c.save(); c.globalCompositeOperation = 'lighter';
     //불덩이: 빠르게 커졌다가 서서히 사그라듦
-    var k = Math.min(1, t / 14), fade = t < 30 ? 1 : Math.max(0, 1 - (t - 30) / 45);
-    var R = w * (0.35 + 0.75 * k);
+    var k = Math.min(1, t / 16), fade = t < 60 ? 1 : Math.max(0, 1 - (t - 60) / 70);   //(보완) 불덩이가 더 크고 오래 타오름
+    var R = w * (0.4 + 1.05 * k) * (1 + 0.06 * Math.sin(t * 0.6));
     c.globalAlpha = fade;
     c.drawImage(bulletSprite('255,120,40'), cx - R * 1.3, cy - R * 1.3, R * 2.6, R * 2.6);
     c.drawImage(bulletSprite('255,220,150'), cx - R * 0.7, cy - R * 0.7, R * 1.4, R * 1.4);
-    if (t < 6){ c.globalAlpha = 1 - t / 6; c.fillStyle = 'rgba(255,240,220,0.5)'; c.fillRect(0, 0, scrW(), scrH()); }   //번쩍
+    if (t < 10){ c.globalAlpha = 1 - t / 10; c.fillStyle = 'rgba(255,240,220,0.65)'; c.fillRect(0, 0, scrW(), scrH()); }   //번쩍 (더 밝고 길게)
     c.restore();
     //흩어지는 파편 (불타는 조각)
     c.save();
@@ -2651,8 +2708,10 @@ function drawDeathFx(x, y, w, h){
     //검은 연기
     if (t > 8 && t % 2 == 0) dmgParts.push({ k: 's', x: cx + (Math.random() - 0.5) * w * 0.5, y: cy, vx: (Math.random() - 0.5) * 1.2, vy: -1 - Math.random() * 1.5, r: w * 0.08, a: 0.5 });
     drawDamageFxParticlesOnly();
-    if (t >= 80 && !D.done){
+    //(보완) 약 2.5초(150프레임) 동안 폭발을 보여 준 뒤: 목숨이 남았으면 부활, 아니면 게임 오버
+    if (t >= 150 && !D.done){
         D.done = true;
+        if (D.revive){ var rv = D.revive; D.revive = null; status = 4; rv(); return; }
         status = 4;   //게임 END (다음 화면에서 멈춤)
         setTimeout(function(){ if (status == 4){ game_status(); gameRetryExitButton(); } }, 120);
     }
@@ -3411,7 +3470,7 @@ var playerY = ini_playerY;
 //플레이어 이동 거리
 var pmovex = 0;
 var pmovey = 0;
-var ini_Pspeed = 3.8;       //플레이어 초기 스피드 (6 -> 4.2 -> 3.8)
+var ini_Pspeed = 3.2;       //플레이어 초기 스피드 (파워 0)
 var Pspeed = ini_Pspeed;
 var before_pspeed = 10;      //이전 스피트(스트드 업버튼 누르면 바로 속도 증가하도록 하기위해)
 var ini_player_life = 5;    //플레이어 생명
@@ -3862,6 +3921,13 @@ function gameStart(as_keycode) {
             if (window.__battleAudio && audio !== window.__battleAudio) audio.pause();
             audio = (gdStage >= 4 && window.gdStage4Track) ? gdStage4Track() : (gdStage >= 3 && window.gdStage3Track) ? gdStage3Track() : (window.__factoryTrack || GDMusic.track('factory', { volume: 0.62 })); audio.volume = 0.62;   //스테이지 03은 전용 곡
         } catch (e2) {}
+    }
+
+    //(테스트 바로 진입) ?stage=2~4 로 바로 시작하면, 앞 스테이지를 지나온 것처럼 게이지를 채워서 시작
+    //(스테이지 N -> POWER·SWORD·GUN 각각 N-1칸). 처음부터 하면 그대로 0칸
+    if (startAtFactory && gdStage >= 2){
+        var stLv = Math.min(POWER_MAX, (gdStage - 1) * LV_STEP);
+        powerLevel = Math.max(powerLevel, stLv); swordLevel = Math.max(swordLevel, stLv); gunLevel = Math.max(gunLevel, stLv);
     }
 
     //사운드 초기화
@@ -5655,7 +5721,7 @@ function enemy_init(index){
  
     //두번째 보스 출현시간  
     //if(gameTime > 1000 && enemy_boss_01_status == 2 && enemy_boss_02_status == 0){
-    if(gameTime > 2600 && enemy_boss_02_status == 0){
+    if(gameTime > (gdStage === 4 ? 1900 : 2600) && enemy_boss_02_status == 0){
  
         //딱 한번만 수행
         enemy_boss_02_status = 1;
@@ -5682,7 +5748,7 @@ function enemy_init(index){
         
         //alert("두번째 보스 출현(enemy_boss_02_status):"+enemy_boss_02_status )
     //첫번째 보스 출현시간    
-    }else if(gameTime > 2550 && enemy_boss_01_status == 0){
+    }else if(gameTime > (gdStage === 4 ? 1850 : 2550) && enemy_boss_01_status == 0){
 
         
         enemy_boss_01_status = 1; 
@@ -11515,10 +11581,10 @@ function player_collision(){
                     //-> 약 1.5초 동안 폭발 연출(기체 대신 불덩이/파편/잔해)을 보여준 뒤 게임 오버로 멈추고 버튼 표시
                     //(버그 수정) 마지막 목숨일 때만: 목숨이 남아 있으면 바로 부활하므로 폭발 연출/무적을 걸지 않음
                     //(예전엔 부활 후에도 무적이 풀리지 않아 총알을 맞아도 에너지가 줄지 않았음)
-                    if (parseInt(player_cnt) - 1 <= 0){
-                        window.__gdDying = { t: 0, done: false };
-                        playerInvulUntil = gameTime + 100000;
-                    } else status = 4;
+                    //(보완) 목숨이 남아 있어도 바로 부활하지 않고, 폭발 연출(약 2.5초)을 끝까지 보여 준 뒤 부활
+                    //(예전엔 터지는 순간 곧바로 다시 시작해서 폭발하는 느낌이 거의 없었음)
+                    window.__gdDying = { t: 0, done: false, revive: null };
+                    playerInvulUntil = gameTime + 100000;
 
                     //게임 점수 저장
                     var ls_current_score = gameScore;
@@ -11554,9 +11620,10 @@ function player_collision(){
                     //플레이어가 남아있는경우 자동으로 시작
                     player_cnt = parseInt(player_cnt) - 1;
 
-                    if (parseInt(player_cnt) > 0){ 
+                    if (parseInt(player_cnt) > 0){
+                      //부활은 폭발 연출이 끝난 뒤 drawDeathFx 에서 실행
+                      window.__gdDying.revive = function(){
 
-                        
                         //출현 사운드
                         mount_sound.play();
                         gameStart(13);
@@ -11596,8 +11663,9 @@ function player_collision(){
                             Context.font  = "30px Arial";  
                             Context.fillStyle = '#ffffff';
                             gdCaption(FEM ? "윽! 제대로 맞았어..." : "크게 한방 먹었군...");
-                            //Context.fill(); 
-                        }                  
+                            //Context.fill();
+                        }
+                      };
 
                 //게임 재시작 or 종료
                 }else { 
@@ -11632,7 +11700,7 @@ function player_collision(){
 
                     player_life = player_life - 1;
                     playerInvulUntil = gameTime + PLAYER_INVUL_FRAMES;   //맞은 뒤 잠깐 무적
-                    if (powerLevel > mechaBasePower()) powerLevel--;   //맞으면 파워 1단계 내려감 (기체 기본 파워 아래로는 안 내려감)
+                    gdPowerDown();   //맞으면 파워 1칸 내려감 (기체 기본 파워 아래로는 안 내려감)
                     player_collision_yn = 'Y'; 
 
                     //플레이어에 맞은 미사일은 않보이게 소멸
