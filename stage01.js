@@ -939,7 +939,8 @@ function mechaBasePower(){ return 0; }
 function mechaSpeedMul(){ return (mNum == 2) ? 1.25 : 1; }
 var PLAYER_DMG_MUL = 1;   //플레이어 무기 전체 위력 (처음 5단계 시절 그대로)
 function mechaAttackMul(){ return ((mNum == 2) ? 1 : 1.3) * PLAYER_DMG_MUL; }   //남성형 공격력 1.3배 (1.2 -> 1.3, 조금 더 강하게) x 전체 위력
-function gdPlayerSpeed(){ return (PLAYER_BASE_SPEED + powerLevel * PLAYER_SPEED_PER_POWER) * mechaSpeedMul(); }
+var MALE_START_SPEED_BONUS = 0.3;   //남성형 초기 속도 조금 올림 (파워 0: 3.2 -> 3.5), 파워가 오를수록 보너스는 줄어 최대 속도는 그대로
+function gdPlayerSpeed(){ return (PLAYER_BASE_SPEED + powerLevel * PLAYER_SPEED_PER_POWER + (mNum == 2 ? 0 : MALE_START_SPEED_BONUS * (1 - powerLevel / POWER_MAX))) * mechaSpeedMul(); }
 
 //////////////////회피(대시): 같은 방향을 빠르게 두 번 -> 그 방향으로 순간 회피(잠깐 무적 + 잔상)
 var DASH_DIST = 322, DASH_FRAMES = 8, DASH_WINDOW = 24;   //회피 거리(230 -> 460 -> 322, 30% 짧게)   //DASH_DIST = 최대 파워(Lv10)일 때 회피 거리, DASH_WINDOW = 파워 0일 때 두 번 입력 간격(약 0.40초)
@@ -1928,13 +1929,14 @@ var powerText = { until: 0, text: '' };
 //캡슐 색: [빛 안, 빛 밖, 몸 어두운, 몸 밝은, 글자, 고리]
 //무기 아이템 글자/이름: 1 레일건, 2 레이저, 3 폭열탄, 4 이온포, 5 미사일
 var WEAPON_LETTER = { 1: 'R', 2: 'L', 3: 'B', 4: 'I', 5: 'M' }, WEAPON_NAME = { 1: '레일건', 2: '레이저', 3: '폭열탄', 4: '이온포', 5: '미사일' };
-var nextWeaponItem = 0, lastWeaponDrop = 0, nextReviveItem = 0, stage2ReviveDropped = false;
+var nextWeaponItem = 0, lastWeaponDrop = 0, nextReviveItem = 0, stage2ReviveDropped = false, nextHealItem = 0;
 var CAP_COL = {
     E: ['rgba(160,255,200,0.9)', 'rgba(60,255,160,0)', '#1d6b4c', '#7dffc4', '#05301f', 'rgba(120,255,190,0.8)'],
     S: ['rgba(210,170,255,0.9)', 'rgba(150,90,255,0)', '#3b1d6b', '#c9a6ff', '#1d0b3a', 'rgba(200,160,255,0.85)'],
     G: ['rgba(255,210,140,0.9)', 'rgba(255,150,40,0)', '#6b3f12', '#ffc46b', '#3a1f05', 'rgba(255,190,100,0.85)'],
     W: ['rgba(150,220,255,0.95)', 'rgba(60,140,255,0)', '#123a6b', '#8fd8ff', '#04203a', 'rgba(150,220,255,0.9)'],   //무기 아이템
-    L: ['rgba(255,170,200,0.95)', 'rgba(255,80,140,0)', '#6b1233', '#ff9ab8', '#3a0418', 'rgba(255,170,200,0.9)']    //부활 아이템
+    L: ['rgba(255,170,200,0.95)', 'rgba(255,80,140,0)', '#6b1233', '#ff9ab8', '#3a0418', 'rgba(255,170,200,0.9)'],   //부활 아이템
+    H: ['rgba(255,120,130,0.95)', 'rgba(255,40,70,0)', '#7a0f1e', '#ff5a6e', '#ffffff', 'rgba(255,130,140,0.9)']    //체력 회복 아이템 (빨강 하트)
 };
 
 //////////////////지상 기관총 (기본 무기): 가까운 적(특히 도로 위 탱크/드론)에게 자동으로 짧은 사거리 연사
@@ -2043,6 +2045,15 @@ function capsuleUpdate(){
             capsules.push({ x: hr.x, y: hr.y, tx: W * (0.25 + Math.random() * 0.5), ty: H * (0.5 + Math.random() * 0.15), t: 0, type: 'L' });
         }
     }
+    //체력 회복 아이템 (간간이): 체력이 줄어 있을 때만 약 20~30초마다 나옴, 먹으면 체력 1칸 회복
+    if (!nextHealItem) nextHealItem = gameTime + 1000 + Math.floor(Math.random() * 500);
+    if (gameTime > nextHealItem){
+        nextHealItem = gameTime + 1100 + Math.floor(Math.random() * 500);
+        if (player_life < ini_player_life && !capsules.some(function(q){ return q.type == 'H'; })){
+            var hh = aimHome();
+            capsules.push({ x: hh.x, y: hh.y, tx: W * (0.25 + Math.random() * 0.5), ty: H * (0.5 + Math.random() * 0.15), t: 0, type: 'H' });
+        }
+    }
     var c = Context;
     for (var i = capsules.length - 1; i >= 0; i--){
         var p = capsules[i];
@@ -2071,7 +2082,7 @@ function capsuleUpdate(){
         c.lineTo(cw / 2, ch / 2 - cw / 2); c.arc(0, ch / 2 - cw / 2, cw / 2, 0, Math.PI); c.closePath(); c.fill();
         c.strokeStyle = 'rgba(220,255,240,0.9)'; c.lineWidth = 2; c.stroke();
         c.fillStyle = CC[4]; c.font = 'bold ' + Math.round(s * 0.7) + 'px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText(p.type == 'W' ? WEAPON_LETTER[p.weapon] : (p.type == 'L' ? '+' : p.type), 0, 1);
+        c.fillText(p.type == 'W' ? WEAPON_LETTER[p.weapon] : (p.type == 'L' ? '+' : (p.type == 'H' ? '♥' : p.type)), 0, 1);
         c.restore();
         c.save(); c.globalCompositeOperation = 'lighter';
         c.strokeStyle = CC[5]; c.lineWidth = 2;
@@ -2096,6 +2107,12 @@ function capsuleUpdate(){
                 gdSayWeapon(nw);   //관제: 어떤 무기를 장착했는지 말함
                 if (!gdStory.aimTip){ gdStory.aimTip = true; gdSayAimTip(); }   //처음 무기를 먹었을 때만: 조준 안내
                 burst(x, y, '150,220,255', 24);
+            } else if (p.type == 'H'){
+                //체력 회복 아이템: 체력 1칸 회복 (최대 칸까지)
+                player_life = Math.min(ini_player_life, player_life + 1);
+                powerText = { until: gameTime + 70, text: 'ENERGY +1' };
+                popText.push({ x: x, y: y - 40, text: 'ENERGY +1', t: 0, col: '#ff6b7d' });
+                burst(x, y, '255,90,110', 26); burst(x, y, '255,220,225', 12);
             } else if (p.type == 'L'){
                 //부활 아이템 (아주 드물게): 부활 횟수 +1
                 player_cnt = parseInt(player_cnt) + 1;
@@ -4076,7 +4093,7 @@ function game_init(){
     window.__lastVoice = null; gdCap.text = '';   //새 게임: 직전 대사 기록 지움
     gdStory = { lv: 0, melee: false, jets: false, b1: 0, b2: 0, life: 99, score: 0 }; gdSayLast = {};
     //새 게임: 파워/캡슐/레일건 탄 초기화
-    powerLevel = mechaBasePower(); gunLevel = 0; gunShots = []; mgAcc = {}; capsules = []; railShots = []; nextCapsule = 700; nextReviveItem = 0; stage2ReviveDropped = false; aimX = null;
+    powerLevel = mechaBasePower(); gunLevel = 0; gunShots = []; mgAcc = {}; capsules = []; railShots = []; nextCapsule = 700; nextReviveItem = 0; nextHealItem = 0; stage2ReviveDropped = false; aimX = null;
     swordLevel = 0; slashes = []; sparks = []; popText = []; nextCharge = 1500;
     eBullets = [];
     //(다시 하기 버그 수정) gameTime 이 0 부터 다시 시작하므로, 지난 판 시간 기록이 남아 있으면
@@ -4264,6 +4281,7 @@ function player_init(){
     pmovey = 0;
     Pspeed = ini_Pspeed;
     before_pspeed = 10;
+    ini_player_life = (mNum == 2) ? 5 : 6;   //남성형은 공격력이 강한 만큼 체력(에너지)도 1칸 더 (여성형 5칸, 남성형 6칸)
     player_life = ini_player_life;
     playerImage = player;
     playerSword_Image = noneImage;
@@ -6530,6 +6548,7 @@ function player_energe(){
     for(var i = 1;i<=shown;i++){
         penerge_bar += '■';
     }
+    for(var i2 = shown + 1;i2<=ini_player_life;i2++){ penerge_bar += '□'; }   //빈 칸도 보여서 최대 체력(여성형 5칸, 남성형 6칸)이 한눈에 보이게
     if (player_life > ini_player_life) penerge_bar += '+' + (player_life - ini_player_life);
 
     return penerge_bar;
@@ -8960,7 +8979,7 @@ function gdNextStage(){
     shakeUntil = 0; playerInvulUntil = 0; dashInvulUntil = 0; gearFlashUntil = 0; camShotUntil = 600; camKick = 0;
     lastAutoFire = -999; lastRailShot = -99; lastWeaponFire = -99; lastSlash = -99; lastDirTap = { code: null, t: -99 }; lastGun = -99;
     dash = null; dashGhosts = []; playerLunge = null; playerKnock = null;
-    nextCharge = 1500; nextCapsule = 700; nextJetWave = 0; nextMinor = 0; nextTank = 0; nextSentry = 0; nextReviveItem = 0;
+    nextCharge = 1500; nextCapsule = 700; nextJetWave = 0; nextMinor = 0; nextTank = 0; nextSentry = 0; nextReviveItem = 0; nextHealItem = 0;
     if (window.GDCity && GDCity.resetFactory) GDCity.resetFactory();
     gdStory.b1 = 0; gdStory.b2 = 0; gdStory.lv = 0;
     window.__gdLaunchSnd = false;
