@@ -1067,13 +1067,15 @@ var playerKnock = null;    //칼 부딪힘 때 살짝 밀려남
 
 //칼끼리 부딪힘: 금속 소리 + 큰 불꽃 + 서로 튕겨남 (나는 피해 없음, 적은 약간 피해 후 물러남)
 function gdClash(e){
-    gdSay('clash', '칼을 받아냈다!', '칼이 부딪혔어!', 25000);
+    var healed = player_life < ini_player_life;   //칼끼리 부딪혀 깡! 하면 체력 1칸 회복 (최대 칸까지)
+    if (healed) gdSay('clashheal', '', '', 12000); else gdSay('clash', '칼을 받아냈다!', '칼이 부딪혔어!', 25000);
     var ec = enemyCenter(e), pc = playerCenter(); if (!ec) return;
     var mx = (ec.x + pc.x) / 2, my = (ec.y + pc.y) / 2 - 20;
     try { if (GDAudio.clang) GDAudio.clang(); } catch (err) {}
     burst(mx, my, '255,245,210', 34); burst(mx, my, '150,230,255', 18);
     clashFx.push({ x: mx, y: my, t: 0 });
     popText.push({ x: mx, y: my - 40, text: 'CLASH!', t: 0, col: '#ffffff' });
+    if (healed){ player_life++; popText.push({ x: pc.x, y: pc.y - 70, text: '체력 +1', t: 0, col: '#ff6b7d' }); burst(pc.x, pc.y, '255,90,110', 16); }
     shakeUntil = gameTime + 10;
     camKick = Math.max(camKick, 0.1);
     damageEnemy(e, 2);
@@ -1930,6 +1932,7 @@ var powerText = { until: 0, text: '' };
 //무기 아이템 글자/이름: 1 레일건, 2 레이저, 3 폭열탄, 4 이온포, 5 미사일
 var WEAPON_LETTER = { 1: 'R', 2: 'L', 3: 'B', 4: 'I', 5: 'M' }, WEAPON_NAME = { 1: '레일건', 2: '레이저', 3: '폭열탄', 4: '이온포', 5: '미사일' };
 var nextWeaponItem = 0, lastWeaponDrop = 0, nextReviveItem = 0, stage2ReviveDropped = false, nextHealItem = 0;
+var HEAL_ITEM_ON = false;   //체력 회복 아이템은 일단 끔 (대신 칼끼리 부딪히면 체력 1칸 회복). 다시 켜려면 true
 var CAP_COL = {
     E: ['rgba(160,255,200,0.9)', 'rgba(60,255,160,0)', '#1d6b4c', '#7dffc4', '#05301f', 'rgba(120,255,190,0.8)'],
     S: ['rgba(210,170,255,0.9)', 'rgba(150,90,255,0)', '#3b1d6b', '#c9a6ff', '#1d0b3a', 'rgba(200,160,255,0.85)'],
@@ -2049,7 +2052,7 @@ function capsuleUpdate(){
     if (!nextHealItem) nextHealItem = gameTime + 1000 + Math.floor(Math.random() * 500);
     if (gameTime > nextHealItem){
         nextHealItem = gameTime + 1100 + Math.floor(Math.random() * 500);
-        if (player_life < ini_player_life && !capsules.some(function(q){ return q.type == 'H'; })){
+        if (HEAL_ITEM_ON && player_life < ini_player_life && !capsules.some(function(q){ return q.type == 'H'; })){
             var hh = aimHome();
             capsules.push({ x: hh.x, y: hh.y, tx: W * (0.25 + Math.random() * 0.5), ty: H * (0.5 + Math.random() * 0.15), t: 0, type: 'H' });
         }
@@ -2559,7 +2562,7 @@ var GD_OPS = {
     pup: '출력 상승 확인! 기체가 가벼워졌습니다!', pmax: '최대 출력입니다! 전부 쓸어버리세요!',
     sword: '검 출력 강화! 더 깊이 베어집니다!', melee: '근접전입니다! 검을 사용하세요!',
     jet: '경고! 전투기 편대가 접근합니다!', intercept: '미사일 요격 성공! 좋습니다!',
-    clash: '칼날 충돌! 밀리면 안 됩니다!', parry: '막아냈습니다! 지금 반격하세요!',
+    clash: '칼날 충돌! 밀리면 안 됩니다!', clashheal: '검이 맞부딪쳤어요! 체력이 회복돼요!', parry: '막아냈습니다! 지금 반격하세요!',
     lock: '폭열탄 부착! 곧 폭발합니다!', dash: '회피 성공! 아슬아슬했습니다!',
     lv: '적 전력 증가! 집중하세요!', boss1: '보스 격파 확인! 적 수송함이 앞으로 도주합니다!',
     boss2: '두 번째 보스 격파! 조금만 더 버티세요!', crit: '위험합니다! 기체 손상이 심각합니다!',
@@ -2570,6 +2573,7 @@ var GD_OPS = {
     tip_dodge: '회피는 같은 방향으로 두 번 빠르게 미세요!',
     tip_sword: '적이 가까이 오면 좌우로 밀어 검으로 베세요!',
     tip_parry: '적이 칼을 들 때 먼저 베면 받아칠 수 있습니다!',
+    tip_clash: '적과 검을 맞부딪치면 체력이 회복돼요!',
     tip_weapon: '특수 무기 아이템을 먹으면 무기가 변경됩니다!',
     tip_capsule: '에너지 캡슐을 먹으면 출력이 올라갑니다!',
     tip_missile: '적 미사일은 공격으로 요격할 수 있습니다!',
@@ -2579,7 +2583,7 @@ var GD_OPS = {
     tip_aim: '손을 떼면! 타겟이 중앙 원거리로 수렴합니다!',   //처음 무기 아이템을 먹었을 때 한 번
     revive: '부활 아이템 확보! 예비 기체가 추가됩니다!'
 };
-var GD_TIPS = [IS_PC_CONTROL ? 'tip_move_pc' : 'tip_move', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_weapon', 'tip_capsule', 'tip_missile'];   //윈도우 PC 는 스페이스 키 발사 안내
+var GD_TIPS = [IS_PC_CONTROL ? 'tip_move_pc' : 'tip_move', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_clash', 'tip_weapon', 'tip_capsule', 'tip_missile'];   //윈도우 PC 는 스페이스 키 발사 안내
 function gdSay(key, maleText, femText, cool){
     if (ls_VColor != 'yellow' || status != 2) return;
     var now = Date.now(), base = key.replace(/[0-9]+$/, '');
@@ -2608,8 +2612,8 @@ function gdSay(key, maleText, femText, cool){
         window.__voiceBusyUntil = now + d * 1000 + 150; window.__voiceBusyBy = 'op';
     }
 }
-var GD_SAY_KEYS = ['pup', 'pmax', 'sword', 'melee', 'jet', 'intercept', 'clash', 'parry', 'lock', 'dash', 'lv', 'boss1', 'boss2', 'crit', 'score',
-    'tip_move', 'tip_move_pc', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_weapon', 'tip_capsule', 'tip_missile', 'mission', 'wrail', 'wlaser', 'wbomb', 'wion', 'wmissile', 'tip_aim', 'revive'];
+var GD_SAY_KEYS = ['pup', 'pmax', 'sword', 'melee', 'jet', 'intercept', 'clash', 'clashheal', 'parry', 'lock', 'dash', 'lv', 'boss1', 'boss2', 'crit', 'score',
+    'tip_move', 'tip_move_pc', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_clash', 'tip_weapon', 'tip_capsule', 'tip_missile', 'mission', 'wrail', 'wlaser', 'wbomb', 'wion', 'wmissile', 'tip_aim', 'revive'];
 //무기 아이템을 먹으면 관제가 장착한 무기를 알려줌 (다른 대사 대기/쿨타임과 상관없이 바로)
 var WEAPON_SAY = { 1: 'wrail', 2: 'wlaser', 3: 'wbomb', 4: 'wion', 5: 'wmissile' };
 function gdSayWeapon(w){
