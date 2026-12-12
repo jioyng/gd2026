@@ -554,6 +554,9 @@ function gdEnemySfx(kind){
 //////////////////합성 효과음: 스테이지01 모함의 거대한 엔진음·빔 충전음, 최종 보스의 알 수 없는 기계음 (공용 오디오 장치에서 직접 만들어 냄)
 var gdSyn = (function(){
     var noiseBuf = null, hum = null, HUM_F = [36, 36.7, 54.5, 73];
+    //(소리 깨짐·지저분함 방지) 레이저빔 충전·발사 동안은 모함 엔진 웅웅 소리를 잠깐 줄여 겹침을 피함
+    var humDuckUntil = 0, humDuckAmt = 1;
+    function duckHum(ctx, sec, amt){ try { humDuckUntil = ctx.currentTime + (sec || 1.2); humDuckAmt = amt == null ? 0.45 : amt; } catch (err) {} }
     //(소리 깨짐 방지) 합성 효과음은 모두 전용 통로를 거침: 전체 음량을 낮추고 → 부드러운 압축기로 큰 소리만 눌러 주고 → 귀에 안 들리는 초저음(울림 쪽은 저음 전체)을 걸러 냄
     //  (예전엔 빔·전류·굉음이 겹치면 합이 너무 커지고, 초저음이 울림 장치로 그대로 들어가 마지막 리미터가 찌그러지며 소리가 깨졌음)
     var SYN = null;
@@ -643,8 +646,8 @@ var gdSyn = (function(){
         //매 프레임 부름: level 0..1 (0 이면 서서히 꺼짐), pitch 1 = 보통 (빠르게 날아갈 땐 높게)
         shipHum: function(level, pitch){
             if (!hum){ if (level <= 0.001) return; hum = humStart(); if (!hum) return; }
-            var t = hum.ctx.currentTime, p = pitch || 1;
-            hum.g.gain.setTargetAtTime(Math.max(0.0001, level * 0.5), t, 0.3);   //(소리 깨짐 방지) 예전 1.0
+            var t = hum.ctx.currentTime, p = pitch || 1, duck = (t < humDuckUntil) ? humDuckAmt : 1;
+            hum.g.gain.setTargetAtTime(Math.max(0.0001, level * 0.5 * duck), t, 0.3);   //(소리 깨짐 방지) 예전 1.0, (지저분함 방지) 빔 소리와 겹칠 땐 더 줄임
             for (var i = 0; i < hum.oscs.length; i++) hum.oscs[i].frequency.setTargetAtTime(HUM_F[i] * p, t, 0.5);
             hum.subs[0].frequency.setTargetAtTime(HUM_F[0] / 2 * p, t, 0.5); hum.subs[1].frequency.setTargetAtTime(HUM_F[0] * p, t, 0.5);
             hum.lp.frequency.setTargetAtTime(150 + 300 * level * p, t, 0.3);
@@ -674,9 +677,10 @@ var gdSyn = (function(){
             var e = E(); if (!e) return; var ctx = e.ctx, t = ctx.currentTime + 0.02, D = Math.max(0.6, dur || 2), end = t + D, VV = (vol || 1) * 0.55;
             var g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(VV * 0.7, t + Math.min(0.25, D * 0.3)); g.gain.linearRampToValueAtTime(VV, end - 0.15); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.35);
             g.connect(e.out); if (e.rev){ var rs = ctx.createGain(); rs.gain.value = 0.5; g.connect(rs); rs.connect(e.rev); }
-            //전기 떨림: 소리 크기를 빠르게 흔듦 (지이잉)
-            var trem = ctx.createGain(); trem.gain.value = 0.75; trem.connect(g);
-            var tl = ctx.createOscillator(); tl.type = 'sine'; tl.frequency.setValueAtTime(sizzle ? 26 : 20, t); tl.frequency.linearRampToValueAtTime(sizzle ? 38 : 30, end); var tg = ctx.createGain(); tg.gain.value = 0.25; tl.connect(tg); tg.connect(trem.gain);
+            //전기 떨림: 소리 크기를 느리게, 살짝만 흔듦 (지지직이 아니라 "웅~" 하고 고르게 울리는 진동)
+            //  (예전엔 20~38Hz로 빠르고 깊게 흔들었는데, 이 속도의 떨림은 귀에 "버즈/지직"하는 잡음처럼 들렸음 -> 느리고 얕게)
+            var trem = ctx.createGain(); trem.gain.value = 0.9; trem.connect(g);
+            var tl = ctx.createOscillator(); tl.type = 'sine'; tl.frequency.setValueAtTime(sizzle ? 6.5 : 4.5, t); tl.frequency.linearRampToValueAtTime(sizzle ? 9 : 6, end); var tg = ctx.createGain(); tg.gain.value = 0.1; tl.connect(tg); tg.connect(trem.gain);
             //부드러운 필터 (천천히 열리며 밝아짐)
             var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 4; lp.frequency.setValueAtTime(500, t); lp.frequency.exponentialRampToValueAtTime(sizzle ? 1800 : 1400, end); lp.connect(trem);
             var sw = ctx.createOscillator(), swg = ctx.createGain(); sw.frequency.value = 0.7; swg.gain.value = 180; sw.connect(swg); swg.connect(lp.frequency);   //느린 출렁임
@@ -750,6 +754,7 @@ var gdSyn = (function(){
         //빔 충전 (세련되게): 맑은 음들이 겹쳐 점점 높아지는 '휘이이잉~' + 점점 빨라지는 부드러운 맥동 + 반짝이는 고음 입자 + 바닥에서 차오르는 저음, 다 차면 맑은 '팅' (잡음 없음)
         charge: function(dur, big, giant){   //giant: 거대 광선(파동포·섬멸포) - 더 낮고 깊게
             var e = E(); if (!e) return; var ctx = e.ctx, t = ctx.currentTime + 0.01, D = Math.max(0.4, dur || 1), end = t + D, v = giant ? 0.75 : (big ? 0.6 : 0.35), srcs = [];
+            duckHum(ctx, D + 1.6, 0.45);   //(지저분함 방지) 충전 중엔 모함 엔진 소리를 줄임
             var g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * 0.35, t + D * 0.3); g.gain.exponentialRampToValueAtTime(v, end - 0.03); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.12); g.connect(e.out);
             if (e.rev){ var rs = ctx.createGain(); rs.gain.value = 0.55; g.connect(rs); rs.connect(e.rev); }
             var f0 = giant ? 90 : (big ? 120 : 180), f1 = giant ? 720 : (big ? 960 : 1300);
@@ -784,6 +789,7 @@ var gdSyn = (function(){
         //빔 발사 (세련되게): 맑게 '쮸우웅' 떨어지는 발사음 + 깊은 저음 충격 + 쏘는 동안 매끈하게 이어지는 광선음(살짝 어긋난 음들이 천천히 흔들리는 울림) + 은은한 전기 진동, 잡음 없이
         fire: function(dur, wave){
             var e = E(); if (!e) return; var ctx = e.ctx, t = ctx.currentTime + 0.01, L = Math.max(0.4, dur || 1), end = t + L, v = wave ? 0.9 : 0.75, srcs = [];
+            duckHum(ctx, L + 1, 0.4);   //(지저분함 방지) 발사 중엔 모함 엔진 소리를 줄임
             var bus2 = ctx.createGain(); bus2.gain.value = 1; bus2.connect(e.out);
             if (e.rev){ var rs = ctx.createGain(); rs.gain.value = 0.8; bus2.connect(rs); rs.connect(e.rev); }
             //1) 발사 순간: 높은 곳에서 아래로 빠르게 떨어지는 맑은 음 (FM)
@@ -839,6 +845,29 @@ var gdSyn = (function(){
             //묵직한 엔진 몸통 (폰에서도 들리는 110~220Hz 배음 포함)
             var blp = ctx.createBiquadFilter(); blp.type = 'lowpass'; blp.frequency.value = 500; blp.Q.value = 2; blp.connect(tr);
             [[55, 'sawtooth', 0.35], [55.4, 'sawtooth', 0.35], [110, 'triangle', 0.3]].forEach(function(q){ var o = ctx.createOscillator(), og = ctx.createGain(); o.type = q[1]; o.frequency.setValueAtTime(q[0], t); o.frequency.exponentialRampToValueAtTime(q[0] * 1.3, pk); og.gain.value = q[2]; o.connect(og); og.connect(blp); srcs.push(o); });
+            srcs.forEach(function(s){ s.start(t); s.stop(end + 0.05); });
+        },
+        //모함이 멀리 날아가 사라질 때: 터빈이 힘차게 가속하며 "위이이이잉~" 높아졌다가 멀어지며 낮고 작아짐 (떠나는 엔진 굉음)
+        engineOut: function(dur){
+            var e = E(); if (!e) return; var ctx = e.ctx, t = ctx.currentTime + 0.02, D = Math.max(1.5, dur || 3.5), pk = t + D * 0.25, end = t + D + 0.6, srcs = [];
+            var g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.75, pk); g.gain.exponentialRampToValueAtTime(0.5, t + D * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, end);
+            g.connect(e.out); if (e.rev){ var rs = ctx.createGain(); rs.gain.value = 0.65; g.connect(rs); rs.connect(e.rev); }
+            var tr = ctx.createGain(); tr.gain.value = 0.85; tr.connect(g);
+            var am = ctx.createOscillator(), amg = ctx.createGain(); am.frequency.value = 7.5; amg.gain.value = 0.12; am.connect(amg); amg.connect(tr.gain); srcs.push(am);
+            //터빈 가속음: 확 올라갔다가 멀어지며 낮고 흐려짐
+            var tbp = ctx.createBiquadFilter(); tbp.type = 'bandpass'; tbp.Q.value = 1.4; tbp.frequency.setValueAtTime(420, t); tbp.frequency.exponentialRampToValueAtTime(1000, pk); tbp.frequency.exponentialRampToValueAtTime(260, end); tbp.connect(tr);
+            [[1, 'sawtooth', 0.22], [1.007, 'sawtooth', 0.22], [1.5, 'triangle', 0.3], [2.01, 'sine', 0.18]].forEach(function(q){
+                var o = ctx.createOscillator(), og = ctx.createGain(); o.type = q[1]; o.frequency.setValueAtTime(220 * q[0], t); o.frequency.exponentialRampToValueAtTime(360 * q[0], pk); o.frequency.exponentialRampToValueAtTime(130 * q[0], end);
+                og.gain.value = q[2]; o.connect(og); og.connect(tbp); srcs.push(o);
+            });
+            //멀어지는 제트 바람
+            var ns = ctx.createBufferSource(); ns.buffer = noise(ctx); ns.loop = true;
+            var nbp = ctx.createBiquadFilter(); nbp.type = 'bandpass'; nbp.Q.value = 0.7; nbp.frequency.setValueAtTime(380, t); nbp.frequency.exponentialRampToValueAtTime(1150, pk); nbp.frequency.exponentialRampToValueAtTime(250, end);
+            var nlp = ctx.createBiquadFilter(); nlp.type = 'lowpass'; nlp.frequency.setValueAtTime(2200, t); nlp.frequency.exponentialRampToValueAtTime(700, end);
+            var ng = ctx.createGain(); ng.gain.value = 0.5; ns.connect(nbp); nbp.connect(nlp); nlp.connect(ng); ng.connect(tr); srcs.push(ns);
+            //묵직한 엔진 몸통: 가속 후 작아지며 사라짐
+            var blp = ctx.createBiquadFilter(); blp.type = 'lowpass'; blp.frequency.value = 500; blp.Q.value = 2; blp.connect(tr);
+            [[58, 'sawtooth', 0.35], [58.4, 'sawtooth', 0.35], [116, 'triangle', 0.3]].forEach(function(q){ var o = ctx.createOscillator(), og = ctx.createGain(); o.type = q[1]; o.frequency.setValueAtTime(q[0], t); o.frequency.exponentialRampToValueAtTime(q[0] * 1.35, pk); o.frequency.exponentialRampToValueAtTime(q[0] * 0.55, end); og.gain.value = q[2]; o.connect(og); og.connect(blp); srcs.push(o); });
             srcs.forEach(function(s){ s.start(t); s.stop(end + 0.05); });
         },
         //최종 보스 기계음: 'appear' = 낮게 으르렁 + 관절 윙~ + 알 수 없는 기계 말소리, 'attack' = 짧은 기계 말소리
@@ -9072,7 +9101,8 @@ function foeShipUpdate(){
     else if (f.dying) gdSyn.shipHum(Math.max(0, 0.6 * (1 - f.dying / 120)), 0.8);
     else if (f.phase == "in" && f.pt == 0){ gdSyn.engineIn(FOE_IN / gameFrame); gdSyn.shipHum(0.2, 0.9);   /*(소리 깨짐 방지) 지나가는 소리는 빼고 새 엔진음만*/ }   //뒤에서 나타날 때 거대한 비행체가 지나가는 소리
     else if (f.phase == "in") gdSyn.shipHum(0.2 + 0.8 * Math.pow(Math.min(1, f.pt / FOE_IN), 2), 0.9 + 0.15 * Math.min(1, f.pt / FOE_IN));
-    else if (f.phase == "out") gdSyn.shipHum(1 - 0.8 * Math.min(1, f.pt / FOE_OUT), 1.05 + 0.35 * Math.min(1, f.pt / FOE_OUT));
+    else if (f.phase == "out" && f.pt == 0){ gdSyn.engineOut(FOE_OUT / gameFrame); gdSyn.shipHum(0.5, 1.05); }   //멀리 날아가 사라질 때 거대한 엔진이 가속하며 멀어지는 굉음
+    else if (f.phase == "out") gdSyn.shipHum(Math.max(0, 0.5 - 0.5 * Math.min(1, f.pt / FOE_OUT)), 1.05 + 0.35 * Math.min(1, f.pt / FOE_OUT));
     else if (f.phase == "hold") gdSyn.shipHum(0.4, 1);
     else gdSyn.shipHum(0);
     gdEnsureListed(f.e, f.dying);   //(안전) 적 목록에서 빠져 있으면 다시 넣음 -> 항상 맞을 수 있게
@@ -9095,8 +9125,8 @@ function foeShipUpdate(){
             try { alam_sound.currentTime = 0; alam_sound.play(); setTimeout(function(){ try { alam_sound.pause(); } catch (e2) {} }, 900); } catch (err) {}
         }
     }
-    if (f.phase == 'in'){ var k = f.pt / FOE_IN, e = 1 - Math.pow(1 - k, 3); f.x = vx + (fx - vx) * e; f.y = vy + (fy - vy) * e; f.s = 20 + (fs - 20) * e * e; }
-    else if (f.phase == 'out'){ var k2 = f.pt / FOE_OUT, e2 = k2 * k2; f.x = fx + (vx - fx) * e2 + Math.sin(f.pt * 0.06) * W * 0.18 * (1 - e2);   /*좌우로 크게 흔들며 날아감*/ f.y = fy + (vy - fy) * e2; f.s = fs + (16 - fs) * Math.sqrt(k2); if (k2 > 0.8) alpha = (1 - k2) / 0.2; }
+    if (f.phase == 'in'){ var k = f.pt / FOE_IN, e = 1 - Math.pow(1 - k, 3); f.x = vx + (fx - vx) * e; f.y = vy + (fy - vy) * e; f.s = 20 + (fs - 20) * e * e; if (k < 0.12) alpha = k / 0.12; }   //(또 다른 전함처럼 보이지 않게) 돌아올 때도 서서히 떠오르게
+    else if (f.phase == 'out'){ var k2 = f.pt / FOE_OUT, e2 = k2 * k2; f.x = fx + (vx - fx) * e2 + Math.sin(f.pt * 0.06) * W * 0.18 * (1 - e2);   /*좌우로 크게 흔들며 날아감*/ f.y = fy + (vy - fy) * e2; f.s = fs + (16 - fs) * Math.sqrt(k2); if (k2 > 0.55) alpha = Math.max(0, (1 - k2) / 0.45); }   //(다 사라지지 않은 채 보이던 문제) 더 일찍, 더 오래 서서히 사라지게
     else if (f.phase == 'away'){ f.x = vx; f.y = vy; f.s = 10; }
     else { f.x = fx; f.y = fy; f.s = fs; }
     //격침 연출: 여기저기 연쇄 폭발 후 사라짐
