@@ -12193,24 +12193,7 @@ function drawScreen(){
     Context.font = '100px Arial';
 
     //console.log("gameScore/1000",parseInt(gameScore/1000))
-    //플레이어 갯수(보너스)(10000점마다 1개씩 증가)
-    //bonus_cnt = Math.floor(gameScore/1000);
-    if (gameScore >= 20000 &&  bonus_cnt == Math.floor(gameScore/20000)){   //점수 보너스 부활: 2만 점마다 +1 (예전 1만 점)
-
-        //if (gameScore%1000 == 0){
-
-            if (player_cnt > 0){
-                bonus_sound.play();
-
-                bonus_cnt = bonus_cnt + 1;
-                //alert(bonus_cnt)
-
-            }
-
-            player_cnt =  player_cnt + 1;
-            //player_cnt =  player_cnt + bonus_cnt;  
-       // }
-    }
+    //(점수 기반 부활 보너스 제거: 사용자 요청)
 
     //게임상태정보표시
     //game_status();
