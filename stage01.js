@@ -556,11 +556,12 @@ var gdSyn = (function(){
     var noiseBuf = null, hum = null, HUM_F = [36, 36.7, 54.5, 73];
     //(소리 깨짐·지저분함 방지) 레이저빔 충전·발사 동안은 모함 엔진 웅웅 소리를 잠깐 줄여 겹침을 피함
     var humDuckUntil = 0, humDuckAmt = 1;
-    function duckHum(ctx, sec, amt){ try { humDuckUntil = ctx.currentTime + (sec || 1.2); humDuckAmt = amt == null ? 0.45 : amt; } catch (err) {} }
+    function duckHum(ctx, sec, amt){ if (OFF) return; try { humDuckUntil = ctx.currentTime + (sec || 1.2); humDuckAmt = amt == null ? 0.45 : amt; } catch (err) {} }
     //(소리 깨짐 방지) 합성 효과음은 모두 전용 통로를 거침: 전체 음량을 낮추고 → 부드러운 압축기로 큰 소리만 눌러 주고 → 귀에 안 들리는 초저음(울림 쪽은 저음 전체)을 걸러 냄
     //  (예전엔 빔·전류·굉음이 겹치면 합이 너무 커지고, 초저음이 울림 장치로 그대로 들어가 마지막 리미터가 찌그러지며 소리가 깨졌음)
-    var SYN = null;
+    var SYN = null, OFF = null;   //OFF: 미리 녹음하는 동안 쓰는 오프라인 장치 (아래 PRE 참고)
     function E(){
+        if (OFF) return OFF;
         try {
             var e = window.GDAudio && GDAudio._sfx && GDAudio._sfx(); if (!e) return null;
             if (!SYN || SYN.ctx !== e.ctx){
@@ -642,7 +643,7 @@ var gdSyn = (function(){
         ns.start(t); o.start(t); ns.stop(t + dur + 0.05); o.stop(t + dur + 0.05);
     }
     var lastMech = 0;
-    return {
+    var API = {
         //매 프레임 부름: level 0..1 (0 이면 서서히 꺼짐), pitch 1 = 보통 (빠르게 날아갈 땐 높게)
         shipHum: function(level, pitch){
             if (!hum){ if (level <= 0.001) return; hum = humStart(); if (!hum) return; }
@@ -890,6 +891,63 @@ var gdSyn = (function(){
             }
         }
     };
+    //(소리 깨짐 방지) 빔 충전·발사·전기·엔진음은 발진기·필터 수십 개를 실시간으로 돌려 만들어서, 겹치는 순간 오디오 처리가 실시간을 못 따라가 소리가 깨졌음
+    //  -> 같은 소리를 처음 한 번만 미리 녹음(오프라인 렌더링)해 두고, 이후엔 녹음된 소리 하나만 재생 (소리는 똑같고 부하는 거의 없음)
+    //  녹음본은 2채널: 0번 = 원음, 1번 = 울림(리버브)으로 보내는 몫
+    var LIVE = {}, PRE = {}, PRE_N = 0;
+    var PRE_LEN = {
+        charge: function(d){ return Math.max(0.4, d || 1) + 0.8; },
+        fire: function(d){ return Math.max(0.4, d || 1) + 1.05; },
+        electric: function(d){ return Math.max(0.6, d || 2) + 0.6; },
+        engineIn: function(d){ return Math.max(2, d || 4) + 1.4; },
+        engineOut: function(d){ return Math.max(1.5, d || 3.5) + 0.7; }
+    };
+    var PRE_DUCK = {   //녹음본으로 재생할 때도 원래처럼 모함 엔진 소리를 잠깐 줄임
+        charge: function(ctx, d){ duckHum(ctx, Math.max(0.4, d || 1) + 1.6, 0.45); },
+        fire: function(ctx, d){ duckHum(ctx, Math.max(0.4, d || 1) + 1, 0.4); }
+    };
+    function preKey(name, args){ return name + ':' + Array.prototype.map.call(args, function(a){ return typeof a == 'number' ? a.toFixed(2) : (a === undefined ? 'u' : String(!!a)); }).join(','); }
+    function preRender(name, args){
+        var key = preKey(name, args), c = PRE[key];
+        if (c || OFF) return c || null;
+        var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, real = E();
+        if (!OAC || !real || PRE_N >= 40) return null;
+        c = PRE[key] = { buf: null }; PRE_N++;
+        try {
+            var sr = real.ctx.sampleRate, oc = new OAC(2, Math.ceil(sr * PRE_LEN[name].apply(null, args)), sr);
+            var mg = oc.createChannelMerger(2), dry = oc.createGain(), rev = oc.createGain();
+            dry.connect(mg, 0, 0); rev.connect(mg, 0, 1); mg.connect(oc.destination);
+            OFF = { ctx: oc, out: dry, rev: rev };
+            try { LIVE[name].apply(null, args); } finally { OFF = null; }
+            var done = function(b){ if (b) c.buf = b; else { delete PRE[key]; PRE_N--; } };
+            var p = oc.startRendering();
+            if (p && p.then) p.then(done, function(){ done(null); });
+            else oc.oncomplete = function(ev){ done(ev.renderedBuffer); };
+        } catch (err) { OFF = null; if (PRE[key] === c){ delete PRE[key]; PRE_N--; } return null; }
+        return c;
+    }
+    function prePlay(c){
+        var e = E(); if (!e || !c || !c.buf) return false;
+        try {
+            var ctx = e.ctx, s = ctx.createBufferSource(), sp = ctx.createChannelSplitter(2); s.buffer = c.buf;
+            s.connect(sp); sp.connect(e.out, 0); if (e.rev) sp.connect(e.rev, 1);
+            s.onended = function(){ try { sp.disconnect(); } catch (err) {} };
+            s.start(ctx.currentTime); return true;
+        } catch (err) { return false; }
+    }
+    Object.keys(PRE_LEN).forEach(function(name){
+        LIVE[name] = API[name];
+        API[name] = function(){
+            var args = arguments;
+            if (OFF) return LIVE[name].apply(null, args);   //녹음하는 중(빔 발사음 안의 전기음 등)엔 그대로 합성
+            var c = preRender(name, args);
+            if (c && c.buf && prePlay(c)){ var e = E(); if (e && PRE_DUCK[name]) PRE_DUCK[name](e.ctx, args[0]); return; }
+            return LIVE[name].apply(null, args);   //아직 녹음이 안 끝났으면 이번 한 번만 실시간 합성
+        };
+    });
+    //보스가 나오기 전에 미리 녹음해 둠 (첫 빔부터 가볍게)
+    API.prewarm = function(name, args){ try { if (PRE_LEN[name]) preRender(name, args); } catch (err) {} };
+    return API;
 })();
 //적 한 기가 쏘기: 레벨에 따라 고를 수 있는 패턴이 늘어남
 function gdEnemyFire(e){
@@ -8775,7 +8833,7 @@ function drawWarship(c, x, y, s, roll, t, alpha, foe){
 function warshipUpdate(){
     if (gdStage < 2 && enemy_boss_01_status == 2) warshipStart('b1');
     //두 번째 분대장 보스를 쓰러뜨리면 (아군 전함 대신) 적 전함이 도로 끝에서 나타나 마지막 결전
-    if (enemy_boss_02_status == 2 && !warshipDone.b2){ warshipDone.b2 = true; foeShipAt = gameTime + (gdStage >= 2 ? 90 : 300); }
+    if (enemy_boss_02_status == 2 && !warshipDone.b2){ warshipDone.b2 = true; foeShipAt = gameTime + (gdStage >= 2 ? 90 : 300); foeSoundPrewarm(); }
     if (foeShipAt && gameTime >= foeShipAt && status == 2 && !warship){ foeShipAt = 0; foeShipStart(); }   //(똑같이 생긴 전함이 겹쳐 보이던 문제) 도주 연출(warship)이 아직 안 끝났으면 실제 중간보스는 그 뒤에 등장
     foeShipUpdate();
     finalBossUpdate();   //최종 보스 (수송함 격침 뒤)
@@ -8822,7 +8880,18 @@ function foeMakeEnemy(type){
     enemy_array[slot] = e;
     return e;
 }
+//(소리 깨짐 방지) 중간보스의 엔진음·빔 충전/발사음·전기음을 등장 전에 미리 녹음해 둠 (실제 호출과 같은 값으로)
+function foeSoundPrewarm(){
+    try {
+        var gf = gameFrame, tn = gdStage == 2 ? 0.88 : (gdStage == 3 ? 1.12 : (gdStage >= 4 ? 0.78 : 1));
+        if (gdStage < 2){ gdSyn.prewarm('engineIn', [FOE_IN / gf]); gdSyn.prewarm('engineOut', [FOE_OUT / gf]); }
+        [[100, 42, false], [150, 60, true]].forEach(function(q){   //대공 레이저(충전 100·발사 42), 파동포(150·60)
+            gdSyn.prewarm('charge', [q[0] / gf, true, q[2], tn]); gdSyn.prewarm('electric', [q[0] / gf, 0.75, true, tn]); gdSyn.prewarm('fire', [q[1] / gf, q[2], tn]);
+        });
+    } catch (err) {}
+}
 function foeShipStart(){
+    foeSoundPrewarm();
     if (gdStage >= 2){ gdFactoryFusionStart(); return; }
     var e = foeMakeEnemy(9); if (!e) return;
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight;
