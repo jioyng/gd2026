@@ -4404,6 +4404,13 @@ function gameStart(as_keycode) {
     //진행 상태
     status = 2;
     if (startCentipedePreview || startFinalBossPreview){ warshipDone.b2 = true; gdFactoryFusionStart(); }
+    //(테스트 바로 진입) ?boss=s1mid : 스테이지 01 분대장 보스 둘을 쓰러뜨린 것처럼 하고 바로 중간보스(적 수송함) 등장
+    try {
+        if (gdStage < 2 && new URLSearchParams(window.location.search).get('boss') === 's1mid'){
+            enemy_boss_01_status = 2; enemy_boss_02_status = 2; warshipDone.b1 = true; warshipDone.b2 = true;
+            foeShipAt = gameTime + 90; foeSoundPrewarm();
+        }
+    } catch (e) {}
 
     //타이머 초기화
     clearInterval(Timer_Id);
