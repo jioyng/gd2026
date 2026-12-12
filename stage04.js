@@ -506,7 +506,7 @@
     function bossStart(){
         var e=foeMakeEnemy(24);if(!e)return;K.clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
         var v=NV();
-        boss={e:e,t:0,life:1440,maxLife:1440,x:v.gx,y:v.gy+v.gr*.5,scale:.12,s:H()*.24,s0:H()*.24,tx:W()*.5,cd:96,atk:null,at:0,hit:0,dying:0,dir:-1,phase:'emerge',rage:false,vx:0,vz:0,z:1,tz:1,mvT:30,speed:0,wp:0,mouth:0,vent:0,turnK:1,turnT:1,bob:0,sway:0};
+        boss={e:e,t:0,life:2880,maxLife:2880,x:v.gx,y:v.gy+v.gr*.5,scale:.12,s:H()*.24,s0:H()*.24,tx:W()*.5,cd:96,atk:null,at:0,hit:0,dying:0,dir:-1,phase:'emerge',rage:false,vx:0,vz:0,z:1,tz:1,mvT:30,speed:0,wp:0,mouth:0,vent:0,turnK:1,turnT:1,bob:0,sway:0};
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=boss.life;
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!!  TYRANT REX',t:0,col:'#ff9a3a'});
         gdCaption(FEM?'폭포 속에서… 기계 티라노사우루스?! 입이 빛나면 그 앞에서 피해!':'폭포를 뚫고 기계 티라노가 나온다…! 입에 불이 모이면 그 줄에서 벗어나라!');
@@ -712,7 +712,7 @@ for(var tj=1;tj<tp.length;tj++){if(segD(pc.x,pc.y,tp[tj-1].x,tp[tj-1].y,tp[tj].x
     }
     function segD(px,py,ax,ay,bx,by){var dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1,k=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/L));return Math.hypot(px-ax-dx*k,py-ay-dy*k);}
     //꼬리 마디 위치: 엉덩이에서 시작해 휘두르는 각도로 뻗고, 끝으로 갈수록 뒤처져 휘어짐
-    function rexTail(b){var root=rexPt([-.3,-.42]),L=b.s*1.4*(b.tailK==null?1:b.tailK),N=12,pts=[{x:root.x,y:root.y,r:b.s*.1}],x=root.x,y=root.y;
+    function rexTail(b){var root=rexPt([-.3,-.42]),L=b.s*1.85*(b.tailK==null?1:b.tailK),N=12,pts=[{x:root.x,y:root.y,r:b.s*.1}],x=root.x,y=root.y;
         for(var i=1;i<=N;i++){var q=i/N,a=b.tailA-b.tailV*.16*q;x+=Math.cos(a)*L/N;y+=Math.sin(a)*L/N*.55+b.s*.004;pts.push({x:x,y:y,r:b.s*(.1*(1-q)+.016)});}
         return pts;}
     function drawTail(c,b){var p=rexTail(b),i;c.save();c.lineCap='round';c.lineJoin='round';
@@ -737,7 +737,7 @@ for(var tj=1;tj<tp.length;tj++){if(segD(pc.x,pc.y,tp[tj-1].x,tp[tj-1].y,tp[tj].x
         c.restore();
         var tip={x:tl.x+Math.cos(ta)*SL*.9,y:tl.y+Math.sin(ta)*SL*.9};c.globalCompositeOperation='lighter';c.drawImage(bulletSprite('190,90,255'),tip.x-b.s*.06,tip.y-b.s*.06,b.s*.12,b.s*.12);   //꼬리 끝 보라빛
         //휘두른 자리의 잔상
-        c.strokeStyle='rgba(255,180,140,.35)';c.lineWidth=b.s*.05;c.beginPath();var rt=p[0];for(var k=0;k<=8;k++){var aa=b.tailA-b.tailV*.1*k/8*3,rr2=b.s*1.4*(b.tailK||1);var qx=rt.x+Math.cos(aa)*rr2,qy=rt.y+Math.sin(aa)*rr2*.55;k?c.lineTo(qx,qy):c.moveTo(qx,qy);}c.stroke();
+        c.strokeStyle='rgba(255,180,140,.35)';c.lineWidth=b.s*.05;c.beginPath();var rt=p[0];for(var k=0;k<=8;k++){var aa=b.tailA-b.tailV*.1*k/8*3,rr2=b.s*1.85*(b.tailK||1);var qx=rt.x+Math.cos(aa)*rr2,qy=rt.y+Math.sin(aa)*rr2*.55;k?c.lineTo(qx,qy):c.moveTo(qx,qy);}c.stroke();
         c.restore();}
     //초음파: 입에서 부채꼴 호가 퍼져 나감. 호 위에 닿으면 피해 (가운데 2칸, 가장자리 1칸)
     function rexWavesTick(b,e,c,pc){
