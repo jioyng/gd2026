@@ -211,10 +211,11 @@
     // ---------- 중간 보스: HEAVY ARSENAL (enemy_type 18) ----------
     var mid=null;
     //미사일 포드 위치 (그림 비율): 왼/오른 어깨, 왼/오른 허리, 무릎
+    var MID_SY=.85;   //(키가 너무 커 보여서) 중간 보스 그림을 세로로만 85%로 (폭은 그대로)
     var MID_PODS=[[.17,.10],[.80,.09],[.24,.40],[.73,.42],[.38,.62]];
     //양손 검: 손 위치(그림 비율), 칼날 길이(몸 높이 대비), 시점(프레임): 점화 -> 조준 고정 -> 1차 X자 베기 -> (화나면) 되베기
-    var MID_HANDS=[[.145,.46],[.895,.48]],BL_LEN=.45,BL_LOCK=40,BL_S1=58,BL_S2=80;
-    function midHand(i){var b=mid,iw=b.s*midImg.naturalWidth/midImg.naturalHeight,q=MID_HANDS[i];return{x:b.x+(b.jx||0)+(q[0]-.5)*iw*b.face,y:b.y+(b.jy||0)+q[1]*b.s};}
+    var MID_HANDS=[[.145,.46],[.895,.48]],BL_LEN=.585,BL_LOCK=40,BL_S1=58,BL_S2=80;   //(실제로 휘두르는 것처럼) 레이저 쌍칼 길이 1.3배 (.45 -> .585)
+    function midHand(i){var b=mid,iw=b.s*midImg.naturalWidth/midImg.naturalHeight,q=MID_HANDS[i];return{x:b.x+(b.jx||0)+(q[0]-.5)*iw*b.face,y:b.y+(b.jy||0)+q[1]*b.s*MID_SY};}
     //p=0: 칼을 위로 치켜듦, p=1: 몸 앞 아래쪽으로 X자로 내려벰
     function bladeAng(b,i,p){var a=-1.25+2.5*p;if(i===1)a=Math.PI-a;if(b.face<0)a=Math.PI-a;return a;}
     function angNorm(x){while(x>Math.PI)x-=Math.PI*2;while(x<-Math.PI)x+=Math.PI*2;return x;}
@@ -230,7 +231,8 @@
         if(b.at===BL_S1||b.at===s2){try{sword_sound.currentTime=0;sword_sound.play();}catch(err){}camKick=Math.max(camKick||0,.5);shakeUntil=Math.max(shakeUntil||0,gameTime+10);}
         B.zone=(b.at>=26&&b.at<BL_S1)||(lv&&b.at>BL_S1+12&&b.at<s2);
         //검으로 막기: 칼날이 휘둘러 오는 순간 플레이어도 검을 휘둘렀으면(최근 약 0.25초) 서로 맞부딪쳐 깡! -> 이번 베기는 피해 없음 + 체력 1칸 회복
-        if(B.sl&&!B.parried&&typeof lastSlash!=='undefined'&&gameTime-lastSlash<20){var pcP=playerCenter(),LP=b.s*BL_LEN,prP=Math.max(playerWidth,playerHeight)*1.2;   //(막기가 잘 안 되던 문제) 반응 시간·판정 범위 넉넉하게
+        var pzs=B.dir>0?26:BL_S1+12,pwin=Math.max(20,b.at-pzs);   //(막기가 잘 안 되던 문제) 붉은 경고가 뜬 뒤에 벤 것은 모두 막기로 인정 (예전엔 휘두르기 직전 약 0.35초 안만)
+        if(B.sl&&!B.parried&&typeof lastSlash!=='undefined'&&gameTime-lastSlash<pwin){var pcP=playerCenter(),LP=b.s*BL_LEN,prP=Math.max(playerWidth,playerHeight)*1.2;   //(막기가 잘 안 되던 문제) 반응 시간·판정 범위 넉넉하게
             for(var iP=0;iP<2;iP++){var hdP=midHand(iP),dxP=pcP.x-hdP.x,dyP=pcP.y-hdP.y,dP=Math.sqrt(dxP*dxP+dyP*dyP);if(dP>LP+prP)continue;
                 var a0P=bladeAng(b,iP,B.pp),spanP=angNorm(bladeAng(b,iP,B.p)-a0P),offP=angNorm(Math.atan2(dyP,dxP)-a0P),tolP=prP/Math.max(dP,1);if(spanP<0){spanP=-spanP;offP=-offP;}
                 if(offP>=-tolP&&offP<=spanP+tolP){B.parried=true;gdClash(e);break;}}}
@@ -263,10 +265,10 @@
         snd(window.alam_sound);setTimeout(function(){try{alam_sound.pause();}catch(e){}},1600);
     }
     function midSize(){var ph=(typeof playerHeight!=="undefined"&&playerHeight>20)?playerHeight:H()*.1;return Math.min(H()*.2,ph*1.3);}   //플레이어보다 약간 큰 크기
-    function midPod(i){var b=mid,w=b.s*midImg.naturalWidth/midImg.naturalHeight,p=MID_PODS[i];return{x:b.x+(p[0]-.5)*w*b.face,y:b.y+p[1]*b.s};}
+    function midPod(i){var b=mid,w=b.s*midImg.naturalWidth/midImg.naturalHeight,p=MID_PODS[i];return{x:b.x+(p[0]-.5)*w*b.face,y:b.y+p[1]*b.s*MID_SY};}
     //눈(초록 바이저) 위치 (그림 비율): 왼눈, 오른눈
     var MID_EYES=[[.405,.112],[.465,.112]],EYE_RGB='80,255,170';
-    function midEye(i){var b=mid,w=b.s*midImg.naturalWidth/midImg.naturalHeight,p=MID_EYES[i];return{x:b.x+(b.jx||0)+(p[0]-.5)*w*b.face,y:b.y+(b.jy||0)+p[1]*b.s};}
+    function midEye(i){var b=mid,w=b.s*midImg.naturalWidth/midImg.naturalHeight,p=MID_EYES[i];return{x:b.x+(b.jx||0)+(p[0]-.5)*w*b.face,y:b.y+(b.jy||0)+p[1]*b.s*MID_SY};}
     //눈 레이저: 바이저가 초록빛으로 모이다가 두 눈에서 빛줄기 (조준선이 멈추면 옆으로 피함)
     function midEyeBeams(b,lv){
         var vol=lv?3:2,gap=lv?34:44,ch=lv?40:48;
@@ -279,7 +281,7 @@
     //중간 보스 최후: 포드 과부하(파란 방전 + 저절로 튀어나가는 미사일) -> 엔진이 꺼지며 뒤로 넘어가 멀어짐 -> 푸른 플라스마 폭발과 함께 몸이 조각나 흩어짐
     var MID_BOOM=96;
     function midDeath(b,e,c,w,h){
-        var d=++b.dying,P=PAL.mid,ih=b.s,iw=ih*midImg.naturalWidth/midImg.naturalHeight,cx=b.x,cy=b.y+ih*.45;
+        var d=++b.dying,P=PAL.mid,ih=b.s*MID_SY,iw=b.s*midImg.naturalWidth/midImg.naturalHeight,cx=b.x,cy=b.y+ih*.45;
         if(d===2){eBullets=[];eLasers=[];b.blade=null;gdCaption(FEM?'포드가 폭주하고 있어! 떨어져!':'미사일 포드가 폭주한다! 거리를 벌려!');}
         if(d<MID_BOOM){
             var sh=d<64?2+d*.05:5;b.jx=rnd(-sh,sh);b.jy=rnd(-sh,sh)*.6;
@@ -313,7 +315,7 @@
         else if(b.atk==='blades'&&b.at<BL_S1+6){   //양손 검: 엔진을 최대로 뿜으며 플레이어 바로 앞까지 돌진
             if(b.at<BL_LOCK)b.tx=Math.max(w*.18,Math.min(w*.82,pc.x));
             var ox=b.x;b.x+=(b.tx-b.x)*.09;b.vx=b.x-ox;b.z+=(1.25-b.z)*.07;b.vz=0;b.speed=Math.min(1.6,.9+Math.abs(b.vx)*.2);
-            if(b.at<BL_LOCK)b.lungeY=pc.y-b.s0*b.z*(MID_HANDS[0][1]+BL_LEN*.92);
+            if(b.at<BL_LOCK)b.lungeY=pc.y-b.s0*b.z*(MID_HANDS[0][1]*MID_SY+BL_LEN*.68);   //(칼끝만 스치던 문제) 더 바짝 다가와 칼 가운데쯤으로 벰 -> 칼끼리 부딪히기 쉬움
             b.y+=(Math.max(b.ty,b.lungeY||b.y)-b.y)*.1;}
         else{//앞뒤·좌우로 떠다니며 이동 (공격 중엔 느리게). 다가오면 커지고 아래로, 물러나면 작아지고 위로
             bossDrift(b,w,h,{tmin:70,tvar:70,xl:.22,xr:.78,zl:.55,zr:1.25,acc:.0016,atkSlow:.45,maxV:3.2});
@@ -322,7 +324,8 @@
         b.s=b.s0*b.z;
         if(b.atk!=='blades'||b.at<BL_LOCK)b.face=pc.x<b.x?1:-1;
         if(b.t>120&&!b.atk&&--b.cd<=0){var r=Math.random(),rage=b.life<b.maxLife*.5;
-            if(r<(rage?.32:.24))b.atk='blades';else{r=Math.random();b.atk=r<.3?'salvo':(r<.52?'spray':(r<.8?'eyes':'homing'));}b.at=0;
+            if(r<(rage?.5:.4))b.atk='blades';   //근접 칼 공격을 더 자주 (예전 .24/.32)
+            else{r=Math.random();b.atk=r<.3?'salvo':(r<.52?'spray':(r<.8?'eyes':'homing'));}b.at=0;
             //공격하며 가끔 외침 (Get out of here! - 약 5초 안엔 반복 안 함, 칼 공격 땐 꼭)
             if(window.gdSyn&&gameTime-(b.shoutAt||-9999)>300&&(b.atk==='blades'||Math.random()<.45)){b.shoutAt=gameTime;gdSyn.robotSay('sh_getoutofhere',{rate:.74,gain:1.0,ring:26,tone:2500});}}
         if(b.atk){b.at++;var lv=b.life<b.maxLife*.5;
@@ -339,11 +342,11 @@
                 if(b.at>60)b.atk=null;}
             if(!b.atk)b.cd=(lv?55:80)+Math.floor(Math.random()*40);}
         drawMid(c,b,1);
-        var iw=b.s*midImg.naturalWidth/midImg.naturalHeight;bossSetRect(b,e,b.x-iw*.42,b.y+b.s*.05,iw*.84,b.s*.85);
+        var iw=b.s*midImg.naturalWidth/midImg.naturalHeight;bossSetRect(b,e,b.x-iw*.42,b.y+b.s*MID_SY*.05,iw*.84,b.s*MID_SY*.85);
         drawGauge(b,'HEAVY ARSENAL','#3d5bd6','#ff8a3a');
     }
     function drawMid(c,b,alpha){
-        if(!ready(midImg))return;var ih=b.s,iw=ih*midImg.naturalWidth/midImg.naturalHeight;
+        if(!ready(midImg))return;var ih=b.s*MID_SY,iw=b.s*midImg.naturalWidth/midImg.naturalHeight;
         c.save();c.globalAlpha=alpha;
         //등 뒤 엔진(어깨 뒤에서 몸 바깥으로 삐져나옴)과 발바닥 분사: 움직일수록 길고 굵게
         if(!b.dying||(b.dying<64&&Math.random()<.45)){var sp=.35+(b.speed||0)+(b.atk==="blades"&&b.at<BL_S1?.6:0),ta=thrustAng(b,Math.PI/2),RGB="110,170,255";   //(쓰러질 땐 엔진이 꺼졌다 켜졌다)
@@ -355,7 +358,7 @@
         drawTrail(c);c.globalAlpha=alpha;c.globalCompositeOperation='source-over';
         c.save();c.translate(b.x+(b.jx||0),b.y+(b.jy||0));if(b.tilt){c.translate(0,ih*.5);c.rotate(b.tilt);c.translate(0,-ih*.5);}c.scale(b.face,1);gdDrawSized(c,midImg,-iw/2,0,iw,ih);c.restore();
         //공격 직전 포드가 주황빛으로 빛남 (예고)
-        if(b.blade&&!b.dying)drawBlades(c,b,ih);
+        if(b.blade&&!b.dying)drawBlades(c,b,b.s);   //칼 길이는 세로 축소(MID_SY)와 무관하게 판정과 똑같이
         if(b.atk==='eyes'&&!b.dying){c.globalCompositeOperation='lighter';var charging=eLasers.some(function(l){return l.rgb===EYE_RGB&&l.t<l.ch;});   //바이저가 초록빛으로 이글거림
             for(var ei=0;ei<2;ei++){var ep=midEye(ei),er=ih*(charging?.035+.02*Math.random():.025);c.globalAlpha=alpha*(charging?.9:.6);c.drawImage(bulletSprite(EYE_RGB),ep.x-er*2,ep.y-er*2,er*4,er*4);c.drawImage(bulletSprite('235,255,245'),ep.x-er*.6,ep.y-er*.6,er*1.2,er*1.2);}
             c.globalAlpha=alpha;c.globalCompositeOperation='source-over';}
