@@ -771,8 +771,8 @@ var gdSyn = (function(){
             var sb = ctx.createOscillator(), sbg = ctx.createGain(); sb.type = 'sine'; sb.frequency.setValueAtTime(giant ? 34 : 42, t); sb.frequency.exponentialRampToValueAtTime(giant ? 62 : 80, end);
             sbg.gain.setValueAtTime(0.0001, t); sbg.gain.exponentialRampToValueAtTime(v * 0.8, end - 0.05); sbg.gain.exponentialRampToValueAtTime(0.0001, end + 0.1); sb.connect(sbg); sbg.connect(e.out); srcs.push(sb);
             srcs.forEach(function(s){ s.start(t); s.stop(end + 0.15); });
-            //반짝이는 고음 입자: 점점 촘촘하고 높게
-            var n = Math.max(4, Math.floor(D * 9));
+            //반짝이는 고음 입자: 점점 촘촘하고 높게 (개수를 줄여 한 번에 너무 많은 소리 노드가 만들어지며 끊기던 문제 완화)
+            var n = Math.max(3, Math.floor(D * 4));
             for (var i = 0; i < n; i++){
                 var k = i / n, pt = t + D * Math.pow(k, 0.65), pf = 1700 + 2600 * k + Math.random() * 300;
                 var po = ctx.createOscillator(), pg = ctx.createGain(); po.type = 'sine'; po.frequency.setValueAtTime(pf, pt); po.frequency.exponentialRampToValueAtTime(pf * 1.08, pt + 0.09);
@@ -812,7 +812,7 @@ var gdSyn = (function(){
                 var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 3; bp.frequency.value = q[0];
                 var lf = ctx.createOscillator(), lg = ctx.createGain(); lf.frequency.value = q[1]; lg.gain.value = q[2]; lf.connect(lg); lg.connect(bp.frequency); srcs.push(lf);
                 bp.connect(slp); q.bp = bp;
-                [[1, 'sawtooth', 0.22], [1.005, 'sawtooth', 0.2], [0.995, 'sawtooth', 0.2], [2.002, 'triangle', 0.1], [3.003, 'triangle', 0.06]].forEach(function(m){ var o = ctx.createOscillator(), og = ctx.createGain(); o.type = m[1]; o.frequency.value = bf * m[0]; og.gain.value = m[2]; o.connect(og); og.connect(bp); srcs.push(o); });
+                [[1, 'sawtooth', 0.26], [1.005, 'sawtooth', 0.22], [2.002, 'triangle', 0.1]].forEach(function(m){ var o = ctx.createOscillator(), og = ctx.createGain(); o.type = m[1]; o.frequency.value = bf * m[0]; og.gain.value = m[2]; o.connect(og); og.connect(bp); srcs.push(o); });   //(노드가 한꺼번에 너무 많이 만들어져 끊기던 문제) 배음 수를 줄임
             });
             //매끈한 중심음 + 은은한 고음 반짝임
             var co = ctx.createOscillator(), cg = ctx.createGain(); co.type = 'sine'; co.frequency.value = bf * 2; cg.gain.value = 0.35; co.connect(cg); cg.connect(sg); srcs.push(co);
@@ -833,7 +833,7 @@ var gdSyn = (function(){
             var am = ctx.createOscillator(), amg = ctx.createGain(); am.frequency.value = 7; amg.gain.value = 0.12; am.connect(amg); amg.connect(tr.gain); srcs.push(am);   //엔진 맥동
             //터빈 울음 (점점 높고 밝게)
             var tbp = ctx.createBiquadFilter(); tbp.type = 'bandpass'; tbp.Q.value = 1.4; tbp.frequency.setValueAtTime(450, t); tbp.frequency.exponentialRampToValueAtTime(900, pk); tbp.connect(tr);
-            [[1, 'sawtooth', 0.22], [1.007, 'sawtooth', 0.22], [1.5, 'triangle', 0.3], [2.01, 'sine', 0.18], [4.03, 'sine', 0.05]].forEach(function(q){
+            [[1, 'sawtooth', 0.24], [1.007, 'sawtooth', 0.24], [1.5, 'triangle', 0.3]].forEach(function(q){   //(한꺼번에 너무 많은 소리 노드가 만들어지며 끊기던 문제) 배음 수를 줄임
                 var o = ctx.createOscillator(), og = ctx.createGain(); o.type = q[1]; o.frequency.setValueAtTime(200 * q[0], t); o.frequency.exponentialRampToValueAtTime(330 * q[0], pk); o.frequency.exponentialRampToValueAtTime(290 * q[0], end);
                 og.gain.value = q[2]; o.connect(og); og.connect(tbp); srcs.push(o);
             });
@@ -844,7 +844,7 @@ var gdSyn = (function(){
             var ng = ctx.createGain(); ng.gain.value = 0.5; ns.connect(nbp); nbp.connect(nlp); nlp.connect(ng); ng.connect(tr); srcs.push(ns);
             //묵직한 엔진 몸통 (폰에서도 들리는 110~220Hz 배음 포함)
             var blp = ctx.createBiquadFilter(); blp.type = 'lowpass'; blp.frequency.value = 500; blp.Q.value = 2; blp.connect(tr);
-            [[55, 'sawtooth', 0.35], [55.4, 'sawtooth', 0.35], [110, 'triangle', 0.3]].forEach(function(q){ var o = ctx.createOscillator(), og = ctx.createGain(); o.type = q[1]; o.frequency.setValueAtTime(q[0], t); o.frequency.exponentialRampToValueAtTime(q[0] * 1.3, pk); og.gain.value = q[2]; o.connect(og); og.connect(blp); srcs.push(o); });
+            [[55, 'sawtooth', 0.4], [110, 'triangle', 0.3]].forEach(function(q){ var o = ctx.createOscillator(), og = ctx.createGain(); o.type = q[1]; o.frequency.setValueAtTime(q[0], t); o.frequency.exponentialRampToValueAtTime(q[0] * 1.3, pk); og.gain.value = q[2]; o.connect(og); og.connect(blp); srcs.push(o); });
             srcs.forEach(function(s){ s.start(t); s.stop(end + 0.05); });
         },
         //모함이 멀리 날아가 사라질 때: 처음엔 가까이 있던 만큼 크게 들리다가, 멀어질수록 점점 작고 낮게 잦아듦 (떠나는 엔진 굉음)
@@ -858,7 +858,7 @@ var gdSyn = (function(){
             var am = ctx.createOscillator(), amg = ctx.createGain(); am.frequency.value = 7.5; amg.gain.value = 0.12; am.connect(amg); amg.connect(tr.gain); srcs.push(am);
             //터빈 소리: 가까이 있던 높고 밝은 음에서 멀어지며 계속 낮고 흐려짐 (되올라가지 않음)
             var tbp = ctx.createBiquadFilter(); tbp.type = 'bandpass'; tbp.Q.value = 1.4; tbp.frequency.setValueAtTime(950, t); tbp.frequency.exponentialRampToValueAtTime(260, end); tbp.connect(tr);
-            [[1, 'sawtooth', 0.22], [1.007, 'sawtooth', 0.22], [1.5, 'triangle', 0.3], [2.01, 'sine', 0.18]].forEach(function(q){
+            [[1, 'sawtooth', 0.24], [1.007, 'sawtooth', 0.24], [1.5, 'triangle', 0.3]].forEach(function(q){   //(한꺼번에 너무 많은 소리 노드가 만들어지며 끊기던 문제) 배음 수를 줄임
                 var o = ctx.createOscillator(), og = ctx.createGain(); o.type = q[1]; o.frequency.setValueAtTime(330 * q[0], t); o.frequency.exponentialRampToValueAtTime(130 * q[0], end);
                 og.gain.value = q[2]; o.connect(og); og.connect(tbp); srcs.push(o);
             });
@@ -869,7 +869,7 @@ var gdSyn = (function(){
             var ng = ctx.createGain(); ng.gain.value = 0.5; ns.connect(nbp); nbp.connect(nlp); nlp.connect(ng); ng.connect(tr); srcs.push(ns);
             //묵직한 엔진 몸통: 가까이 있던 소리에서 계속 작아지며 사라짐
             var blp = ctx.createBiquadFilter(); blp.type = 'lowpass'; blp.frequency.value = 500; blp.Q.value = 2; blp.connect(tr);
-            [[58, 'sawtooth', 0.35], [58.4, 'sawtooth', 0.35], [116, 'triangle', 0.3]].forEach(function(q){ var o = ctx.createOscillator(), og = ctx.createGain(); o.type = q[1]; o.frequency.setValueAtTime(q[0] * 1.35, t); o.frequency.exponentialRampToValueAtTime(q[0] * 0.55, end); og.gain.value = q[2]; o.connect(og); og.connect(blp); srcs.push(o); });
+            [[58, 'sawtooth', 0.4], [116, 'triangle', 0.3]].forEach(function(q){ var o = ctx.createOscillator(), og = ctx.createGain(); o.type = q[1]; o.frequency.setValueAtTime(q[0] * 1.35, t); o.frequency.exponentialRampToValueAtTime(q[0] * 0.55, end); og.gain.value = q[2]; o.connect(og); og.connect(blp); srcs.push(o); });
             srcs.forEach(function(s){ s.start(t); s.stop(end + 0.05); });
         },
         //최종 보스 기계음: 'appear' = 낮게 으르렁 + 관절 윙~ + 알 수 없는 기계 말소리, 'attack' = 짧은 기계 말소리
