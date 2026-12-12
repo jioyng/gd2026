@@ -8774,8 +8774,8 @@ function drawWarship(c, x, y, s, roll, t, alpha, foe){
 }
 function warshipUpdate(){
     if (gdStage < 2 && enemy_boss_01_status == 2) warshipStart('b1');
-    //두 번째 보스를 쓰러뜨리면 (아군 전함 대신) 적 전함이 도로 끝에서 나타나 마지막 결전
-    if (enemy_boss_02_status == 2 && !warshipDone.b2){ warshipDone.b2 = true; foeShipAt = gameTime + (gdStage >= 2 ? 90 : 300); }
+    //(분대장 보스1·2 격파 여부와 상관없이) 스테이지 시작 후 일정 시간이 지나면 적 전함이 도로 끝에서 나타나 마지막 결전
+    if (!warshipDone.b2 && gameTime > (gdStage >= 2 ? 1400 : 3400)){ warshipDone.b2 = true; foeShipAt = gameTime + (gdStage >= 2 ? 90 : 300); }
     if (foeShipAt && gameTime >= foeShipAt && status == 2 && !warship){ foeShipAt = 0; foeShipStart(); }   //(똑같이 생긴 전함이 겹쳐 보이던 문제) 도주 연출(warship)이 아직 안 끝났으면 실제 중간보스는 그 뒤에 등장
     foeShipUpdate();
     finalBossUpdate();   //최종 보스 (수송함 격침 뒤)
