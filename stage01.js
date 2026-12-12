@@ -9105,8 +9105,8 @@ function foeShipUpdate(){
     else if (f.dying) gdSyn.shipHum(Math.max(0, 0.6 * (1 - f.dying / 120)), 0.8);
     else if (f.phase == "in" && f.pt == 0){ gdSyn.engineIn(FOE_IN / gameFrame); gdSyn.shipHum(0.2, 0.9);   /*(소리 깨짐 방지) 지나가는 소리는 빼고 새 엔진음만*/ }   //뒤에서 나타날 때 거대한 비행체가 지나가는 소리
     else if (f.phase == "in") gdSyn.shipHum(0.2 + 0.8 * Math.pow(Math.min(1, f.pt / FOE_IN), 2), 0.9 + 0.15 * Math.min(1, f.pt / FOE_IN));
-    else if (f.phase == "out" && f.pt == 0){ gdSyn.engineOut(FOE_OUT / gameFrame); gdSyn.shipHum(0.5, 1.05); }   //멀리 날아가 사라질 때 거대한 엔진이 가속하며 멀어지는 굉음
-    else if (f.phase == "out") gdSyn.shipHum(Math.max(0, 0.5 - 0.5 * Math.min(1, f.pt / FOE_OUT)), 1.05 + 0.35 * Math.min(1, f.pt / FOE_OUT));
+    else if (f.phase == "out" && f.pt == 0){ gdSyn.engineOut(FOE_OUT / gameFrame); gdSyn.shipHum(0.2, 1.05);   /*(엔진 이탈음이 지속 웅웅 소리에 묻히지 않게) 등장 때처럼 지속음은 작게, 전용 효과음이 또렷이 들리게*/ }   //멀리 날아가 사라질 때 거대한 엔진이 가속하며 멀어지는 굉음
+    else if (f.phase == "out") gdSyn.shipHum(Math.max(0, 0.2 - 0.2 * Math.min(1, f.pt / FOE_OUT)), 1.05 + 0.35 * Math.min(1, f.pt / FOE_OUT));
     else if (f.phase == "hold") gdSyn.shipHum(0.4, 1);
     else gdSyn.shipHum(0);
     gdEnsureListed(f.e, f.dying);   //(안전) 적 목록에서 빠져 있으면 다시 넣음 -> 항상 맞을 수 있게
