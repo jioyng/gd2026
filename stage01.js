@@ -547,8 +547,11 @@ function eShoot(owner, x, y, ang, spd, kind){
 }
 function angTo(x, y, tx, ty){ return Math.atan2(ty - y, tx - x); }
 //무기 종류마다 다른 발사음
+var gdEnemySfxAt = {};
 function gdEnemySfx(kind){
-    var s = (window.eSfx && eSfx[kind]) || beam_sound;
+    //(소리 깨짐 방지) 같은 프레임에 같은 소리를 두 번 부르면(중간보스 함포 2문 동시 발사 등) 똑같은 소리가 겹쳐 순간 두 배로 커졌다가 하나가 잘리며 깨졌음 -> 한 번만
+    if (gdEnemySfxAt[kind] === gameTime) return; gdEnemySfxAt[kind] = gameTime;
+    var s =(window.eSfx && eSfx[kind]) || beam_sound;
     try { s.currentTime = 0; s.play(); } catch (err) {}
 }
 //////////////////합성 효과음: 스테이지01 모함의 거대한 엔진음·빔 충전음, 최종 보스의 알 수 없는 기계음 (공용 오디오 장치에서 직접 만들어 냄)
