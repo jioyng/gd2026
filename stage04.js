@@ -302,7 +302,7 @@
     function midStart(){rangerLoad();   //외침 음성 미리 불러옴
 
         var e=foeMakeEnemy(23);if(!e)return;K.clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
-        mid={e:e,t:0,life:1380,maxLife:1380,x:NV().gx,y:NV().gy,ty:H()*.07,s:midSize(),s0:midSize(),cd:72,atk:null,at:0,hit:0,dying:0,face:1,vx:0,vz:0,z:.05,tz:1,tx:W()*.5,mvT:40,speed:0,aim:false,flash:0};
+        mid={e:e,t:0,life:2070,maxLife:2070,x:NV().gx,y:NV().gy,ty:H()*.07,s:midSize(),s0:midSize(),cd:72,atk:null,at:0,hit:0,dying:0,face:1,vx:0,vz:0,z:.05,tz:1,tx:W()*.5,mvT:40,speed:0,aim:false,flash:0};
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=mid.life;
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!!  WILD RANGER',t:0,col:'#9fe07a'});
         gdCaption(FEM?'엄청 빠른 기체야! 눈에서 레이저, 총에선 기관총! 방어막도 쳐!':'초고속 기체다! 눈 레이저와 기관총 조심, 방어막을 칠 땐 기다려라!');
@@ -441,7 +441,7 @@
                 b.aimX=pc.x;b.aimY=pc.y;if(b.at===1){b.tx=Math.max(w*.15,Math.min(w*.85,b.x+(Math.random()<.5?-1:1)*w*.4));b.dz=.55+Math.random()*.45;b.dodge=16;}
                 if(b.at===18||b.at===30){midFire(e,angTo(m.x,m.y,pc.x,pc.y),4,'spread',lv?7:5,.15);gdEnemySfx('spread');}
                 if(b.at>40){b.atk=null;b.mvT=20;}}
-            if(!b.atk){b.aimX=null;b.cd=(lv?16:24)+Math.floor(Math.random()*19);}}   //(난이도 +20%) 공격 사이 쉬는 시간을 더 줄여 더 몰아침
+            if(!b.atk){b.aimX=null;b.cd=(lv?13:19)+Math.floor(Math.random()*16);}}   //(난이도 +20%) 공격 사이 쉬는 시간을 더 줄여 더 몰아침, (한 번 더 어렵게) 약 20% 더 줄임
         //잔상
         if(b.ghosts){for(var gi=b.ghosts.length-1;gi>=0;gi--){var gh=b.ghosts[gi];gh.a-=.06;if(gh.a<=0){b.ghosts.splice(gi,1);continue;}var gim=gh.aim?midAim:midImg;if(!K.ready(gim))continue;var gih=gh.s,giw=gih*1020/1011;c.save();c.globalAlpha=gh.a;c.globalCompositeOperation='lighter';c.translate(gh.x,gh.y+gih*.4);c.rotate(gh.rot||0);c.translate(0,-gih*.4);c.scale(gh.fx,1);gdDrawSized(c,gim,-MB_CX*giw,0,giw,gih);c.restore();}}
         drawMid(c,b,1);
@@ -481,7 +481,7 @@
     function bossStart(){
         var e=foeMakeEnemy(24);if(!e)return;K.clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
         var v=NV();
-        boss={e:e,t:0,life:960,maxLife:960,x:v.gx,y:v.gy+v.gr*.5,scale:.12,s:H()*.24,s0:H()*.24,tx:W()*.5,cd:96,atk:null,at:0,hit:0,dying:0,dir:-1,phase:'emerge',rage:false,vx:0,vz:0,z:1,tz:1,mvT:30,speed:0,wp:0,mouth:0,vent:0,turnK:1,turnT:1,bob:0,sway:0};
+        boss={e:e,t:0,life:1440,maxLife:1440,x:v.gx,y:v.gy+v.gr*.5,scale:.12,s:H()*.24,s0:H()*.24,tx:W()*.5,cd:96,atk:null,at:0,hit:0,dying:0,dir:-1,phase:'emerge',rage:false,vx:0,vz:0,z:1,tz:1,mvT:30,speed:0,wp:0,mouth:0,vent:0,turnK:1,turnT:1,bob:0,sway:0};
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=boss.life;
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!!  TYRANT REX',t:0,col:'#ff9a3a'});
         gdCaption(FEM?'폭포 속에서… 기계 티라노사우루스?! 입이 빛나면 그 앞에서 피해!':'폭포를 뚫고 기계 티라노가 나온다…! 입에 불이 모이면 그 줄에서 벗어나라!');
@@ -608,7 +608,7 @@
                 var cnt2=b.surge?16:11;for(var j3=0;j3<cnt2;j3++){var a3=Math.PI+j3/(cnt2-1)*Math.PI;eShoot(e,b.x,b.y-b.s*.05,a3+Math.PI,3.6,'spread');}gdEnemySfx('spread');}   //쿵! 아래쪽으로 퍼지는 탄
             if(b.at>61){b.z+=(b.zb-b.z)*.04;b.tz=b.zb;b.mvT=90;}
             if(b.at>120){b.hit2=0;done=true;}}
-        if(done){b.atk=null;b.surge=false;b.tilt=0;b.cd=(b.rage?32:50)+Math.floor(Math.random()*24);}   //(난이도 +20%) 쉬는 시간 줄임
+        if(done){b.atk=null;b.surge=false;b.tilt=0;b.cd=(b.rage?26:40)+Math.floor(Math.random()*20);}   //(난이도 +20%) 쉬는 시간 줄임, (한 번 더 어렵게) 약 20% 더 줄임
     }
     //메카 티라노 그리기 (키 1 기준 좌표, 발 = 0, 위쪽이 -). 앞쪽 = +x
     function rexBody(c,R,t){
