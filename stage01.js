@@ -8776,7 +8776,7 @@ function warshipUpdate(){
     if (gdStage < 2 && enemy_boss_01_status == 2) warshipStart('b1');
     //두 번째 보스를 쓰러뜨리면 (아군 전함 대신) 적 전함이 도로 끝에서 나타나 마지막 결전
     if (enemy_boss_02_status == 2 && !warshipDone.b2){ warshipDone.b2 = true; foeShipAt = gameTime + (gdStage >= 2 ? 90 : 300); }
-    if (foeShipAt && gameTime >= foeShipAt && status == 2){ foeShipAt = 0; foeShipStart(); }
+    if (foeShipAt && gameTime >= foeShipAt && status == 2 && !warship){ foeShipAt = 0; foeShipStart(); }   //(똑같이 생긴 전함이 겹쳐 보이던 문제) 도주 연출(warship)이 아직 안 끝났으면 실제 중간보스는 그 뒤에 등장
     foeShipUpdate();
     finalBossUpdate();   //최종 보스 (수송함 격침 뒤)
     if (!warship || status != 2) return;
@@ -9130,7 +9130,7 @@ function foeShipUpdate(){
         }
     }
     if (f.phase == 'in'){ var k = f.pt / FOE_IN, e = 1 - Math.pow(1 - k, 3); f.x = vx + (fx - vx) * e; f.y = vy + (fy - vy) * e; f.s = 20 + (fs - 20) * e * e; if (k < 0.12) alpha = k / 0.12; }   //(또 다른 전함처럼 보이지 않게) 돌아올 때도 서서히 떠오르게
-    else if (f.phase == 'out'){ var k2 = f.pt / FOE_OUT, e2 = k2 * k2; f.x = fx + (vx - fx) * e2 + Math.sin(f.pt * 0.06) * W * 0.18 * (1 - e2);   /*좌우로 크게 흔들며 날아감*/ f.y = fy + (vy - fy) * e2; f.s = fs + (16 - fs) * Math.sqrt(k2); if (k2 > 0.55) alpha = Math.max(0, (1 - k2) / 0.45); }   //(다 사라지지 않은 채 보이던 문제) 더 일찍, 더 오래 서서히 사라지게
+    else if (f.phase == 'out'){ var k2 = f.pt / FOE_OUT, e2 = k2 * k2; f.x = fx + (vx - fx) * e2 + Math.sin(f.pt * 0.06) * W * 0.18 * (1 - e2);   /*좌우로 크게 흔들며 날아감(의도된 연출)*/ f.y = fy + (vy - fy) * e2; f.s = fs + (16 - fs) * Math.sqrt(k2); if (k2 > 0.4) alpha = Math.max(0, (1 - k2) / 0.6); }   //(다 사라지지 않은 채 보이던 문제) 더 일찍, 더 오래 서서히 사라지게
     else if (f.phase == 'away'){ f.x = vx; f.y = vy; f.s = 10; }
     else { f.x = fx; f.y = fy; f.s = fs; }
     //격침 연출: 여기저기 연쇄 폭발 후 사라짐
