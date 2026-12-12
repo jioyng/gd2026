@@ -569,7 +569,7 @@ var gdSyn = (function(){
             var e = window.GDAudio && GDAudio._sfx && GDAudio._sfx(); if (!e) return null;
             if (!SYN || SYN.ctx !== e.ctx){
                 var ctx = e.ctx, g = ctx.createGain(); g.gain.value = 0.5;
-                var cp = ctx.createDynamicsCompressor(); cp.threshold.value = -18; cp.knee.value = 10; cp.ratio.value = 4; cp.attack.value = 0.006; cp.release.value = 0.2;
+                var cp = ctx.createDynamicsCompressor(); cp.threshold.value = -18; cp.knee.value = 10; cp.ratio.value = 4; cp.attack.value = 0.015; cp.release.value = 0.25;   //(저음이 눌리며 찌그러지는 것 방지) 너무 빠르게 누르지 않게
                 var hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 34; hp.Q.value = 0.7;
                 g.connect(cp); cp.connect(hp); hp.connect(e.out);
                 var rv = null;
@@ -686,10 +686,11 @@ var gdSyn = (function(){
             var trem = ctx.createGain(); trem.gain.value = 0.9; trem.connect(g);
             var tl = ctx.createOscillator(); tl.type = 'sine'; tl.frequency.setValueAtTime(sizzle ? 6.5 : 4.5, t); tl.frequency.linearRampToValueAtTime(sizzle ? 9 : 6, end); var tg = ctx.createGain(); tg.gain.value = 0.1; tl.connect(tg); tg.connect(trem.gain);
             //부드러운 필터 (천천히 열리며 밝아짐)
-            var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 4; lp.frequency.setValueAtTime(500, t); lp.frequency.exponentialRampToValueAtTime(sizzle ? 1800 : 1400, end); lp.connect(trem);
+            var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 1.2; lp.frequency.setValueAtTime(500, t); lp.frequency.exponentialRampToValueAtTime(sizzle ? 1500 : 1200, end); lp.connect(trem);   //(지직거림 방지) 공명을 낮춰 '지잉'하는 날카로운 봉우리 제거
             var sw = ctx.createOscillator(), swg = ctx.createGain(); sw.frequency.value = 0.7; swg.gain.value = 180; sw.connect(swg); swg.connect(lp.frequency);   //느린 출렁임
             var f0 = 92 * TNe, srcs = [tl, sw];
-            [[1, 'sawtooth', 0.32], [1.008, 'sawtooth', 0.32], [2.003, 'triangle', 0.22], [0.5, 'sine', 0.35]].forEach(function(q){
+            //(빔 쏠 때 '지지직' 버즈가 들리던 문제) 낮은 톱니파 두 개가 거친 버즈의 원인 -> 부드러운 삼각파로 (크기는 조금 올려 존재감 유지)
+            [[1, 'triangle', 0.46], [1.008, 'triangle', 0.46], [2.003, 'sine', 0.22], [0.5, 'sine', 0.35]].forEach(function(q){
                 var o = ctx.createOscillator(), og = ctx.createGain(); o.type = q[1]; o.frequency.setValueAtTime(f0 * q[0], t); o.frequency.exponentialRampToValueAtTime(f0 * q[0] * 1.35, end);
                 var vb = ctx.createOscillator(), vbg = ctx.createGain(); vb.frequency.value = 5.5; vbg.gain.value = f0 * q[0] * 0.012; vb.connect(vbg); vbg.connect(o.frequency);   //살짝 떨리는 음
                 og.gain.value = q[2]; o.connect(og); og.connect(lp); srcs.push(o, vb);
