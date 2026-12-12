@@ -29,7 +29,9 @@ window.GDAudio = (function () {
     if (ctx || !AC) return ctx;
     try {
       //소리 버퍼를 조금 넉넉하게: 게임 화면 그리기가 바쁠 때 소리가 지직거리며 끊기는 것 방지
-      try { ctx = new AC({ latencyHint: 'balanced' }); } catch (e) { ctx = new AC(); }
+      //(휴대폰에서 소리가 깨지던 문제) 휴대폰은 처리 속도가 느려 소리 버퍼가 바닥나며 '지직' 끊김 -> 휴대폰만 버퍼를 더 넉넉하게(약 0.08초)
+      var TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+      try { ctx = new AC({ latencyHint: TOUCH ? 0.08 : 'balanced' }); } catch (e) { try { ctx = new AC({ latencyHint: TOUCH ? 'playback' : 'balanced' }); } catch (e2) { ctx = new AC(); } }
       var comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -20; comp.knee.value = 14; comp.ratio.value = 3;
       comp.attack.value = 0.008; comp.release.value = 0.3;

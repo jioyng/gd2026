@@ -568,9 +568,12 @@ var gdSyn = (function(){
         try {
             var e = window.GDAudio && GDAudio._sfx && GDAudio._sfx(); if (!e) return null;
             if (!SYN || SYN.ctx !== e.ctx){
-                var ctx = e.ctx, g = ctx.createGain(); g.gain.value = 0.5;
+                //(휴대폰에서 빔 소리가 깨지던 문제) 휴대폰 작은 스피커는 낮은 저음(엔진 웅웅·전류 저음)을 크게 받으면 떨리며 찢어지는 소리가 남
+                //  -> 휴대폰에서는 스피커가 못 내는 저음을 미리 걸러 내고 음량도 조금 낮춤
+                var touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+                var ctx = e.ctx, g = ctx.createGain(); g.gain.value = touch ? 0.42 : 0.5;
                 var cp = ctx.createDynamicsCompressor(); cp.threshold.value = -18; cp.knee.value = 10; cp.ratio.value = 4; cp.attack.value = 0.015; cp.release.value = 0.25;   //(저음이 눌리며 찌그러지는 것 방지) 너무 빠르게 누르지 않게
-                var hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 34; hp.Q.value = 0.7;
+                var hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = touch ? 140 : 34; hp.Q.value = 0.7;
                 g.connect(cp); cp.connect(hp); hp.connect(e.out);
                 var rv = null;
                 if (e.rev){ rv = ctx.createGain(); rv.gain.value = 0.45; var rhp = ctx.createBiquadFilter(); rhp.type = 'highpass'; rhp.frequency.value = 160; rv.connect(rhp); rhp.connect(e.rev); }
@@ -597,15 +600,19 @@ var gdSyn = (function(){
         var ng = ctx.createGain(); ng.gain.value = 0.55; ns.connect(nf); nf.connect(ng); ng.connect(g); ns.start();
         var lfo = ctx.createOscillator(); lfo.frequency.value = 0.4; var lg = ctx.createGain(); lg.gain.value = 50; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
         //(웅장하게) 몸을 울리는 초저음 + 한 옥타브 아래 묵직한 층 + 넓은 공간 울림
-        var sub = ctx.createOscillator(); sub.type = 'sine'; sub.frequency.value = HUM_F[0] / 2; var sg = ctx.createGain(); sg.gain.value = 0.25; sub.connect(sg); sg.connect(g); sub.start();
-        var sub2 = ctx.createOscillator(); sub2.type = 'sine'; sub2.frequency.value = HUM_F[0]; var sg2 = ctx.createGain(); sg2.gain.value = 0.35; sub2.connect(sg2); sg2.connect(g); sub2.start();
-        var am = ctx.createOscillator(); am.frequency.value = 0.9; var ag = ctx.createGain(); ag.gain.value = 0.08; am.connect(ag); ag.connect(sg.gain); am.start();   //거대한 엔진이 천천히 맥동
+        //(휴대폰 소리 깨짐 방지) 휴대폰에선 어차피 걸러지는 초저음 층(발진기 3개)을 아예 만들지 않아 처리량을 줄임
+        var TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0, sub = null, sub2 = null, am = null;
+        if (!TOUCH){
+            sub = ctx.createOscillator(); sub.type = 'sine'; sub.frequency.value = HUM_F[0] / 2; var sg = ctx.createGain(); sg.gain.value = 0.25; sub.connect(sg); sg.connect(g); sub.start();
+            sub2 = ctx.createOscillator(); sub2.type = 'sine'; sub2.frequency.value = HUM_F[0]; var sg2 = ctx.createGain(); sg2.gain.value = 0.35; sub2.connect(sg2); sg2.connect(g); sub2.start();
+            am = ctx.createOscillator(); am.frequency.value = 0.9; var ag = ctx.createGain(); ag.gain.value = 0.08; am.connect(ag); ag.connect(sg.gain); am.start();   //거대한 엔진이 천천히 맥동
+        }
         //(작은 폰 스피커에서도 들리게) 거대한 터빈이 도는 '위이잉' 중음 + 살짝 어긋난 배음, 엔진 높낮이를 따라감
         var wh = [], wbp = ctx.createBiquadFilter(); wbp.type = 'bandpass'; wbp.frequency.value = 520; wbp.Q.value = 1.2; var wg = ctx.createGain(); wg.gain.value = 0.3; wbp.connect(wg); wg.connect(g);
         [[1, 'triangle', 0.6], [1.006, 'triangle', 0.6], [1.5, 'sine', 0.35], [3.02, 'sine', 0.12]].forEach(function(q){ var o = ctx.createOscillator(); o.type = q[1]; o.frequency.value = 260 * q[0]; o._m = q[0]; var og = ctx.createGain(); og.gain.value = q[2]; o.connect(og); og.connect(wbp); o.start(); wh.push(o); });
         var wl = ctx.createOscillator(); wl.frequency.value = 5.5; var wlg = ctx.createGain(); wlg.gain.value = 3; wl.connect(wlg); wh.forEach(function(o){ wlg.connect(o.frequency); }); wl.start();
         if (e.rev){ var rs = ctx.createGain(); rs.gain.value = 0.7; g.connect(rs); rs.connect(e.rev); }
-        return { ctx: ctx, g: g, lp: lp, nf: nf, oscs: oscs, subs: [sub, sub2], whine: wh, srcs: oscs.concat([ns, lfo, sub, sub2, am, wl]).concat(wh), off: 0 };
+        return { ctx: ctx, g: g, lp: lp, nf: nf, oscs: oscs, subs: [sub, sub2], whine: wh, srcs: oscs.concat([ns, lfo, wl]).concat(sub ? [sub, sub2, am] : []).concat(wh), off: 0, last: null };
     }
     function humStop(){
         if (!hum) return; var h = hum; hum = null;
@@ -651,9 +658,13 @@ var gdSyn = (function(){
         shipHum: function(level, pitch){
             if (!hum){ if (level <= 0.001) return; hum = humStart(); if (!hum) return; }
             var t = hum.ctx.currentTime, p = pitch || 1, duck = (t < humDuckUntil) ? humDuckAmt : 1;
+            //(휴대폰 소리 깨짐 방지) 예전엔 매 프레임 13개 값 변경을 예약해 소리 장치가 바빠짐 -> 값이 거의 그대로면 건너뜀
+            var L = hum.last;
+            if (L && ((Math.abs(L[0] - level) < 0.01 && Math.abs(L[1] - p) < 0.004) || t - L[3] < 0.05) && L[2] === duck){ if (level <= 0.001){ if (++hum.off > 120) humStop(); } return; }   //(바뀌어도 1초에 20번까지만)
+            hum.last = [level, p, duck, t];
             hum.g.gain.setTargetAtTime(Math.max(0.0001, level * 0.5 * duck), t, 0.3);   //(소리 깨짐 방지) 예전 1.0, (지저분함 방지) 빔 소리와 겹칠 땐 더 줄임
             for (var i = 0; i < hum.oscs.length; i++) hum.oscs[i].frequency.setTargetAtTime(HUM_F[i] * p, t, 0.5);
-            hum.subs[0].frequency.setTargetAtTime(HUM_F[0] / 2 * p, t, 0.5); hum.subs[1].frequency.setTargetAtTime(HUM_F[0] * p, t, 0.5);
+            if (hum.subs[0]) hum.subs[0].frequency.setTargetAtTime(HUM_F[0] / 2 * p, t, 0.5); if (hum.subs[1]) hum.subs[1].frequency.setTargetAtTime(HUM_F[0] * p, t, 0.5);
             hum.lp.frequency.setTargetAtTime(150 + 300 * level * p, t, 0.3);
             hum.nf.frequency.setTargetAtTime(260 + 420 * p, t, 0.4);
             if (hum.whine) hum.whine.forEach(function(o){ o.frequency.setTargetAtTime(260 * o._m * p, t, 0.5); });
