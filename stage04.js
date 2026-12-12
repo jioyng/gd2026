@@ -759,13 +759,13 @@ for(var tj=1;tj<tp.length;tj++){if(segD(pc.x,pc.y,tp[tj-1].x,tp[tj-1].y,tp[tj].x
     //(원거리일 때) 티라노가 멀리 물러나 있으면 꼬리 끝 칼날에서 빔을 쏨: 충전(붉은 점선이 플레이어를 따라감) -> 발사 -> 맞으면 크게 깎임
     function rexTailBeamTick(b,e,c,pc){
         if(b.phase!=='fight'||b.dying)return;var far=b.far||b.z<.65;
-        if(!b.tb){if(b.atk==='tail'||b.atk==='breath'||b.atk==='roar'||b.atk==='front')return;b.tbT=(b.tbT==null?120:b.tbT)-1;if(b.tbT>0)return;b.tb={t:0,hit:false,ang:0,horn:!far};b.tbT=150+Math.floor(Math.random()*60);gdEnemySfx('lcharge');popText.push({x:b.x,y:b.y-b.s*1.1,text:far?'TAIL BEAM!':'HORN BEAM!',t:0,col:'#ff5a5a'});}
-        var T=b.tb;T.t++;var o=T.horn?rexHornTip(b):rexTailTip(b),CH=46,FR=30,len=Math.max(W(),H())*1.6;
-        if(T.t<=CH){T.ang=angTo(o.x,o.y,pc.x,pc.y);drawBeam(c,o.x,o.y,T.ang,len,42,true,T.t/CH,'255,70,70');}
+        if(!b.tb){if(b.atk==='tail'||b.atk==='breath'||b.atk==='roar'||b.atk==='front')return;b.tbT=(b.tbT==null?120:b.tbT)-1;if(b.tbT>0)return;b.tb={t:0,hit:false,ang:0,horn:!far};b.tbT=150+Math.floor(Math.random()*60);gdEnemySfx('lcharge');popText.push({x:b.x,y:b.y-b.s*1.1,text:far?'TAIL BEAM!':'HORN BEAM!',t:0,col:far?'#ff5a5a':'#6ab4ff'});}
+        var T=b.tb;T.t++;var o=T.horn?rexHornTip(b):rexTailTip(b),CH=84,FR=30,rgb=T.horn?'80,160,255':'255,70,70',len=Math.max(W(),H())*1.6;
+        if(T.t<=CH){if(T.t<=CH-34)T.ang=angTo(o.x,o.y,pc.x,pc.y);drawBeam(c,o.x,o.y,T.ang,len,42,true,.4+.6*T.t/CH,rgb);}   //뒤쪽 34프레임(약 0.6초)은 방향을 고정해 점선을 보고 피할 수 있게
         else if(T.t<=CH+FR){var k=(T.t-CH)/FR;if(T.t===CH+1){gdEnemySfx('aalaser');camKick=Math.max(camKick||0,.5);shakeUntil=Math.max(shakeUntil||0,gameTime+14);}
-            drawBeam(c,o.x,o.y,T.ang,len,42,false,k,'255,70,70');
+            drawBeam(c,o.x,o.y,T.ang,len,42,false,k,rgb);
             if(!T.hit&&K.canHitPlayer()){var x1=o.x+Math.cos(T.ang)*len,y1=o.y+Math.sin(T.ang)*len;
-                if(segD(pc.x,pc.y,o.x,o.y,x1,y1)<21+playerWidth*.3){T.hit=true;hitPlayerBy(e);for(var q=0;q<1&&player_life>1;q++)player_life--;popText.push({x:pc.x,y:pc.y-80,text:'BEAM HIT!',t:0,col:'#ff6a6a'});K.ring(pc.x,pc.y,b.s*.6,6,'255,120,120',16);camKick=Math.max(camKick||0,.6);}}}
+                if(segD(pc.x,pc.y,o.x,o.y,x1,y1)<21+playerWidth*.3){T.hit=true;hitPlayerBy(e);for(var q=0;q<1&&player_life>1;q++)player_life--;popText.push({x:pc.x,y:pc.y-80,text:'BEAM HIT!',t:0,col:T.horn?'#7ab8ff':'#ff6a6a'});K.ring(pc.x,pc.y,b.s*.6,6,'255,120,120',16);camKick=Math.max(camKick||0,.6);}}}
         else b.tb=null;}
     function rexWavesTick(b,e,c,pc){
         if(!b.waves||!b.waves.length)return;var big=Math.max(W(),H())*1.3;c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
