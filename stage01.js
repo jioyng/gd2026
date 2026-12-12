@@ -538,11 +538,11 @@ var EB_PATTERNS = ['aim', 'spread', 'rocket', 'laser', 'wave', 'ring', 'spiral',
 function gdUnlockedPatterns(lv, boss){ var n = lv <= 0 ? 1 : (lv == 1 ? 3 : 2 + lv); if (boss) n = Math.max(5, n + 2); return Math.min(EB_PATTERNS.length, n); }
 function gdMaxBullets(){ return 12 + gdLevel() * (gdStage >= 4 ? 6 : 10); }   /*(쉽게) 동시에 있는 총알 최대 수 줄임 (예전 14 + 단계*14)*/   //화면에 동시에 있는 적 총알 최대 수 (스테이지 04는 조금 적게)
 function eShoot(owner, x, y, ang, spd, kind){
-    if (eBullets.length >= gdMaxBullets()) return;
+    if (eBullets.length >= gdMaxBullets() + (owner && owner.enemy_type == 24 ? 22 : 0)) return;   //(스테이지 04 티라노 미사일 폭격) 티라노 탄은 화면 최대 수를 더 넉넉하게
     //스테이지 04: 일반 적(익룡·날치·비행기·드론 등)의 총알을 절반만 쏨 (중간/최종 보스는 그대로)
     if (gdStage >= 4 && !(owner && (owner.enemy_type == 23 || owner.enemy_type == 24)) && Math.random() < 0.5) return;
     //(쉽게, 게임 전체) 총알을 약 4발 중 1발 빼고 쏨 -> 탄막 사이에 피할 틈이 생김
-    if (Math.random() < 0.25) return;
+    if (Math.random() < 0.25 && !(owner && owner.enemy_type == 24)) return;   //티라노 탄은 빼먹지 않고 전부 쏨
     eBullets.push({ owner: owner, x: x, y: y, a: ang, s: spd, kind: kind, t: 0, px: x, py: y, smoke: [] });
 }
 function angTo(x, y, tx, ty){ return Math.atan2(ty - y, tx - x); }
