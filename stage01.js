@@ -798,21 +798,21 @@ var gdSyn = (function(){
             zc.type = 'sine'; zm.type = 'sine';
             zc.frequency.setValueAtTime(z0, t); zc.frequency.exponentialRampToValueAtTime(z1, t + 0.35);
             zm.frequency.setValueAtTime(z0 * 1.41, t); zm.frequency.exponentialRampToValueAtTime(z1 * 1.41, t + 0.35);
-            zmg.gain.setValueAtTime(900, t); zmg.gain.exponentialRampToValueAtTime(40, t + 0.35); zm.connect(zmg); zmg.connect(zc.frequency);
-            zg.gain.setValueAtTime(0.0001, t); zg.gain.exponentialRampToValueAtTime(v * 0.6, t + 0.008); zg.gain.exponentialRampToValueAtTime(0.0001, t + 0.45); zc.connect(zg); zg.connect(bus2);
+            zmg.gain.setValueAtTime(180, t); zmg.gain.exponentialRampToValueAtTime(12, t + 0.35); zm.connect(zmg); zmg.connect(zc.frequency);   //(발사 순간 날카로운 잡음처럼 들리던 문제) 변조 폭을 크게 줄임
+            zg.gain.setValueAtTime(0.0001, t); zg.gain.linearRampToValueAtTime(v * 0.55, t + 0.03); zg.gain.exponentialRampToValueAtTime(0.0001, t + 0.45); zc.connect(zg); zg.connect(bus2);
             zc.start(t); zm.start(t); zc.stop(t + 0.5); zm.stop(t + 0.5);
-            //2) 깊은 충격 '쿵'
+            //2) 깊은 충격 '쿵' (FM음 어택과 겹치지 않게 살짝 늦게 올라와 서로 부딪히지 않게)
             var k = ctx.createOscillator(), kg = ctx.createGain(); k.type = 'sine'; k.frequency.setValueAtTime(120, t); k.frequency.exponentialRampToValueAtTime(32, t + 0.7);
-            kg.gain.setValueAtTime(0.0001, t); kg.gain.exponentialRampToValueAtTime(v, t + 0.01); kg.gain.exponentialRampToValueAtTime(0.0001, t + 0.9); k.connect(kg); kg.connect(bus2); k.start(t); k.stop(t + 0.95);
+            kg.gain.setValueAtTime(0.0001, t); kg.gain.linearRampToValueAtTime(v * 0.9, t + 0.045); kg.gain.exponentialRampToValueAtTime(0.0001, t + 0.9); k.connect(kg); kg.connect(bus2); k.start(t); k.stop(t + 0.95);
             //3) 이어지는 광선음
             var bf = (wave ? 70 : 98) * TN;
             var sg = ctx.createGain(); sg.gain.setValueAtTime(0.0001, t); sg.gain.exponentialRampToValueAtTime(v * 0.68, t + 0.06); sg.gain.setValueAtTime(v * 0.68, end); sg.gain.exponentialRampToValueAtTime(0.0001, end + 0.35); sg.connect(bus2);
-            var slp = ctx.createBiquadFilter(); slp.type = 'lowpass'; slp.frequency.value = 3500; slp.connect(sg);
-            [[wave ? 500 : 700, 0.6, 350], [wave ? 1100 : 1600, 0.9, 600]].forEach(function(q){
+            var slp = ctx.createBiquadFilter(); slp.type = 'lowpass'; slp.frequency.value = 2600; slp.connect(sg);   //(잡음처럼 거칠게 들리던 문제) 고음 쪽을 더 걸러냄
+            [[wave ? 500 : 700, 0.6, 220], [wave ? 1100 : 1600, 0.9, 380]].forEach(function(q){
                 var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 3; bp.frequency.value = q[0];
                 var lf = ctx.createOscillator(), lg = ctx.createGain(); lf.frequency.value = q[1]; lg.gain.value = q[2]; lf.connect(lg); lg.connect(bp.frequency); srcs.push(lf);
                 bp.connect(slp); q.bp = bp;
-                [1, 1.005, 0.995, 2.002, 3.003].forEach(function(m){ var o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = bf * m; og.gain.value = 0.22; o.connect(og); og.connect(bp); srcs.push(o); });
+                [[1, 'sawtooth', 0.22], [1.005, 'sawtooth', 0.2], [0.995, 'sawtooth', 0.2], [2.002, 'triangle', 0.1], [3.003, 'triangle', 0.06]].forEach(function(m){ var o = ctx.createOscillator(), og = ctx.createGain(); o.type = m[1]; o.frequency.value = bf * m[0]; og.gain.value = m[2]; o.connect(og); og.connect(bp); srcs.push(o); });
             });
             //매끈한 중심음 + 은은한 고음 반짝임
             var co = ctx.createOscillator(), cg = ctx.createGain(); co.type = 'sine'; co.frequency.value = bf * 2; cg.gain.value = 0.35; co.connect(cg); cg.connect(sg); srcs.push(co);
