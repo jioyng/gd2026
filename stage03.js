@@ -230,7 +230,7 @@
         if(b.at===BL_S1||b.at===s2){try{sword_sound.currentTime=0;sword_sound.play();}catch(err){}camKick=Math.max(camKick||0,.5);shakeUntil=Math.max(shakeUntil||0,gameTime+10);}
         B.zone=(b.at>=26&&b.at<BL_S1)||(lv&&b.at>BL_S1+12&&b.at<s2);
         //검으로 막기: 칼날이 휘둘러 오는 순간 플레이어도 검을 휘둘렀으면(최근 약 0.25초) 서로 맞부딪쳐 깡! -> 이번 베기는 피해 없음 + 체력 1칸 회복
-        if(B.sl&&!B.parried&&typeof lastSlash!=='undefined'&&gameTime-lastSlash<12){var pcP=playerCenter(),LP=b.s*BL_LEN,prP=Math.max(playerWidth,playerHeight)*.9;
+        if(B.sl&&!B.parried&&typeof lastSlash!=='undefined'&&gameTime-lastSlash<20){var pcP=playerCenter(),LP=b.s*BL_LEN,prP=Math.max(playerWidth,playerHeight)*1.2;   //(막기가 잘 안 되던 문제) 반응 시간·판정 범위 넉넉하게
             for(var iP=0;iP<2;iP++){var hdP=midHand(iP),dxP=pcP.x-hdP.x,dyP=pcP.y-hdP.y,dP=Math.sqrt(dxP*dxP+dyP*dyP);if(dP>LP+prP)continue;
                 var a0P=bladeAng(b,iP,B.pp),spanP=angNorm(bladeAng(b,iP,B.p)-a0P),offP=angNorm(Math.atan2(dyP,dxP)-a0P),tolP=prP/Math.max(dP,1);if(spanP<0){spanP=-spanP;offP=-offP;}
                 if(offP>=-tolP&&offP<=spanP+tolP){B.parried=true;gdClash(e);break;}}}
@@ -255,7 +255,7 @@
             c.drawImage(bulletSprite('120,190,255'),-wd*2.5,-wd*2.5,wd*5,wd*5);c.restore();}
     }
     function midStart(){
-        var e=foeMakeEnemy(18);if(!e)return;if(window.gdSyn){gdSyn.robotLoad();setTimeout(function(){if(mid&&!mid.dying&&status==2){mid.shoutAt=gameTime;gdSyn.robotSay('sh_getoutofhere',{rate:.74,gain:1.0});}},1400);}   //나타나며 외침clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
+        var e=foeMakeEnemy(18);if(!e)return;if(window.gdSyn){gdSyn.robotLoad();setTimeout(function(){if(mid&&!mid.dying&&status==2){mid.shoutAt=gameTime;gdSyn.robotSay('sh_getoutofhere',{rate:.74,gain:1.0,ring:26,tone:2500});}},1400);}   //나타나며 외침clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
         mid={e:e,t:0,life:1300,maxLife:1300,x:W()*.5,y:-H()*.5,ty:H()*.09,s:midSize(),s0:midSize(),cd:90,atk:null,at:0,hit:0,dying:0,face:1,vx:0,vz:0,z:1,tz:1,tx:W()*.5,mvT:40,speed:0};
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=mid.life;
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!  HEAVY ARSENAL',t:0,col:'#ff6a4a'});
@@ -324,7 +324,7 @@
         if(b.t>120&&!b.atk&&--b.cd<=0){var r=Math.random(),rage=b.life<b.maxLife*.5;
             if(r<(rage?.32:.24))b.atk='blades';else{r=Math.random();b.atk=r<.3?'salvo':(r<.52?'spray':(r<.8?'eyes':'homing'));}b.at=0;
             //공격하며 가끔 외침 (Get out of here! - 약 5초 안엔 반복 안 함, 칼 공격 땐 꼭)
-            if(window.gdSyn&&gameTime-(b.shoutAt||-9999)>300&&(b.atk==='blades'||Math.random()<.45)){b.shoutAt=gameTime;gdSyn.robotSay('sh_getoutofhere',{rate:.74,gain:1.0});}}
+            if(window.gdSyn&&gameTime-(b.shoutAt||-9999)>300&&(b.atk==='blades'||Math.random()<.45)){b.shoutAt=gameTime;gdSyn.robotSay('sh_getoutofhere',{rate:.74,gain:1.0,ring:26,tone:2500});}}
         if(b.atk){b.at++;var lv=b.life<b.maxLife*.5;
             if(b.atk==='blades')midBlades(b,e,lv,w);
             else if(b.atk==='eyes')midEyeBeams(b,lv);
