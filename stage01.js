@@ -443,8 +443,9 @@ try {
     if (gdInitialParams.get('stage') === '2' || gdInitialParams.get('boss') === 'centipede' || gdInitialParams.get('boss') === 'final' || gdInitialParams.get('boss') === 'fusion') gdInitialStage = 2;
     if (gdInitialParams.get('stage') === '3' || gdInitialParams.get('boss') === 's3mid' || gdInitialParams.get('boss') === 's3final') gdInitialStage = 3;   //스테이지 03 바로 시작 (테스트: ?stage=3, ?boss=s3mid, ?boss=s3final)
     if (gdInitialParams.get('stage') === '4' || gdInitialParams.get('boss') === 's4mid' || gdInitialParams.get('boss') === 's4final') gdInitialStage = 4;   //스테이지 04 바로 시작 (테스트: ?stage=4, ?boss=s4mid, ?boss=s4final)
+    if (gdInitialParams.get('stage') === '5' || gdInitialParams.get('boss') === 's5mid' || gdInitialParams.get('boss') === 's5final' || gdInitialParams.get('boss') === 's5twins') gdInitialStage = 5;   //스테이지 05 바로 시작 (테스트: ?stage=5, ?boss=s5mid, ?boss=s5final)
 } catch (e) {}
-var gdStage = gdInitialStage, GD_STAGES = ['R-13 도시구역', 'R-14 공업 지구', 'R-15 코어 통제 구역', 'R-16 원시 지구'];
+var gdStage = gdInitialStage, GD_STAGES = ['R-13 도시구역', 'R-14 공업 지구', 'R-15 코어 통제 구역', 'R-16 원시 지구', 'R-17 진공 터널'];
 function gdLevel(){ return Math.min(6, Math.floor(gameTime / 2400) + Math.min(2, gdStage - 1)); }   //약 48초마다 1단계 (초반을 길고 쉽게), 스테이지 04는 총알이 너무 많아 스테이지 03과 같은 레벨로
 //적 한 마리가 한 번에 쏘는 총알 수: 처음 2발에서 레벨마다 1발씩, 원래 최대치까지
 function gdBulletCap(max){ return Math.max(1, Math.min(max, 2 + gdLevel())); }
@@ -538,9 +539,9 @@ var EB_PATTERNS = ['aim', 'spread', 'rocket', 'laser', 'wave', 'ring', 'spiral',
 function gdUnlockedPatterns(lv, boss){ var n = lv <= 0 ? 1 : (lv == 1 ? 3 : 2 + lv); if (boss) n = Math.max(5, n + 2); return Math.min(EB_PATTERNS.length, n); }
 function gdMaxBullets(){ return 12 + gdLevel() * (gdStage >= 4 ? 6 : 10); }   /*(쉽게) 동시에 있는 총알 최대 수 줄임 (예전 14 + 단계*14)*/   //화면에 동시에 있는 적 총알 최대 수 (스테이지 04는 조금 적게)
 function eShoot(owner, x, y, ang, spd, kind){
-    if (eBullets.length >= gdMaxBullets() + (owner && owner.enemy_type == 24 ? 22 : 0)) return;   //(스테이지 04 티라노 미사일 폭격) 티라노 탄은 화면 최대 수를 더 넉넉하게
+    if (eBullets.length >= gdMaxBullets() + (owner && owner.enemy_type == 24 ? 22 : (owner && owner.enemy_type >= 25 && owner.enemy_type <= 26 ? 18 : 0))) return;   //(스테이지 04 티라노 미사일 폭격) 티라노 탄은 화면 최대 수를 더 넉넉하게
     //스테이지 04: 일반 적(익룡·날치·비행기·드론 등)의 총알을 절반만 쏨 (중간/최종 보스는 그대로)
-    if (gdStage >= 4 && !(owner && (owner.enemy_type == 23 || owner.enemy_type == 24)) && Math.random() < 0.5) return;
+    if (gdStage >= 4 && !(owner && (owner.enemy_type == 23 || owner.enemy_type == 24 || owner.enemy_type >= 25)) && Math.random() < 0.5) return;
     //(쉽게, 게임 전체) 총알을 약 4발 중 1발 빼고 쏨 -> 탄막 사이에 피할 틈이 생김
     if (Math.random() < 0.25 && !(owner && owner.enemy_type == 24)) return;   //티라노 탄은 빼먹지 않고 전부 쏨
     eBullets.push({ owner: owner, x: x, y: y, a: ang, s: spd, kind: kind, t: 0, px: x, py: y, smoke: [] });
@@ -4375,12 +4376,12 @@ function gameStart(as_keycode) {
 
     //테스트 바로 진입: play.html?stage=2 로 열면 새 게임이 공업 지구에서 시작
     var startAtFactory = false, startCentipedePreview = false, startFinalBossPreview = false;
-    try { var startParams = new URLSearchParams(window.location.search); startCentipedePreview = startParams.get('boss') === 'centipede' || startParams.get('boss') === 'fusion'; startFinalBossPreview = startParams.get('boss') === 'final'; startAtFactory = startParams.get('stage') === '2' || startParams.get('stage') === '3' || startParams.get('boss') === 's3mid' || startParams.get('boss') === 's3final' || startParams.get('stage') === '4' || startParams.get('boss') === 's4mid' || startParams.get('boss') === 's4final' || startCentipedePreview || startFinalBossPreview; } catch (e) {}
+    try { var startParams = new URLSearchParams(window.location.search); startCentipedePreview = startParams.get('boss') === 'centipede' || startParams.get('boss') === 'fusion'; startFinalBossPreview = startParams.get('boss') === 'final'; startAtFactory = startParams.get('stage') === '2' || startParams.get('stage') === '3' || startParams.get('boss') === 's3mid' || startParams.get('boss') === 's3final' || startParams.get('stage') === '4' || startParams.get('boss') === 's4mid' || startParams.get('boss') === 's4final' || startParams.get('stage') === '5' || startParams.get('boss') === 's5mid' || startParams.get('boss') === 's5final' || startParams.get('boss') === 's5twins' || startCentipedePreview || startFinalBossPreview; } catch (e) {}
     if (startAtFactory){
         gdStage = Math.max(2, gdInitialStage);
         try {
             if (window.__battleAudio && audio !== window.__battleAudio) audio.pause();
-            audio = (gdStage >= 4 && window.gdStage4Track) ? gdStage4Track() : (gdStage >= 3 && window.gdStage3Track) ? gdStage3Track() : (window.__factoryTrack || GDMusic.track('factory', { volume: 0.62 })); audio.volume = 0.62;   //스테이지 03은 전용 곡
+            audio = (gdStage >= 5 && window.gdStage5Track) ? gdStage5Track() : (gdStage >= 4 && window.gdStage4Track) ? gdStage4Track() : (gdStage >= 3 && window.gdStage3Track) ? gdStage3Track() : (window.__factoryTrack || GDMusic.track('factory', { volume: 0.62 })); audio.volume = 0.62;   //스테이지 03은 전용 곡
         } catch (e2) {}
     }
 
@@ -6190,7 +6191,7 @@ function enemy_init(index){
  
     //두번째 보스 출현시간  
     //if(gameTime > 1000 && enemy_boss_01_status == 2 && enemy_boss_02_status == 0){
-    if(gameTime > (gdStage === 4 ? 1900 : 2600) && enemy_boss_02_status == 0){
+    if(gameTime > (gdStage >= 4 ? 1900 : 2600) && enemy_boss_02_status == 0){
  
         //딱 한번만 수행
         enemy_boss_02_status = 1;
@@ -6217,7 +6218,7 @@ function enemy_init(index){
         
         //alert("두번째 보스 출현(enemy_boss_02_status):"+enemy_boss_02_status )
     //첫번째 보스 출현시간    
-    }else if(gameTime > (gdStage === 4 ? 1850 : 2550) && enemy_boss_01_status == 0){
+    }else if(gameTime > (gdStage >= 4 ? 1850 : 2550) && enemy_boss_01_status == 0){
 
         
         enemy_boss_01_status = 1; 
@@ -8105,8 +8106,8 @@ function game_background(){
 
         //새 도시: 코드로 그리는 3D 파괴된 도시(예전 사진 조각 도시 대신)
         if (window.GDCity && theCanvas.clientWidth >= 1 && theCanvas.clientHeight >= 1){   //(안전) 화면 크기가 0인 순간엔 배경을 건너뜀 (오류로 멈추지 않게)
-            var sceneDraw = gdStage >= 4 && GDCity.drawNature ? GDCity.drawNature : gdStage >= 3 && GDCity.drawCore ? GDCity.drawCore : (gdStage >= 2 && GDCity.drawFactory ? GDCity.drawFactory : GDCity.draw);
-            if (sceneDraw === GDCity.drawNature){
+            var sceneDraw = gdStage >= 5 && GDCity.drawTunnel ? GDCity.drawTunnel : gdStage >= 4 && GDCity.drawNature ? GDCity.drawNature : gdStage >= 3 && GDCity.drawCore ? GDCity.drawCore : (gdStage >= 2 && GDCity.drawFactory ? GDCity.drawFactory : GDCity.draw);
+            if (sceneDraw === GDCity.drawNature || sceneDraw === GDCity.drawTunnel){
                 //(최적화) 스테이지 04 배경(숲·강·원통)은 그릴 것이 많아 화면이 끊겼음 -> 60% 크기 캔버스에 그린 뒤 화면 크기로 늘려 붙임
                 // (기체·적·총알은 그대로 원래 해상도)
                 var nW = theCanvas.clientWidth, nH = theCanvas.clientHeight, nb = window.__gdNatBuf || (window.__gdNatBuf = document.createElement('canvas'));
@@ -9440,7 +9441,7 @@ function gdNextStage(){
         try {
             if (!window.__battleAudio) window.__battleAudio = audio;
             if (audio && audio.fadeOut) audio.fadeOut(0.8);
-            audio = (gdStage >= 4 && window.gdStage4Track) ? gdStage4Track() : (gdStage >= 3 && window.gdStage3Track) ? gdStage3Track() : (window.__factoryTrack || GDMusic.track('factory', { volume: 0.62 })); audio.volume = 0.62;   //스테이지 03은 전용 곡
+            audio = (gdStage >= 5 && window.gdStage5Track) ? gdStage5Track() : (gdStage >= 4 && window.gdStage4Track) ? gdStage4Track() : (gdStage >= 3 && window.gdStage3Track) ? gdStage3Track() : (window.__factoryTrack || GDMusic.track('factory', { volume: 0.62 })); audio.volume = 0.62;   //스테이지 03은 전용 곡
             audio.currentTime = 0; audio.play();
         } catch (e) {}
     }
@@ -9553,11 +9554,12 @@ function finalBossStart(){
     var e = foeMakeEnemy(13); if (!e) return;
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight;
     var home = aimHome();
-    var factory = gdStage >= 2, maxLife = factory ? 2300 : FINAL_LIFE;
+    var factory = gdStage >= 2, maxLife = window.__gdBlackTwins ? 5400 : (factory ? 2300 : FINAL_LIFE);   //(스테이지 05) 검은 쌍둥이 보스는 체력을 더 크게
     finalBoss = { e:e,t:0,life:maxLife,maxLife:maxLife,factory:factory,x:home.x,y:home.y,s:20,face:1,phase:'rise',atk:null,atkT:0,cool:60,last:null,hitFlash:0,dying:0,tx:W/2,ty:H*.38,trail:[],pose:0,twin:factory?{x:W*.74,y:home.y,t:0,atk:null,atkT:0,cool:95,pattern:0,face:1,pose:0}:null,_blastNodes:[] };
+    if (window.__gdBlackTwins && factory){ finalBoss.blackTwins = true; window.__gdBlackTwins = false; }   //스테이지 05: 스테이지 01 최종 보스 2마리(검은색)가 동시에
     fbBlades = [];
     e.enemyx = home.x; e.enemyy = home.y; e.enemyw = 10; e.enemyh = 10; e.enemy_life = maxLife;
-    popText.push({ x: W / 2, y: H * 0.2, text: factory ? 'WARNING!!  FOUNDRY TWINS' : 'WARNING!!  FINAL BOSS', t: 0, col: '#ff4a4a' });
+    popText.push({ x: W / 2, y: H * 0.2, text: factory ? (finalBoss.blackTwins ? 'WARNING!!  BLACK TWINS' : 'WARNING!!  FOUNDRY TWINS') : 'WARNING!!  FINAL BOSS', t: 0, col: '#ff4a4a' });
     if (factory) gdCaption(FEM ? '쌍둥이 기체다! 양쪽에서 오는 레이저와 쌍검을 조심해!' : '쌍둥이 기체가 나타났다! 양쪽의 레이저와 낫 공격에 대비해!');
     try { alam_sound.currentTime = 0; alam_sound.play(); setTimeout(function(){ try { alam_sound.pause(); } catch (e2) {} }, 2000); } catch (err) {}
     if (!factory) setTimeout(function(){ if (finalBoss && !finalBoss.factory && status == 2) gdSyn.mech("appear"); }, 700);
@@ -9601,6 +9603,12 @@ function drawCrescent(c, x, y, a, R, glowA){
 //보스 그리기 (원점 = 골반, 단위 = 몸 높이). pose: 0 평소, 1 칼 들어올림(예고), 2 베기, 3 질주(칼을 뒤로)
 //(자체 디자인) 매끈한 곡면의 광택 진홍 장갑 + 드러난 회색 기계 골격 + 금색 관절, 등 뒤로 솟은 곡면 날개 장갑, 양손 초승달 칼날
 function drawFinalBoss(c, x, y, s, t, b){
+    if(b&&b.factory&&b.blackTwins){   /*(스테이지 05) 스테이지 01 최종 보스 그림 2개를 동시에: 둘 다 검은색*/
+        var gapB=scrW()*.24,ownB=b;ownB._blastNodes=[];var x2=b.twin?b.twin.x:x+gapB,y2=b.twin?b.twin.y:y;
+        var ldB=Object.assign({},b,{factory:false,blackTwins:false,black:true,dying:0,face:-1,_owner:ownB}),ecB=Object.assign({},b,{factory:false,blackTwins:false,black:true,dying:0,face:1,_owner:ownB,pose:b.twin&&b.twin.pose!=null?b.twin.pose:b.pose,atk:b.twin&&b.twin.atk,atkT:b.twin&&b.twin.atkT,t:b.twin?b.twin.t:b.t});
+        drawFinalBoss(c,x-gapB,y,s*.78,ldB.t,ldB);drawFinalBoss(c,x2,y2,s*.78,ecB.t,ecB);
+        for(var bi=0;bi<5;bi++){ownB._blastNodes.push({x:x-gapB+Math.sin(bi*2.1)*s*.25,y:y-s*(.1+bi*.12),order:bi});ownB._blastNodes.push({x:x2+Math.sin(bi*1.7)*s*.25,y:y2-s*(.1+bi*.12),order:bi});}
+        return;}
     var face = b ? b.face : 1, pose = b ? b.pose : 0, pulse = 0.5 + 0.5 * Math.sin(t * 0.12);
     var rage = b && b.life < (b.maxLife || FINAL_LIFE) / 2;
     if(b&&b.factory){var gap=scrW()*.24,owner=b;owner._blastNodes=[];var lead=Object.assign({},b,{face:-1,_owner:owner}),echo=Object.assign({},b,{face:1,_owner:owner,pose:b.twin&&b.twin.pose!=null?b.twin.pose:b.pose,atk:b.twin&&b.twin.atk,atkT:b.twin&&b.twin.atkT,t:b.twin?b.twin.t:b.t});drawFactoryBossArt(c,x-gap,y,s*.78,lead);drawFactoryBossArt(c,b.twin?b.twin.x:x+gap,b.twin?b.twin.y:y,s*.78,echo);return;}
@@ -9617,7 +9625,10 @@ function drawFinalBoss(c, x, y, s, t, b){
         }
         c.closePath();
         var g = c.createLinearGradient(x0, y0, x1 * 0.3 + x0 * 0.7, y1);
-        if (opt.dark){ g.addColorStop(0, '#9a1d24'); g.addColorStop(1, '#3d080c'); }
+        if (b && b.black){   /*검은색 장갑*/
+            if (opt.dark){ g.addColorStop(0, '#2a2c34'); g.addColorStop(1, '#07080a'); }
+            else { g.addColorStop(0, '#5a5f6e'); g.addColorStop(0.3, '#2b2e37'); g.addColorStop(0.75, '#111217'); g.addColorStop(1, '#050507'); }
+        } else if (opt.dark){ g.addColorStop(0, '#9a1d24'); g.addColorStop(1, '#3d080c'); }
         else { g.addColorStop(0, '#ff4d4f'); g.addColorStop(0.3, '#d61f28'); g.addColorStop(0.75, '#8e1018'); g.addColorStop(1, '#4a070c'); }
         c.fillStyle = g; c.fill();
         c.strokeStyle = 'rgba(30,4,8,0.9)'; c.lineWidth = 0.006; c.stroke();
@@ -9770,7 +9781,7 @@ function finalBossUpdate(){
         b.dying++;var age=b.dying-2,order=Math.floor(age/9),nodes=b._blastNodes||[];
         if(age>=0&&age<45&&age%9===0){for(var ni=0;ni<nodes.length;ni++)if(nodes[ni].order===order){burst(nodes[ni].x,nodes[ni].y,'255,105,55',22);burst(nodes[ni].x,nodes[ni].y,'255,220,160',9);clashFx.push({x:nodes[ni].x,y:nodes[ni].y,t:5});}shakeUntil=Math.max(shakeUntil,gameTime+8);try{explosion_sound.currentTime=0;explosion_sound.play();}catch(err){}}
         drawFinalBoss(c,b.x,b.y,b.s,b.t,b);if(age<8){c.save();c.fillStyle='rgba(255,246,225,'+(1-age/8)+')';c.fillRect(0,0,W,H);c.restore();}
-        if(b.dying>78){e.enemyy=null;e.gdRect=null;finalBoss=null;gdVictoryStart();return;}return;
+        if(b.dying>78){e.enemyy=null;e.gdRect=null;finalBoss=null;if(b.blackTwins){window.__gdTwinsDown=gameTime;}else gdVictoryStart();return;}return;
     }
     if (b.dying){
         //(플레이어 격추처럼, 더 크게) 잠깐 떨다가 -> 거대한 불덩이 + 하얀 섬광 + 진홍 장갑 파편이 사방으로 + 연쇄 폭발 + 검은 연기
@@ -10261,7 +10272,7 @@ function foeDroneDamage(e, dmg){
 //적 전함 체력 게이지 (화면 위쪽 가운데, 큰 막대)
 function drawFoeShipGauge(){
     var fb = finalBoss, f = fb || foeShip; if (!f || status != 2 || f.t < 60) return;
-    var maxL = f.maxLife || (fb ? FINAL_LIFE : FOE_SHIP_LIFE), label = fb ? (fb.factory ? 'FOUNDRY TWINS' : 'FINAL BOSS') : (f.factoryFusion ? (f.mode==='centipede'?'FUSION CENTIPEDE':'FUSION LEGION') : (f.centipede ? 'FUSION CENTIPEDE' : 'ENEMY WARSHIP'));
+    var maxL = f.maxLife || (fb ? FINAL_LIFE : FOE_SHIP_LIFE), label = fb ? (fb.factory ? (fb.blackTwins ? 'BLACK TWINS' : 'FOUNDRY TWINS') : 'FINAL BOSS') : (f.factoryFusion ? (f.mode==='centipede'?'FUSION CENTIPEDE':'FUSION LEGION') : (f.centipede ? 'FUSION CENTIPEDE' : 'ENEMY WARSHIP'));
     var c = Context, W = scrW(), bw = W * 0.62, bx = (W - bw) / 2 + W * 0.06, by = 182, bh = 16, k = Math.max(0, f.life / maxL);
     c.save();
     c.globalAlpha = f.dying ? Math.max(0, 1 - f.dying / 60) : Math.min(1, (f.t - 60) / 30);

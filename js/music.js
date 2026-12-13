@@ -343,6 +343,29 @@ window.GDMusic = (function () {
         if (sec == 7 && pos == 8) I.riser(c, o, t, sd * 8, 0.12, rv);
       }
     },
+    //스테이지 05 진공 터널: 어둡고 섬뜩하게, 184bpm으로 빠르게. 저음 드론 + 16분 질주 킥 + 반음·트라이톤으로 부딪히는 불길한 현악/합창,
+    //쉴 새 없는 저음 펄스, 터널 속 메아리 같은 낮은 종소리, 후반엔 금관이 겹쳐 압박
+    tunnel: {
+      bpm: 184, vol: 0.52, tone: 3600,
+      chords: [[34, 'm'], [35, 'M'], [34, 'm'], [40, 'M'], [34, 'm'], [35, 'M'], [39, 'M'], [41, 'M']],   // Bbm B Bbm E Bbm B D C#
+      step: function (c, o, rv, t, s, sd) {
+        var bar = Math.floor(s / 16), pos = s % 16, sec = bar % 8, ch = this.chords[sec], root = ch[0], late = sec >= 4;
+        if (pos % 4 == 0 || pos == 10 || pos == 14) I.kick(c, o, t, 0.92);
+        if (late && (pos == 3 || pos == 7)) I.kick(c, o, t, 0.5);
+        if (pos == 4 || pos == 12) I.snare(c, o, t, 0.42, rv);
+        if (pos == 0 || pos == 8) I.taiko(c, o, t, 0.6, rv, 52);
+        if (pos == 0) I.drone(c, o, t, midi(root - 24), sd * 16, 0.07);
+        I.cbass(c, o, t, midi(root - 12 + (pos % 8 == 6 ? 1 : 0)), sd * 0.8, pos % 4 == 0 ? 0.24 : 0.14);   //쉴 새 없는 저음 펄스 (가끔 반음 위로 꺾임)
+        var creep = [0, 1, 0, 6, 0, 1, 0, 6, 0, 1, 3, 6, 7, 6, 3, 1];   //반음·트라이톤으로 기어오르는 불안한 선율
+        if (pos % 2 == 0) I.spic(c, o, t, midi(root + 12 + creep[pos]), sd * 1.2, 0.06, null);
+        if (pos == 0) I.strings(c, o, t, F(tones(ch, 0)), sd * 16, 0.03, rv, 1000);
+        if (pos == 0) I.choir(c, o, t, F(tones(ch, 0)), sd * 16, 0.045, rv);
+        if (pos == 8 && sec % 2 == 0) I.bell(c, o, t, midi(root + 18), 0.035, rv);   //트라이톤 종소리
+        if (late && (pos == 0 || pos == 6 || pos == 10)) I.brass(c, o, t, F(tones(ch, -12)), sd * 2, 0.05, rv);
+        if (sec % 4 == 3 && pos >= 8) I.tom(c, o, t, 0.2 + (pos - 8) * 0.03, rv, 70 + (pos - 8) * 9);
+        if (sec == 7 && pos == 0) I.riser(c, o, t, sd * 16, 0.14, rv, 110);
+      }
+    },
     //스테이지 04 원시 지구: D단조 168bpm, 빠르고 박진감 있게. 쉴 새 없는 4박 킥 + 16분 분산화음,
     //옥타브로 튀는 베이스, 금관 엇박 찌르기, 타이코·탐 연타, 후반엔 영웅적인 금관 주제와 합창
     nature: {
@@ -375,7 +398,7 @@ window.GDMusic = (function () {
   // ---------- 재생기 (Audio 요소와 같은 사용법) ----------
   //(음 끊김 수정) 예전엔 악기 수십 개를 실시간으로 계산해 휴대폰이 따라가지 못해 소리가 깨졌음.
   //이제는 곡 한 바퀴를 처음에 한 번만 조용히 "녹음"(미리 연주)해 두고, 그 녹음을 반복 재생 -> 재생 부담 거의 없음.
-  var LOOP_BARS = { battle: 16, menu: 16, intro: 16, end: 8, final: 8, factory: 8, core: 8, nature: 8 };
+  var LOOP_BARS = { battle: 16, menu: 16, intro: 16, end: 8, final: 8, factory: 8, core: 8, nature: 8, tunnel: 8 };
   var RENDER_RATE = 24000;   //음악 고음은 7kHz 아래로 정리하므로 충분
   //곡 출력 체인: 악기 -> 곡 음량 -> 전용 압축기(겹쳐도 안 찢어지게) -> 고음 정리 -> 출구
   function buildChain(c, song, out, rev) {
