@@ -332,12 +332,12 @@
         var c=Context,w=W(),h=H(),pc=playerCenter();b.t++;gdEnsureListed(e,false);
         if(b.dying){midDeath(b,e,c,w,h,pc);return;}
         if(b.hit>0)b.hit--;
-        if(!b.rage&&b.life<b.maxLife*.45){b.rage=true;popText.push({x:b.x,y:b.y-b.s,text:'BERSERK',t:0,col:'#ff4a3a'});gdCaption(FEM?'광폭화야! 빔이 두 줄로 와!':'광폭화했다! 빔이 두 줄로 나온다.');camKick=Math.max(camKick||0,.8);shakeUntil=Math.max(shakeUntil||0,gameTime+30);}
+        if(!b.rage&&b.life<b.maxLife*.5){b.rage=true;popText.push({x:b.x,y:b.y-b.s,text:'BERSERK',t:0,col:'#ff4a3a'});gdCaption(FEM?'광폭화야! 공격이 훨씬 빨라졌어!':'광폭화했다! 모든 공격이 더 빠르고 길어진다.');camKick=Math.max(camKick||0,.8);shakeUntil=Math.max(shakeUntil||0,gameTime+30);}
         //등장: 터널 저편에서 바닥을 밟고 걸어 나옴 (깊이 16 -> 2.5)
         if(b.t<260){var k=b.t/260,ek=k*k*(3-2*k);b.wz=16+(b.bz-16)*ek;}
         else{ //느리게 좌우·앞뒤로 걸음
-            if(--b.mvT<=0){b.mvT=170+(Math.random()*120|0);b.tx=rnd(-.92,.92);b.tz=rnd(1.8,5.2);}
-            b.bx+=(b.tx-b.bx)*.011;b.lean=(b.lean||0)+((-b.bx*.55+Math.sin(b.t*.14)*.025*Math.min(1,Math.abs(b.tx-b.bx)*8))-(b.lean||0))*.07;var hiP=Math.max(0,Math.min(1,(h*.58-pc.y)/(h*.38)));b.bz+=((b.tz+hiP*3.4)-b.bz)*(hiP>0||b.bz>b.tz+.3?.007:.011);   /*플레이어가 화면 위쪽으로 올라가면 보스가 천천히 물러나 작아짐*/b.wz=b.bz;}
+            if(--b.mvT<=0){b.mvT=b.rage?95+(Math.random()*70|0):170+(Math.random()*120|0);b.tx=rnd(-.92,.92);b.tz=rnd(1.8,5.2);}
+            b.bx+=(b.tx-b.bx)*(b.rage?.02:.011);b.lean=(b.lean||0)+((-b.bx*.55+Math.sin(b.t*.14)*.025*Math.min(1,Math.abs(b.tx-b.bx)*8))-(b.lean||0))*.07;var hiP=Math.max(0,Math.min(1,(h*.58-pc.y)/(h*.38)));b.bz+=((b.tz+hiP*3.4)-b.bz)*(hiP>0||b.bz>b.tz+.3?.007:.011);   /*플레이어가 화면 위쪽으로 올라가면 보스가 천천히 물러나 작아짐*/b.wz=b.bz;}
         var p=at(b.wz,b.bx,0),sc=p.s;b.s=sc*1.85;b.x=p.x;b.y=p.y+sc*.05;
         if(b.t%36===0&&b.t<260){shakeUntil=Math.max(shakeUntil||0,gameTime+8);camKick=Math.max(camKick||0,.15+.3*(b.t/260));}
         //공격
@@ -381,8 +381,8 @@
             else done=true;}
         else if(b.atk==='mace'){   //왼팔 철퇴: 어깨에서 팔(검은 마디 사슬)이 길게 뻗어 나감 -> 플레이어 쪽으로 쭉 뻗음 -> 가로로 쓸어감 -> 감아올림
             var sh=midPt(b,MP.sh);
-            if(b.at===1){b.mace={tx:pc.x,ty:pc.y,sweep:(Math.random()<.5?1:-1),sw:.35+Math.random()*.6,zz:2+Math.floor(Math.random()*3),za:(Math.random()<.5?-1:1)*(.06+Math.random()*.14),ox:(Math.random()-.5)*w*.3,oy:(Math.random()-.5)*h*.12,hit:0};b.arch=.8+Math.random()*1.6;gdEnemySfx('lcharge');popText.push({x:sh.x,y:sh.y-b.s*.2,text:'ARM WHIP!',t:0,col:'#ffb04a'});}
-            var T1=22+(b.mace.zz*3),T2=T1+(b.rage?20:26)+(b.mace.zz*2),T3=T2+(b.rage?26:32)+(b.mace.zz*4),T4=T3+26+(b.mace.zz*2),M=b.mace,R=b.s*.09,mx,my;
+            if(b.at===1){b.mace={tx:pc.x,ty:pc.y,sweep:(Math.random()<.5?1:-1),sw:(.35+Math.random()*.6)*(b.rage?1.5:1),zz:2+Math.floor(Math.random()*3),za:(Math.random()<.5?-1:1)*(.06+Math.random()*.14),ox:(Math.random()-.5)*w*(b.rage?.5:.3),oy:(Math.random()-.5)*h*.12,hit:0};b.arch=.8+Math.random()*1.6;gdEnemySfx('lcharge');popText.push({x:sh.x,y:sh.y-b.s*.2,text:'ARM WHIP!',t:0,col:'#ffb04a'});}
+            var T1=(b.rage?14:22)+(b.mace.zz*3),T2=T1+(b.rage?13:26)+(b.mace.zz*2),T3=T2+(b.rage?30:32)+(b.mace.zz*(b.rage?6:4)),T4=T3+26+(b.mace.zz*2),M=b.mace,R=b.s*.09,mx,my;
             if(b.at<=T1){var kk1=b.at/T1,ek1=kk1*kk1*(3-2*kk1),a0=b.at*.5,tp0=midPt(b,MP.tip),cxp=sh.x+b.s*.16+Math.cos(a0)*b.s*.3,cyp=sh.y-b.s*.1+Math.sin(a0)*b.s*.22;mx=tp0.x+(cxp-tp0.x)*ek1;my=tp0.y+(cyp-tp0.y)*ek1;M.tx=pc.x;M.ty=pc.y;b.arch=1;}
             else if(b.at<=T2){var k2=(b.at-T1)/(T2-T1),ek2=1-Math.pow(1-k2,2),zg=Math.sin(k2*Math.PI*M.zz)*w*M.za*(1-k2*.4);mx=sh.x+(M.tx+M.ox*.5-sh.x)*ek2+zg;my=sh.y+(M.ty+M.oy-sh.y)*ek2+Math.cos(k2*Math.PI*M.zz)*h*M.za*.35;}
             else if(b.at<=T3){var k3=(b.at-T2)/(T3-T2);mx=M.tx+M.ox*.5+M.sweep*(k3-.3)*w*M.sw+Math.sin(k3*Math.PI*M.zz)*w*M.za*.5;my=M.ty+M.oy+Math.sin(k3*Math.PI*(1+M.zz*.5))*h*(.04+Math.abs(M.za)*.5);}
@@ -394,7 +394,7 @@
                 else{M.hit=1;hurt(e,1);popText.push({x:pc.x,y:pc.y-80,text:'CRUSH!',t:0,col:'#ffb04a'});burst(pc.x,pc.y,'255,180,90',26);K.ring(pc.x,pc.y,b.s*.5,6,'255,200,140',18);camKick=Math.max(camKick||0,1.1);shakeUntil=Math.max(shakeUntil||0,gameTime+26);snd(window.crash02_sound);}}}
             if(b.at>T4){b.chain=null;done=true;}}
         else if(b.atk==='blade'){   /*오른팔(그림 왼쪽)의 큰 칼 베기: 칼을 머리 위로 치켜들었다가 앞으로 크게 내리그음. 베는 순간 초승달 모양 참격이 플레이어 쪽으로 날아감. 광폭화하면 연속 두 번*/
-            var BS=midPt(b,[.25,.24]),W1=40,W2=W1+10,W3=W2+22,Wn=b.rage?2:1,PH=W3+Wn*0,sw=Math.floor(b.at/1);
+            var BS=midPt(b,[.25,.24]),W1=b.rage?28:40,W2=W1+(b.rage?8:10),W3=W2+(b.rage?16:22),Wn=b.rage?2:1,PH=W3+Wn*0,sw=Math.floor(b.at/1);
             if(b.at===1){b.bl={n:0,hit:0,t0:1,tz:b.tz};b.tz=1.8;popText.push({x:BS.x,y:BS.y-b.s*.4,text:'BLADE!!',t:0,col:'#ff9a6a'});gdEnemySfx('lcharge');}
             var bl=b.bl,lt=b.at-bl.t0,r0=-.1,r1=2.1,r2=5.5,rot2,ph;
             if(lt<=W1){var kk=lt/W1;rot2=r0+(r1-r0)*(kk*kk*(3-2*kk));ph=0;}
@@ -404,11 +404,11 @@
             if(ph===0&&lt>W1-26){c.save();c.globalCompositeOperation='lighter';c.strokeStyle='rgba(255,140,100,'+(.2+.4*(lt-(W1-26))/26)+')';c.lineWidth=Math.max(3,b.s*.03);c.setLineDash([14,10]);c.beginPath();c.moveTo(BS.x,BS.y);c.lineTo(BS.x+Math.cos(Math.PI/2+r2*.85)*BL*1.2,BS.y+Math.sin(Math.PI/2+r2*.85)*BL*1.2);c.stroke();c.restore();}   /*내리그을 방향 예고선*/
             if(ph===1){c.save();c.globalCompositeOperation='lighter';c.strokeStyle='rgba(255,170,120,.8)';c.lineWidth=Math.max(4,b.s*.035);c.beginPath();c.moveTo(BS.x+Math.cos(ang3)*BL*.4,BS.y+Math.sin(ang3)*BL*.4);c.lineTo(tipx,tipy);c.stroke();c.strokeStyle='rgba(255,230,200,.9)';c.lineWidth=Math.max(2,b.s*.012);c.stroke();
                 c.strokeStyle='rgba(255,120,80,.4)';c.lineWidth=Math.max(6,b.s*.06);c.beginPath();c.arc(BS.x,BS.y,BL*.9,Math.PI/2+r1+.1,ang3);c.stroke();c.restore();   /*휘두른 궤적*/
-                if(lt===W1+3){var pa=angTo(BS.x,BS.y,pc.x,pc.y),wo=b.rage?[-.3,0,.3]:[0];b.waves=b.waves||[];for(var wv=0;wv<wo.length;wv++)b.waves.push({x:BS.x+Math.cos(ang3)*BL*.5,y:BS.y+Math.sin(ang3)*BL*.5,a:pa+wo[wv],s:b.s*.5,v:6.5,t:0,hit:0});   /*검기: 휘두를 때 초승달 모양 기운이 날아감*/gdEnemySfx('aalaser');camKick=Math.max(camKick||0,1.2);shakeUntil=Math.max(shakeUntil||0,gameTime+24);}
+                if(lt===W1+3){var pa=angTo(BS.x,BS.y,pc.x,pc.y),wo=b.rage?(Math.random()<.5?[-.22,.22]:[-.3,0,.3]):[0];b.waves=b.waves||[];for(var wv=0;wv<wo.length;wv++)b.waves.push({x:BS.x+Math.cos(ang3)*BL*.5,y:BS.y+Math.sin(ang3)*BL*.5,a:pa+wo[wv],s:b.s*.5,v:b.rage?8.5:6.5,t:0,hit:0});   /*검기: 휘두를 때 초승달 모양 기운이 날아감*/gdEnemySfx('aalaser');camKick=Math.max(camKick||0,1.2);shakeUntil=Math.max(shakeUntil||0,gameTime+24);}
                 if(!bl.hit&&K.canHitPlayer()){var dd=segD(pc.x,pc.y,BS.x,BS.y,tipx,tipy);if(dd<16+playerWidth*.3){bl.hit=1;if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<16){gdClash(e);popText.push({x:pc.x,y:pc.y-80,text:'DEFLECT!  +1',t:0,col:'#9fe8ff'});K.ring(pc.x,pc.y,b.s*.35,5,'255,255,220',16);}else{hurt(e,1);popText.push({x:pc.x,y:pc.y-80,text:'SLASH!',t:0,col:'#ff9a6a'});burst(pc.x,pc.y,'255,160,110',24);camKick=Math.max(camKick||0,1.2);snd(window.crash02_sound);}}}}
             if(lt>W3+8){if(bl.n+1<Wn){bl.n++;bl.hit=0;bl.t0=b.at+1;}else{b.armL=0;b.tz=Math.max(2.2,bl.tz);done=true;}}}
         else if(b.atk==='storm'){   /*회오리 휘두르기: 철퇴 팔을 머리 위에서 빙글빙글 돌리다가 점점 크게 휘몰아침 -> 주위 전체를 쓸어버림(반지름이 커졌다 작아졌다 하니 가까이 붙거나 멀리 피해야 함)*/
-            var S2=midPt(b,MP.sh),U1=34,U2=U1+(b.rage?170:140),U3=U2+34,tp2=midPt(b,MP.tip),R0=b.s*.12,spd=(b.rage?.3:.24),ang2;
+            var S2=midPt(b,MP.sh),U1=34,U2=U1+(b.rage?210:140),U3=U2+34,tp2=midPt(b,MP.tip),R0=b.s*.12,spd=(b.rage?.4:.24),ang2;
             if(b.at===1){b.stormA=-1.2;b.stormHit=0;popText.push({x:S2.x-60,y:S2.y-b.s*.35,text:'WHIRLWIND!!',t:0,col:'#ffb04a'});gdEnemySfx('lcharge');gdCaption(FEM?'철퇴를 마구 휘둘러! 거리를 잘 재!':'철퇴가 회오리처럼 휘몰아친다. 반지름이 줄어드는 순간을 노려라.');camKick=Math.max(camKick||0,.5);}
             var rr;
             if(b.at<=U1){var k5=b.at/U1,e5=k5*k5*(3-2*k5);b.stormA+=spd*(.3+.7*k5);ang2=b.stormA;rr=R0+b.s*.1*e5;var cx5=S2.x+Math.cos(ang2)*rr,cy5=S2.y-b.s*.12+Math.sin(ang2)*rr*.8;mx=tp2.x+(cx5-tp2.x)*e5;my=tp2.y+(cy5-tp2.y)*e5;}
@@ -429,7 +429,7 @@
             var ft=b.rage?9:12;
             if(b.at>20&&b.at%ft===0&&b.at<20+ft*(b.rage?9:7)){var src=[midPt(b,MP.eyeL),midPt(b,MP.eyeR),ch];for(var s=0;s<3;s++){var a2=angTo(src[s].x,src[s].y,pc.x,pc.y)+rnd(-.08,.08);eShoot(e,src[s].x,src[s].y,a2,3.8,'aim');if(b.rage&&s===2){eShoot(e,src[s].x,src[s].y,a2+.25,3.8,'aim');eShoot(e,src[s].x,src[s].y,a2-.25,3.8,'aim');}}gdEnemySfx('aim');}
             if(b.at>20+ft*(b.rage?9:7)+16)done=true;}
-        if(done){b.atk=null;b.cd=(b.rage?50:75)+(Math.random()*40|0);b.chain=null;}
+        if(done){b.atk=null;b.cd=(b.rage?28:75)+(Math.random()*40|0);b.chain=null;}
     }
 
     // ================= 최종 보스: OVERLORD =================
@@ -550,7 +550,7 @@
             if(calm&&gameTime>=nextDrone){nextDrone=gameTime+260+Math.floor(Math.random()*160);var nd=1+Math.floor(Math.random()*2);for(var i=0;i<nd&&count(27)<3;i++)(function(dl){setTimeout(function(){if(gdStage===5&&status==2&&!gdFinalStage)droneStart();},dl);})(i*320);}
             if(calm&&gameTime>=nextTurret){nextTurret=gameTime+430+Math.floor(Math.random()*220);if(count(28)<2)turretStart();}
             if(calm&&gameTime>=nextTurbine){nextTurbine=gameTime+760+Math.floor(Math.random()*500);if(count(29)<1)turbineStart();}
-            if(gameTime>=1840&&enemy_boss_01_status==0&&enemy_boss_02_status==0&&!mid&&!boss&&!s5Win){enemy_boss_01_status=2;enemy_boss_02_status=2;}   //옛 보스 둘은 건너뛰고 약 2초 뒤 중간 보스
+            if(gameTime>=3900&&enemy_boss_01_status==0&&enemy_boss_02_status==0&&!mid&&!boss&&!s5Win){enemy_boss_01_status=2;enemy_boss_02_status=2;}   //옛 보스 둘은 건너뛰고 약 2초 뒤 중간 보스
             if(s5After&&gameTime>=s5After&&!mid&&!boss){s5After=0;bossStart();}
             if(TS&&count(29)<1)turbSndStop();
             /*갈림길: 터널이 좌우로 갈라졌다 합쳐짐. 왼쪽은 드론 떼, 오른쪽은 포탑이 많이 나옴*/
