@@ -111,7 +111,7 @@
     window.gdStage4Track=function(){if(!window.__natureTrack)window.__natureTrack=GDMusic.track('nature',{volume:.62});return window.__natureTrack;};
     setTimeout(function(){try{if(gdStage>=3&&!window.__natureTrack)window.__natureTrack=GDMusic.track('nature',{volume:.62});}catch(e){}},4000);   //미리 녹음 준비
     var baseNextStage=gdNextStage;
-    gdNextStage=function(){var r=baseNextStage.apply(this,arguments);if(gdStage===4){s4Reset();gdCaption(FEM?'여기가 원시 지구… 콜로니 안에 이런 숲이 있었다니!':'원시 지구다. 강을 따라간다… 숲에 뭔가 숨어 있다.');}return r;};
+    gdNextStage=function(){var r=baseNextStage.apply(this,arguments);if(gdStage===5){s4Reset();gdCaption(FEM?'여기가 원시 지구… 콜로니 안에 이런 숲이 있었다니!':'원시 지구다. 강을 따라간다… 숲에 뭔가 숨어 있다.');}return r;};
     var nextBird=0,nextDino=0,nextFish=0,s4Primed=false,s4LastTime=-1,s4After=0,s4Win=null;
     function s4Reset(){mid=null;boss=null;nextBird=0;nextDino=0;nextFish=0;s4Primed=false;s4After=0;s4Win=null;}
 
@@ -839,21 +839,21 @@ for(var tj=1;tj<tp.length;tj++){if(segD(pc.x,pc.y,tp[tj-1].x,tp[tj-1].y,tp[tj].x
     function rexCanvas(b){var h=b.s*b.scale,cw=Math.ceil(h*2.1),ch=Math.ceil(h*1.15),cv=document.createElement('canvas');cv.width=cw;cv.height=ch;var g=cv.getContext('2d');g.translate(cw/2,ch*.97);if(b.tilt)g.rotate(b.tilt*b.dir);g.scale(b.dir*h*(b.turnK==null?1:b.turnK),h);if(rexImg)g.drawImage(rexImg,-REX_IW/2,-REX_IH,REX_IW,REX_IH);else rexBody(g,b,b.t);return{cv:cv,x:b.x-cw/2,y:b.y-ch*.97};}
 
     // ================= 흐름 연결 =================
-    var baseBlast=gdFinalBlastUpdate;gdFinalBlastUpdate=function(){var r=baseBlast.apply(this,arguments);if(status==2&&gdStage===4)s4WinTick();return r;};
+    var baseBlast=gdFinalBlastUpdate;gdFinalBlastUpdate=function(){var r=baseBlast.apply(this,arguments);if(status==2&&gdStage===5)s4WinTick();return r;};
     //옛 보스 둘을 쓰러뜨리면 원래 수송함/합체 보스 -> 스테이지 04 에선 중간 보스
-    var baseFoeShipStart=foeShipStart;foeShipStart=function(){if(gdStage>=4){if(!mid&&!boss)bossStart();return;}return baseFoeShipStart.apply(this,arguments);};
-    var baseFusionStart=gdFactoryFusionStart;gdFactoryFusionStart=function(){if(gdStage>=4){if(!mid&&!boss)bossStart();return;}return baseFusionStart.apply(this,arguments);};
+    var baseFoeShipStart=foeShipStart;foeShipStart=function(){if(gdStage>=5){if(!mid&&!boss)bossStart();return;}return baseFoeShipStart.apply(this,arguments);};
+    var baseFusionStart=gdFactoryFusionStart;gdFactoryFusionStart=function(){if(gdStage>=5){if(!mid&&!boss)bossStart();return;}return baseFusionStart.apply(this,arguments);};
     function count(t){return enemy_array.filter(function(q){return q&&q.enemy_type==t&&q.enemyy!=null;}).length;}
     var baseMinor=gdMinorSpawner;
     gdMinorSpawner=function(){
-        if(gdStage===4&&status==2){
+        if(gdStage===5&&status==2){
             if(gameTime<s4LastTime)s4Reset();s4LastTime=gameTime;
             if(!s4Primed){s4Primed=true;nextBird=gameTime+150;nextDino=gameTime+200;nextFish=gameTime+90;}
             nextTank=gameTime+1500;nextSentry=gameTime+1500;   //(강 위를 달리는 탱크·공장 감시 로봇은 이 구역에 없음: 대신 물뱀·익룡·날치)
             var calm=player_size<=140&&!gdFinalStage&&!mid&&!boss&&!s4Win&&!gdVictory;
             if(calm&&gameTime>=nextBird){nextBird=gameTime+330+Math.floor(Math.random()*200);if(count(20)<2)birdStart();}   //(쉽게) 익룡: 더 드물게, 동시에 2마리까지
             if(calm&&gameTime>=nextDino){nextDino=gameTime+380+Math.floor(Math.random()*200);if(count(21)<1)dinoStart();}   //(쉽게) 물뱀: 더 드물게, 한 번에 1마리
-            if(calm&&gameTime>=nextFish){nextFish=gameTime+280+Math.floor(Math.random()*180);var nf=1+Math.floor(Math.random()*2);for(var i=0;i<nf&&count(22)<3;i++)(function(dl){setTimeout(function(){if(gdStage===4&&status==2&&!gdFinalStage)fishStart();},dl);})(i*260);}
+            if(calm&&gameTime>=nextFish){nextFish=gameTime+280+Math.floor(Math.random()*180);var nf=1+Math.floor(Math.random()*2);for(var i=0;i<nf&&count(22)<3;i++)(function(dl){setTimeout(function(){if(gdStage===5&&status==2&&!gdFinalStage)fishStart();},dl);})(i*260);}
             //(보스 안 나오던 문제) 스테이지 04 는 예전 스테이지용 보스 2마리(체력 100)를 다 잡아야 티라노가 나왔는데, 이 보스들이 잘 안 잡혀 다음 보스가 계속 안 나왔음
             // -> 시간이 되면 예전 보스 2마리는 건너뛰고(파괴된 것으로 처리) 약 2초 뒤 바로 티라노(중간 보스) 등장
             if(gameTime>=1840&&enemy_boss_01_status==0&&enemy_boss_02_status==0&&!mid&&!boss&&!s4Win){enemy_boss_01_status=2;enemy_boss_02_status=2;}
@@ -863,9 +863,9 @@ for(var tj=1;tj<tp.length;tj++){if(segD(pc.x,pc.y,tp[tj-1].x,tp[tj-1].y,tp[tj].x
         return baseMinor.apply(this,arguments);
     };
     var basePos=gdEnemyPosition;
-    function s4Endgame(){return gdStage===4&&((boss&&boss.dying)||s4Win||gdVictory);}
+    function s4Endgame(){return gdStage===5&&((boss&&boss.dying)||s4Win||gdVictory);}
     gdEnemyPosition=function(e){
-        if(e&&gdStage===4&&e.enemy_type!=24&&s4Endgame()){kill(e);return 'handled';}
+        if(e&&gdStage===5&&e.enemy_type!=24&&s4Endgame()){kill(e);return 'handled';}
         if(e&&e.enemy_type>=20&&e.enemy_type<=24){
             if(e.enemy_type==23){s4Assist();midUpdate(e);return 'handled';}
             if(e.enemy_type==24){s4Assist();bossUpdate(e);return 'handled';}

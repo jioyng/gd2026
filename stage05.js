@@ -1,4 +1,4 @@
-/* Stage 05: 진공 터널 (R-17) - 콜로니와 콜로니 사이를 잇는 터널. stage04.js 다음에 불러옴.
+/* Stage 05: 반중력 터널 (R-17) - 콜로니와 콜로니 사이를 잇는 터널. stage04.js 다음에 불러옴.
    - 배경: js/tunnel.js 의 GDCity.drawTunnel (금속 벽 / 유리 벽, 급하게 휘는 터널, 속도 변화)
    - 터널 드론 (enemy_type 27): 터널 안쪽에서 날아와 탄을 뿌림
    - 벽 포대 (enemy_type 28): 벽에 붙은 채 다가오며 조준 사격
@@ -32,7 +32,7 @@
     var fork=null,nextFork=0,twinsState=0,s5MidAt=0,mid=null,boss=null,s5After=0,s5Win=null,s5Primed=false,s5LastTime=-1,nextDrone=0,nextTurret=0,nextTurbine=0;
     function s5Reset(){window.__gdTunnelGate=null;try{vacStop();}catch(err){}fork=null;nextFork=0;window.__gdFork=null;try{turbSndStop();}catch(err){}twinsState=0;s5MidAt=0;window.__gdTwinsDown=0;window.__gdBlackTwins=false;mid=null;boss=null;s5After=0;s5Win=null;s5Primed=false;nextDrone=0;nextTurret=0;nextTurbine=0;}
     var baseNextStage=gdNextStage;
-    gdNextStage=function(){var r=baseNextStage.apply(this,arguments);if(gdStage===5){s5Reset();gdCaption(FEM?'콜로니 사이의 진공 터널이야… 중력이 불안정해! 도는 터빈에 닿지 마!':'콜로니 간 진공 터널이다. 중력장이 불안정하다… 회전 터빈 틈으로 빠져나가라.');}return r;};
+    gdNextStage=function(){var r=baseNextStage.apply(this,arguments);if(gdStage===4){s5Reset();gdCaption(FEM?'콜로니 사이의 반중력 터널이야… 중력이 불안정해! 도는 터빈에 닿지 마!':'콜로니 간 반중력 터널이다. 중력장이 불안정하다… 회전 터빈 틈으로 빠져나가라.');}return r;};
 
     // ================= 일반 적 / 장애물 =================
     function mk(type,d){var e=foeMakeEnemy(type);if(!e)return null;e.gdNat=d;e.gdSentry=d;e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=d.life;return e;}
@@ -536,18 +536,18 @@
     }
 
     // ================= 흐름 연결 =================
-    var baseFoeShipStart=foeShipStart;foeShipStart=function(){if(gdStage>=5){if(!mid&&!boss&&twinsState===0)twinsStart();return;}return baseFoeShipStart.apply(this,arguments);};
-    var baseFusionStart=gdFactoryFusionStart;gdFactoryFusionStart=function(){if(gdStage>=5){if(!mid&&!boss&&twinsState===0)twinsStart();return;}return baseFusionStart.apply(this,arguments);};
-    var baseBlast=gdFinalBlastUpdate;gdFinalBlastUpdate=function(){var r=baseBlast.apply(this,arguments);if(status==2&&gdStage===5)s5WinTick();return r;};
+    var baseFoeShipStart=foeShipStart;foeShipStart=function(){if(gdStage===4){if(!mid&&!boss&&twinsState===0)twinsStart();return;}return baseFoeShipStart.apply(this,arguments);};
+    var baseFusionStart=gdFactoryFusionStart;gdFactoryFusionStart=function(){if(gdStage===4){if(!mid&&!boss&&twinsState===0)twinsStart();return;}return baseFusionStart.apply(this,arguments);};
+    var baseBlast=gdFinalBlastUpdate;gdFinalBlastUpdate=function(){var r=baseBlast.apply(this,arguments);if(status==2&&gdStage===4)s5WinTick();return r;};
     function count(t){return enemy_array.filter(function(q){return q&&q.enemy_type==t&&q.enemyy!=null;}).length;}
     var baseMinor=gdMinorSpawner;
     gdMinorSpawner=function(){
-        if(gdStage===5&&status==2){
+        if(gdStage===4&&status==2){
             if(gameTime<s5LastTime)s5Reset();s5LastTime=gameTime;if(!VAC&&!gdVictory)vacStart();
             if(!s5Primed){s5Primed=true;nextDrone=gameTime+140;nextTurret=gameTime+330;nextTurbine=gameTime+560;}
             nextTank=gameTime+1500;nextSentry=gameTime+1500;
             var calm=player_size<=140&&!gdFinalStage&&!mid&&!boss&&!s5Win&&!gdVictory;
-            if(calm&&gameTime>=nextDrone){nextDrone=gameTime+260+Math.floor(Math.random()*160);var nd=1+Math.floor(Math.random()*2);for(var i=0;i<nd&&count(27)<3;i++)(function(dl){setTimeout(function(){if(gdStage===5&&status==2&&!gdFinalStage)droneStart();},dl);})(i*320);}
+            if(calm&&gameTime>=nextDrone){nextDrone=gameTime+260+Math.floor(Math.random()*160);var nd=1+Math.floor(Math.random()*2);for(var i=0;i<nd&&count(27)<3;i++)(function(dl){setTimeout(function(){if(gdStage===4&&status==2&&!gdFinalStage)droneStart();},dl);})(i*320);}
             if(calm&&gameTime>=nextTurret){nextTurret=gameTime+430+Math.floor(Math.random()*220);if(count(28)<2)turretStart();}
             if(calm&&gameTime>=nextTurbine){nextTurbine=gameTime+760+Math.floor(Math.random()*500);if(count(29)<1)turbineStart();}
             if(gameTime>=3900&&enemy_boss_01_status==0&&enemy_boss_02_status==0&&!mid&&!boss&&!s5Win){enemy_boss_01_status=2;enemy_boss_02_status=2;}   //옛 보스 둘은 건너뛰고 약 2초 뒤 중간 보스
@@ -565,9 +565,9 @@
         return baseMinor.apply(this,arguments);
     };
     var basePos=gdEnemyPosition;
-    function s5Endgame(){return gdStage===5&&((boss&&boss.dying)||s5Win||gdVictory);}
+    function s5Endgame(){return gdStage===4&&((boss&&boss.dying)||s5Win||gdVictory);}
     gdEnemyPosition=function(e){
-        if(e&&gdStage===5&&e.enemy_type!=26&&s5Endgame()){kill(e);return 'handled';}
+        if(e&&gdStage===4&&e.enemy_type!=26&&s5Endgame()){kill(e);return 'handled';}
         if(e&&e.enemy_type>=25&&e.enemy_type<=29){
             if(e.enemy_type==25){s5Assist();midUpdate(e);return 'handled';}
             if(e.enemy_type==26){s5Assist();bossUpdate(e);return 'handled';}
@@ -595,6 +595,6 @@
         if(typeof railShots!=='undefined')for(var j=0;j<railShots.length;j++){railShots[j].tx=ec.x;railShots[j].ty=ec.y;}}
     //개발/테스트: ?boss=s5mid 는 중간 보스, ?boss=s5final 은 최종 보스부터, ?turbine=1 은 터빈을 바로 연달아
     try{var qp=new URLSearchParams(location.search),bp=qp.get('boss');if(bp==='s5mid'||bp==='s5final'||bp==='s5twins'){var wait=setInterval(function(){if(typeof status!=='undefined'&&status==2&&gameTime>60&&player_size<=140){clearInterval(wait);if(bp==='s5mid')midStart();else if(bp==='s5twins')twinsStart();else bossStart();}},300);}
-        if(qp.get('turbine')==='1'){var tw=setInterval(function(){if(typeof status!=='undefined'&&status==2&&gameTime>60&&gdStage===5){clearInterval(tw);nextTurbine=gameTime+30;}},300);}}catch(err){}
+        if(qp.get('turbine')==='1'){var tw=setInterval(function(){if(typeof status!=='undefined'&&status==2&&gameTime>60&&gdStage===4){clearInterval(tw);nextTurbine=gameTime+30;}},300);}}catch(err){}
     window.__gdS5={twins:function(){twinsStart();},mid:function(){midStart();},boss:function(){bossStart();},drone:droneStart,turret:turretStart,turbine:turbineStart,state:function(){return{mid:mid,boss:boss,win:s5Win};}};   //(개발용)
 })();
