@@ -2173,12 +2173,12 @@ function bombUpdate(c){
 var ionShots = [];
 function fireIon(tx, ty){
     try { appear_sound.currentTime = 0; appear_sound.play(); } catch (e) {}
-    ionShots.push({ t: 0, tx: tx, ty: ty });
+    ionShots.push({ t: 0, tx: tx, ty: ty, fire: Math.round(24 + gdPL() * 4) });   //파워가 높을수록 빔이 더 오래 (파워 0: 24 -> 최대: 44 프레임)
 }
 function ionUpdate(c){
     var CH = 18, FIRE = 24;
     for (var i = ionShots.length - 1; i >= 0; i--){
-        var s = ionShots[i]; s.t++;
+        var s = ionShots[i]; s.t++; FIRE = s.fire || 24;
         if (s.t > CH + FIRE){ ionShots.splice(i, 1); continue; }
         //포구: 왼쪽 어깨 포신 끝
         var mz = shoulderPos(-1); mz.y = playerY + playerHeight * 0.22 - playerHeight * 0.38;
@@ -2197,7 +2197,7 @@ function ionUpdate(c){
                 //빔 방향 고정: 지금 조준점 쪽으로, 조준점 너머까지 늘림
                 var tg = gdShotTarget(); s.tx = tg.x; s.ty = tg.y;
                 var dx = s.tx - mz.x, dy = s.ty - mz.y, d0 = Math.sqrt(dx * dx + dy * dy) || 1;
-                var L = Math.max(d0 * 1.25, 400);
+                var L = Math.max(d0 * 1.25, 900);   //(조준점 너머 적도 맞게) 400 -> 900
                 s.ex = mz.x + dx / d0 * L; s.ey = mz.y + dy / d0 * L;
             }
         } else {
@@ -2226,7 +2226,18 @@ function ionUpdate(c){
             c.stroke();
             var mr = w0 * 1.8 + 4; c.drawImage(bulletSprite(wcol('ion')), mz.x - mr, mz.y - mr, mr * 2, mr * 2);
             if (s.t % 4 == 0){
-                damageEnemiesLine(mz.x, mz.y, x1, y1, w0 * 0.8 + 8, 2.3 + gdPL() * 0.45);   //(화력 강화) 예전 굵기 0.7+6, 피해 1.4 + 파워*0.3
+                //(잘 안 깎이던 문제) 빔 굵기가 켜질 때·꺼질 때 거의 0 이라 판정이 좁았음 -> 판정은 원래 굵기의 60% 이상 유지
+                //정확히 맞으면(빔 한가운데) 많이, 스치면(가장자리) 조금 깎음
+                var wHit = Math.max(w0, (34 + gdPL() * 4) * 0.6) + 8, ionDmg = 2.3 + gdPL() * 0.45;
+                for (var ie = 0; ie < enemy_array.length; ie++){
+                    var en = enemy_array[ie], ec = enemyCenter(en); if (!ec) continue;
+                    var er = Math.min(ec.r.w, ec.r.h) * 0.45, sd = segDist(ec.x, ec.y, mz.x, mz.y, x1, y1);
+                    if (sd >= wHit + er) continue;
+                    var core = sd < wHit * 0.45 + er * 0.5;   //몸 중심이 빔 한가운데
+                    damageEnemy(en, ionDmg * (core ? 1.6 : 0.5));
+                    burst(ec.x, ec.y, core ? '200,255,255' : '160,255,170', core ? 10 : 4);
+                    if (core && s.t % 8 == 0) popText.push({ x: ec.x, y: ec.y - 30, text: 'ION HIT!', t: 0, col: '#9ffcff' });
+                }
                 hitEnemyMissilesLine(mz.x, mz.y, x1, y1, w0 * 0.7 + 6);
             }
         }
