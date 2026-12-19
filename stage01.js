@@ -2489,6 +2489,16 @@ function capsuleUpdate(){
             capsules.push({ x: hr.x, y: hr.y, tx: W * (0.25 + Math.random() * 0.5), ty: H * (0.5 + Math.random() * 0.15), t: 0, type: 'L' });
         }
     }
+    //(운이 좋으면) 아주 가끔 무작위로 부활 아이템: 약 11초마다 한 번 뽑기, 스테이지가 높을수록 확률 ↑ (스테이지1 2% ... 스테이지5 8%)
+    if (!window.__gdLuckyAt || window.__gdLuckyAt - gameTime > 3000) window.__gdLuckyAt = gameTime + 600;
+    if (gameTime > window.__gdLuckyAt){
+        window.__gdLuckyAt = gameTime + 600;
+        if (Math.random() < 0.02 + (gdStage - 1) * 0.015 && !gdVictory && !capsules.some(function(q){ return q.type == 'L'; })){
+            var hl = aimHome();
+            capsules.push({ x: hl.x, y: hl.y, tx: W * (0.25 + Math.random() * 0.5), ty: H * (0.5 + Math.random() * 0.15), t: 0, type: 'L' });
+            popText.push({ x: W / 2, y: H * 0.3, text: 'LUCKY!', t: 0, col: '#ffe066' });
+        }
+    }
     //체력 회복 아이템 (간간이): 체력이 줄어 있을 때만 약 20~30초마다 나옴, 먹으면 체력 1칸 회복
     if (!nextHealItem) nextHealItem = gameTime + 1000 + Math.floor(Math.random() * 500);
     if (gameTime > nextHealItem){

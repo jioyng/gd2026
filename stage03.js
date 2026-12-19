@@ -235,11 +235,11 @@
         if(B.sl&&!B.parried&&typeof lastSlash!=='undefined'&&gameTime-lastSlash<pwin){var pcP=playerCenter(),LP=b.s*BL_LEN,prP=Math.max(playerWidth,playerHeight)*1.2;   //(막기가 잘 안 되던 문제) 반응 시간·판정 범위 넉넉하게
             for(var iP=0;iP<2;iP++){var hdP=midHand(iP),dxP=pcP.x-hdP.x,dyP=pcP.y-hdP.y,dP=Math.sqrt(dxP*dxP+dyP*dyP);if(dP>LP+prP)continue;
                 var a0P=bladeAng(b,iP,B.pp),spanP=angNorm(bladeAng(b,iP,B.p)-a0P),offP=angNorm(Math.atan2(dyP,dxP)-a0P),tolP=prP/Math.max(dP,1);if(spanP<0){spanP=-spanP;offP=-offP;}
-                if(offP>=-tolP&&offP<=spanP+tolP){B.parried=true;gdClash(e);break;}}}
+                if((offP>=-tolP*2&&offP<=spanP+tolP*2)||dP<LP*.7+prP){B.parried=true;gdClash(e);break;}}}   //(잘 부딪치게) 칼 궤적 판정 2배 넓게 + 보스 가까이(칼 길이 70% 안)면 방향 상관없이 부딪힘
         if(B.sl&&!B.parried&&canHitPlayer()){var pc=playerCenter(),L=b.s*BL_LEN,pr=Math.min(playerWidth,playerHeight)*.3;
             for(var i=0;i<2;i++){var hd=midHand(i),dx=pc.x-hd.x,dy=pc.y-hd.y,d=Math.sqrt(dx*dx+dy*dy);if(d>L+pr)continue;
                 var a0=bladeAng(b,i,B.pp),span=angNorm(bladeAng(b,i,B.p)-a0),off=angNorm(Math.atan2(dy,dx)-a0),tol=pr/Math.max(d,1);if(span<0){span=-span;off=-off;}
-                if(off>=-tol&&off<=span+tol){hitPlayerBy(e);burst(pc.x,pc.y,'150,210,255',16);break;}}}
+                if(off>=-tol&&off<=span+tol){if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<24){B.parried=true;gdClash(e);}else{hitPlayerBy(e);burst(pc.x,pc.y,'150,210,255',16);}break;}}}   //맞는 순간이라도 방금 검을 휘둘렀으면 부딪힘(체력 +1)
         if(b.at>(lv?s2+22:BL_S1+24)){b.atk=null;b.blade=null;b.lungeY=null;b.tz=.62;b.mvT=80;b.tx=w*(.3+Math.random()*.4);}   //베고 나면 멀리 물러남
     }
     function drawBlades(c,b,ih){
@@ -509,6 +509,7 @@
             if(gameTime>=3000&&enemy_boss_01_status==0&&enemy_boss_02_status==0&&!mid&&!boss&&!s3Gate&&!gdVictory){enemy_boss_01_status=2;enemy_boss_02_status=2;}
             //중간 보스가 쓰러진 뒤 잠시 후 최종 보스가 게이트에서 나옴
             if(s3After&&gameTime>=s3After&&!boss){s3After=0;bossStart();}
+            if(mid&&!mid.dying)return;   //중간 보스와 싸우는 동안 잡몹 생성 안 함
         }
         return baseMinor.apply(this,arguments);
     };
@@ -516,7 +517,10 @@
     //최종 보스가 쓰러지기 시작한 뒤(폭발 -> 게이트 -> 승리)에는 조무래기를 계속 지워 둠
     //(지운 적도 옛 이동 코드가 null 위치에 숫자를 더해 되살려 놓으므로, 여기서 이동까지 건너뜀)
     function s3Endgame(){return gdStage===3&&((boss&&boss.dying)||s3Gate||gdVictory);}
-    gdEnemyPosition=function(e){if(e&&e.enemy_type!=19&&s3Endgame()){e.enemyy=null;e.gdRect=null;e.gdSentry=null;e.gdDebris=null;return 'handled';}if(e){if(e.enemy_type==17){debrisUpdate(e);return 'handled';}if(e.enemy_type==18){midUpdate(e);return 'handled';}if(e.enemy_type==19){bossUpdate(e);return 'handled';}}return basePos.apply(this,arguments);};
+    //중간 보스가 나와 있는 동안에는 조무래기 적을 안 나오게 (보스와 1:1)
+    function s3MidOnly(){return gdStage===3&&mid&&!mid.dying;}
+    gdEnemyPosition=function(e){if(e&&e.enemy_type!=18&&e.enemy_type!=19&&s3MidOnly()){e.enemyy=null;e.gdRect=null;e.gdSentry=null;e.gdDebris=null;return 'handled';}
+        if(e&&e.enemy_type!=19&&s3Endgame()){e.enemyy=null;e.gdRect=null;e.gdSentry=null;e.gdDebris=null;return 'handled';}if(e){if(e.enemy_type==17){debrisUpdate(e);return 'handled';}if(e.enemy_type==18){midUpdate(e);return 'handled';}if(e.enemy_type==19){bossUpdate(e);return 'handled';}}return basePos.apply(this,arguments);};
     var baseDamage=damageEnemy;
     damageEnemy=function(e,dmg){
         if(e&&e.enemy_type==17){var r=e.gdRect;minorDamage(e,dmg);if(!e.gdSentry&&e.gdDebris){e.gdDebris=null;if(r){gameScore=parseInt(gameScore)+90;if(fx())fx().boom(r.x+r.w/2,r.y+r.h/2,r.w*.8,false);if(Math.random()<.2&&fx())fx().dropCapsule(r.x+r.w/2,r.y+r.h/2);}}return;}
