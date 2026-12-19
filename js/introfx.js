@@ -79,6 +79,7 @@ window.GDIntro = (function () {
   function drawRingHalf(cx, cy, rx, ry, tilt, a0, a1, t, front) {
     var N = 140;
     // 고리 본체 (두께 있는 띠: 아래 어두운 면 + 위 밝은 테)
+    ctx.save(); ctx.globalAlpha = 0.38;   // 띠는 희미하게 (콜로니가 더 돋보이도록)
     for (var layer = 0; layer < 3; layer++) {
       ctx.beginPath();
       for (var i = 0; i <= N; i++) {
@@ -90,6 +91,7 @@ window.GDIntro = (function () {
       ctx.shadowColor = 'rgba(150,210,255,0.8)'; ctx.shadowBlur = layer == 0 ? 14 : 0;
       ctx.stroke();
     }
+    ctx.restore();
     ctx.shadowBlur = 0;
     // 구획 + 도시 불빛 + 움직이는 정거장 불빛
     for (var j = 0; j < 90; j++) {
@@ -101,6 +103,31 @@ window.GDIntro = (function () {
     for (var m = 0; m < 6; m++) {
       var am = a0 + ((t * 0.04 + m / 6) % 1) * (a1 - a0), pm = ringPoint(cx, cy, rx, ry, tilt, am);
       glow(pm.x, pm.y, 10 * (W / 400), '140,220,255', 0.9);
+    }
+    // 띠 위를 떠다니는 위성 콜로니들: 불규칙한 크기·위치로 흩어져 있고 띠를 따라 천천히 흘러감 (토성 고리의 알갱이처럼)
+    if (!window.__gdColonies) {
+      window.__gdColonies = [];
+      for (var q = 0; q < 64; q++) window.__gdColonies.push({ a: Math.random() * Math.PI * 2, off: rnd(-1, 1), sz: rnd(0.9, 2.8), spd: rnd(0.004, 0.012), k: Math.floor(rnd(0, 3)), ph: rnd(0, 6.28) });
+    }
+    for (var ci = 0; ci < window.__gdColonies.length; ci++) {
+      var co = window.__gdColonies[ci], ca = (co.a + t * co.spd) % (Math.PI * 2);
+      if (ca < a0 || ca >= a1) continue;
+      var rr = 1 + co.off * 0.09, cp = ringPoint(cx, cy, rx * rr, ry * rr, tilt, ca);
+      var tg = Math.atan2(Math.cos(ca) * ry, -Math.sin(ca) * rx) + tilt, u = (W / 400) * co.sz * (front ? 1 : 0.7);
+      ctx.save(); ctx.translate(cp.x, cp.y + 2); ctx.rotate(tg);
+      if (co.k == 0) {   // 원통형 콜로니
+        ctx.fillStyle = '#c4d2e6'; ctx.fillRect(-7 * u, -2.2 * u, 14 * u, 4.4 * u);
+        ctx.fillStyle = '#5b6a82'; ctx.fillRect(-7 * u, 0.4 * u, 14 * u, 1.8 * u);
+        ctx.fillStyle = 'rgba(255,214,140,0.9)'; for (var wi = -5; wi <= 5; wi += 2.5) ctx.fillRect(wi * u, -0.8 * u, 1.1 * u, 1.1 * u);
+      } else if (co.k == 1) {   // 구형 콜로니
+        ctx.beginPath(); ctx.arc(0, 0, 3.4 * u, 0, 6.283); ctx.fillStyle = '#b3c3da'; ctx.fill();
+        ctx.fillStyle = 'rgba(255,214,140,0.9)'; ctx.fillRect(-1 * u, -0.5 * u, 1.1 * u, 1.1 * u); ctx.fillRect(1 * u, 0.6 * u, 1 * u, 1 * u);
+      } else {   // 모듈 + 태양전지판
+        ctx.fillStyle = '#d4deee'; ctx.fillRect(-2.5 * u, -2 * u, 5 * u, 4 * u);
+        ctx.fillStyle = 'rgba(90,150,230,0.9)'; ctx.fillRect(-9 * u, -0.8 * u, 6 * u, 1.6 * u); ctx.fillRect(3 * u, -0.8 * u, 6 * u, 1.6 * u);
+      }
+      ctx.restore();
+      glow(cp.x, cp.y + 2, 7 * u, '150,215,255', 0.45 + 0.3 * Math.sin(t * 2 + co.ph));
     }
     // 이상 현상: 한 구간이 붉게 깜빡이며 불꽃
     var aw = a0 + (a1 - a0) * 0.68, pw = ringPoint(cx, cy, rx, ry, tilt, aw);
@@ -126,6 +153,9 @@ window.GDIntro = (function () {
     ctx.beginPath(); ctx.arc(cx, cy, R * 1.01, 0, Math.PI * 2); ctx.stroke();
     glow(cx, cy, R * 1.12, '80,150,255', 0.12);
     drawRingHalf(cx, cy, rx, ry, tilt, 0, Math.PI, t, true);                  // 앞쪽
+    // 군집체 이름표
+    ctx.save(); ctx.textAlign = "center"; ctx.font = "bold " + Math.max(11, W / 38) + "px Arial"; ctx.fillStyle = "rgba(170,222,255," + (0.7 + 0.2 * Math.sin(t * 2)) + ")"; ctx.shadowColor = "rgba(120,190,255,0.9)"; ctx.shadowBlur = 8;
+    ctx.fillText("TERRA RING  \u00b7  \uc704\uc131 \ucf5c\ub85c\ub2c8 \uad70\uc9d1\uccb4", cx, cy + R * 1.38); ctx.restore();
     // 작은 수송선들 (규모감)
     for (var i = 0; i < 7; i++) {
       var sx = (i * 137 + t * (12 + i * 3)) % (W + 80) - 40, sy = H * (0.18 + i * 0.05);
