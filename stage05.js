@@ -252,7 +252,11 @@
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!!  VOID WARDEN',t:0,col:'#b79aff'});
         gdCaption(FEM?'터널 바닥에서 뭔가 와… 가슴이 빛나면 그 줄에서 벗어나! 쇠사슬 철퇴도 조심해!':'터널 저편에서 거대한 수문장이 걸어온다. 가슴 빔의 줄과 쇠사슬 철퇴를 피해라.');
         snd(window.alam_sound);setTimeout(function(){try{alam_sound.pause();}catch(err){}},2000);
-        setTimeout(function(){if(!mid||mid.e!==e)return;wardenSay("Stop right there. Don't come any closer.",3);scaryVoiceBed();popText.push({x:W()/2,y:H()*.3,text:"Stop right there. Don't come any closer.",t:0,col:'#ff8a8a'});},2600);   /*등장 대사 (저음 기계 느낌)*/
+        try{if(window.gdSyn)gdSyn.robotLoad();}catch(err){}   /*등장 대사 녹음을 미리 불러둠*/
+        setTimeout(function(){if(!mid||mid.e!==e)return;
+            /*(어린아이 목소리처럼 들리던 문제) 브라우저 음성 합성은 기기마다 다른 목소리가 골라져 가늘게 들림 -> 녹음해 둔 대사를 아주 낮고 느리게 + 금속 떨림·찌그러짐으로 재생 (낮고 무서운 남자 기계 목소리)*/
+            if(window.gdSyn&&gdSyn.robotSay){try{window.speechSynthesis&&speechSynthesis.cancel();}catch(e3){}gdSyn.robotSay('stop',{rate:.56,gain:1.15,ring:24,tone:1700});}else wardenSay("Stop right there. Don't come any closer.",3);
+            scaryVoiceBed();popText.push({x:W()/2,y:H()*.3,text:"Stop right there. Don't come any closer.",t:0,col:'#ff8a8a'});},2600);   /*등장 대사 (저음 기계 느낌)*/
     }
     function midDeathEnd(b,e){e.enemyy=null;e.gdRect=null;mid=null;s5Win={t:0};}
     function midDeath(b,e,c,w,h){

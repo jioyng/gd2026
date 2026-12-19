@@ -22,8 +22,13 @@ $LINES = @(
   @("sh_disappear", "Disappear!",  "+15%", "x-loud"),
   @("sh_die",       "Die!",        "+10%", "x-loud"),
   # 스테이지 03 중간 보스(HEAVY ARSENAL)가 나타나며·공격하며 외치는 소리
-  @("sh_getoutofhere", "Get out of here!", "+5%", "x-loud")
+  @("sh_getoutofhere", "Get out of here!", "+5%", "x-loud"),
+  # 스테이지 04(반중력 터널) 보스 VOID WARDEN 등장 대사 (게임에서 아주 낮고 느리게 재생 -> 낮고 무서운 남자 기계 목소리)
+  @("stop", "Stop right there. Don't come any closer.", "-5%", "x-loud")
 )
+# 일부만 다시 만들 때: .\tools\make_voice_robot.ps1 stop
+$only = $args
+if ($only.Count -gt 0) { $LINES = @($LINES | Where-Object { $only -contains $_[0] }) }
 foreach ($l in $LINES) {
   $f = Join-Path $out ("robot_" + $l[0] + ".wav")
   $rate = if ($l.Count -gt 2) { $l[2] } else { "-15%" }

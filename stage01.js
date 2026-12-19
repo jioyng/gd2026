@@ -743,7 +743,7 @@ var gdSyn = (function(){
         //미리 불러두기 (처음 말할 때 늦지 않게)
         robotLoad: function(){
             var e = E(); if (!e) return; var ctx = e.ctx, cache = this._robotBuf || (this._robotBuf = {});
-            ['who', 'leave', 'intruder', 'destroy', 'getout', 'sh_getout', 'sh_disappear', 'sh_die', 'sh_getoutofhere'].forEach(function(k){ if (cache[k]) return; cache[k] = 'loading'; fetch('./sound/say/robot_' + k + '.wav').then(function(r){ return r.arrayBuffer(); }).then(function(ab){ return ctx.decodeAudioData(ab); }).then(function(b){ cache[k] = b; }).catch(function(){ cache[k] = null; }); });
+            ['who', 'leave', 'intruder', 'destroy', 'getout', 'sh_getout', 'sh_disappear', 'sh_die', 'sh_getoutofhere', 'stop'].forEach(function(k){ if (cache[k]) return; cache[k] = 'loading'; fetch('./sound/say/robot_' + k + '.wav').then(function(r){ return r.arrayBuffer(); }).then(function(ab){ return ctx.decodeAudioData(ab); }).then(function(b){ cache[k] = b; }).catch(function(){ cache[k] = null; }); });
         },
         //거대한 비행체가 머리 위로 지나가는 소리: 멀리서 굉음이 몰려오다(커지고 높아짐) 지나가는 순간 쿠와앙 -> 소리가 뚝 낮아지며(도플러) 멀어짐, 왼쪽→오른쪽으로 흐름
         flyby: function(dur){
@@ -2489,11 +2489,13 @@ function capsuleUpdate(){
             capsules.push({ x: hr.x, y: hr.y, tx: W * (0.25 + Math.random() * 0.5), ty: H * (0.5 + Math.random() * 0.15), t: 0, type: 'L' });
         }
     }
-    //(운이 좋으면) 아주 가끔 무작위로 부활 아이템: 약 11초마다 한 번 뽑기, 스테이지가 높을수록 확률 ↑ (스테이지1 2% ... 스테이지5 8%)
+    //(운이 좋으면) 무작위 부활 아이템: 진짜 필요할 때만 = 여분 기체(부활 횟수)가 없을 때 (Retry 로 1기만 남은 때 포함)
+    //약 11초마다 한 번 뽑기, 스테이지가 높을수록 확률 ↑ (스테이지1 4% ... 스테이지5 12%), 체력까지 낮으면 조금 더
     if (!window.__gdLuckyAt || window.__gdLuckyAt - gameTime > 3000) window.__gdLuckyAt = gameTime + 600;
     if (gameTime > window.__gdLuckyAt){
         window.__gdLuckyAt = gameTime + 600;
-        if (Math.random() < 0.02 + (gdStage - 1) * 0.015 && !gdVictory && !capsules.some(function(q){ return q.type == 'L'; })){
+        var needRevive = parseInt(player_cnt) <= 1, luckP = 0.04 + (gdStage - 1) * 0.02 + (player_life <= 2 ? 0.03 : 0);
+        if (needRevive && Math.random() < luckP && !gdVictory && !capsules.some(function(q){ return q.type == 'L'; })){
             var hl = aimHome();
             capsules.push({ x: hl.x, y: hl.y, tx: W * (0.25 + Math.random() * 0.5), ty: H * (0.5 + Math.random() * 0.15), t: 0, type: 'L' });
             popText.push({ x: W / 2, y: H * 0.3, text: 'LUCKY!', t: 0, col: '#ffe066' });

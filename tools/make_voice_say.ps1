@@ -7,7 +7,8 @@
 #   - 기기에 더 자연스러운 음성이 있으면 게임은 그 음성을 먼저 씁니다(js\voice.js).
 
 #   - 일부만 다시 만들기:  .\tools\make_voice_say.ps1 -Only mission,pclear
-param([string[]]$Only)
+#   - 남성 관제(m_)만 다시 만들기:  .\tools\make_voice_say.ps1 -MaleOpOnly
+param([string[]]$Only, [switch]$MaleOpOnly)
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
 $out = Join-Path $root "sound\say"
 New-Item -ItemType Directory -Force $out | Out-Null
@@ -86,12 +87,13 @@ function Trim-Wav($path, $dst, $maxQuiet = 1280) {
   [BitConverter]::GetBytes([int]($H - 8 + $len)).CopyTo($o, 4); [BitConverter]::GetBytes([int]$len).CopyTo($o, $di + 4)
   [IO.File]::WriteAllBytes($dst, $o)
 }
-function Say($file, $text, $pitch, $rate, $vol, $quiet = 1280, $gap = 60) {
+function Say($file, $text, $pitch, $rate, $vol, $quiet = 1280, $gap = 60, $flat = $false) {
   # 억양: 느낌표마다 끊어서, 앞 구절은 더 높고 빠르고 강하게, 뒤로 갈수록 조금 내려가게
+  # ($flat: 남성 관제용. 여성 음성을 낮춰 남성 음색을 만들므로, 첫 구절만 높이면 그 부분이 여자/아이 목소리처럼 튀었음 -> 높이는 일정하게, 빠르기만 바꿈)
   $parts = [regex]::Split($text, '(?<=!)\s*') | Where-Object { $_ -ne '' }
   $body = ''; $k = 0
   foreach ($p in $parts) {
-    $pp = [int]($pitch.TrimEnd('%')) + 12 - 10 * $k; $rr = [int]($rate.TrimEnd('%')) + 8 - 4 * $k
+    $pp = [int]($pitch.TrimEnd('%')) + $(if ($flat) { 0 } else { 12 - 10 * $k }); $rr = [int]($rate.TrimEnd('%')) + 8 - 4 * $k
     $ps = $(if ($pp -ge 0) { '+' } else { '' }) + $pp + '%'; $rs = $(if ($rr -ge 0) { '+' } else { '' }) + $rr + '%'
     $body += "<prosody pitch='$ps' rate='$rs' volume='$vol'>" + $p + "</prosody><break time='" + $gap + "ms'/>"
     $k++
@@ -104,6 +106,7 @@ function Say($file, $text, $pitch, $rate, $vol, $quiet = 1280, $gap = 60) {
   Remove-Item $tmp -ErrorAction SilentlyContinue
 }
 foreach ($l in $PLAYER) {
+  if ($MaleOpOnly) { break }
   if ($Only -and ($Only -notcontains $l[0])) { continue }
   Say (Join-Path $out ("m_" + $l[0] + ".wav")) $l[1] "-38%" "+50%" "x-loud"     # 남성 조종사: 게임에서 0.8배로 재생
   Say (Join-Path $out ("f_" + $l[0] + ".wav")) $l[2] "+24%" "+30%" "x-loud"     # 여성 조종사: 높고 생기 있게
@@ -111,8 +114,11 @@ foreach ($l in $PLAYER) {
 }
 foreach ($l in $LINES) {
   if ($Only -and ($Only -notcontains $l[0])) { continue }
-  Say (Join-Path $out ("f_" + $l[0] + ".wav")) $l[1] "+10%" "+0%" "x-loud" 3200 140     # 젊은 여성 관제: (PC에서 너무 빨라 못 알아듣던 문제) 보통 빠르기 + 구절 사이 쉼
-  Say (Join-Path $out ("m_" + $l[0] + ".wav")) $l[1] "-60%" "+80%" "x-loud" 2200 90     # 젊은 남성 관제: 가장 낮게(엔진 한계 약 157Hz) 빠르게 만든 뒤, 게임에서 0.72배로 재생 -> 약 120Hz 남성 음색, 보통보다 약간 빠르게
+  if (-not $MaleOpOnly) { Say (Join-Path $out ("f_" + $l[0] + ".wav")) $l[1] "+10%" "+0%" "x-loud" 3200 140 }     # 젊은 여성 관제: (PC에서 너무 빨라 못 알아듣던 문제) 보통 빠르기 + 구절 사이 쉼
+  # 젊은 남성 관제: 가장 낮게(엔진 한계 약 157Hz) 빠르게 만든 뒤, 게임에서 0.72배로 재생 -> 약 120Hz 남성 음색, 보통보다 약간 빠르게
+  #   (어색하던 부분) 문장 중간의 "누르면!" 같은 느낌표는 쉼표로, "M.A.I"는 "엠에이아이"로 읽게, 높이는 일정하게
+  $mt = ($l[1] -replace '!(?=\s*\S)', ',') -replace 'M\.A\.I', '엠에이아이'
+  Say (Join-Path $out ("m_" + $l[0] + ".wav")) $mt "-60%" "+80%" "x-loud" 2200 90 $true
   Write-Host ($l[0] + " ok")
 }
 $syn.Dispose()
