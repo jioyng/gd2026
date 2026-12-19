@@ -4380,6 +4380,8 @@ function gameStart(as_keycode) {
     var startAtFactory = false, startCentipedePreview = false, startFinalBossPreview = false;
     try { var startParams = new URLSearchParams(window.location.search); startCentipedePreview = startParams.get('boss') === 'centipede' || startParams.get('boss') === 'fusion'; startFinalBossPreview = startParams.get('boss') === 'final'; startAtFactory = startParams.get('stage') === '2' || startParams.get('stage') === '3' || startParams.get('boss') === 's3mid' || startParams.get('boss') === 's3final' || startParams.get('stage') === '4' || startParams.get('boss') === 's4mid' || startParams.get('boss') === 's4final' || startParams.get('stage') === '5' || startParams.get('boss') === 's5mid' || startParams.get('boss') === 's5final' || startParams.get('boss') === 's5twins' || startCentipedePreview || startFinalBossPreview; } catch (e) {}
     var retryAt = gdRetryStage; gdRetryStage = 0;   //(다시 하기) 죽은 스테이지부터
+    //(다시 하기 - 기체를 바꿔서) 다른 기체를 고르면 페이지를 새로 여는데, 그때 주소의 retry=1 로 같은 스테이지·여분 기체 없이 시작
+    try { if (gdGameCount == 1 && new URLSearchParams(window.location.search).get('retry') === '1' && gdInitialStage >= 2) retryAt = gdInitialStage; } catch (e) {}
     if (retryAt >= 2) startAtFactory = true;
     if (startAtFactory){
         gdStage = Math.max(2, retryAt || gdInitialStage);
@@ -4433,6 +4435,36 @@ function gameStart(as_keycode) {
 
 
 ////////////////// 게임 종료
+//(다시 하기) 기체 고르기 창: 같은 기체면 바로 이어서, 다른 기체면 그 기체로 같은 스테이지부터 새로 시작 (여분 기체 없이)
+function gdRetryPick(){
+    if (document.getElementById('gdRetryPick')) return;
+    var st = gdStage, cur = (mNum == 2) ? 2 : 1;
+    var box = document.createElement('div'); box.id = 'gdRetryPick';
+    box.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,10,25,.82);font-family:Arial,sans-serif;color:#cfe8ff;';
+    //토글: [MECHA 01 | MECHA 02] 중 하나를 누르면 바로 시작 (글 설명 없이 토글만)
+    var pick = cur;
+    var tog = document.createElement('div'); tog.style.cssText = 'display:flex;flex-direction:column;border:3px solid #7fe0ff;border-radius:20px;overflow:hidden;'; box.appendChild(tog);   //세로로 위아래
+    var opts = [1, 2].map(function(n){
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = 'MECHA 0' + n;
+        b.style.cssText = 'width:230px;padding:20px 0;border:0;cursor:pointer;font-size:22px;font-weight:bold;letter-spacing:2px;';
+        b.onclick = function(ev){ ev.stopPropagation(); pick = n; paint(); startPick(); };   //고르면 바로 시작
+        tog.appendChild(b); return b;
+    });
+    function paint(){
+        opts.forEach(function(b, i){ var on = (i + 1) == pick; b.style.background = on ? '#7fe0ff' : 'rgba(20,40,70,.9)'; b.style.color = on ? '#06182c' : '#9fbfdc'; });
+    }
+    paint();
+    function startPick(){
+        box.remove();
+        if (pick == cur){ gameEnd(13); return; }
+        try { localStorage.setItem('mecha_num', pick); } catch (e) {}
+        try { audio.pause(); } catch (e) {}
+        location.replace('play.html?player=' + pick + (st >= 2 ? '&stage=' + st + '&retry=1' : ''));
+    }
+    ['click', 'mousedown', 'touchstart', 'pointerdown'].forEach(function(t){ box.addEventListener(t, function(ev){ ev.stopPropagation(); }); });
+    document.body.appendChild(box);
+}
+
 function gameEnd(as_keycode) {
 
     if (as_keycode == 13){
@@ -10912,7 +10944,7 @@ function clickCanvas(event, as_gb) {
             isKeyCode = 13;
             //strKeyEventValue = "LD";
             Context.stroke(button_play); //키 입력 반응체감을 위해 눌렀을때 잠깐 객체 세로 그려준다.(투명도 0으로하여)
-            gameEnd(isKeyCode);
+            if (status == 4) gdRetryPick(); else gameEnd(isKeyCode);   //(다시 하기) 게임오버 때는 기체를 고르는 창을 먼저 띄움
             isKeyDown = [];
             isKeyCode = null;
         }
@@ -12862,6 +12894,8 @@ var gdGameCount = 0;   //이번 접속에서 시작한 판 수 (첫 판은 READY
         if (first_load_yn == 'Y') gameStart(13);
     }
     ov.addEventListener('pointerdown', begin);
+    //(다시 하기 - 기체를 바꿔서) 새로 열린 페이지는 START 를 누르지 않아도 READY 뒤 바로 시작
+    try { if (new URLSearchParams(window.location.search).get('retry') === '1') { tx.style.visibility = 'hidden'; setTimeout(function(){ if (status != 2) begin(); }, 250); } } catch (e) {}   //READY 없이 곧바로
     //키보드(엔터) 등 다른 방법으로 시작해도 글자는 사라지게
     var watch = setInterval(function(){ if (status == 2){ hide(); clearInterval(watch); } }, 300);
 })();
