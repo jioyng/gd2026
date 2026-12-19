@@ -1545,6 +1545,8 @@ function gdEnemyPosition(e){
             e.gdNextFire = gameTime + Math.max(55, 230 - gdLevel() * 28) * (e.enemy_type == 3 ? 0.6 : 1) + Math.random() * 70;   //초반엔 드물게
         }
         //돌격 시작 (한 번에 한 기만)
+        //(쉽게) 분대장 보스는 멀리서 쏘다가 얼마 안 가 앞으로 다가와 공격함 (약 3초 뒤부터, 다른 돌격이 없을 때) -> 가까이 와서 잡기 쉬움
+        if (e.enemy_type == 3 && e.enemy_collision_yn != 'Y' && e.gdStateT > 170 && gameTime > (e.gdBossNext || 0) && !enemy_array.some(function(o){ return o && (o.gdState == 'charge' || o.gdState == 'windup' || o.gdState == 'slash'); })){ nextCharge = Math.min(nextCharge, gameTime); e.gdBossNext = gameTime + 420; }
         if (gameTime > nextCharge && !enemy_array.some(function(o){ return o && (o.gdState == 'charge' || o.gdState == 'windup' || o.gdState == 'slash'); })){
             e.gdState = 'charge'; e.gdStateT = 0;
             e.gdSide = (e.enemyx + 20 < pc.x) ? -1 : 1;
@@ -2095,7 +2097,7 @@ function bombExplode(b){
     for (var k = 0; k < enemy_array.length; k++){
         var e = enemy_array[k], c = enemyCenter(e); if (!c) continue;
         var dx = c.x - b.x, dy = c.y - b.y;
-        if (Math.sqrt(dx * dx + dy * dy) < R + c.r.w * 0.3) damageEnemy(e, (b.stuck === e ? 18 : 10) + gdPL() * 2.4);
+        if (Math.sqrt(dx * dx + dy * dy) < R + c.r.w * 0.3) damageEnemy(e, (b.stuck === e ? 30 : 17) + gdPL() * 3.6);   //(화력 강화) 예전 18/10 + 파워*2.4
     }
     hitEnemyMissiles(b.x, b.y, R);
     //폭발 범위 안의 적 총알도 모두 지움 (작은 불꽃만 남기고 사라짐)
@@ -2222,7 +2224,7 @@ function ionUpdate(c){
             c.stroke();
             var mr = w0 * 1.8 + 4; c.drawImage(bulletSprite(wcol('ion')), mz.x - mr, mz.y - mr, mr * 2, mr * 2);
             if (s.t % 4 == 0){
-                damageEnemiesLine(mz.x, mz.y, x1, y1, w0 * 0.7 + 6, 1.4 + gdPL() * 0.3);
+                damageEnemiesLine(mz.x, mz.y, x1, y1, w0 * 0.8 + 8, 2.3 + gdPL() * 0.45);   //(화력 강화) 예전 굵기 0.7+6, 피해 1.4 + 파워*0.3
                 hitEnemyMissilesLine(mz.x, mz.y, x1, y1, w0 * 0.7 + 6);
             }
         }
@@ -6679,7 +6681,7 @@ function enemy_init(index){
         //this.max_weappon_cnt = 30;
         this.max_weappon_cnt = 20; 
 
-        this.ini_enemy_life = 100;
+        this.ini_enemy_life = 50;   //(쉽게) 분대장 보스 체력 100 -> 50
         this.enemy_life = this.ini_enemy_life;
 
         this.energe_bar = ini_energe_bar;
@@ -8851,7 +8853,12 @@ function drawWarship(c, x, y, s, roll, t, alpha, foe){
     if (blink){ var bg = c.createRadialGradient(0, -0.36, 0, 0, -0.36, 0.06); bg.addColorStop(0, 'rgba(255,255,255,1)'); bg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = bg; c.beginPath(); c.arc(0, -0.36, 0.06, 0, Math.PI * 2); c.fill(); }
     c.restore();
 }
+var gdBossOrphanT = 0;
 function warshipUpdate(){
+    //(중간 보스 안 나오던 문제) 분대장 보스가 "나와 있음"(1) 상태인데 실제로 살아 있는 보스가 화면에 없으면(칸이 다른 적으로 바뀌는 등) 영영 다음으로 못 감 -> 약 4초 이어지면 쓰러뜨린 것으로 처리
+    if ((enemy_boss_01_status == 1 || enemy_boss_02_status == 1) && !enemy_array.some(function(q){ return q && q.enemy_type == 3 && q.enemyy != null && q.enemy_collision_yn != 'Y'; })){
+        if (++gdBossOrphanT > 240){ gdBossOrphanT = 0; if (enemy_boss_01_status == 1) enemy_boss_01_status = 2; if (enemy_boss_02_status == 1) enemy_boss_02_status = 2; }
+    } else gdBossOrphanT = 0;
     if (gdStage < 2 && enemy_boss_01_status == 2) warshipStart('b1');
     //두 번째 분대장 보스를 쓰러뜨리면 (아군 전함 대신) 적 전함이 도로 끝에서 나타나 마지막 결전
     if (enemy_boss_02_status == 2 && !warshipDone.b2){ warshipDone.b2 = true; foeShipAt = gameTime + (gdStage >= 2 ? 90 : 300); foeSoundPrewarm(); }

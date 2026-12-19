@@ -505,6 +505,8 @@
             if(!s3Primed){s3Primed=true;nextDebris=gameTime+120;}
             if(gameTime>=nextDebris&&player_size<=140&&!gdFinalStage&&!mid&&!boss&&!s3Gate&&!gdVictory){nextDebris=gameTime+150+Math.floor(Math.random()*140);
                 var n=enemy_array.filter(function(q){return q&&q.enemy_type==17&&q.enemyy!=null;}).length;if(n<3)debrisStart();}
+            //(중간 보스 안 나오던 문제 대비) 분대장 보스 2마리(체력 50)를 잡아야 중간 보스가 나옴. 약 3000틱(약 55초)이 지나도 분대장 보스가 하나도 안 나왔다면 건너뛰고 바로 중간 보스 등장
+            if(gameTime>=3000&&enemy_boss_01_status==0&&enemy_boss_02_status==0&&!mid&&!boss&&!s3Gate&&!gdVictory){enemy_boss_01_status=2;enemy_boss_02_status=2;}
             //중간 보스가 쓰러진 뒤 잠시 후 최종 보스가 게이트에서 나옴
             if(s3After&&gameTime>=s3After&&!boss){s3After=0;bossStart();}
         }
