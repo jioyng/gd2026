@@ -1042,6 +1042,7 @@ function eLasersUpdate(){
     var c = Context, hitOwner = null, hitAny = false, hitWave = false, hitDmg = 1;
     for (var i = eLasers.length - 1; i >= 0; i--){
         var L = eLasers[i]; L.t++;
+        if (!L._gdLong){ L._gdLong = 1; L.ch = Math.max(Math.round(L.ch * 1.6), 80); }   //(피하기 쉽게) 점선 예고를 더 오래(약 1.6배, 최소 약 1.5초) 보여준 뒤 발사
         //보스마다 빔 소리의 음높이를 조금씩 다르게: 스테이지1(보통) < 스테이지4(깊고 묵직) < 스테이지2(약간 낮게) < 스테이지3(약간 날카롭게)
         var gdBeamTone = gdStage == 2 ? 0.88 : (gdStage == 3 ? 1.12 : (gdStage >= 4 ? 0.78 : 1));
         if (L.t == 1 && L.owner == null && L.ch > 20 && window.__gdChgAt !== gameTime){ window.__gdChgAt = gameTime; gdSyn.charge(L.ch / gameFrame, true, !!L.wave, gdBeamTone); gdSyn.electric(L.ch / gameFrame, 0.75, true, gdBeamTone); }   //보스 광선 충전음 (보스마다 음높이 다름, 같은 순간 여러 줄이면 한 번만)
@@ -1052,7 +1053,7 @@ function eLasersUpdate(){
         } else if (L.posFn){ var pp = L.posFn(); if (!pp){ eLasers.splice(i, 1); continue; } L.x = pp.x; L.y = pp.y; }
         var pc = playerCenter();
         //충전 앞부분은 플레이어를 따라 조준, 발사 직전(약 0.4초)에는 방향 고정 -> 그때 옆으로 피하면 됨
-        if (L.t < L.ch - 20 || L.ang == null) L.ang = angTo(L.x, L.y, pc.x, pc.y);
+        if (L.t < L.ch - 40 || L.ang == null) L.ang = angTo(L.x, L.y, pc.x, pc.y);   //마지막 약 0.75초는 방향을 고정(점선이 멈추면 곧 발사 -> 옆으로 피하면 됨)
         if (L.t < L.ch){ if (L.wave) drawWaveCharge(c, L.x, L.y, L.t / L.ch, L.rgb); drawBeam(c, L.x, L.y, L.ang, 2400, L.w, true, L.t / L.ch, L.rgb); continue; }
         if (L.t == L.ch){ gdEnemySfx(L.wave ? 'wave' : (L.big ? 'aalaser' : 'laser')); if ((L.owner == null && L.big && gdStage < 2 && (L.wave || L.gun != null)) || L._gdBigSnd || L.owner == null) { if (window.__gdFireAt !== gameTime){ window.__gdFireAt = gameTime; gdSyn.fire(L.fire / gameFrame, !!L.wave || !!L._stage02Maw, gdBeamTone); } }   /*보스 광선 발사 굉음 + 전류, 보스마다 음높이 다름 (같은 순간 여러 줄이면 한 번만)*/   /*전함 빔 발사 굉음*/ if (L.wave){ shakeUntil = Math.max(shakeUntil, gameTime + 40); camKick = 0.2; } shakeUntil = Math.max(shakeUntil, gameTime + (L.big ? 14 : 4)); if (L.big) camKick = Math.max(camKick, 0.08); }
         var k = (L.t - L.ch) / L.fire;
@@ -1356,10 +1357,10 @@ function gdPowerDown(){ powerLevel = Math.max(mechaBasePower(), powerLevel - LV_
 //  기체 01(남성형) = 여성형보다 20% 느리지만(1 / 1.25 = 0.8) 공격력 20% 더 높음
 //  기체 02(여성형) = 25% 더 빠름, 공격력 기본
 function mechaBasePower(){ return 0; }
-function mechaSpeedMul(){ return (mNum == 2) ? 1.25 : 1; }
+function mechaSpeedMul(){ return (mNum == 2) ? 1.35 : 1; }   //(차이 더 크게) 기체 02 속도 1.25 -> 1.35배
 var PLAYER_DMG_MUL = 1;   //플레이어 무기 전체 위력 (처음 5단계 시절 그대로)
-function mechaAttackMul(){ return ((mNum == 2) ? 1 : 1.3) * PLAYER_DMG_MUL; }   //남성형 공격력 1.3배 (1.2 -> 1.3, 조금 더 강하게) x 전체 위력
-var MALE_START_SPEED_BONUS = 0.3;   //남성형 초기 속도 조금 올림 (파워 0: 3.2 -> 3.5), 파워가 오를수록 보너스는 줄어 최대 속도는 그대로
+function mechaAttackMul(){ return ((mNum == 2) ? 1 : 1.5) * PLAYER_DMG_MUL; }   //(차이 더 크게) 기체 01 공격력 1.3 -> 1.5배   //남성형 공격력 1.3배 (1.2 -> 1.3, 조금 더 강하게) x 전체 위력
+var MALE_START_SPEED_BONUS = 0;   //(차이 더 크게) 기체 01 초기 속도 보너스 없앰 (속도는 기체 02 몫)   //남성형 초기 속도 조금 올림 (파워 0: 3.2 -> 3.5), 파워가 오를수록 보너스는 줄어 최대 속도는 그대로
 function gdPlayerSpeed(){ return (PLAYER_BASE_SPEED + powerLevel * PLAYER_SPEED_PER_POWER + (mNum == 2 ? 0 : MALE_START_SPEED_BONUS * (1 - powerLevel / POWER_MAX))) * mechaSpeedMul(); }
 
 //////////////////회피(대시): 같은 방향을 빠르게 두 번 -> 그 방향으로 순간 회피(잠깐 무적 + 잔상)
@@ -1464,8 +1465,8 @@ function gdSlash(dir){
         var inFront = dir > 0 ? dx > -60 : dx < 60;
         if (inFront && Math.abs(dx) < R + ec.r.w / 2 && Math.abs(dy) < R * 0.8 + ec.r.h / 2){
             //적이 칼을 휘두르는 중 -> 칼끼리 부딪힘(CLASH)
-            if (e.gdState == 'slash' && e.gdStateT < ENEMY_HIT_FRAME){ gdClash(e); continue; }
-            var parry = (e.gdState == 'windup');
+            if ((e.gdState == 'slash' && e.gdStateT <= ENEMY_HIT_FRAME + 3) || (e.gdState == 'windup' && e.gdStateT > gdWindupFrames() - 16)){ gdClash(e); continue; }   //(잘 맞부딪치게) 적이 칼을 내리치기 직전(들어올린 끝 무렵)~베는 중에 휘두르면 칼끼리 부딪힘(체력 1칸 회복)
+            var parry = (e.gdState == 'windup');   //들어올리기 시작할 때 미리 베면 PARRY(큰 피해)
             damageEnemy(e, parry ? dmg * 2 : dmg);
             burst(ec.x, ec.y, parry ? '255,240,160' : '160,230,255', parry ? 26 : 16);
             if (parry){ popText.push({ x: ec.x, y: ec.y - 30, text: 'PARRY!', t: 0, col: '#ffe9a0' }); gdSay('parry', '받아쳤다! 지금이다!', '막았어! 지금이야!', 25000); e.gdState = 'retreat'; e.gdStateT = 0; }
@@ -1569,7 +1570,7 @@ function gdEnemyPosition(e){
         //칼을 휘두르며 플레이어에게 돌진, ENEMY_HIT_FRAME 째에 칼이 닿음
         var ecs = enemyCenter(e);
         if (ecs && e.gdStateT <= ENEMY_HIT_FRAME){ e.enemyx += (pc.x - ecs.x) * 0.1; e.enemyy += (pc.y - 70 - ecs.y) * 0.07; }
-        if (e.gdStateT == 1 && gameTime - lastSlash < 8){ gdClash(e); return; }   //거의 동시에 휘두름 -> 칼끼리 부딪힘
+        if (e.gdStateT <= ENEMY_HIT_FRAME && gameTime - lastSlash < 14){ gdClash(e); return; }   //(잘 맞부딪치게) 적 칼이 닿기 전까지 내가 조금 전(약 0.25초 안)에 휘둘렀으면 방향·거리와 상관없이 칼끼리 부딪힘 -> 피해 없음 + 체력 1칸 회복
         if (e.gdStateT == ENEMY_HIT_FRAME) enemySlashHit(e);
         if (e.gdStateT > 18){ e.gdState = 'retreat'; e.gdStateT = 0; }
     } else if (e.gdState == 'retreat'){

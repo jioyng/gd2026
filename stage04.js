@@ -902,9 +902,3 @@ for(var tj=1;tj<tp.length;tj++){if(segD(pc.x,pc.y,tp[tj-1].x,tp[tj-1].y,tp[tj].x
     window.__gdS4={mid:function(){midStart();},boss:function(){bossStart();},bird:birdStart,dino:dinoStart,fish:fishStart,state:function(){return{mid:mid,boss:boss,win:s4Win};}};   //(개발용)
 })();
 
-//기체별 공격력: 모든 스테이지의 피해 처리(damageEnemy)가 다 덮어쓴 뒤 맨 바깥에서 한 번만 곱함 (남성형 기체 = 1.2배, 전체 위력 PLAYER_DMG_MUL)
-(function(){
-    if (typeof damageEnemy !== 'function' || typeof mechaAttackMul !== 'function') return;
-    var baseDamage = damageEnemy;
-    damageEnemy = function(e, dmg){ return baseDamage(e, (typeof dmg === 'number') ? dmg * mechaAttackMul() : dmg); };
-})();
