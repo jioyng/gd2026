@@ -445,6 +445,7 @@ try {
     if (gdInitialParams.get('stage') === '4' || gdInitialParams.get('boss') === 's5mid' || gdInitialParams.get('boss') === 's5final' || gdInitialParams.get('boss') === 's5twins') gdInitialStage = 4;   //스테이지 04(반중력 터널) 바로 시작 (테스트: ?stage=4, ?boss=s5mid, ?boss=s5final, ?boss=s5twins)
     if (gdInitialParams.get('stage') === '5' || gdInitialParams.get('boss') === 's4mid' || gdInitialParams.get('boss') === 's4final') gdInitialStage = 5;   //스테이지 05(원시 지구) 바로 시작 (테스트: ?stage=5, ?boss=s4mid, ?boss=s4final)
 } catch (e) {}
+var gdRetryStage = 0;   //Retry 때 이어서 시작할 스테이지 (0 = 처음부터)
 var gdStage = gdInitialStage, GD_STAGES = ['R-13 도시구역', 'R-14 공업 지구', 'R-15 코어 통제 구역', 'R-16 반중력 터널', 'R-17 원시 지구'];
 function gdLevel(){ return Math.min(6, Math.floor(gameTime / 2400) + Math.min(2, gdStage - 1)); }   //약 48초마다 1단계 (초반을 길고 쉽게), 스테이지 04는 총알이 너무 많아 스테이지 03과 같은 레벨로
 //적 한 마리가 한 번에 쏘는 총알 수: 처음 2발에서 레벨마다 1발씩, 원래 최대치까지
@@ -4377,8 +4378,10 @@ function gameStart(as_keycode) {
     //테스트 바로 진입: play.html?stage=2 로 열면 새 게임이 공업 지구에서 시작
     var startAtFactory = false, startCentipedePreview = false, startFinalBossPreview = false;
     try { var startParams = new URLSearchParams(window.location.search); startCentipedePreview = startParams.get('boss') === 'centipede' || startParams.get('boss') === 'fusion'; startFinalBossPreview = startParams.get('boss') === 'final'; startAtFactory = startParams.get('stage') === '2' || startParams.get('stage') === '3' || startParams.get('boss') === 's3mid' || startParams.get('boss') === 's3final' || startParams.get('stage') === '4' || startParams.get('boss') === 's4mid' || startParams.get('boss') === 's4final' || startParams.get('stage') === '5' || startParams.get('boss') === 's5mid' || startParams.get('boss') === 's5final' || startParams.get('boss') === 's5twins' || startCentipedePreview || startFinalBossPreview; } catch (e) {}
+    var retryAt = gdRetryStage; gdRetryStage = 0;   //(다시 하기) 죽은 스테이지부터
+    if (retryAt >= 2) startAtFactory = true;
     if (startAtFactory){
-        gdStage = Math.max(2, gdInitialStage);
+        gdStage = Math.max(2, retryAt || gdInitialStage);
         try {
             if (window.__battleAudio && audio !== window.__battleAudio) audio.pause();
             audio = (gdStage >= 5 && window.gdStage4Track) ? gdStage4Track() : (gdStage >= 4 && window.gdStage5Track) ? gdStage5Track() : (gdStage >= 3 && window.gdStage3Track) ? gdStage3Track() : (window.__factoryTrack || GDMusic.track('factory', { volume: 0.62 })); audio.volume = 0.62;   //스테이지 03은 전용 곡
@@ -4398,6 +4401,7 @@ function gameStart(as_keycode) {
 
     //플레이어 변수 초기화
     player_init();
+    if (retryAt >= 2) player_cnt = 1;   //(다시 하기) 스테이지부터 이어 할 때는 남은 기체(여분 목숨) 없이 지금 기체 하나로만 (부활 아이템은 그대로 나옴)
 
     //적 생성
     create_enemy();
@@ -4515,6 +4519,8 @@ fit_scale();
 
 ////////////////// 게임 변수 초기화
 function game_init(){
+    //(다시 하기) 게임오버(목숨 다 씀)에서 Retry 하면 죽은 스테이지부터 다시 시작 (스테이지 2 이상일 때만, gameStart 에서 사용). 아래에서 status 가 바뀌기 전에 기억
+    if (status == 4 && gdStage >= 2 && parseInt(player_cnt) <= 0) gdRetryStage = gdStage;
 
     Context5.drawImage(backgroundImage, backgroundX, backgroundY,backgroundWidth,backgroundHeight); 
 
