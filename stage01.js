@@ -2350,7 +2350,7 @@ var powerText = { until: 0, text: '' };
 //캡슐 색: [빛 안, 빛 밖, 몸 어두운, 몸 밝은, 글자, 고리]
 //무기 아이템 글자/이름: 1 레일건, 2 레이저, 3 폭열탄, 4 이온포, 5 미사일
 var WEAPON_LETTER = { 1: 'R', 2: 'L', 3: 'B', 4: 'I', 5: 'M' }, WEAPON_NAME = { 1: '레일건', 2: '레이저', 3: '폭열탄', 4: '이온포', 5: '미사일' };
-var nextWeaponItem = 0, lastWeaponDrop = 0, nextReviveItem = 0, stage2ReviveDropped = false, nextHealItem = 0;
+var nextWeaponItem = 0, lastWeaponDrop = 0, nextReviveItem = 0, stage2ReviveDropped = false, reviveScoreGiven = 0, nextHealItem = 0;
 var HEAL_ITEM_ON = false;   //체력 회복 아이템은 일단 끔 (대신 칼끼리 부딪히면 체력 1칸 회복). 다시 켜려면 true
 var CAP_COL = {
     E: ['rgba(160,255,200,0.9)', 'rgba(60,255,160,0)', '#1d6b4c', '#7dffc4', '#05301f', 'rgba(120,255,190,0.8)'],
@@ -2465,13 +2465,11 @@ function capsuleUpdate(){
         var hm = aimHome();
         capsules.push({ x: hm.x, y: hm.y, tx: W * (0.2 + Math.random() * 0.6), ty: H * (0.5 + Math.random() * 0.15), t: 0, type: 'W', weapon: pickW });
     }
-    //스테이지 02는 쌍둥이 보스 난도에 맞춰 부활 캡슐을 조금 더 자주 제공
-    if (!nextReviveItem) nextReviveItem = gameTime + (gdStage >= 2 ? 3600 + Math.floor(Math.random()*3600) : 7200 + Math.floor(Math.random()*4800));   /*(줄임) 중간 보스를 쓰러뜨리면 부활 아이템이 나오므로 무작위 부활 아이템은 드물게: 첫 등장 스테이지1 약 2~3분, 스테이지2 이후 약 1~2분 뒤*/
-    if (gameTime > nextReviveItem){
-        nextReviveItem = gameTime + (gdStage >= 2 ? 5400 + Math.floor(Math.random()*3600) : 9000 + Math.floor(Math.random()*6000));
-        var reviveChance = gdStage >= 2 ? 0.5 : 0.35;   //(줄임) 예전 0.82 / 0.5
-        if (Math.random() < reviveChance && !capsules.some(function(q){ return q.type == 'L'; }) && !(gdStage >= 2 && stage2ReviveDropped)){   //스테이지 02는 부활 캡슐 1번만
-            if (gdStage >= 2) stage2ReviveDropped = true;
+    //부활 아이템: 점수 50000점마다 한 번씩 (점수 기준, 시간·무작위 없음)
+    var reviveTier = Math.floor((parseInt(gameScore) || 0) / 50000);
+    if (reviveTier > reviveScoreGiven){
+        reviveScoreGiven = reviveTier;
+        if (!capsules.some(function(q){ return q.type == 'L'; })){
             var hr = aimHome();
             capsules.push({ x: hr.x, y: hr.y, tx: W * (0.25 + Math.random() * 0.5), ty: H * (0.5 + Math.random() * 0.15), t: 0, type: 'L' });
         }
@@ -4543,7 +4541,7 @@ function game_init(){
     window.__lastVoice = null; gdCap.text = '';   //새 게임: 직전 대사 기록 지움
     gdStory = { lv: 0, melee: false, jets: false, b1: 0, b2: 0, life: 99, score: 0 }; gdSayLast = {};
     //새 게임: 파워/캡슐/레일건 탄 초기화
-    powerLevel = mechaBasePower(); gunLevel = 0; gunShots = []; mgAcc = {}; capsules = []; railShots = []; nextCapsule = 700; nextReviveItem = 0; nextHealItem = 0; stage2ReviveDropped = false; aimX = null;
+    powerLevel = mechaBasePower(); gunLevel = 0; gunShots = []; mgAcc = {}; capsules = []; railShots = []; nextCapsule = 700; nextReviveItem = 0; reviveScoreGiven = 0; nextHealItem = 0; stage2ReviveDropped = false; aimX = null;
     swordLevel = 0; slashes = []; sparks = []; popText = []; nextCharge = 1500;
     eBullets = [];
     //(다시 하기 버그 수정) gameTime 이 0 부터 다시 시작하므로, 지난 판 시간 기록이 남아 있으면
