@@ -1357,7 +1357,7 @@ function gdPowerDown(){ powerLevel = Math.max(mechaBasePower(), powerLevel - LV_
 //  기체 01(남성형) = 여성형보다 20% 느리지만(1 / 1.25 = 0.8) 공격력 20% 더 높음
 //  기체 02(여성형) = 25% 더 빠름, 공격력 기본
 function mechaBasePower(){ return 0; }
-function mechaSpeedMul(){ return (mNum == 2) ? 1.35 : 1; }   //(차이 더 크게) 기체 02 속도 1.25 -> 1.35배
+function mechaSpeedMul(){ return (mNum == 2) ? 1.5 : 1; }   //(차이 더 크게) 기체 02 속도 1.25 -> 1.5배
 var PLAYER_DMG_MUL = 1;   //플레이어 무기 전체 위력 (처음 5단계 시절 그대로)
 function mechaAttackMul(){ return ((mNum == 2) ? 1 : 1.5) * PLAYER_DMG_MUL; }   //(차이 더 크게) 기체 01 공격력 1.3 -> 1.5배   //남성형 공격력 1.3배 (1.2 -> 1.3, 조금 더 강하게) x 전체 위력
 var MALE_START_SPEED_BONUS = 0;   //(차이 더 크게) 기체 01 초기 속도 보너스 없앰 (속도는 기체 02 몫)   //남성형 초기 속도 조금 올림 (파워 0: 3.2 -> 3.5), 파워가 오를수록 보너스는 줄어 최대 속도는 그대로
@@ -2457,9 +2457,9 @@ function capsuleUpdate(){
         if (ctype) capsules.push({ x: home.x, y: home.y, tx: W * (0.2 + Math.random() * 0.6), ty: H * (0.55 + Math.random() * 0.15), t: 0, type: ctype });   //POWER·GUN·SWORD 가 모두 최대면 캡슐을 내리지 않음
     }
     //무기 아이템: 수시로 무작위 특수무기가 내려옴 (안 가진 무기가 더 잘 나옴). 먹으면 바로 그 무기로 바뀜
-    if (!nextWeaponItem || nextWeaponItem - gameTime > 3000) nextWeaponItem = gameTime + 240;
+    if (!nextWeaponItem || nextWeaponItem - gameTime > 3000) nextWeaponItem = gameTime + 480;
     if (gameTime > nextWeaponItem){
-        nextWeaponItem = gameTime + 330 + Math.floor(Math.random() * 270);   //(더 자주) 약 7~12초마다
+        nextWeaponItem = gameTime + 600 + Math.floor(Math.random() * 360);   //(덜 자주) 약 7~12초 -> 약 12~18초마다 (모든 스테이지)
         var notOwned = [1, 2, 3, 4, 5].filter(function(w){ return ownedWeapons.indexOf(w) < 0; });
         //(각각 다른 것으로) 지금 무기/바로 전에 내려온 무기는 빼고 고름, 안 가진 무기를 더 자주
         var pool = [1, 2, 3, 4, 5].filter(function(w){ return w != skill && w != lastWeaponDrop; });
@@ -9100,7 +9100,7 @@ function gdFactoryFusionUpdate(){
         if(f.activeUnits<GD_FUSION_UNITS&&f.pt>=f.nextUnitDeploy){var arriving=f.activeUnits++,ap=gdFactoryFormationPoint(arriving,f.t,W,H),spawnX=W*.5+(arriving%2?1:-1)*W*.03;f.nextUnitDeploy=f.pt+95;f.robots[arriving]={x:spawnX,y:H*.035,tx:ap.x,ty:ap.y,move:45,entering:1,enterT:0,enterX:spawnX};gdFactoryTransformSfx(false);burst(spawnX,H*.05,'116,232,255',14);popText.push({x:W*.5,y:H*.15,text:'REINFORCEMENT  '+f.activeUnits+' / '+GD_FUSION_UNITS,t:0,col:'#ffc674'});}var allShielded=true;for(var si0=0;si0<f.activeUnits;si0++){var pat=f.shieldPatterns[si0],was=f.shields[si0];f.shields[si0]=!f.destroyed[si0]&&((f.pt+pat.offset)%pat.period)<pat.on;if(!f.destroyed[si0]&&!f.shields[si0])allShielded=false;if(f.shieldHitByUnit[si0]>0)f.shieldHitByUnit[si0]--;if(!was&&f.shields[si0]&&Math.random()<.12){try{raygun_sound.currentTime=0;raygun_sound.play();}catch(e){}}}if(allShielded&&!f.shielded)popText.push({x:W*.5,y:H*.14,text:'ALL SHIELDS ACTIVE',t:0,col:'#8defff'});if(!allShielded&&f.shielded)popText.push({x:W*.5,y:H*.14,text:'SHIELD WINDOWS OPEN',t:0,col:'#ffe29c'});f.shielded=allShielded;
         for(var ri=0;ri<f.activeUnits;ri++){if(f.destroyed[ri])continue;var roam=f.robots[ri];if(f.dash&&f.dash.i===ri)continue;if(roam.entering){var ek=Math.min(1,++roam.enterT/78),ease=ek*ek*(3-2*ek);roam.x=roam.enterX+(roam.tx-roam.enterX)*ease;roam.y=H*.035+(roam.ty-H*.035)*ease;if(ek>=1)roam.entering=0;continue;}if(--roam.move<=0){roam.tx=W*(.1+Math.random()*.8);roam.ty=H*(.12+Math.random()*.31);roam.move=24+Math.random()*58;}roam.x+=(roam.tx-roam.x)*.035;roam.y+=(roam.ty-roam.y)*.035;}
         gdDrawFactoryUnits(f,null,null,0);
-        if(f.dash){f.dash.t++;if(f.dash.t>=43)f.dash=null;else if(f.dash.t===22){var dp=f.robotPoses[f.dash.i];if(dp&&Math.hypot(dp.x-pc.x,dp.y-pc.y)<playerWidth*.62+dp.h*.38){hitPlayerBy(f.e);burst(pc.x,pc.y,'255,125,75',16);}}}
+        if(f.dash){f.dash.t++;var cdp=f.robotPoses[f.dash.i];if(f.dash.t>=10&&f.dash.t<=27&&cdp&&gameTime-lastSlash<26&&Math.hypot(cdp.x-pc.x,cdp.y-pc.y)<playerWidth*1.7+cdp.h*.6){gdClash(f.e);f.dash=null;}/*(잘 막히게) 낫 돌진이 닿기 전 검을 휘두르며 가까이 있으면 칼끼리 부딪힘 -> 피해 없음 + 체력 1칸 회복*/else if(f.dash.t>=43)f.dash=null;else if(f.dash.t===22){var dp=f.robotPoses[f.dash.i];if(dp&&Math.hypot(dp.x-pc.x,dp.y-pc.y)<playerWidth*.62+dp.h*.38){hitPlayerBy(f.e);burst(pc.x,pc.y,'255,125,75',16);}}}
         if(f.pt>=f.nextRobotShot){f.nextRobotShot=f.pt+(f.life<f.maxLife*.45?62:86);var ri=gdFactoryLiveUnit(f,(Math.floor(f.pt/70)+f.cycle*2)%GD_FUSION_UNITS),rp=ri>=0&&f.robotPoses[ri];if(rp){var aim=angTo(rp.x,rp.y+rp.h*.22,pc.x,pc.y);for(var b=-1;b<=1;b++)eShoot(f.e,rp.x,rp.y+rp.h*.22,aim+b*.16,4.5+f.cycle*.2,'spread');gdEnemySfx('spread');}}
         if(f.pt>=f.nextRobotDash){f.nextRobotDash=f.pt+(f.life<f.maxLife*.45?175:235);var di=gdFactoryLiveUnit(f,(f.cycle+Math.floor(f.pt/235))%GD_FUSION_UNITS),dp0=di>=0&&f.robotPoses[di];if(dp0){f.dash={i:di,t:0,x0:dp0.x,y0:dp0.y,tx:pc.x,ty:pc.y-H*.15};gdEnemySfx('jet');}}
         if(f.pt>=f.nextRobotLaser){f.nextRobotLaser=f.pt+(f.life<f.maxLife*.45?290:360);var li=gdFactoryLiveUnit(f,(f.cycle+Math.floor(f.pt/360)+2)%GD_FUSION_UNITS);if(li>=0)(function(index){eLasers.push({owner:null,big:true,posFn:function(){var q=foeShip,p=q&&q.factoryFusion&&q.mode==='robots'&&q.robotPoses[index];return p?{x:p.x,y:p.y+p.h*.18}:null;},t:0,ang:null,hit:false,w:30,ch:64,fire:32,rgb:'255,55,90'});})(li);gdEnemySfx('lcharge');}

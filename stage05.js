@@ -413,9 +413,9 @@
             if(b.life<b.maxLife/3&&b.at===T2){var XR=b.s*.38;b.mblast={x:mx,y:my,t:0,r:XR};burst(mx,my,'255,150,70',40);burst(mx,my,'255,240,200',18);K.ring(mx,my,XR,7,'255,140,80',22);
                 popText.push({x:mx,y:my-50,text:'BLAST!',t:0,col:'#ff7a4a'});camKick=Math.max(camKick||0,1.3);shakeUntil=Math.max(shakeUntil||0,gameTime+26);snd(window.crash02_sound);try{gdVibrate(160);}catch(err){}
                 if(K.canHitPlayer()&&Math.hypot(pc.x-mx,pc.y-my)<XR+playerWidth*.3){hurt(e,1);popText.push({x:pc.x,y:pc.y-80,text:'MACE BLAST!',t:0,col:'#ff6a4a'});burst(pc.x,pc.y,'255,170,90',24);}}
-            if(b.at>T1&&b.at<=T3&&!M.hit&&typeof lastSlash!=='undefined'&&gameTime-lastSlash<16&&Math.hypot(pc.x-mx,pc.y-my)<R*2.4+playerWidth*.8){M.hit=1;gdClash(e);b.at=Math.max(b.at,T3);popText.push({x:mx,y:my-40,text:'DEFLECT!  +1',t:0,col:'#9fe8ff'});K.ring(mx,my,b.s*.35,5,'255,255,220',16);camKick=Math.max(camKick||0,.8);}   /*검으로 쳐내면 튕겨나가고 체력 1칸 회복*/
+            if(b.at>T1&&b.at<=T3&&!M.hit&&typeof lastSlash!=='undefined'&&gameTime-lastSlash<24&&Math.hypot(pc.x-mx,pc.y-my)<R*2.8+playerWidth*1.1){M.hit=1;gdClash(e);b.at=Math.max(b.at,T3);popText.push({x:mx,y:my-40,text:'DEFLECT!  +1',t:0,col:'#9fe8ff'});K.ring(mx,my,b.s*.35,5,'255,255,220',16);camKick=Math.max(camKick||0,.8);}   /*검으로 쳐내면 튕겨나가고 체력 1칸 회복*/
             if(b.at>T1&&b.at<=T3&&!M.hit&&K.canHitPlayer()){var tipHit=Math.hypot(pc.x-mx,pc.y-my)<R*2.3+playerWidth*.35;if(tipHit||segD(pc.x,pc.y,sh.x,sh.y,mx,my)<10+playerWidth*.2){   /*철퇴 끝(붉은 빛)에 스치면 체력 2칸, 사슬에 맞으면 1칸*/
-                if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<16){M.hit=1;gdClash(e);}
+                if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<24){M.hit=1;gdClash(e);}
                 else{M.hit=1;hurt(e,tipHit?1:0);popText.push({x:pc.x,y:pc.y-80,text:tipHit?'CRUSH!  -2':'CHAIN HIT!',t:0,col:'#ffb04a'});burst(pc.x,pc.y,'255,180,90',26);K.ring(pc.x,pc.y,b.s*.5,6,'255,200,140',18);camKick=Math.max(camKick||0,1.1);shakeUntil=Math.max(shakeUntil||0,gameTime+26);snd(window.crash02_sound);}}}
             if(b.at>T4){b.chain=null;done=true;}}
         else if(b.atk==='blade'){   /*오른팔(그림 왼쪽)의 큰 칼 베기: 칼을 머리 위로 치켜들었다가 앞으로 크게 내리그음. 베는 순간 초승달 모양 참격이 플레이어 쪽으로 날아감. 광폭화하면 연속 두 번*/
