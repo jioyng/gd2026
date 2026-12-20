@@ -8,7 +8,7 @@
   if (!G) return;
   var travel = 0, lastT = -1, bubbles = [], snow = null;
   var HW = 1.3, HT = 2.1, CAMH = 1.05, ZF = 46, ZN = 0.42, JD = 2.6, SD = 5.2, WX = 1.7, TOP = 2.8, RD = 1.6;
-  var FOG = [12, 46, 62];
+  var FOG = [7, 30, 44];   //(스테이지 4 터널과 덜 비슷하게 더 깊고 어두운 물빛)
   function hs(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
   function OX(s) { return 2.4 * Math.sin(s * 0.047) + 1.1 * Math.sin(s * 0.019 + 1.3); }   //파이프라인이 완만하게 굽는 정도(가로)
   function vis(z) { return Math.max(0, Math.min(1, Math.exp(-(z - 1) / 15))); }   //물안개: 멀수록 흐려짐
@@ -40,7 +40,7 @@
     //수조 통로: 중력 터널처럼 양옆 금속 벽·천장이 이어진 콜로니 기계 도시의 인공 수조
     //먼 곳: 통로 끝이 푸르스름한 물안개 속으로 사라짐
     ctx.fillStyle = 'rgb(' + FOG.join(',') + ')'; ctx.fillRect(-pad, -pad, W + pad * 2, H + pad * 2);
-    var eg = ctx.createRadialGradient(vx, vy, 0, vx, vy, f * 0.5); eg.addColorStop(0, 'rgba(90,190,210,.55)'); eg.addColorStop(1, 'rgba(90,190,210,0)');
+    var eg = ctx.createRadialGradient(vx, vy, 0, vx, vy, f * 0.5); eg.addColorStop(0, 'rgba(90,190,210,.4)'); eg.addColorStop(1, 'rgba(90,190,210,0)');
     ctx.fillStyle = eg; ctx.fillRect(vx - f * 0.5, vy - f * 0.5, f, f);
     //고리(늑골 프레임) 위치: 앞으로 흘러옴
     var rings = [ZF], r0 = Math.ceil((travel + ZN) / RD), r1 = Math.floor((travel + ZF) / RD);
@@ -125,6 +125,7 @@
     var vg = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.35, W / 2, H * 0.5, Math.max(W, H) * 0.8);
     vg.addColorStop(0, 'rgba(0,12,24,0)'); vg.addColorStop(1, 'rgba(0,12,24,.55)');
     ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(0,6,16,.28)'; ctx.fillRect(0, 0, W, H);   //전체를 한층 어둡게 (깊은 바다)
 
     //다른 파일(적·보스)이 쓰는 정보
     var cosr = Math.cos(rot), sinr = Math.sin(rot);
