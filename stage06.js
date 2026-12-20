@@ -83,6 +83,18 @@
                 o1.connect(lp);o2.connect(lp);lp.connect(am);am.connect(g);o1.start(t0);o2.start(t0);lfo.start(t0);HUM={g:g,o:[o1,o2,lfo],lv:0};}
             if(Math.abs(HUM.lv-lv)<.02)return;HUM.lv=lv;var t=AC.currentTime;HUM.g.gain.setTargetAtTime(lv*.16,t,.4);
             if(lv<=0){var h=HUM;HUM=null;setTimeout(function(){try{h.o.forEach(function(o){o.stop();});}catch(e){}},2500);}}catch(err){HUM=null;}}
+    function beamSfx(kind,len,v){   //함수(艦首) 빔: 충전 = 점점 높아지는 윙 소리 + 끓는 기포 / 발사 = 묵직한 웅웅 굉음 + 물을 가르는 쉬익 (빔이 나가는 동안 이어짐)
+        try{var ac=actx(),t0=ac.currentTime,out=ac.createGain();v=v||.3;out.connect(AOUT);
+            if(kind==='charge'){out.gain.setValueAtTime(.0001,t0);out.gain.exponentialRampToValueAtTime(v,t0+len*.9);out.gain.exponentialRampToValueAtTime(.0001,t0+len+.08);
+                [[180,1,'sawtooth'],[181.5,.7,'sawtooth'],[360,.3,'triangle']].forEach(function(q){var o=ac.createOscillator(),g=ac.createGain();o.type=q[2];o.frequency.setValueAtTime(q[0],t0);o.frequency.exponentialRampToValueAtTime(q[0]*5,t0+len);g.gain.value=q[1]*.35;o.connect(g);g.connect(out);o.start(t0);o.stop(t0+len+.1);});
+                var ns=ac.createBufferSource();ns.buffer=nBuf(ac,len+.1);var bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=3;bp.frequency.setValueAtTime(400,t0);bp.frequency.exponentialRampToValueAtTime(2400,t0+len);var am=ac.createGain();am.gain.value=.5;var lf=ac.createOscillator(),lg=ac.createGain();lf.frequency.setValueAtTime(10,t0);lf.frequency.linearRampToValueAtTime(30,t0+len);lg.gain.value=.4;lf.connect(lg);lg.connect(am.gain);ns.connect(bp);bp.connect(am);am.connect(out);ns.start(t0);lf.start(t0);lf.stop(t0+len+.1);}
+            else{out.gain.setValueAtTime(.0001,t0);out.gain.exponentialRampToValueAtTime(v*1.4,t0+.05);out.gain.setValueAtTime(v,t0+.3);out.gain.setValueAtTime(v,t0+len*.8);out.gain.exponentialRampToValueAtTime(.0001,t0+len);
+                var lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1600;lp.connect(out);
+                [[55,1,'sawtooth'],[82,.7,'sawtooth'],[110,.5,'square'],[880,.12,'sine']].forEach(function(q){var o=ac.createOscillator(),g=ac.createGain();o.type=q[2];o.frequency.setValueAtTime(q[0]*1.6,t0);o.frequency.exponentialRampToValueAtTime(q[0],t0+.25);g.gain.value=q[1]*.4;o.connect(g);g.connect(lp);o.start(t0);o.stop(t0+len+.05);});
+                var vib=ac.createOscillator(),vg=ac.createGain();vib.frequency.value=13;vg.gain.value=6;vib.connect(vg);vib.start(t0);vib.stop(t0+len);
+                var ns2=ac.createBufferSource();ns2.buffer=nBuf(ac,len+.1);var hp=ac.createBiquadFilter();hp.type='bandpass';hp.Q.value=.7;hp.frequency.value=1200;var ng=ac.createGain();ng.gain.value=.45;ns2.connect(hp);hp.connect(ng);ng.connect(out);ns2.start(t0);
+                var th=ac.createOscillator(),tg=ac.createGain();th.type='sine';th.frequency.setValueAtTime(90,t0);th.frequency.exponentialRampToValueAtTime(28,t0+.4);tg.gain.setValueAtTime(1.2,t0);tg.gain.exponentialRampToValueAtTime(.001,t0+.5);th.connect(tg);tg.connect(out);th.start(t0);th.stop(t0+.55);}   //발사 순간 쿵
+        }catch(err){}}
     function passBy(v,len){   //거대 잠수함이 바로 밑을 지나가는 소리: 땅을 울리는 엔진 굉음이 점점 커졌다(도플러로 낮아지며) 멀어짐 + 추진기 맥동 + 거센 물살
         v=v||.5;len=len||6;
         try{var ac=actx(),t0=ac.currentTime,pk=t0+len*.45,out=ac.createGain();out.gain.setValueAtTime(.0001,t0);out.gain.exponentialRampToValueAtTime(v,pk);out.gain.exponentialRampToValueAtTime(.0001,t0+len);out.connect(AOUT);
@@ -379,7 +391,7 @@
 
     // ================= 중간 보스: LEVIATHAN (거대 최신 잠수함) =================
     var MS=null;   //정면·측면·후면 그림 (처음 한 번 그려 둠)
-    var SIDE={w:1200,h:440,L:12},FRONT={w:700,h:540,L:6},BACK={w:700,h:540,L:6};
+    var SIDE={w:1200,h:440,L:12},FRONT={w:700,h:540,L:4.8},BACK={w:700,h:540,L:4.8};   //(통로가 좁아 보이지 않게 폭을 줄임)
     function cv(w,h){var c=document.createElement('canvas');c.width=w;c.height=h;return c;}
     function hullGrad(x,y0,y1){var g=x.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'#59636d');g.addColorStop(.12,'#353d45');g.addColorStop(.5,'#1d2328');g.addColorStop(.85,'#121619');g.addColorStop(1,'#07090b');return g;}
     //흡음 타일: 선체를 덮은 아주 옅은 격자 (clip 안에서)
@@ -566,7 +578,7 @@
         else if(b.ph==='enter'){var k=Math.min(1,b.t/260);b.z=lerp(36,7.5,ease(k));b.y=.06;if(b.t%60===0){shakeUntil=Math.max(shakeUntil||0,gameTime+8);}if(k>=1){b.ph='front';b.pt=0;}}
         //정면: 거리를 두고 버티며 함포·뱃머리 빔·정면 어뢰
         else if(b.ph==='front'){b.z+=(7.5-b.z)*.012;b.x+=(pu*.45-b.x)*.005;b.y+=(.06-b.y)*.015;
-            if(b.pt===70&&!b.beam){b.bn++;b.beam={n:b.bn,t:0,ch:54,dur:b.rage?96:80,a:0};popText.push({x:w/2,y:h*.32,text:'BOW BEAM!',t:0,col:'#7ae8ff'});gdEnemySfx('lcharge');}
+            if(b.pt===70&&!b.beam){b.bn++;b.beam={n:b.bn,t:0,ch:54,dur:b.rage?96:80,a:0};popText.push({x:w/2,y:h*.32,text:'BOW BEAM!',t:0,col:'#7ae8ff'});}
             if(b.pt%(b.rage?50:70)===40&&!b.beam){[[218,282],[482,282],[218,372],[482,372]].forEach(function(q,i){var m=midScr(b,'front',q[0],q[1]);eShoot(e,m.x,m.y,angTo(m.x,m.y,pc.x,pc.y)+(i-1.5)*.3,2.6,'homing');bub(m.x,m.y,3,12);});gdEnemySfx('homing');torpLaunch();}
             if(b.pt>(b.rage?280:330)&&!b.beam){b.ph='charge';b.pt=0;}}
         //측면: 옆으로 돌아 미끄러지며 어뢰관 일제 사격 -> 다시 정면으로 돌아 돌진 준비
@@ -575,7 +587,7 @@
             if(Math.abs(b.x)>1.1||b.pt>300){midTurn(b,'front');b.ph='charge';}}
         //돌진: 앞으로 쭉 다가오다 플레이어 밑으로 잠항해 지나가며 화면 아래로 사라짐
         else if(b.ph==='charge'){if(b.pt===1){popText.push({x:w/2,y:h*.3,text:'DIVE CHARGE!',t:0,col:'#ff7a5a'});sonar(.14);}
-            var kc=Math.min(1,b.pt/200);b.z=Math.max(1.5,b.z-(.01+.022*kc));b.x+=(pu*.25-b.x)*.008;var dk=Math.max(0,Math.min(1,(7.2-b.z)/3.6));b.y+=((.02-.68*dk*dk*(3-2*dk))-b.y)*.06;   /*다가올수록 서서히 낮게 깔려 날아옴 -> 위에서 본 모습으로 바뀔 때 높이가 딱 맞음*/   /*바닥에 붙어 천천히 길게 전진*/   /*바닥에 붙어 천천히 길게 전진 -> 플레이어 아래로 지나 화면 아래로*/
+            var kc=Math.min(1,b.pt/200);b.z=Math.max(1.5,b.z-(.01+.022*kc));b.x+=(pu*.25-b.x)*.008;var dk=Math.max(0,Math.min(1,(7.2-b.z)/3.6));b.y+=((.02-.55*dk*dk*(3-2*dk))-b.y)*.06;   /*다가올수록 서서히 낮게 깔려 날아옴 -> 위에서 본 모습으로 바뀔 때 높이가 딱 맞음*/   /*바닥에 붙어 천천히 길게 전진*/   /*바닥에 붙어 천천히 길게 전진 -> 플레이어 아래로 지나 화면 아래로*/
             if(b.pt%40===0)camKick=Math.max(camKick||0,.25);
             if(b.pt>16&&b.pt%Math.round(18/R)===0){var tq2=[[218,372],[482,372],[218,282],[482,282]][b.fn++%4],tm=midScr(b,'front',tq2[0],tq2[1]);eShoot(e,tm.x,tm.y,angTo(tm.x,tm.y,pc.x,pc.y)+rnd(-.45,.45),2.6+Math.random()*.6,'homing');bub(tm.x,tm.y,4,12);gdEnemySfx('homing');torpLaunch();}   //내려가면서 어뢰관 사격
             if(b.z<=3.6||b.pt>=420){b.ph='under';b.pt=0;b.beam=null;b.salvo=null;b.zb=b.z;b.uy=0;}}   //충분히 가까워졌을 때(크기가 맞을 때) 위에서 본 두툼한 선체로 바뀜   //밑으로 지나가는 순간부터 위에서 본 선체
@@ -607,7 +619,7 @@
             if(b.ciws){var CW=b.ciws;CW.t++;var cm=midScr(b,vw,CW.p[0],CW.p[1]);if(CW.t>=16&&CW.t%3===0){eShoot(e,cm.x,cm.y,angTo(cm.x,cm.y,pc.x,pc.y)+rnd(-.07,.07),5.4,'aim');burst(cm.x,cm.y,'255,230,150',2);if(CW.t%6===0)gdEnemySfx('aim');}if(CW.t>16+27)b.ciws=null;}}else b.ciws=null;
         //정면 빔: 모았다가 뱃머리 발사구에서 굵은 빔 (조준 방향을 천천히 따라감)
         if(b.beam){var B=b.beam;B.t++;var o=midScr(b,'front',350,328),ta=angTo(o.x,o.y,pc.x,pc.y);if(B.t===1)B.a=ta;B.a+=wrapA(ta-B.a)*(B.t<B.ch?.08:.012*R);
-            if(B.t===B.ch){gdEnemySfx('laser');camKick=Math.max(camKick||0,.6);}
+            if(B.t>=1&&B.t<B.ch&&once(b,'bc'+B.n))beamSfx('charge',(B.ch-B.t)/60,TOUCH?.32:.26);if(B.t>=B.ch&&once(b,'bf'+B.n)){beamSfx('fire',(B.dur-(B.t-B.ch))/60+.2,TOUCH?.36:.3);camKick=Math.max(camKick||0,.6);}
             if(B.t>B.ch+B.dur||b.view!=='front'||b.turn)b.beam=null;}
         if(b.salvo){var S=b.salvo;S.t++;if(S.t%6===0&&S.t<=36){var ti=S.t/6-1,tq=midScr(b,'side',420+ti*78,244);for(var nn=0;nn<S.n;nn++){var aa=angTo(tq.x,tq.y,pc.x,pc.y)+rnd(-.35,.35);eShoot(e,tq.x,tq.y,aa,2.6+nn*.3,'homing');}bub(tq.x,tq.y,5,20);gdEnemySfx('homing');torpLaunch();}if(S.t>40||b.view!=='side')b.salvo=null;}
         drawMid(c,b);
@@ -652,7 +664,7 @@
     }
     //선체를 바닥 가까이 눕힌 채 원근법으로 그림: 먼 꼬리는 작고 가까운 뱃머리는 크게. 앞으로 다가오며 플레이어 밑을 지나 화면 아래로 빠져나감
     //선체를 바닥 가까이에 두께 있게 그림: 갑판(윗면) + 옆구리·뱃머리 면(아래로 두툼하게) + 우뚝 선 조종탑. 먼 꼬리는 작고 가까운 뱃머리는 크게
-    var UL=12,UW=4.4,YT=.08,YB=-.62,UN=120;
+    var UL=12,UW=3.5,YT=.08,YB=-.62,UN=120;
     function underStrips(b){var out=[],x0=b.x,dy=b.uy||0,zF=b.zb+UL,zN=Math.max(.55,b.zb);if(zF<=.55)return out;var iF=1/zF,iN=1/zN;   /*화면 높이가 고르게 되도록 1/z 간격으로 나눔*/
         for(var i=0;i<UN;i++){var zf=1/lerp(iF,iN,i/UN),zn=1/lerp(iF,iN,(i+1)/UN),u0=1-(zf-b.zb)/UL,u1=1-(zn-b.zb)/UL;out.push({u0:u0,u1:u1,pf:at(zf,x0,YT+dy),pn:at(zn,x0,YT+dy),bn:at(zn,x0,YB+dy),z:zn,zf:zf});}return out;}
     function hullW(u){return u>.96?Math.sqrt(Math.max(0,(1-u)/.04))*.9+.1:u<.25?.35+.65*(u/.25):1;}   //뱃머리는 둥글게, 꼬리는 가늘게
@@ -709,7 +721,7 @@
         if(b.pt===1&&!over){popText.push({x:w/2,y:h*.3,text:'PASSING BELOW!',t:0,col:'#ff7a5a'});sonar(.12);passBy(TOUCH?.55:.45,7);}if(b.pt===1&&over)passBy(.25,6);if(over&&b.zb+UL>2.5&&once(b,'storm'+b.cyc)){popText.push({x:w/2,y:h*.5,text:'MISSILE STORM!!',t:0,col:'#ffb04a'});sonar(.12);gdEnemySfx('lcharge');}
         if(b.pt%40===0)camKick=Math.max(camKick||0,.25);
         var ST=underStrips(b),fa=Math.min(1,b.pt/24);
-        if(over){fa=1;if(b.zb>3.6){b.fo=(b.fo||0)+1;fa=Math.max(0,1-b.fo/30);b.z=b.zb;b.y=-.66+(b.uy||0);b.view='front';c.save();c.globalAlpha=1-fa;drawMid(c,b);c.restore();if(b.fo>=30){b.ph='riseB';b.pt=90;b.fo=0;return;}}}
+        if(over){fa=1;if(b.zb>3.6){b.fo=(b.fo||0)+1;fa=Math.max(0,1-b.fo/30);b.z=b.zb;b.y=-.53+(b.uy||0);b.view='front';c.save();c.globalAlpha=1-fa;drawMid(c,b);c.restore();if(b.fo>=30){b.ph='riseB';b.pt=90;b.fo=0;return;}}}
         else if(b.pt<24){c.save();c.globalAlpha=1-fa;drawMid(c,b);c.restore();}   //정면 모습에서 자연스럽게 넘어감
         if(!ST.length){if(!over&&b.zb+UL<.55){b.ph='over';b.pt=0;b.fo=0;b.cyc=(b.cyc||0)+1;}hideR(e);return;}
         //물속 항적: 꼬리 추진기(펌프제트)에서 소용돌이치며 뒤로 길게 끌리는 기포 기둥 + 선체 가장자리에서 떨어져 위로 떠오르는 잔기포
