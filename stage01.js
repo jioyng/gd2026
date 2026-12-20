@@ -506,6 +506,8 @@ function gdDrawEnemy(e, w, h){
 var glowCache = {};
 function drawGlowImage(img, rgb, blur, x, y, w, h){
     if (!img || !img.complete || !img.naturalWidth){ try { Context.drawImage(img, x, y, w, h); } catch (e) {} return; }
+    //기체 02(여성형): 조금 더 호리호리하게 (어깨 좁게, 허리 잘록, 골반 살짝)
+    if (img._gdSlim === undefined) img._gdSlim = /\/v2\/p2(_[a-z0-9]+)?\.png/i.test(img.src || '');
     var key = img.src + '|' + rgb + '|' + blur;
     var g = glowCache[key];
     if (!g){
@@ -514,8 +516,21 @@ function drawGlowImage(img, rgb, blur, x, y, w, h){
         var iw = Math.round(img.naturalWidth * s), ih = Math.round(img.naturalHeight * s), pad = Math.round(blur * 1.5);
         var cv = document.createElement('canvas'); cv.width = iw + pad * 2; cv.height = ih + pad * 2;
         var cx = cv.getContext('2d');
+        var src = img;
+        if (img._gdSlim){
+            //가로 띠로 잘라 높이마다 폭을 다르게 줄여 그림 (몸매 선)
+            var sl = document.createElement('canvas'); sl.width = iw; sl.height = ih;
+            var sc = sl.getContext('2d'), N = 96, nh = img.naturalHeight / N, dh = ih / N;
+            for (var b = 0; b < N; b++){
+                var yy = (b + 0.5) / N;
+                var f = 0.86 - 0.08 * Math.exp(-Math.pow((yy - 0.34) / 0.05, 2)) + 0.04 * Math.exp(-Math.pow((yy - 0.44) / 0.05, 2));
+                var dw = iw * f;
+                sc.drawImage(img, 0, b * nh, img.naturalWidth, nh + 0.5, (iw - dw) / 2, b * dh, dw, dh + 0.5);
+            }
+            src = sl;
+        }
         cx.shadowColor = 'rgba(' + rgb + ',0.95)'; cx.shadowBlur = blur;
-        cx.drawImage(img, pad, pad, iw, ih);
+        cx.drawImage(src, pad, pad, iw, ih);
         g = glowCache[key] = { c: cv, iw: iw, ih: ih, pad: pad };
     }
     var sx = w / g.iw, sy = h / g.ih;
@@ -3594,24 +3609,27 @@ function drawFemDetails(x, y, w, h, front){
         return;
     }
     if (!front){
-        //리본: 움직이는 반대쪽으로 흩날림
+        //리본: 목 뒤 가운데에서 한 줄기만 길게, 움직이는 반대쪽으로 바람에 휘날림 (멈춰 있으면 한쪽으로 살랑살랑)
         c.save();
-        for (var k = -1; k <= 1; k += 2){
-            var t = gameTime * 0.12 + k;
-            var L = h * 0.55;
-            var bx = hx + k * w * 0.07, by = hy;
-            var ex = bx + k * w * 0.18 - mvx * w * 0.25 + Math.sin(t) * w * 0.06, ey = by + L;
-            var m1x = bx + k * w * 0.16 - mvx * w * 0.1 + Math.sin(t + 1.2) * w * 0.08, m1y = by + L * 0.35;
-            var m2x = ex - k * w * 0.05 + Math.sin(t + 2.1) * w * 0.07, m2y = by + L * 0.7;
-            var wd = w * 0.045;
-            var gr = c.createLinearGradient(bx, by, ex, ey);
-            gr.addColorStop(0, 'rgba(255,90,160,0.95)'); gr.addColorStop(0.6, 'rgba(255,150,205,0.75)'); gr.addColorStop(1, 'rgba(255,200,235,0)');
-            c.fillStyle = gr;
-            c.beginPath(); c.moveTo(bx - wd / 2, by);
-            c.bezierCurveTo(m1x - wd, m1y, m2x - wd * 0.6, m2y, ex, ey);
-            c.bezierCurveTo(m2x + wd * 0.6, m2y, m1x + wd, m1y, bx + wd / 2, by);
-            c.closePath(); c.fill();
-        }
+        var t = gameTime * 0.11;
+        var L = h * 0.72;
+        var bx = hx, by = y + h * 0.17;
+        var sway = Math.sin(t) * 0.5 + 0.5;   //0~1: 멈춰 있을 때 좌우로 크게 흔들림
+        var drift = mvx ? -mvx * w * 0.42 : (sway - 0.5) * w * 0.62;
+        var ex = bx + drift + Math.sin(t * 1.7) * w * 0.05, ey = by + L - Math.abs(drift) * 0.35;
+        var m1x = bx + drift * 0.35 + Math.sin(t + 1.2) * w * 0.06, m1y = by + L * 0.32;
+        var m2x = bx + drift * 0.8 + Math.sin(t + 2.3) * w * 0.07, m2y = by + L * 0.68;
+        var wd = w * 0.07;
+        var gr = c.createLinearGradient(bx, by, ex, ey);
+        gr.addColorStop(0, 'rgba(255,90,160,0.95)'); gr.addColorStop(0.55, 'rgba(255,150,205,0.8)'); gr.addColorStop(1, 'rgba(255,200,235,0)');
+        c.fillStyle = gr;
+        c.beginPath(); c.moveTo(bx - wd / 2, by);
+        c.bezierCurveTo(m1x - wd, m1y, m2x - wd * 0.7, m2y, ex, ey);
+        c.bezierCurveTo(m2x + wd * 0.7, m2y, m1x + wd, m1y, bx + wd / 2, by);
+        c.closePath(); c.fill();
+        //가운데 밝은 줄 (리본 결)
+        c.strokeStyle = 'rgba(255,225,245,0.55)'; c.lineWidth = Math.max(1, w * 0.01);
+        c.beginPath(); c.moveTo(bx, by); c.bezierCurveTo(m1x, m1y, m2x, m2y, ex, ey); c.stroke();
         c.restore();
         //별가루
         return;
