@@ -1195,7 +1195,8 @@ function eBulletsUpdate(){
         var pf = Math.max(0, Math.min(1, (b.y - H * 0.18) / (H * 0.62)));
         var spd = b.s * (0.45 + 1.0 * pf) * 0.9;   //(쉽게) 적 총알 10% 느리게
         if (b.kind == 'homing' && b.t < 110){
-            var want = angTo(b.x, b.y, pc.x, pc.y), diff = Math.atan2(Math.sin(want - b.a), Math.cos(want - b.a));
+            var hpc = (window.gdHomingTarget && gdHomingTarget(b)) || pc;   //(멀티) 상대를 노리고 쏜 유도탄은 상대를 쫓아감
+            var want = angTo(b.x, b.y, hpc.x, hpc.y), diff = Math.atan2(Math.sin(want - b.a), Math.cos(want - b.a));
             var tr = b.green ? 0.1 : 0.045; b.a += Math.max(-tr, Math.min(tr, diff));   //초록 유도탄은 빠른 대신 더 빨리 꺾음
         }
         if (b.green && b.t > 16){   //초록 유도탄: 방향을 잡으면 가속하며 플레이어에게 돌진

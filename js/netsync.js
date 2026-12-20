@@ -471,10 +471,20 @@
         return aimAtAlly(f, this, arguments);
       };
     });
+    //상대를 노리고 쏜 총알에 표시 -> 유도탄은 날아가는 동안 상대를 쫓아감
+    var baseShoot = eShoot;
+    eShoot = function () { var n0 = eBullets.length, r = baseShoot.apply(this, arguments); if (aimSwapped && eBullets.length > n0) eBullets[eBullets.length - 1].gdAlly = 1; return r; };
     //상대를 노리는 계산 중에는 내 기체가 맞은 것으로 처리하지 않음
     var baseHitBy = hitPlayerBy;
     hitPlayerBy = function () { if (aimSwapped) return; return baseHitBy.apply(this, arguments); };
   }
+
+  //유도탄이 쫓을 대상: 상대를 노리고 쏜 것(gdAlly)은 호스트 기준 게스트, 아니면 호스트 (null = 내 기체)
+  window.gdHomingTarget = function (b) {
+    var toAlly = HOST ? !!b.gdAlly : !b.gdAlly;
+    if (!toAlly || !GDNet.connected || !ally || ally.dead || ally.o || ally.x == null) return null;
+    return { x: ally.x + (ally.w || playerWidth) / 2, y: ally.y + (ally.h || playerHeight) / 2 };
+  };
 
   // ---------- 매 프레임: 아군 그리기 (HUD 바로 전에) ----------
   var baseStatus = game_status;
