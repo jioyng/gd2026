@@ -260,16 +260,16 @@ window.GDIntro = (function () {
     list.forEach(function (it) {
       var im = it[0]; if (!(im && im.complete && im.naturalWidth)) return;
       var ms = Math.min(W * 0.62, H * 0.3) * (two ? 0.8 : 1), mcx = cx + it[1] * ms * 0.46, mx = mcx - ms / 2, my = H * 0.26 + Math.sin(t * 2 + it[2]) * 6;   //글상자 위에 보이도록
+      //몸 뒤에 달린 깃(스카프): 기체 01 = 양 어깨에서 두 갈래(푸른빛), 기체 02 = 목 뒤 가운데 한 줄기(분홍빛)
+      var fem = im === mecha ? mechaNum2 : im._n == 2;
+      if (fem) mechScarf(mcx, my + ms * 0.17, ms, t + it[2], 0, '255,80,160', '255,190,230');
+      else for (var sd = -1; sd <= 1; sd += 2) mechScarf(mcx + sd * ms * 0.2, my + ms * 0.25, ms * 0.85, t + it[2] + sd * 0.8, sd, '60,160,255', '190,235,255');
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       glow(mcx, my + ms * 0.5, ms * 0.6, '120,170,255', 0.35);
       var off = 6 + 4 * Math.sin(t * 9 + it[2]);
       ctx.globalAlpha = 0.35; ctx.drawImage(im, mx - off, my, ms, ms); ctx.drawImage(im, mx + off, my, ms, ms);
       ctx.restore();
       ctx.drawImage(im, mx, my, ms, ms);
-      //등에 달린 깃(스카프, 뒷모습이라 몸 위에 보임): 기체 01 = 양 어깨에서 두 갈래(푸른빛), 기체 02 = 목 뒤 가운데 한 줄기(분홍빛)
-      var fem = im === mecha ? mechaNum2 : im._n == 2;
-      if (fem) mechScarf(mcx, my + ms * 0.17, ms, t + it[2], 0, '255,80,160', '255,190,230');
-      else for (var sd = -1; sd <= 1; sd += 2) mechScarf(mcx + sd * ms * 0.2, my + ms * 0.25, ms * 0.85, t + it[2] + sd * 0.8, sd, '60,160,255', '190,235,255');
     });
   }
 
@@ -298,24 +298,73 @@ window.GDIntro = (function () {
     }
     var tip = P[N], mid = P[N - 2];
     var gr = ctx.createLinearGradient(P[PIPE].x, P[PIPE].y, tip.x, tip.y);
-    gr.addColorStop(0, 'rgba(' + col + ',0.95)'); gr.addColorStop(0.6, 'rgba(' + col + ',0.7)'); gr.addColorStop(1, 'rgba(' + col + ',0.15)');
-    ctx.fillStyle = gr;
-    ctx.beginPath(); ctx.moveTo(Lf[0].x, Lf[0].y);
-    for (var a = 1; a < Lf.length; a++) ctx.lineTo(Lf[a].x, Lf[a].y);
-    ctx.lineTo(mid.x + (tip.x - mid.x) * 0.4, mid.y + (tip.y - mid.y) * 0.4);   //제비꼬리 홈
-    for (var b = Rf.length - 1; b >= 0; b--) ctx.lineTo(Rf[b].x, Rf[b].y);
-    ctx.closePath(); ctx.fill();
-    //천의 빛나는 가장자리 + 가운데 회로 같은 결
-    ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(' + hi + ',0.55)'; ctx.lineWidth = Math.max(1, s * 0.006);
+    //천: 어두운 합성 섬유 막 위에 색이 은은하게 비치는 반투명 층
+    function strip(fill) {
+      ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(Lf[0].x, Lf[0].y);
+      for (var a = 1; a < Lf.length; a++) ctx.lineTo(Lf[a].x, Lf[a].y);
+      ctx.lineTo(mid.x + (tip.x - mid.x) * 0.4, mid.y + (tip.y - mid.y) * 0.4);   //제비꼬리 홈
+      for (var b = Rf.length - 1; b >= 0; b--) ctx.lineTo(Rf[b].x, Rf[b].y);
+      ctx.closePath(); ctx.fill();
+    }
+    var dk = ctx.createLinearGradient(P[PIPE].x, P[PIPE].y, tip.x, tip.y);
+    dk.addColorStop(0, 'rgba(14,18,28,0.92)'); dk.addColorStop(0.75, 'rgba(14,18,28,0.75)'); dk.addColorStop(1, 'rgba(14,18,28,0.1)');
+    strip(dk);
+    gr.addColorStop(0, 'rgba(' + col + ',0.55)'); gr.addColorStop(0.6, 'rgba(' + col + ',0.35)'); gr.addColorStop(1, 'rgba(' + col + ',0.05)');
+    strip(gr);
+    //--- 표면의 신경 회로: 천을 따라 세 줄의 배선 + 직각으로 꺾이는 연결선 + 연결점(노드), 사이사이 반도체 칩
+    var M = Lf.length;
+    function lane(f, j) { var l = Lf[j], r = Rf[j]; return { x: r.x + (l.x - r.x) * f, y: r.y + (l.y - r.y) * f }; }
+    var LANES = [0.22, 0.5, 0.78];
+    ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'miter'; ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(' + hi + ',0.32)'; ctx.lineWidth = Math.max(1, s * 0.0045);
+    for (var ln = 0; ln < LANES.length; ln++) {
+      ctx.beginPath();
+      for (var j1 = 0; j1 < M - 1; j1++) { var lp = lane(LANES[ln], j1); if (j1) ctx.lineTo(lp.x, lp.y); else ctx.moveTo(lp.x, lp.y); }
+      ctx.stroke();
+    }
+    //가로 연결선(시냅스) + 노드
+    ctx.fillStyle = 'rgba(' + hi + ',0.7)';
+    for (var j2 = 2; j2 < M - 2; j2 += 3) {
+      var l0 = (j2 * 7) % 2, A = lane(LANES[l0], j2), B = lane(LANES[l0 + 1], j2 + 1);
+      ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+      ctx.beginPath(); ctx.arc(A.x, A.y, s * 0.006, 0, Math.PI * 2); ctx.arc(B.x, B.y, s * 0.006, 0, Math.PI * 2); ctx.fill();
+    }
+    //반도체 칩: 배선 위에 박힌 작은 검은 칩(금빛 핀), 가운데 상태 표시등이 깜빡임
+    ctx.globalCompositeOperation = 'source-over';
+    for (var cj = 3; cj < M - 4; cj += 5) {
+      var cp = lane(0.5, cj), cq = lane(0.5, cj + 1), ca = Math.atan2(cq.y - cp.y, cq.x - cp.x);
+      var cw = Math.hypot(Lf[cj].x - Rf[cj].x, Lf[cj].y - Rf[cj].y) * 0.42, ch = cw * 1.25;
+      if (cw < 2) continue;
+      ctx.save(); ctx.translate(cp.x, cp.y); ctx.rotate(ca);
+      ctx.strokeStyle = 'rgba(230,190,90,0.85)'; ctx.lineWidth = Math.max(0.8, cw * 0.06);
+      for (var pn = -2; pn <= 2; pn++) { var py = pn * ch * 0.17; ctx.beginPath(); ctx.moveTo(-ch * 0.5, py); ctx.lineTo(ch * 0.5, py); ctx.stroke(); }   //핀
+      ctx.fillStyle = '#0b0e14'; ctx.fillRect(-ch * 0.42, -cw * 0.5, ch * 0.84, cw);
+      ctx.strokeStyle = 'rgba(' + hi + ',0.55)'; ctx.lineWidth = Math.max(0.6, cw * 0.05); ctx.strokeRect(-ch * 0.42, -cw * 0.5, ch * 0.84, cw);
+      ctx.fillStyle = 'rgba(' + hi + ',0.25)'; ctx.fillRect(-ch * 0.3, -cw * 0.3, ch * 0.2, cw * 0.15);   //칩 표면 무늬
+      var on = Math.sin(t * 9 + cj * 1.7) > 0;
+      ctx.restore();
+      if (on) { ctx.globalCompositeOperation = 'lighter'; glow(cp.x, cp.y, cw * 0.9, col, 0.9); ctx.globalCompositeOperation = 'source-over'; }
+    }
+    //--- 전기 흐름: 배선을 따라 빛 펄스가 뿌리에서 끝으로 흐르고, 가끔 배선 사이로 작은 전기 불꽃이 튐
+    ctx.globalCompositeOperation = 'lighter';
+    for (var ln2 = 0; ln2 < LANES.length; ln2++) for (var pk = 0; pk < 2; pk++) {
+      var pu = (t * (0.9 + ln2 * 0.17) + pk * 0.5 + ln2 * 0.31) % 1, pj = Math.min(M - 3, Math.floor(pu * (M - 2)));
+      var P0 = lane(LANES[ln2], Math.max(0, pj - 1)), P1 = lane(LANES[ln2], pj), P2 = lane(LANES[ln2], pj + 1);
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = Math.max(1.2, s * 0.008);
+      ctx.beginPath(); ctx.moveTo(P0.x, P0.y); ctx.lineTo(P1.x, P1.y); ctx.lineTo(P2.x, P2.y); ctx.stroke();
+      glow(P1.x, P1.y, s * 0.03, hi, 0.95);
+    }
+    if (Math.random() < 0.35) {
+      var zj = 1 + Math.floor(Math.random() * (M - 4)), Z0 = lane(LANES[0], zj), Z1 = lane(LANES[2], zj + 1);
+      ctx.strokeStyle = 'rgba(' + hi + ',0.9)'; ctx.lineWidth = Math.max(1, s * 0.004);
+      ctx.beginPath(); ctx.moveTo(Z0.x, Z0.y);
+      for (var zz = 1; zz <= 4; zz++) { var zf = zz / 4, jit = (Math.random() - 0.5) * s * 0.025; ctx.lineTo(Z0.x + (Z1.x - Z0.x) * zf + jit, Z0.y + (Z1.y - Z0.y) * zf + jit); }
+      ctx.stroke();
+    }
+    //가장자리 빛
+    ctx.strokeStyle = 'rgba(' + hi + ',0.5)'; ctx.lineWidth = Math.max(1, s * 0.005); ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(Lf[0].x, Lf[0].y); for (var c1 = 1; c1 < Lf.length; c1++) ctx.lineTo(Lf[c1].x, Lf[c1].y); ctx.stroke();
-    ctx.strokeStyle = 'rgba(' + hi + ',0.35)';
-    ctx.setLineDash([s * 0.03, s * 0.018]);
-    ctx.beginPath(); ctx.moveTo(P[PIPE].x, P[PIPE].y); for (var c2 = PIPE + 1; c2 < N - 1; c2++) ctx.lineTo(P[c2].x, P[c2].y); ctx.stroke();
-    ctx.setLineDash([]);
-    //흐르는 빛 알갱이 (천을 따라 끝으로 흘러감)
-    var fl = PIPE + Math.floor(((t * 0.8) % 1) * (N - PIPE - 1)), fp = P[fl];
-    glow(fp.x, fp.y, s * 0.04, hi, 0.8);
+    ctx.beginPath(); ctx.moveTo(Rf[0].x, Rf[0].y); for (var c3 = 1; c3 < Rf.length; c3++) ctx.lineTo(Rf[c3].x, Rf[c3].y); ctx.stroke();
     ctx.globalCompositeOperation = 'source-over';
     //--- 금속 파이프: 마디(둥근 원통) + 어두운 이음새 + 끝의 빛나는 고리
     for (var k = PIPE; k >= 0; k--) {
