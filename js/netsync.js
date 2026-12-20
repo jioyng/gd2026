@@ -238,7 +238,10 @@
     if (!GDNet.connected) return;
     var c = Context; c.save(); c.font = 'bold 22px Arial'; c.textAlign = 'left'; c.fillStyle = 'rgba(200,230,255,.9)';
     var t = (HOST ? 'P2' : 'P1') + ' 체력 ' + (ally ? ally.l : '-') + ' · ' + GDNet.ping + 'ms';
-    c.fillText(t, 12, 192); c.restore();
+    c.fillText(t, 12, 192);
+    //우측 상단 GUN 게이지 아래: MULTI : 방 번호
+    if (GDNet.code) { c.font = 'bold 15px Arial'; c.textAlign = 'right'; c.fillStyle = 'rgba(160,220,255,.85)'; c.fillText('MULTI : ' + GDNet.code, theCanvas.clientWidth - 16, 134); }
+    c.restore();
   }
 
   // ---------- 게스트: 내가 준 피해 / 주운 아이템을 호스트에 알림 ----------
