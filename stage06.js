@@ -1212,6 +1212,11 @@
         popText.push({x:W()/2,y:H()*.24,text:'분대장 출현!',t:0,col:'#7affe0'});
         gdCaption(FEM?'분대장 드론이야! 물속까지 쫓아왔어!':'분대장 기체 접근. 물속에서도 끈질기군.');return true;
     }
+    //로봇 상어가 덤벼들면 검(근접 모드)이 켜짐: 좌우로 밀거나 방향키로 베어 한 번에 두 동강 (칼 든 적이 아니어서 검이 안 나가던 문제)
+    var baseMelee=meleeUpdate;meleeUpdate=function(){baseMelee.apply(this,arguments);if(gdStage!==6||status!=2)return;
+        var pc=playerCenter(),best=null,bd=1e9;for(var i=0;i<enemy_array.length;i++){var q=enemy_array[i],d=q&&q.gdNat;if(!d||d.kind!=='shark'||d.boom||q.enemyy==null||!q.gdRect)continue;var r=q.gdRect,dx=r.x+r.w/2-pc.x,dy=r.y+r.h/2-pc.y,dd=Math.hypot(dx,dy),hot=d.ph==='bite'||d.ph==='tail';if((hot&&dd<MELEE_ALERT)||dd<MELEE_ALERT*.55){if(dd<bd){bd=dd;best={x:r.x+r.w/2,y:r.y+r.h/2,hot:hot};}}}
+        if(!best)return;meleeActive=true;if(gameTime-lastSlash>30)lastSwipeDir=best.x<pc.x?-1:1;   //검이 상어 쪽을 향함
+        if(best.hot){var c=Context,pr=26+6*Math.sin(gameTime*.5);c.save();c.globalCompositeOperation='lighter';c.strokeStyle='rgba(120,230,255,.85)';c.lineWidth=3;c.beginPath();c.arc(best.x,best.y,pr,0,6.2832);c.stroke();c.globalCompositeOperation='source-over';c.fillStyle='#9fe8ff';c.font='bold 18px Arial';c.textAlign='center';c.fillText('SWING!',best.x,best.y-pr-8);c.restore();}};   //베라는 표시
     var baseMinor=gdMinorSpawner;    gdMinorSpawner=function(){
         if(gdStage===6&&status==2){
             if(!s6Primed){s6Primed=true;setTimeout(function(){try{if(!MS)buildMid();if(!MS.top)buildTop();}catch(err){}},1500);nextFish=gameTime+110;nextMine=gameTime+280;nextSub=gameTime+420;nextShark=gameTime+300;nextPod=gameTime+360;}
