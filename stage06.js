@@ -1241,20 +1241,25 @@
             if(b.at>20+dur+30)done=true;}
         else{   //전자 쌍도끼 돌격: 두 도끼를 치켜들고(예고) -> 플레이어 앞으로 확 다가와 -> 두 도끼를 X자로 내리찍음 (칼로 막으면 체력 +1, 보스는 튕겨나감)
             var tele=b.rage?18:26;
-            if(b.at===1){popText.push({x:b.u*w,y:b.v*h-S*.6,text:'CLAW ASSAULT!!',t:0,col:'#ff7a5a'});gdEnemySfx('lcharge');b.dash=0;}
+            if(b.at===1){popText.push({x:b.u*w,y:b.v*h-S*.6,text:'CLAW ASSAULT!!',t:0,col:'#ff7a5a'});gdEnemySfx('lcharge');b.dash=0;b.parT=0;}
             if(b.at<=tele){if(b.at%6===0)burst(b.u*w,b.v*h,'140,220,255',3);}
             else if(b.dash===0){b.dash=1;b.dt=0;b.ax=pc.x/w;b.ay=(pc.y-S*.42)/h;roar(.2,1);}
+            if((b.dash===1&&b.dt>=30||b.dash===2)&&!b.parT&&typeof lastSlash!=='undefined'&&gameTime-lastSlash<=3&&Math.hypot(pc.x-b.u*w,pc.y-b.v*h)<S*.95){b.parT=1;clawParry(b,e,pc,S,w,h);}   /*(받아치기) 다가와 내리찍기 직전·도중에 칼을 휘두르면 집게를 튕겨냄*/
             if(b.dash===1){b.dt++;var dk=Math.min(1,b.dt/50);b.u+=(b.ax-b.u)*(.02+.06*dk);b.v+=(b.ay-b.v)*(.02+.06*dk);b.tilt=0;   //천천히 묵직하게 다가옴
                 if(b.dt>=55){b.dash=2;b.swn++;b.sw={t:0,dur:18,n:b.swn};snd(window.crash01_sound);}}
             if(b.dash===2&&b.sw){var SW=b.sw;SW.t++;var AA=axeAngs(b);
-                if(SW.t>=4&&SW.t<=SW.dur-2){var hitA=false,tipA=null;HANDS.forEach(function(hp,j){var hd=bossPt(b,hp[0],hp[1]),tp={x:hd.x+Math.cos(AA[j])*S*.5,y:hd.y+Math.sin(AA[j])*S*.5};if(segD(pc.x,pc.y,hd.x,hd.y,tp.x,tp.y)<S*.08+playerWidth*.3){hitA=true;tipA=tp;}});
-                    if(hitA){if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<18&&lhit(b,'par'+SW.n)){gdClash(e);popText.push({x:pc.x,y:pc.y-110,text:'PARRY!!',t:0,col:'#9fe8ff'});K.ring(tipA.x,tipA.y,S*.4,6,'160,230,255',18);b.v-=.06;b.sw=null;b.dash=3;b.rt=0;}
+                if(SW.t>=4&&SW.t<=SW.dur-2){var hitA=false,tipA=null;HANDS.forEach(function(hp,j){var hd=bossPt(b,hp[0],hp[1]),tp={x:hd.x+Math.cos(AA[j])*S*.72,y:hd.y+Math.sin(AA[j])*S*.72};if(segD(pc.x,pc.y,hd.x,hd.y,tp.x,tp.y)<S*.08+playerWidth*.3){hitA=true;tipA=tp;}});
+                    if(hitA){if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<18&&!b.parT){b.parT=1;clawParry(b,e,pc,S,w,h,tipA);}
                         else if(K.canHitPlayer()&&lhit(b,'sw'+SW.n)){hurt(e,1);popText.push({x:pc.x,y:pc.y-80,text:'CLAW SLASH!!  -2',t:0,col:'#ff7a5a'});burst(pc.x,pc.y,'150,220,255',30);camKick=Math.max(camKick||0,1.4);shakeUntil=Math.max(shakeUntil||0,gameTime+34);snd(window.crash02_sound);try{gdVibrate([100,30,160]);}catch(err){}}}}
                 if(SW.t===Math.round(SW.dur*.75)){K.ring(b.u*w,b.v*h+S*.4,S*.5,5,'140,220,255',16);camKick=Math.max(camKick||0,.9);}
                 if(b.sw&&SW.t>=SW.dur){b.sw=null;if(b.rage&&!b.twice){b.twice=1;b.dash=0;b.at=tele;}else{b.twice=0;b.dash=3;b.rt=0;}}}
             if(b.dash===3){b.rt++;b.u+=(.5-b.u)*.035;b.v+=(.38-b.v)*.035;b.tilt=0;if(b.rt>50)done=true;}}
         if(done){b.atk=null;b.at=0;b.sw=null;b.dash=0;b.saberA=null;b.mt=Math.min(b.mt,40);}
     }
+    function clawParry(b,e,pc,S,w,h,tp){   //집게를 칼로 튕겨냄: 칼 부딪힘(체력 +1) + 큰 불꽃 + 보스 피해 + 뒤로 크게 밀려남
+        var mx=tp?tp.x:(pc.x+b.u*w)/2,my=tp?tp.y:(pc.y+b.v*h)/2;try{gdClash(e);}catch(err){}thud(.32);
+        popText.push({x:pc.x,y:pc.y-110,text:'PARRY!!',t:0,col:'#9fe8ff'});K.ring(mx,my,S*.45,6,'255,200,150',18);burst(mx,my,'255,230,180',30);try{K.embers(mx,my,16,6,'255,170,90',1.4);}catch(err){}
+        camKick=Math.max(camKick||0,1.2);shakeUntil=Math.max(shakeUntil||0,gameTime+18);damageEnemy(e,60);b.v-=.08;b.sw=null;b.dash=3;b.rt=0;b.twice=0;}
     var B_BOOM=170;
     function bossDeath(b,e,c,w,h){
         var d=++b.dying,S=b.sz*h,cx=b.u*w,cy=b.v*h;
@@ -1303,7 +1308,8 @@
     //로봇 상어가 덤벼들면 검(근접 모드)이 켜짐: 좌우로 밀거나 방향키로 베어 한 번에 두 동강 (칼 든 적이 아니어서 검이 안 나가던 문제)
     var baseMelee=meleeUpdate;meleeUpdate=function(){baseMelee.apply(this,arguments);if(gdStage!==6||status!=2)return;
         var pc=playerCenter(),best=null,bd=1e9;for(var i=0;i<enemy_array.length;i++){var q=enemy_array[i],d=q&&q.gdNat;if(!d||d.kind!=='shark'||d.boom||q.enemyy==null||!q.gdRect)continue;var r=q.gdRect,dx=r.x+r.w/2-pc.x,dy=r.y+r.h/2-pc.y,dd=Math.hypot(dx,dy),hot=d.ph==='bite'||d.ph==='tail';if((hot&&dd<MELEE_ALERT)||dd<MELEE_ALERT*.55){if(dd<bd){bd=dd;best={x:r.x+r.w/2,y:r.y+r.h/2,hot:hot};}}}
-        if(boss&&boss.lash&&!boss.dying)boss.lash.forEach(function(L){if(L.par||L.t<L_CH-26||L.t>=L_CH+L_ST+L_HD)return;var tx=L.tx*W(),ty=L.ty*H(),dd=Math.hypot(tx-pc.x,ty-pc.y);if(dd<MELEE_ALERT*1.3&&dd<bd){bd=dd;best={x:tx,y:ty,hot:true};}});   //(받아치기) 날아오는 촉수도 칼로
+        if(boss&&boss.lash&&!boss.dying)boss.lash.forEach(function(L){if(L.par||L.t<L_CH-26||L.t>=L_CH+L_ST+L_HD)return;var tx=L.tx*W(),ty=L.ty*H(),dd=Math.hypot(tx-pc.x,ty-pc.y);if(dd<MELEE_ALERT*1.3&&dd<bd){bd=dd;best={x:tx,y:ty,hot:true};}});
+        if(boss&&!boss.dying&&boss.atk==='axe'&&(boss.dash===1||boss.dash===2)&&!boss.parT){var Sb=boss.sz*H(),bx=boss.u*W(),by=boss.v*H()+Sb*.35,dB=Math.hypot(bx-pc.x,by-pc.y);if(dB<Sb*1.1+MELEE_ALERT){bd=0;best={x:bx,y:by,hot:true};}}   //(받아치기) 집게 돌격도 칼로
         if(!best)return;meleeActive=true;if(gameTime-lastSlash>30)lastSwipeDir=best.x<pc.x?-1:1;   //검이 상어·촉수 쪽을 향함
         if(best.hot){var c=Context,pr=26+6*Math.sin(gameTime*.5);c.save();c.globalCompositeOperation='lighter';c.strokeStyle='rgba(120,230,255,.85)';c.lineWidth=3;c.beginPath();c.arc(best.x,best.y,pr,0,6.2832);c.stroke();c.globalCompositeOperation='source-over';c.fillStyle='#9fe8ff';c.font='bold 18px Arial';c.textAlign='center';c.fillText('SWING!',best.x,best.y-pr-8);c.restore();}};   //베라는 표시
     var baseMinor=gdMinorSpawner;    gdMinorSpawner=function(){
