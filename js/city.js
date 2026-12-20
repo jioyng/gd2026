@@ -1411,7 +1411,15 @@ window.GDCity = (function () {
     }
     window.__gdNatureView = { vx: vx, vy: vy, f: f, gx: vx, gy: vy - 3, gr: 6, rb: RB };   // 강 끝(원통 끝 벽 아래) 위치·강 폭 공유 (보스 등장, 날치 로봇)
   }
-  return { draw: draw, drawFactory: drawFactory, drawCore: drawCore, drawNature: drawNature, init: init, sunNow: function(){ natSun.phase = "off"; natSun.next = natSun.f; }, resetFactory: function(){ factoryTravel = 0; coreTravel = 0; natureTravel = 0; } };
+  //(멀티) 배경 진행 상태 주고받기: 호스트 값을 게스트에 맞춤 (조금 차이는 부드럽게, 많이 다르면 바로)
+  function bgBlend(cur, h, lim) { var d = h - cur; return Math.abs(d) > lim ? h : cur + d * 0.5; }
+  function bgGet() { return [travel, factoryTravel, coreTravel, natureTravel, natSun.phase, natSun.f, natSun.next, natSun.k, natSun.peak, natSun.hold, natSun.rot]; }
+  function bgSet(a) {
+    if (!a) return;
+    travel = bgBlend(travel, a[0], 0.6); factoryTravel = bgBlend(factoryTravel, a[1], 0.6); coreTravel = bgBlend(coreTravel, a[2], 0.6); natureTravel = bgBlend(natureTravel, a[3], 0.6);
+    natSun.phase = a[4]; natSun.f = a[5]; natSun.next = a[6]; natSun.k = a[7]; natSun.peak = a[8]; natSun.hold = a[9]; natSun.rot = a[10];
+  }
+  return { draw: draw, drawFactory: drawFactory, drawCore: drawCore, drawNature: drawNature, init: init, bgGet: bgGet, bgSet: bgSet, bgBlend: bgBlend, sunNow: function(){ natSun.phase = "off"; natSun.next = natSun.f; }, resetFactory: function(){ factoryTravel = 0; coreTravel = 0; natureTravel = 0; } };
 })();
 
 // ===== 전진감: 소실점에서 화면 밖으로 지나가는 별빛 줄기 (메인 화면 워프처럼) =====

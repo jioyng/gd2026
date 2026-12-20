@@ -62,7 +62,8 @@
     eIdx = new Map(); for (var i = 0; i < enemy_array.length; i++) if (enemy_array[i]) eIdx.set(enemy_array[i], i);
     var h = stageHandle(), st = h && h.state ? h.state() : null;
     var s = {
-      g: { gt: gameTime, st: gdStage, sc: gameScore, ec: enemy_cnt, b1: enemy_boss_01_status, b2: enemy_boss_02_status, fin: gdFinalStage, fa: foeShipAt, wd: enc(warshipDone, 0), vic: !!gdVictory, hs: status },
+      g: { gt: gameTime, st: gdStage, sc: gameScore, ec: enemy_cnt, b1: enemy_boss_01_status, b2: enemy_boss_02_status, fin: gdFinalStage, fa: foeShipAt, wd: enc(warshipDone, 0), vic: !!gdVictory, hs: status,
+           cs: CAM_SHOTS.indexOf(camShot), cu: camShotUntil, bg: (window.GDCity && GDCity.bgGet) ? GDCity.bgGet() : null },   //카메라 장면·배경 진행도 같게
       ea: enemy_array.map(function (e) { return e ? enc(e, 0, true) : null; }),
       eb: enc(eBullets, 0), el: enc(eLasers, 0), cp: enc(capsules, 0),
       fs: enc(foeShip, 0), fb: enc(finalBoss, 0), ws: enc(warship, 0),
@@ -82,6 +83,9 @@
     if (Math.abs(gameTime - g.gt) > 20) gameTime = g.gt;   //시간이 많이 어긋났을 때만 맞춤 (작은 차이는 그대로 둬야 검·대시 타이머가 안 꼬임)
     gameScore = g.sc; enemy_cnt = g.ec; enemy_boss_01_status = g.b1; enemy_boss_02_status = g.b2; gdFinalStage = g.fin; foeShipAt = g.fa;
     if (g.wd) warshipDone = dec(g.wd);
+    //카메라 장면(앵글)과 배경 진행 거리를 호스트와 같게
+    if (g.cs >= 0 && CAM_SHOTS[g.cs]) { camShot = CAM_SHOTS[g.cs]; camShotUntil = g.cu; }
+    if (g.bg && window.GDCity && GDCity.bgSet) { try { GDCity.bgSet(g.bg); } catch (e) {} }
     //적: 칸 수를 호스트와 같게, 각 칸은 덮어씀 (새 칸은 빈 객체로 만들어 채움)
     enemy_array.length = s.ea.length;
     for (var i = 0; i < s.ea.length; i++) {
@@ -365,6 +369,9 @@
 
   // ---------- 게스트: 적을 스스로 만들지 않음 (호스트 것을 받아서 보여 줌) ----------
   if (!HOST) {
+    //카메라 장면은 호스트가 고른 것만 씀 (게스트가 따로 무작위로 바꾸지 않게)
+    var baseCam = gdCamera;
+    gdCamera = function () { if (GDNet.connected && status == 2) camShotUntil = Math.max(camShotUntil, gameTime + 1); return baseCam.apply(this, arguments); };
     ['gdJetSpawner', 'gdMinorSpawner'].forEach(function (n) {
       var f = window[n]; if (typeof f !== 'function') return;
       window[n] = function () { if (GDNet.connected) return; return f.apply(this, arguments); };

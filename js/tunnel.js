@@ -280,5 +280,9 @@
     };
   }
   G.drawTunnel = drawTunnel;
+  //(멀티) 터널 이동 거리도 함께 주고받음
+  var oGet = G.bgGet, oSet = G.bgSet;
+  G.bgGet = function () { var a = oGet ? oGet() : []; a[11] = travel; a[12] = lastT; return a; };
+  G.bgSet = function (a) { if (oSet) oSet(a); if (a && a[11] != null) { travel = G.bgBlend ? G.bgBlend(travel, a[11], 0.8) : a[11] } };
   var old = G.resetFactory; G.resetFactory = function () { travel = 0; lastT = -1; if (old) old.apply(G, arguments); };
 })();
