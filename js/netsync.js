@@ -320,6 +320,8 @@
     if (parseInt(ally.c) > 1) {
       GDNet.send({ t: 'borrow' }); ally.c = parseInt(ally.c) - 1;
       window.__gdDying = null; player_cnt = 1; player_life = ini_player_life; playerImage = player; player_collision_yn = 'N';
+      //부활과 같게: POWER·SWORD·GUN 게이지 1칸씩 아래에서
+      try { powerLevel = Math.max(mechaBasePower(), powerLevel - LV_STEP); swordLevel = Math.max(0, swordLevel - LV_STEP); gunLevel = Math.max(0, gunLevel - LV_STEP); } catch (e) {}
       playerInvulUntil = gameTime + 150; eBullets = HOST ? [] : eBullets;
       try { popText.push({ x: playerX + playerWidth / 2, y: playerY - 10, text: 'LIFE SHARED!', t: 40, col: '#8fffb0' }); } catch (e) {}
       try { mount_sound.currentTime = 0; mount_sound.play(); } catch (e) {}
@@ -369,7 +371,7 @@
     ghost = false; player_cnt = ini_player_cnt; player_life = ini_player_life; playerImage = player; player_collision_yn = 'N';
     playerX = (maxX - playerWidth) / 2 + window.gdMpStartOffset; playerY = maxY * PLAYER_START_Y - playerHeight / 2;
     playerInvulUntil = gameTime + 150;
-    try { if (typeof mechaBasePower === 'function') powerLevel = Math.max(powerLevel, mechaBasePower()); } catch (e) {}
+    try { powerLevel = mechaBasePower(); swordLevel = 0; gunLevel = 0; } catch (e) {}   //다시 참가: POWER·SWORD·GUN 모두 처음 상태에서
     try { popText.push({ x: playerX + playerWidth / 2, y: playerY - 10, text: 'REJOIN!', t: 30, col: '#8fffb0' }); } catch (e) {}
     try { mount_sound.currentTime = 0; mount_sound.play(); } catch (e) {}
     try { audio.play(); } catch (e) {}
@@ -498,6 +500,19 @@
     hitPlayerBy = function () { if (aimSwapped) return; return baseHitBy.apply(this, arguments); };
   }
 
+  //빔(레이저): 충전하는 동안 노린 플레이어를 따라 조준. 호스트가 새 빔마다 번갈아 정함(gdTg 1 = 게스트)
+  if (HOST) {
+    var beamFlip = 0, baseLasers = eLasersUpdate;
+    eLasersUpdate = function () {
+      for (var i = 0; i < eLasers.length; i++) { var L = eLasers[i]; if (L && L.gdTg === undefined) { beamFlip ^= 1; L.gdTg = (allyAimable() && (Math.random() < 0.85 ? beamFlip : 1 - beamFlip)) ? 1 : 0; } }
+      return baseLasers.apply(this, arguments);
+    };
+  }
+  window.gdLaserTarget = function (L) {
+    var toAlly = HOST ? L.gdTg === 1 : L.gdTg !== 1;
+    if (!toAlly || !GDNet.connected || !ally || ally.dead || ally.o || ally.x == null) return null;
+    return { x: ally.x + (ally.w || playerWidth) / 2, y: ally.y + (ally.h || playerHeight) / 2 };
+  };
   //유도탄이 쫓을 대상: 상대를 노리고 쏜 것(gdAlly)은 호스트 기준 게스트, 아니면 호스트 (null = 내 기체)
   window.gdHomingTarget = function (b) {
     var toAlly = HOST ? !!b.gdAlly : !b.gdAlly;

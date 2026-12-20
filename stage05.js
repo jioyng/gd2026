@@ -601,6 +601,10 @@
             //옛 보스가 저절로 나오지 않게 잠가 두었다가(-1), 약 3000틱(약 55초)에 색이 다른 분대장 보스를 한 번 내보냄 -> 쓰러뜨리면 중간 보스
             if(!s5Squad&&twinsState===0&&!mid&&!boss&&!s5Win){if(enemy_boss_01_status===0)enemy_boss_01_status=-1;if(enemy_boss_02_status===0)enemy_boss_02_status=-1;
                 if(gameTime>=SQUAD_AT&&player_size<=140){s5Squad=1;squadSpawn();}}
+            //(안전) 분대장이 쓰러지지 않은 채 화면에서 사라지거나 칸이 다른 적으로 바뀌면 중간 보스가 영영 안 나오던 문제 -> 바로 중간 보스로
+            if(s5Squad===1&&twinsState===0&&!mid&&!boss&&!s5Win&&enemy_boss_02_status!==2&&!(window.GDNet&&GDNet.connected&&!GDNet.isHost)){
+                var sqAlive=enemy_array.some(function(q){return q&&q.gdSquad4&&q.enemyy!=null&&q.enemy_collision_yn!='Y'&&q.enemy_life>0;});
+                if(!sqAlive){s5Squad=2;enemy_boss_01_status=2;enemy_boss_02_status=2;}}
             if(s5After&&gameTime>=s5After&&!mid&&!boss){s5After=0;bossStart();}
             if(TS&&count(29)<1)turbSndStop();
             /*갈림길: 터널이 좌우로 갈라졌다 합쳐짐. 왼쪽은 드론 떼, 오른쪽은 포탑이 많이 나옴*/

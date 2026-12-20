@@ -11,7 +11,7 @@ window.GDNet = (function () {
   var PREFIX = 'gd2026-room-';
   var api = { active: true, role: role, isHost: role === 'host', connected: false, code: q.get('room') || '', me: mechaNum(), other: null, ping: 0 };
   var peer = null, conn = null, handlers = {}, ui = null, tries = 0;
-  var meReady = false, otherReady = false, started = false, intro = null, pingT = 0;   //시나리오(미션 브리핑)를 다 봤는지 (둘 다 보면 시작)
+  var meReady = false, otherReady = false, started = false, intro = null, pingT = 0, lastRx = 0;   //시나리오(미션 브리핑)를 다 봤는지 (둘 다 보면 시작)
 
   function mechaNum() { var p = q.get('player'); return p == '2' ? 2 : 1; }
   function newCode() { return String(1000 + Math.floor(Math.random() * 9000)); }
@@ -104,7 +104,9 @@ window.GDNet = (function () {
       msg('연결 오류: ' + (err && err.type || err));
     });
     peer.on('connection', function (c) {
-      if (conn && conn.open) { c.on('open', function () { c.send({ t: 'full' }); setTimeout(function () { c.close(); }, 300); }); return; }   //이미 한 명이 들어와 있으면 거절
+      //이미 한 명이 들어와 있으면 거절. 단, 그 연결이 4초 넘게 조용하면(휴대폰에서 브라우저를 나가 끊긴 채 남은 것) 버리고 새로 받음
+      if (conn && conn.open && performance.now() - lastRx < 4000) { c.on('open', function () { c.send({ t: 'full' }); setTimeout(function () { c.close(); }, 300); }); return; }
+      if (conn) { var old = conn; conn = null; onLost(); try { old.close(); } catch (e) {} }
       //게임 중이어도 게스트 자리가 비어 있으면 새 게스트를 받음 (호스트가 방을 유지하는 동안)
       otherReady = false; lateGo = false;
       bind(c);
@@ -129,6 +131,7 @@ window.GDNet = (function () {
     c.on('open', function () { c.send({ t: 'hello', mecha: api.me, ready: meReady }); });
     c.on('data', function (d) {
       if (!d || !d.t || c !== conn) return;   //예전(끊긴) 연결에서 늦게 온 것은 무시
+      lastRx = performance.now();
       if (d.t === 'full') { msg('이미 두 명이 들어가 있는 방이에요.'); return; }
       if (d.t === 'closed') { msg('이미 게임이 시작된 방이라 들어갈 수 없어요. 새 방을 만들어 주세요.'); if (intro) { intro.remove(); intro = null; } return; }
       if (d.t === 'hello') { api.other = d.mecha == 2 ? 2 : 1; if (d.ready) otherReady = true; if (!api.connected) onConnected(); return; }
@@ -145,7 +148,12 @@ window.GDNet = (function () {
     api.connected = true;
     var me = 'MECHA 0' + api.me, ot = 'MECHA 0' + api.other;
     msg('연결됨!  P1 ' + (api.isHost ? me : ot) + '  ·  P2 ' + (api.isHost ? ot : me));
-    if (!pingT) pingT = setInterval(function () { if (conn && conn.open) conn.send({ t: 'ping', s: performance.now() }); }, 2000);
+    lastRx = performance.now();
+    if (!pingT) pingT = setInterval(function () {
+      if (conn && conn.open) conn.send({ t: 'ping', s: performance.now() });
+      //8초 넘게 아무것도 안 오면(상대가 브라우저를 나가 연결만 남음 등) 나간 것으로 보고 혼자 계속
+      if (api.connected && performance.now() - lastRx > 8000) { var old = conn; conn = null; onLost(); try { old && old.close(); } catch (e) {} }
+    }, 2000);
     (handlers.join || []).forEach(function (fn) { try { fn(); } catch (e) {} });   //(게임 중 합류 포함) 새 상대가 붙음
     if (started) { try { var tj = document.createElement('div'); tj.style.cssText = 'position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:10001;padding:10px 18px;border-radius:12px;background:rgba(10,30,40,.9);border:2px solid #7fe0ff;color:#d8f4ff;font:bold 15px Arial;'; tj.textContent = '새 게스트가 들어오는 중… (브리핑을 보면 합류)'; document.body.appendChild(tj); setTimeout(function () { tj.remove(); }, 4000); } catch (e) {} }
     if (meReady) api.send({ t: 'ready' });   //(늦게 붙은 경우) 나는 이미 브리핑을 봤음

@@ -1100,7 +1100,7 @@ function eLasersUpdate(){
             if (!r && L.t < L.ch){ eLasers.splice(i, 1); continue; }   //충전 중 적이 없어지면 취소
             if (r){ L.x = r.x + r.w / 2; L.y = r.y + r.h * 0.55; }
         } else if (L.posFn){ var pp = L.posFn(); if (!pp){ eLasers.splice(i, 1); continue; } L.x = pp.x; L.y = pp.y; }
-        var pc = playerCenter();
+        var pc = (window.gdLaserTarget && gdLaserTarget(L)) || playerCenter();   //(멀티) 빔마다 노리는 플레이어가 다름
         //충전 앞부분은 플레이어를 따라 조준, 발사 직전(약 0.4초)에는 방향 고정 -> 그때 옆으로 피하면 됨
         if (L.t < L.ch - 40 || L.ang == null) L.ang = angTo(L.x, L.y, pc.x, pc.y);   //마지막 약 0.75초는 방향을 고정(점선이 멈추면 곧 발사 -> 옆으로 피하면 됨)
         if (L.t < L.ch){ if (L.wave) drawWaveCharge(c, L.x, L.y, L.t / L.ch, L.rgb); drawBeam(c, L.x, L.y, L.ang, 2400, L.w, true, L.t / L.ch, L.rgb); continue; }
@@ -1865,13 +1865,14 @@ function updateAim(){
     var home = aimHome();
     if (aimX == null){ aimX = home.x; aimY = home.y; }
     var vx = 0, vy = 0;
-    if (ONE_HAND){
+    if (ONE_HAND || joy.mouse){   //(PC 마우스도) 누르고 있는 동안만 끄는 방향으로, 떼면 먼 곳(가운데)으로
         if (joy.active){
             var dx = joy.x - joy.bx, dy = joy.y - joy.by, d = Math.sqrt(dx * dx + dy * dy);
             if (d >= JOY_DEAD){ vx = dx / d; vy = dy / d; }
         }
     } else {
-        var moving = (pmovex != 0 || pmovey != 0) && isKeyCode != "81" && isKeyCode != null;
+        //(PC 키보드) 스페이스키를 누르고 있는 동안만 움직이는 방향으로, 떼면 휴대폰처럼 먼 곳(가운데)으로 돌아감
+        var moving = (pmovex != 0 || pmovey != 0) && isKeyCode != "81" && isKeyCode != null && gdSpaceHeld;
         if (moving && DIR_VEC[wayBefore]){ vx = DIR_VEC[wayBefore][0]; vy = DIR_VEC[wayBefore][1]; }
     }
     if (vx != 0 || vy != 0){
@@ -4471,7 +4472,7 @@ function gameStart(as_keycode) {
 
     //(테스트 바로 진입) ?stage=2~4 로 바로 시작하면, 앞 스테이지를 지나온 것처럼 게이지를 채워서 시작
     //(스테이지 N -> POWER·SWORD·GUN 각각 N-1칸). 처음부터 하면 그대로 0칸
-    if (startAtFactory && gdStage >= 2){
+    if (startAtFactory && gdStage >= 2 && !(window.GDNet && GDNet.active)){   //(멀티 Retry는 POWER·SWORD·GUN 처음부터)
         var stLv = Math.min(POWER_MAX, (gdStage - 1) * LV_STEP);
         powerLevel = Math.max(powerLevel, stLv); swordLevel = Math.max(swordLevel, stLv); gunLevel = Math.max(gunLevel, stLv);
     }
