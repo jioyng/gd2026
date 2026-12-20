@@ -620,7 +620,7 @@
             b.z=Math.max(5.5,b.z-.006);b.x+=(pu*.25-b.x)*.008;var dk=Math.min(1,b.pt/100);b.y+=((.06-.18*dk*dk*(3-2*dk))-b.y)*.08;   //(갑판 모습의 뱃머리 높이와 꼭 맞게)   /*아직 멀리 있을 때 먼저 낮게 내려앉음 -> 작게 보일 때 위에서 본 모습으로 천천히 바뀐 뒤 그대로 다가옴*/
             if(b.pt%40===0)camKick=Math.max(camKick||0,.25);
             if(b.pt>16&&b.pt%Math.round(18/R)===0){var tq2=[[218,372],[482,372],[218,282],[482,282]][b.fn++%4],tm=midScr(b,'front',tq2[0],tq2[1]);eShoot(e,tm.x,tm.y,angTo(tm.x,tm.y,pc.x,pc.y)+rnd(-.45,.45),2.6+Math.random()*.6,'homing');bub(tm.x,tm.y,4,12);gdEnemySfx('homing');torpLaunch();}   //내려가면서 어뢰관 사격
-            if(b.pt>=105){b.ph='under';b.pt=0;b.beam=null;b.salvo=null;b.zb=b.z;b.uy=0;}}   //충분히 가까워졌을 때(크기가 맞을 때) 위에서 본 두툼한 선체로 바뀜   //밑으로 지나가는 순간부터 위에서 본 선체
+            if(b.pt>=105){b.ph='under';b.pt=0;b.beam=null;b.halt=null;b.salvo=null;b.zb=b.z;b.uy=0;}}   //충분히 가까워졌을 때(크기가 맞을 때) 위에서 본 두툼한 선체로 바뀜   //밑으로 지나가는 순간부터 위에서 본 선체
         else if(b.ph==='under'){}
         //뒤(화면 아래)에서 떠올라 앞으로 나아가며 어뢰를 마구 쏨
         else if(b.ph==='riseA'){b.z+=(4.4-b.z)*.012;b.y+=(.12-b.y)*.016;b.x+=(pu*.35-b.x)*.008;
@@ -762,7 +762,7 @@
     function midUnder(b,e,c,w,h,pc,R){
         if(!MS.top)buildTop();
         var over=b.ph==='over',sp;
-        if(over)sp=.011+.007*Math.min(1,b.pt/220);else sp=(b.zb>4?.026:.016+.014*Math.min(1,b.pt/180))*(b.rage?1.1:1);   //멀리서는 조금 빨리 다가오다가 가까이선 천천히
+        if(over)sp=.009+.005*Math.min(1,b.pt/220);else sp=b.halt?0:(b.zb>4?.02:.009+.007*Math.min(1,b.pt/180))*(b.rage?1.1:1);   //(더 천천히) 관제탑 레이저를 쏠 땐 멈춤   //멀리서는 조금 빨리 다가오다가 가까이선 천천히
         b.zb+=over?sp:-sp;   //올라올 땐 내려갔던 길을 거꾸로, 더 느리게 서서히 물러남
         b.x+=((pc.x/w-.5)*.4-b.x)*.003+(Math.sin(b.t*.011)-Math.sin((b.t-1)*.011))*.12;b.uy=Math.sin(b.t*.017)*.05+Math.sin(b.t*.041)*.015;   //천천히 좌우·위아래로 흔들림
         if(b.pt===40&&!over)sayWeak(b);if(b.pt===1&&!over){popText.push({x:w/2,y:h*.3,text:'PASSING BELOW!',t:0,col:'#ff7a5a'});sonar(.12);passBy(TOUCH?.55:.45,7);}if(b.pt===1&&over)passBy(.25,6);if(over&&b.zb+UL>2.5&&once(b,'storm'+b.cyc)){popText.push({x:w/2,y:h*.5,text:'MISSILE STORM!!',t:0,col:'#ffb04a'});sonar(.12);gdEnemySfx('lcharge');}
@@ -806,6 +806,26 @@
         //관제탑 함포: 위에 있는 플레이어에게 쌍열 포탄 / 발칸 돔: 번갈아 연사
         var SG=b.sailG;if(SG&&SG.cy>0&&SG.cy<h){if(b.pt>30&&b.pt%Math.round(70/R)===35){var a2=angTo(SG.cx,SG.cy,pc.x,pc.y);[-1,1].forEach(function(sd){var ox=Math.cos(a2+Math.PI/2)*SG.cr*.3*sd,oy=Math.sin(a2+Math.PI/2)*SG.cr*.3*sd,mx2=SG.cx+Math.cos(a2)*SG.cr*2.1+ox,my2=SG.cy+Math.sin(a2)*SG.cr*2.1+oy;eShoot(e,mx2,my2,a2,3.4,'aim');burst(mx2,my2,'255,200,120',5);});K.ring(SG.cx,SG.cy,SG.cr*2,3,'255,190,120',8);heavyGunSfx(.3);camKick=Math.max(camKick||0,.2);}
             if(b.pt%Math.round(50/R)<15&&b.pt%3===0&&b.pt>40){var vq=SG.v[Math.floor(b.pt/Math.round(50/R))%SG.v.length];if(vq){eShoot(e,vq[0],vq[1],angTo(vq[0],vq[1],pc.x,pc.y)+rnd(-.08,.08),5,'aim');burst(vq[0],vq[1],'255,230,150',2);}}}
+        //관제탑 레이저 함포: 관제탑이 플레이어 앞(위)에 오면 잠시 멈춰 서서 조준 -> 굵은 레이저 2회 (멈춘 동안이 새 마크를 집중 공격할 기회)
+        var SR3=b.sailR,SG3=b.sailG;
+        if(!over&&!b.halt&&b.haltCyc!==(b.cyc||0)&&SR3&&SR3.z<3.4&&SR3.z>2.2&&SG3&&SG3.cy>0){b.halt={t:0};b.haltCyc=b.cyc||0;popText.push({x:w/2,y:h*.28,text:'BRIDGE LASER CANNON!',t:0,col:'#ff5a4a'});popText.push({x:w/2,y:h*.35,text:'NOW! HIT THE EMBLEM!',t:0,col:'#ffd04a'});sayWeak(b);sonar(.1);}
+        if(b.halt){var HL=b.halt;HL.t++;
+            if(SG3&&SG3.cy>0&&SG3.cy<h){var L=HL.las;
+                if(!L&&(HL.t===24||HL.t===130)){HL.las=L={t:0,a:angTo(SG3.cx,SG3.cy,pc.x,pc.y),n:HL.t};}
+                if(L){L.t++;var CH=50,FD=38,ox=SG3.cx,oy=SG3.cy,bw=Math.max(18,SG3.cr*1.5);
+                    c.save();c.globalCompositeOperation='lighter';c.translate(ox,oy);
+                    if(L.t<CH){L.a+=wrapA(angTo(ox,oy,pc.x,pc.y)-L.a)*.07;if(L.t===1)beamSfx('charge',CH/60,TOUCH?.3:.24);   //충전: 조준선이 플레이어를 따라오고 포구에 붉은 빛이 모임
+                        var ck=L.t/CH;c.rotate(L.a);c.strokeStyle='rgba(255,60,50,'+(.25+.5*ck)+')';c.lineWidth=1.5+2*ck;c.setLineDash([14,10]);c.lineDashOffset=-L.t*3;c.beginPath();c.moveTo(0,0);c.lineTo(2400,0);c.stroke();c.setLineDash([]);
+                        var cg=c.createRadialGradient(0,0,0,0,0,bw*(.6+1.4*ck));cg.addColorStop(0,'rgba(255,240,220,'+(.5+.5*ck)+')');cg.addColorStop(.4,'rgba(255,70,50,'+(.5*ck)+')');cg.addColorStop(1,'rgba(255,40,30,0)');c.fillStyle=cg;c.beginPath();c.arc(0,0,bw*(.6+1.4*ck),0,6.2832);c.fill();}
+                    else if(L.t<CH+FD){if(L.t===CH){beamSfx('fire',FD/60+.2,TOUCH?.34:.28);camKick=Math.max(camKick||0,.9);shakeUntil=Math.max(shakeUntil||0,gameTime+FD);}   //발사: 굵은 붉은 레이저
+                        var fk=1-(L.t-CH)/FD,fw=bw*(.75+.25*Math.sin(L.t*1.7))*(.4+.6*Math.min(1,fk*3));c.rotate(L.a);var lg=c.createLinearGradient(0,-fw,0,fw);lg.addColorStop(0,'rgba(255,40,30,0)');lg.addColorStop(.3,'rgba(255,80,50,.75)');lg.addColorStop(.5,'rgba(255,250,240,.98)');lg.addColorStop(.7,'rgba(255,80,50,.75)');lg.addColorStop(1,'rgba(255,40,30,0)');c.fillStyle=lg;c.fillRect(0,-fw,2400,fw*2);
+                        var mg=c.createRadialGradient(0,0,0,0,0,fw*2.2);mg.addColorStop(0,'rgba(255,255,240,.95)');mg.addColorStop(1,'rgba(255,60,40,0)');c.fillStyle=mg;c.beginPath();c.arc(0,0,fw*2.2,0,6.2832);c.fill();
+                        var dx=pc.x-ox,dy=pc.y-oy,al=dx*Math.cos(L.a)+dy*Math.sin(L.a),pp2=Math.abs(-dx*Math.sin(L.a)+dy*Math.cos(L.a));
+                        if(al>0&&pp2<fw*.8+playerWidth*.18&&K.canHitPlayer()&&lhit(b,'sl'+(b.cyc||0)+'_'+L.n)){hurt(e,0);burst(pc.x,pc.y,'255,120,90',20);popText.push({x:pc.x,y:pc.y-80,text:'LASER HIT!',t:0,col:'#ff5a4a'});}
+                        if(L.t%3===0)bub(ox+Math.cos(L.a)*rnd(40,500),oy+Math.sin(L.a)*rnd(40,500),2,10);}
+                    else HL.las=null;
+                    c.restore();}}
+            if(HL.t>240)b.halt=null;}   //약 4초 멈춘 뒤 다시 지나감
         //갑판 수직 미사일 발사관: 지나가는 동안 뚜껑(해치)이 차례로 열리며 경고등 -> 미사일 연속 발사 -> 다시 닫힘
         var VLS=[[.32,-1],[.32,1],[.38,-1],[.38,1],[.44,-1],[.44,1],[.5,-1],[.5,1],[.56,-1],[.56,1]];b.vls=b.vls||[];
         if(!over&&b.pt>20&&b.pt%Math.round(22/R)===0){var cand=[];VLS.forEach(function(q,i){var st=b.vls[i];if(st&&st.t>=0)return;var zq=b.zb+(1-q[0])*UL;if(zq<.7)return;var pq=at(zq,b.x,YT);if(pq.y>h*.05&&pq.y<h*.8)cand.push(i);});if(cand.length)b.vls[cand[Math.floor(Math.random()*cand.length)]]={t:0};}
