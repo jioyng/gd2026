@@ -715,7 +715,7 @@
         c.save();c.translate(180,160);c.scale(.74,.74);c.translate(-200,-276);   /*새 문양을 동그라미 한가운데로*/c.fillStyle='rgba(201,29,29,.95)';c.beginPath();c.moveTo(EMB[0][0],EMB[0][1]);for(var i=1;i<5;i++)c.lineTo(EMB[i][0],EMB[i][1]);c.closePath();c.fill('evenodd');
         c.globalCompositeOperation='lighter';c.fillStyle='rgba(255,70,50,'+(.15+.12*Math.sin(t*.08))+')';c.fill('evenodd');c.restore();c.restore();}
     function drawSail(c,b,a){   //관제탑: 낮고 날렵한 쐐기형 장갑 탑 - 뒤로 젖혀진 앞날, 겹친 장갑판, 빛나는 이음선, 앞면에 건닷지 엠블럼, 꼭대기 쌍열 함포 + 발칸 돔 + 레이더
-        b.sailG=null;b.sailR=null;var u0=.6,u1=.8,zb0=b.zb+(1-u0)*UL,zb1=b.zb+(1-u1)*UL;if(zb1<.6)return;var dy=b.uy||0,SH=.07;
+        b.sailG=null;b.sailR=null;var u0=.6,u1=.8,zb0=b.zb+(1-u0)*UL,zb1=b.zb+(1-u1)*UL;if(zb1<.6)return;var dy=b.uy||0,SH=.1;   //(조금 더 높여 눈에 띄게 - 화면 위로 올라가면 여전히 피할 수 있음)
         var fb=at(zb1,b.x,YT+dy),fm=at(zb1+.35,b.x,YT+SH*.9+dy),ft=at(zb1+.8,b.x,YT+SH+dy),bt=at(zb0-.4,b.x,YT+SH*.95+dy),bb=at(zb0,b.x,YT+dy);
         var hw1=fb.s*UW*.15,hwm=fm.s*UW*.12,hwt=ft.s*UW*.07,hb=bt.s*UW*.05;
         c.save();c.globalAlpha=a;c.lineJoin='round';
@@ -762,7 +762,9 @@
     function midUnder(b,e,c,w,h,pc,R){
         if(!MS.top)buildTop();
         var over=b.ph==='over',sp;
-        if(over)sp=.009+.005*Math.min(1,b.pt/220);else sp=b.halt?0:(b.zb>4?.02:.009+.007*Math.min(1,b.pt/180))*(b.rage?1.1:1);   //(더 천천히) 관제탑 레이저를 쏠 땐 멈춤   //멀리서는 조금 빨리 다가오다가 가까이선 천천히
+        if(b.pt===1){b.haltZ=rnd(2.4,3.4);b.haltO=Math.random()<.65;}   //멈춰 설 자리·물러날 때도 멈출지 무작위
+        var slow=(b.cyc||0)>0?.7:1;   //두 번째 접근부터 더 천천히
+        if(over)sp=b.halt?0:(.009+.005*Math.min(1,b.pt/220))*slow;else sp=b.halt?0:(b.zb>4?.02:.009+.007*Math.min(1,b.pt/180))*(b.rage?1.1:1)*slow;   //(더 천천히) 관제탑 레이저를 쏠 땐 멈춤   //멀리서는 조금 빨리 다가오다가 가까이선 천천히
         b.zb+=over?sp:-sp;   //올라올 땐 내려갔던 길을 거꾸로, 더 느리게 서서히 물러남
         b.x+=((pc.x/w-.5)*.4-b.x)*.003+(Math.sin(b.t*.011)-Math.sin((b.t-1)*.011))*.12;b.uy=Math.sin(b.t*.017)*.05+Math.sin(b.t*.041)*.015;   //천천히 좌우·위아래로 흔들림
         if(b.pt===40&&!over)sayWeak(b);if(b.pt===1&&!over){popText.push({x:w/2,y:h*.3,text:'PASSING BELOW!',t:0,col:'#ff7a5a'});sonar(.12);passBy(TOUCH?.55:.45,7);}if(b.pt===1&&over)passBy(.25,6);if(over&&b.zb+UL>2.5&&once(b,'storm'+b.cyc)){popText.push({x:w/2,y:h*.5,text:'MISSILE STORM!!',t:0,col:'#ffb04a'});sonar(.12);gdEnemySfx('lcharge');}
@@ -808,10 +810,10 @@
             if(b.pt%Math.round(50/R)<15&&b.pt%3===0&&b.pt>40){var vq=SG.v[Math.floor(b.pt/Math.round(50/R))%SG.v.length];if(vq){eShoot(e,vq[0],vq[1],angTo(vq[0],vq[1],pc.x,pc.y)+rnd(-.08,.08),5,'aim');burst(vq[0],vq[1],'255,230,150',2);}}}
         //관제탑 레이저 함포: 관제탑이 플레이어 앞(위)에 오면 잠시 멈춰 서서 조준 -> 굵은 레이저 2회 (멈춘 동안이 새 마크를 집중 공격할 기회)
         var SR3=b.sailR,SG3=b.sailG;
-        if(!over&&!b.halt&&b.haltCyc!==(b.cyc||0)&&SR3&&SR3.z<3.4&&SR3.z>2.2&&SG3&&SG3.cy>0){b.halt={t:0};b.haltCyc=b.cyc||0;popText.push({x:w/2,y:h*.28,text:'BRIDGE LASER CANNON!',t:0,col:'#ff5a4a'});popText.push({x:w/2,y:h*.35,text:'NOW! HIT THE EMBLEM!',t:0,col:'#ffd04a'});sayWeak(b);sonar(.1);}
+        var hk=(b.cyc||0)+(over?'o':'u');if(!b.halt&&b.haltK!==hk&&(!over||b.haltO)&&SR3&&Math.abs(SR3.z-(b.haltZ||2.9))<.45&&SG3&&SG3.cy>0){b.halt={t:0,dur:170+Math.floor(Math.random()*130)};b.haltK=hk;popText.push({x:w/2,y:h*.28,text:'BRIDGE LASER CANNON!',t:0,col:'#ff5a4a'});popText.push({x:w/2,y:h*.35,text:'NOW! HIT THE EMBLEM!',t:0,col:'#ffd04a'});sayWeak(b);sonar(.1);}
         if(b.halt){var HL=b.halt;HL.t++;
             if(SG3&&SG3.cy>0&&SG3.cy<h){var L=HL.las;
-                if(!L&&(HL.t===24||HL.t===130)){HL.las=L={t:0,a:angTo(SG3.cx,SG3.cy,pc.x,pc.y),n:HL.t};}
+                if(!L&&HL.t>=24&&HL.t<HL.dur-70&&(HL.t-24)%Math.round(95+((b.cyc||0)%2)*20)===0){HL.las=L={t:0,a:angTo(SG3.cx,SG3.cy,pc.x,pc.y),n:HL.t};}
                 if(L){L.t++;var CH=50,FD=38,ox=SG3.cx,oy=SG3.cy,bw=Math.max(18,SG3.cr*1.5);
                     c.save();c.globalCompositeOperation='lighter';c.translate(ox,oy);
                     if(L.t<CH){L.a+=wrapA(angTo(ox,oy,pc.x,pc.y)-L.a)*.07;if(L.t===1)beamSfx('charge',CH/60,TOUCH?.3:.24);   //충전: 조준선이 플레이어를 따라오고 포구에 붉은 빛이 모임
@@ -821,11 +823,11 @@
                         var fk=1-(L.t-CH)/FD,fw=bw*(.75+.25*Math.sin(L.t*1.7))*(.4+.6*Math.min(1,fk*3));c.rotate(L.a);var lg=c.createLinearGradient(0,-fw,0,fw);lg.addColorStop(0,'rgba(255,40,30,0)');lg.addColorStop(.3,'rgba(255,80,50,.75)');lg.addColorStop(.5,'rgba(255,250,240,.98)');lg.addColorStop(.7,'rgba(255,80,50,.75)');lg.addColorStop(1,'rgba(255,40,30,0)');c.fillStyle=lg;c.fillRect(0,-fw,2400,fw*2);
                         var mg=c.createRadialGradient(0,0,0,0,0,fw*2.2);mg.addColorStop(0,'rgba(255,255,240,.95)');mg.addColorStop(1,'rgba(255,60,40,0)');c.fillStyle=mg;c.beginPath();c.arc(0,0,fw*2.2,0,6.2832);c.fill();
                         var dx=pc.x-ox,dy=pc.y-oy,al=dx*Math.cos(L.a)+dy*Math.sin(L.a),pp2=Math.abs(-dx*Math.sin(L.a)+dy*Math.cos(L.a));
-                        if(al>0&&pp2<fw*.8+playerWidth*.18&&K.canHitPlayer()&&lhit(b,'sl'+(b.cyc||0)+'_'+L.n)){hurt(e,0);burst(pc.x,pc.y,'255,120,90',20);popText.push({x:pc.x,y:pc.y-80,text:'LASER HIT!',t:0,col:'#ff5a4a'});}
+                        if(al>0&&pp2<fw*.8+playerWidth*.18&&K.canHitPlayer()&&lhit(b,'sl'+hk+'_'+L.n)){hurt(e,0);burst(pc.x,pc.y,'255,120,90',20);popText.push({x:pc.x,y:pc.y-80,text:'LASER HIT!',t:0,col:'#ff5a4a'});}
                         if(L.t%3===0)bub(ox+Math.cos(L.a)*rnd(40,500),oy+Math.sin(L.a)*rnd(40,500),2,10);}
                     else HL.las=null;
                     c.restore();}}
-            if(HL.t>240)b.halt=null;}   //약 4초 멈춘 뒤 다시 지나감
+            if(HL.t>HL.dur&&!HL.las)b.halt=null;}   //약 3~5초(무작위) 멈춰 쏜 뒤 다시 지나감
         //갑판 수직 미사일 발사관: 지나가는 동안 뚜껑(해치)이 차례로 열리며 경고등 -> 미사일 연속 발사 -> 다시 닫힘
         var VLS=[[.32,-1],[.32,1],[.38,-1],[.38,1],[.44,-1],[.44,1],[.5,-1],[.5,1],[.56,-1],[.56,1]];b.vls=b.vls||[];
         if(!over&&b.pt>20&&b.pt%Math.round(22/R)===0){var cand=[];VLS.forEach(function(q,i){var st=b.vls[i];if(st&&st.t>=0)return;var zq=b.zb+(1-q[0])*UL;if(zq<.7)return;var pq=at(zq,b.x,YT);if(pq.y>h*.05&&pq.y<h*.8)cand.push(i);});if(cand.length)b.vls[cand[Math.floor(Math.random()*cand.length)]]={t:0};}
