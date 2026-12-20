@@ -266,7 +266,78 @@ window.GDIntro = (function () {
       ctx.globalAlpha = 0.35; ctx.drawImage(im, mx - off, my, ms, ms); ctx.drawImage(im, mx + off, my, ms, ms);
       ctx.restore();
       ctx.drawImage(im, mx, my, ms, ms);
+      //등에 달린 깃(스카프, 뒷모습이라 몸 위에 보임): 기체 01 = 양 어깨에서 두 갈래(푸른빛), 기체 02 = 목 뒤 가운데 한 줄기(분홍빛)
+      var fem = im === mecha ? mechaNum2 : im._n == 2;
+      if (fem) mechScarf(mcx, my + ms * 0.17, ms, t + it[2], 0, '255,80,160', '255,190,230');
+      else for (var sd = -1; sd <= 1; sd += 2) mechScarf(mcx + sd * ms * 0.2, my + ms * 0.25, ms * 0.85, t + it[2] + sd * 0.8, sd, '60,160,255', '190,235,255');
     });
+  }
+
+  //기계 파이프가 결합된 가벼운 스카프: 뿌리는 관절이 있는 금속 파이프(마디·이음새·빛나는 고리), 그 끝에서 얇은 천이 바람에 물결치며 휘날림
+  //(x, y) 뿌리, s 기체 크기, sd 갈래 방향(-1 왼쪽 / 1 오른쪽 / 0 가운데), col 천 색, hi 밝은 결 색
+  function mechScarf(x, y, s, t, sd, col, hi) {
+    var N = 26, L = s * 0.95, P = [];
+    for (var i = 0; i <= N; i++) {
+      var u = i / N;
+      //바람: 아래(뒤쪽)로 흐르면서 끝으로 갈수록 크게 물결, 갈래는 바깥쪽으로 벌어짐
+      var wave = Math.sin(t * 3.1 - u * 6.5) * s * 0.07 * u + Math.sin(t * 1.3 + u * 2) * s * 0.05 * u * u;
+      var spread = sd ? sd * s * (0.16 * u + 0.42 * u * u) : (0.6 + 0.4 * Math.sin(t * 0.9)) * s * (0.12 * u + 0.4 * u * u);   //몸 밖으로 보이게 옆으로 크게 휘날림
+      P.push({ x: x + wave + spread, y: y + u * L - Math.abs(wave) * 0.25 });
+    }
+    function nrm(i) { var a = P[Math.max(0, i - 1)], b = P[Math.min(N, i + 1)], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1; return { x: -dy / d, y: dx / d }; }
+    var PIPE = 7;   //앞쪽 마디 수만큼은 금속 파이프
+    ctx.save();
+    //--- 천: 파이프 끝에서 시작, 폭이 물결치며(펄럭임) 끝으로 가늘어지고 끝은 제비꼬리처럼 갈라짐
+    var Lf = [], Rf = [];
+    for (var j = PIPE; j <= N; j++) {
+      var u2 = (j - PIPE) / (N - PIPE), n = nrm(j);
+      var wd = s * 0.1 * (1 - 0.45 * u2) * (0.72 + 0.28 * Math.sin(t * 7 - j * 0.9)) * (j == PIPE ? 0.7 : 1);
+      var tw = Math.sin(t * 2.4 - j * 0.5);   //비틀림: 한쪽 가장자리가 접히듯 좁아짐
+      Lf.push({ x: P[j].x + n.x * wd * (0.6 + 0.4 * tw), y: P[j].y + n.y * wd * (0.6 + 0.4 * tw) });
+      Rf.push({ x: P[j].x - n.x * wd, y: P[j].y - n.y * wd });
+    }
+    var tip = P[N], mid = P[N - 2];
+    var gr = ctx.createLinearGradient(P[PIPE].x, P[PIPE].y, tip.x, tip.y);
+    gr.addColorStop(0, 'rgba(' + col + ',0.95)'); gr.addColorStop(0.6, 'rgba(' + col + ',0.7)'); gr.addColorStop(1, 'rgba(' + col + ',0.15)');
+    ctx.fillStyle = gr;
+    ctx.beginPath(); ctx.moveTo(Lf[0].x, Lf[0].y);
+    for (var a = 1; a < Lf.length; a++) ctx.lineTo(Lf[a].x, Lf[a].y);
+    ctx.lineTo(mid.x + (tip.x - mid.x) * 0.4, mid.y + (tip.y - mid.y) * 0.4);   //제비꼬리 홈
+    for (var b = Rf.length - 1; b >= 0; b--) ctx.lineTo(Rf[b].x, Rf[b].y);
+    ctx.closePath(); ctx.fill();
+    //천의 빛나는 가장자리 + 가운데 회로 같은 결
+    ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(' + hi + ',0.55)'; ctx.lineWidth = Math.max(1, s * 0.006);
+    ctx.beginPath(); ctx.moveTo(Lf[0].x, Lf[0].y); for (var c1 = 1; c1 < Lf.length; c1++) ctx.lineTo(Lf[c1].x, Lf[c1].y); ctx.stroke();
+    ctx.strokeStyle = 'rgba(' + hi + ',0.35)';
+    ctx.setLineDash([s * 0.03, s * 0.018]);
+    ctx.beginPath(); ctx.moveTo(P[PIPE].x, P[PIPE].y); for (var c2 = PIPE + 1; c2 < N - 1; c2++) ctx.lineTo(P[c2].x, P[c2].y); ctx.stroke();
+    ctx.setLineDash([]);
+    //흐르는 빛 알갱이 (천을 따라 끝으로 흘러감)
+    var fl = PIPE + Math.floor(((t * 0.8) % 1) * (N - PIPE - 1)), fp = P[fl];
+    glow(fp.x, fp.y, s * 0.04, hi, 0.8);
+    ctx.globalCompositeOperation = 'source-over';
+    //--- 금속 파이프: 마디(둥근 원통) + 어두운 이음새 + 끝의 빛나는 고리
+    for (var k = PIPE; k >= 0; k--) {
+      var p = P[k], q = P[Math.min(N, k + 1)], ang = Math.atan2(q.y - p.y, q.x - p.x), r = s * (0.032 - k * 0.0018);
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(ang);
+      var mg = ctx.createLinearGradient(0, -r, 0, r);
+      mg.addColorStop(0, '#2a3038'); mg.addColorStop(0.35, '#c9d2dc'); mg.addColorStop(0.55, '#7d8894'); mg.addColorStop(1, '#1c2128');
+      ctx.fillStyle = mg;
+      ctx.beginPath(); ctx.rect(-r * 0.9, -r, r * 1.8, r * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(10,12,16,0.85)'; ctx.fillRect(r * 0.55, -r * 1.05, r * 0.3, r * 2.1);   //이음새(골)
+      ctx.restore();
+    }
+    var ring = P[PIPE];
+    ctx.globalCompositeOperation = 'lighter';
+    glow(ring.x, ring.y, s * 0.05, col, 0.9);
+    ctx.strokeStyle = 'rgba(' + hi + ',0.9)'; ctx.lineWidth = Math.max(1, s * 0.008);
+    ctx.beginPath(); ctx.arc(ring.x, ring.y, s * 0.022, 0, Math.PI * 2); ctx.stroke();
+    //뿌리의 작은 연결 볼트
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#9aa6b2'; ctx.beginPath(); ctx.arc(P[0].x, P[0].y, s * 0.03, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(' + col + ',0.9)'; ctx.beginPath(); ctx.arc(P[0].x, P[0].y, s * 0.012, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
   }
 
   // ---------- 4. 콜로니 내부 공격 ----------
