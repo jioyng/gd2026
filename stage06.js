@@ -1145,7 +1145,7 @@
         b.mt++;var R=b.rage?1.3:1;
         //거리: 평소엔 멀찍이(작게) 버티다가, 빔 사벨로 덤빌 때만 앞으로 확 다가와 거대해짐
         if(b.dz==null){b.dz=1;b.dzc=1;b.dzT=b.t+300;}if(!guest()&&b.t>=b.dzT&&b.atk!=='axe'&&b.atk!=='rush'){var DZ=[.42,.55,.7,.9,1.08].filter(function(v){return Math.abs(v-b.dz)>.15;});b.dz=DZ[Math.floor(Math.random()*DZ.length)];b.dzT=b.t+260+Math.floor(Math.random()*200);}   /*(원근) 앞뒤로 헤엄쳐 멀어졌다(작게) 다가왔다(크게) - 멀리서도 공격*/
-        if(b.atk==='axe'||b.atk==='rush')b.dz=1;b.dzc+=(b.dz-b.dzc)*.012;
+        if(b.atk==='axe'||b.atk==='rush')b.dz=1;var pUp=Math.max(0,Math.min(1,(.66-pc.y/h)/.36)),dzE=(b.atk==='axe'||b.atk==='rush')?b.dz:Math.max(.36,b.dz*(1-.6*pUp));b.dzc+=(dzE-b.dzc)*(pUp>.05?.02:.012);   /*(플레이어가 위로 올라오면) 뒤로 물러나 작게 - 멀리서 공격*/
         var near=b.atk==='axe'&&(b.dash===1||b.dash===2),tsz=near?.36:(b.mode==='open'?.24:.22)*b.dzc;if(b.atk!=='rush')b.sz+=(tsz-b.sz)*(near?.045:.025);
         //움직임: 웅크리면 무겁게, 펴면 빠르게 (비율 좌표)
         if(b.atk!=='axe'&&b.atk!=='rush'){if(b.t%(b.mode==='open'?50:90)===0){b.tu=rnd(.26,.74);b.tv=rnd(.28,.4);}var sp=(b.mode==='open'?.03:.012)*R,tvz=b.tv-(1-b.dzc)*.13+Math.sin(b.t*.045)*.012*b.dzc,tuz=.5+(b.tu-.5)*(.55+.45*b.dzc);b.u+=(tuz-b.u)*sp;b.v+=(tvz-b.v)*sp;   /*멀수록 소실점(위·가운데) 쪽 + 헤엄치는 출렁임*/b.tilt=Math.max(-.1,Math.min(.1,(b.tu-b.u)*.4));}
