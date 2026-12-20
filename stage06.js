@@ -1040,6 +1040,24 @@
     }
     //등에서 솟아 휘감기는 기계 촉수: 척추처럼 이어진 금속 마디 + 끝의 붉은 칼날 갈고리
     var TENT=[[196,180,-2.0],[324,180,-1.14],[206,236,-2.6],[314,236,-.54],[226,420,-2.9],[294,420,-.24]];
+    var TIPS=[];
+    //---- 원거리 촉수 레이저: 멀리 물러나 있을 때 촉수 끝 초록 불빛에서 가는 레이저를 마구 쏨 (충전: 끝이 초록으로 커지며 조준선 -> 발사: 가는 초록 레이저)
+    var TL_CH=22,TL_FI=12;
+    function tipLaserSpawn(b,pc){if(guest())return;b.tl=b.tl||[];if(b.tl.length>=(b.rage?7:5))return;var cand=[];TIPS.forEach(function(t,i){if(t&&t.x>-20&&t.x<W()+20&&t.y>-20&&t.y<H()*.8&&!b.tl.some(function(L){return L.i===i;}))cand.push(i);});if(!cand.length)return;
+        var i=cand[Math.floor(Math.random()*cand.length)],t=TIPS[i];b.tln=(b.tln||0)+1;b.tl.push({i:i,t:0,a:angTo(t.x,t.y,pc.x,pc.y)+rnd(-.06,.06),n:b.tln});}
+    function tipLaserUpd(b,e,pc,w,h,c){if(!b.tl||!b.tl.length)return;c.save();c.lineCap='round';
+        for(var j=b.tl.length-1;j>=0;j--){var L=b.tl[j];L.t++;var t=TIPS[L.i];if(!t||L.t>TL_CH+TL_FI){b.tl.splice(j,1);continue;}
+            if(L.t<TL_CH-6)L.a+=wrapA(angTo(t.x,t.y,pc.x,pc.y)-L.a)*.08;   //충전 초반엔 플레이어를 따라 조준
+            var ex=t.x+Math.cos(L.a)*1800,ey=t.y+Math.sin(L.a)*1800;c.globalCompositeOperation='lighter';
+            if(L.t<TL_CH){var k=L.t/TL_CH,r=4+10*k,g=c.createRadialGradient(t.x,t.y,0,t.x,t.y,r*2.2);g.addColorStop(0,'rgba(230,255,220,'+(.5+.5*k)+')');g.addColorStop(.35,'rgba(110,255,110,'+(.6*k+.2)+')');g.addColorStop(1,'rgba(30,255,80,0)');c.fillStyle=g;c.beginPath();c.arc(t.x,t.y,r*2.2,0,6.2832);c.fill();
+                c.strokeStyle='rgba(120,255,140,'+(.12+.25*k)+')';c.lineWidth=1;c.setLineDash([6,8]);c.beginPath();c.moveTo(t.x,t.y);c.lineTo(ex,ey);c.stroke();c.setLineDash([]);
+                if(L.t===TL_CH-1){try{gdEnemySfx('laser');}catch(err){}}}
+            else{var f=(L.t-TL_CH)/TL_FI,al=f<.2?f/.2:1-(f-.2)/.8;
+                c.strokeStyle='rgba(60,255,110,'+(.45*al)+')';c.lineWidth=9;c.beginPath();c.moveTo(t.x,t.y);c.lineTo(ex,ey);c.stroke();
+                c.strokeStyle='rgba(170,255,170,'+(.85*al)+')';c.lineWidth=3.5;c.stroke();c.strokeStyle='rgba(255,255,255,'+al+')';c.lineWidth=1.3;c.stroke();
+                var gt=c.createRadialGradient(t.x,t.y,0,t.x,t.y,16);gt.addColorStop(0,'rgba(240,255,235,'+al+')');gt.addColorStop(1,'rgba(40,255,90,0)');c.fillStyle=gt;c.beginPath();c.arc(t.x,t.y,16,0,6.2832);c.fill();
+                if(segD(pc.x,pc.y,t.x,t.y,ex,ey)<5+playerWidth*.16&&K.canHitPlayer()&&lhit(b,'tl'+L.n)){hurt(e,0);popText.push({x:pc.x,y:pc.y-80,text:'LASER HIT!',t:0,col:'#8aff9a'});burst(pc.x,pc.y,'140,255,150',14);camKick=Math.max(camKick||0,.6);}}}
+        c.restore();}
     function tentacles(c,b,a){var S=b.sz*H(),w=W(),h=H();c.save();c.globalAlpha=a;
         TENT.forEach(function(q,i){var o=bossPt(b,q[0],q[1]),ang=q[2],n=30,seg=S*.05,px=o.x,py=o.y,w0=S*.05,pts=[],cu=(q[2]<-1.57?-1:1);
             for(var k=0;k<n;k++){ang+=Math.sin(b.t*.025+i*2.1+k*.22)*.08+cu*.05*Math.pow(k/n,1.5)*2.2;px+=Math.cos(ang)*seg;py+=Math.sin(ang)*seg;pts.push([px,py,ang]);}
@@ -1052,7 +1070,7 @@
                 c.fillStyle=KC.DK;c.fillRect(-sl*.62,-ww*.62,sl*1.24,ww*1.24);var g=c.createLinearGradient(0,-ww*.5,0,ww*.5);g.addColorStop(0,KC.HI);g.addColorStop(.45,KC.MID);g.addColorStop(1,KC.DK);c.fillStyle=g;c.fillRect(-sl*.5,-ww*.5,sl,ww);   //금속 마디
                 if(k%2===0&&ww>5){c.fillStyle=KC.MID;c.beginPath();c.moveTo(-sl*.2,-ww*.5);c.lineTo(sl*.1,-ww*.95);c.lineTo(sl*.25,-ww*.5);c.closePath();c.fill();}   //등 가시
                 c.fillStyle='rgba(255,50,50,'+(ex>0?.9:(.35+.35*Math.sin(b.t*.1-k*.4)))+')';c.fillRect(-sl*.08,-ww*.12,sl*.16,ww*.24);c.restore();}   //마디를 타고 흐르는 붉은 빛
-            var e1=pts[n-1],ta=e1[2],hk=S*(ex>0?.1:.07);c.fillStyle='#c8c0d8';c.beginPath();c.moveTo(e1[0],e1[1]);c.lineTo(e1[0]+Math.cos(ta+cu*1.1)*hk,e1[1]+Math.sin(ta+cu*1.1)*hk);c.lineTo(e1[0]+Math.cos(ta)*hk*.45,e1[1]+Math.sin(ta)*hk*.45);c.closePath();c.fill();c.strokeStyle=KC.DK;c.lineWidth=1.5;c.stroke();   //칼날 갈고리
+            var e1=pts[n-1],ta=e1[2],hk=S*(ex>0?.1:.07);TIPS[i]={x:e1[0],y:e1[1]};   /*촉수 끝 위치 기록 (원거리 레이저 발사 지점)*/c.fillStyle='#c8c0d8';c.beginPath();c.moveTo(e1[0],e1[1]);c.lineTo(e1[0]+Math.cos(ta+cu*1.1)*hk,e1[1]+Math.sin(ta+cu*1.1)*hk);c.lineTo(e1[0]+Math.cos(ta)*hk*.45,e1[1]+Math.sin(ta)*hk*.45);c.closePath();c.fill();c.strokeStyle=KC.DK;c.lineWidth=1.5;c.stroke();   //칼날 갈고리
             if(L){var gp=.75+.25*Math.sin(b.t*.5),tr=S*(ex>0?.2:.15);c.save();c.globalCompositeOperation='lighter';   //(공격 중) 촉수 끝이 초록빛으로 번쩍 - 잘 보여서 피하기 쉽게
                 for(k=Math.max(0,n-9);k<n;k++){var f=(k-(n-9))/9,pq=pts[k],rq=S*(.035+.06*f);var gq=c.createRadialGradient(pq[0],pq[1],0,pq[0],pq[1],rq);gq.addColorStop(0,'rgba(120,255,120,'+(.55*f*gp)+')');gq.addColorStop(1,'rgba(40,255,90,0)');c.fillStyle=gq;c.beginPath();c.arc(pq[0],pq[1],rq,0,6.2832);c.fill();}
                 var gt=c.createRadialGradient(e1[0],e1[1],0,e1[0],e1[1],tr);gt.addColorStop(0,'rgba(230,255,220,'+gp+')');gt.addColorStop(.25,'rgba(110,255,110,'+(.85*gp)+')');gt.addColorStop(1,'rgba(30,255,80,0)');c.fillStyle=gt;c.beginPath();c.arc(e1[0],e1[1],tr,0,6.2832);c.fill();
@@ -1163,6 +1181,8 @@
         if(!guest()&&b.t%Math.round(260/R)===130&&b.atk!=='axe'){b.legM={t:0};popText.push({x:b.u*w,y:b.v*h+b.sz*h*.3,text:'LEG MISSILES!',t:0,col:'#ffb04a'});gdEnemySfx('lcharge');}
         if(b.legM){var LM=b.legM;LM.t++;if(LM.t%5===0&&LM.t<=40){var li=(LM.t/5-1)%4,ls=li<2?-1:1,lp=WPIV[li%2],pv=bossPt(b,ls>0?BB.w-lp.x:lp.x,lp.y),tp2=wingTip(b,li%2,ls),mx=lerp(pv.x,tp2.x,.45),my=lerp(pv.y,tp2.y,.45),la=angTo(mx,my,pc.x,pc.y)+rnd(-.25,.25);eShoot(e,mx,my,la,3.3+Math.random()*.6,'rocket');bub(mx,my,4,10);burst(mx,my,'255,180,110',6);torpLaunch(.08);}if(LM.t>44)b.legM=null;}
         drawBoss(c,b,1);lashUpdate(b,e,pc,w,h,c);waveUpd(b,e,pc,w,h,c);
+        var farL=b.dzc<.8&&b.atk!=='axe'&&b.atk!=='rush';if(farL&&!b.farOn){b.farOn=1;if(!guest())popText.push({x:b.u*w,y:b.v*h-b.sz*h*.7,text:'TENTACLE LASERS!',t:0,col:'#8aff9a'});}else if(!farL)b.farOn=0;
+        if(farL&&b.t%Math.round(b.rage?8:12)===0)tipLaserSpawn(b,pc);tipLaserUpd(b,e,pc,w,h,c);   /*원거리: 촉수 끝 초록 레이저 난사*/
         if(b.eye)eyeLaser(b,e,pc,w,h,c);
         var S=b.sz*h,x=b.u*w,y=b.v*h;
         if(b.wing<.55)setR(e,x-S*.42,y-S*.5,S*.84,S*.95,b.life);else setR(e,x-S*.24,y-S*.45,S*.48,S*.9,b.life);   //웅크리면 날개 전체가 방패(맞아도 막음)
