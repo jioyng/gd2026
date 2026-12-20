@@ -11,6 +11,7 @@ window.GDNet = (function () {
   var PREFIX = 'gd2026-room-';
   var api = { active: true, role: role, isHost: role === 'host', connected: false, code: q.get('room') || '', me: mechaNum(), other: null, ping: 0 };
   var peer = null, conn = null, handlers = {}, ui = null, tries = 0;
+  var meReady = false, otherReady = false, started = false, intro = null;   //시나리오(미션 브리핑)를 다 봤는지 (둘 다 보면 시작)
 
   function mechaNum() { var p = q.get('player'); return p == '2' ? 2 : 1; }
   function newCode() { return String(1000 + Math.floor(Math.random() * 9000)); }
@@ -38,8 +39,48 @@ window.GDNet = (function () {
     return box;
   }
   function msg(t) { var m = ui && ui.querySelector('#gdNetMsg'); if (m) m.textContent = t; }
-  function showCode(c) { if (!ui) return; ui.querySelector('#gdNetCodeWrap').style.display = ''; ui.querySelector('#gdNetCode').textContent = c; }
+  function showCode(c) { if (!ui) return; ui.querySelector('#gdNetCodeWrap').style.display = ''; ui.querySelector('#gdNetCode').textContent = c; bannerPaint(); }
   function leave() { try { if (conn) conn.close(); if (peer) peer.destroy(); } catch (e) {} location.replace('index.html'); }
+
+  // ---------- 시나리오(미션 브리핑): 방을 먼저 만든 뒤 그 위에 띄움. 위쪽 띠에 방 코드·연결 상태 ----------
+  function introSrc() { return 'intro.html?embed=1&player=' + api.me + '&side=' + (api.isHost ? 'L' : 'R') + (api.other ? '&ally=' + api.other : ''); }
+  function showIntro() {
+    intro = document.createElement('div');
+    intro.style.cssText = 'position:fixed;inset:0;z-index:10003;background:#000;';
+    intro.innerHTML = '<iframe id="gdIntroFrame" src="' + introSrc() + '" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay"></iframe>' +
+      '<div style="position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);padding:7px 14px;border-radius:16px;background:rgba(5,15,30,.82);border:1px solid rgba(120,200,255,.6);color:#d8efff;font:bold 14px Arial;white-space:nowrap;display:flex;gap:10px;align-items:center">' +
+      '<span id="gdNetBTxt">방 준비 중…</span><button type="button" id="gdNetBCopy" style="display:none;padding:3px 10px;border-radius:12px;border:1px solid #7fe0ff;background:rgba(20,40,70,.9);color:#e8f4ff;font:bold 12px Arial;cursor:pointer">링크 복사</button></div>';
+    ['click', 'mousedown', 'touchstart', 'pointerdown', 'keydown'].forEach(function (t) { intro.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    document.body.appendChild(intro);
+    intro.querySelector('#gdNetBCopy').onclick = function () {
+      ui.querySelector('#gdNetCopy').click();
+      var b = this; b.textContent = '복사됨'; setTimeout(function () { b.textContent = '링크 복사'; }, 1500);
+    };
+    bannerPaint();
+  }
+  function bannerPaint() {
+    var t = intro && intro.querySelector('#gdNetBTxt'); if (!t) return;
+    if (api.connected) t.textContent = '연결됨 · 방 ' + api.code + (otherReady ? ' · 상대 준비 완료' : ' · 상대가 브리핑 보는 중');
+    else if (api.isHost) t.textContent = (peer && peer.open) ? '방 코드 ' + api.code + ' · 상대를 기다리는 중' : '방 만드는 중…';
+    else t.textContent = '방 ' + api.code + ' 에 연결하는 중…';
+    var cp = intro.querySelector('#gdNetBCopy'); if (cp) cp.style.display = (api.isHost && !api.connected && peer && peer.open) ? '' : 'none';
+  }
+  //상대 기체를 브리핑 장면에 함께 보여 줌 (연결되면 알려 줌)
+  function introAlly() { try { var f = intro && intro.querySelector('#gdIntroFrame'); if (f && api.other) f.contentWindow.postMessage({ gdAlly: api.other }, '*'); } catch (e) {} }
+  window.addEventListener('message', function (e) {
+    if (!e.data) return;
+    if (e.data.gdIntroReady) { introAlly(); return; }
+    if (!e.data.gdIntroDone || meReady) return;
+    meReady = true; if (intro) { intro.remove(); intro = null; }
+    api.send({ t: 'ready' });
+    if (api.connected && !otherReady) msg('상대가 미션 브리핑을 보는 중… 끝나면 바로 시작해요');
+    maybeGo();
+  });
+  function maybeGo() {   //호스트: 연결됨 + 둘 다 브리핑을 봤으면 시작 신호
+    if (!api.isHost || started || !api.connected || !meReady || !otherReady) return;
+    started = true;
+    setTimeout(function () { api.send({ t: 'go' }); countdown(); }, 800);
+  }
 
   // ---------- 연결 ----------
   function loadPeer(cb) {
@@ -53,7 +94,7 @@ window.GDNet = (function () {
   function startHost() {
     api.code = newCode();
     peer = new Peer(PREFIX + api.code, peerOpts());
-    peer.on('open', function () { showCode(api.code); msg('상대를 기다리는 중…'); });
+    peer.on('open', function () { showCode(api.code); msg('상대를 기다리는 중…'); bannerPaint(); });
     peer.on('error', function (err) {
       if (err && err.type === 'unavailable-id' && tries++ < 5) { try { peer.destroy(); } catch (e) {} startHost(); return; }   //같은 코드의 방이 이미 있으면 새 코드로
       msg('연결 오류: ' + (err && err.type || err));
@@ -79,11 +120,12 @@ window.GDNet = (function () {
   }
   function bind(c) {
     conn = c;
-    c.on('open', function () { c.send({ t: 'hello', mecha: api.me }); });
+    c.on('open', function () { c.send({ t: 'hello', mecha: api.me, ready: meReady }); });
     c.on('data', function (d) {
       if (!d || !d.t) return;
       if (d.t === 'full') { msg('이미 두 명이 들어가 있는 방이에요.'); return; }
-      if (d.t === 'hello') { api.other = d.mecha == 2 ? 2 : 1; if (!api.connected) onConnected(); return; }
+      if (d.t === 'hello') { api.other = d.mecha == 2 ? 2 : 1; if (d.ready) otherReady = true; if (!api.connected) onConnected(); return; }
+      if (d.t === 'ready') { otherReady = true; bannerPaint(); if (meReady) msg('상대도 준비 완료!'); maybeGo(); return; }
       if (d.t === 'ping') { c.send({ t: 'pong', s: d.s }); return; }
       if (d.t === 'pong') { api.ping = Math.round(performance.now() - d.s); return; }
       if (d.t === 'go' && !api.isHost) { countdown(); return; }
@@ -97,7 +139,9 @@ window.GDNet = (function () {
     var me = 'MECHA 0' + api.me, ot = 'MECHA 0' + api.other;
     msg('연결됨!  P1 ' + (api.isHost ? me : ot) + '  ·  P2 ' + (api.isHost ? ot : me));
     setInterval(function () { if (conn && conn.open) conn.send({ t: 'ping', s: performance.now() }); }, 2000);
-    if (api.isHost) setTimeout(function () { conn.send({ t: 'go' }); countdown(); }, 1200);   //호스트가 시작 신호
+    if (meReady) api.send({ t: 'ready' });   //(늦게 붙은 경우) 나는 이미 브리핑을 봤음
+    if (meReady && !otherReady) msg('상대가 미션 브리핑을 보는 중… 끝나면 바로 시작해요');
+    bannerPaint(); introAlly(); maybeGo();   //호스트: 둘 다 브리핑을 보면 시작 신호
   }
   function countdown() {
     var n = 3, el = ui.querySelector('#gdNetCount'); ui.querySelector('#gdNetCancel').style.display = 'none';
@@ -126,7 +170,7 @@ window.GDNet = (function () {
   api.send = function (obj) { if (conn && conn.open) { try { conn.send(obj); } catch (e) {} } };
   api.on = function (type, fn) { (handlers[type] || (handlers[type] = [])).push(fn); };
 
-  function init() { ui = makeUI(); msg('준비 중…'); loadPeer(function () { if (api.isHost) startHost(); else startGuest(); }); }
+  function init() { ui = makeUI(); msg('준비 중…'); showIntro(); loadPeer(function () { if (api.isHost) startHost(); else startGuest(); }); }
   if (document.body) init(); else document.addEventListener('DOMContentLoaded', init);
   return api;
 })();

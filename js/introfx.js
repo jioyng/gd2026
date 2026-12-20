@@ -7,6 +7,7 @@
 window.GDIntro = (function () {
   var cv, ctx, W = 0, H = 0, dpr = 1, scene = 0, t0 = 0, raf = 0, mecha = null;
   var mechaNum2 = false;
+  var allyImg = null, meLeft = true;   //(멀티) 함께 참여하는 상대 기체
   var stars = [], earthCache = null, enemyImgs = [], warpP = [], fleet = [], swarm = [], bolts = [], booms = [];
 
   function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -253,15 +254,19 @@ window.GDIntro = (function () {
     ctx.beginPath(); ctx.arc(cx, H * 0.4, ph * W * 0.9, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
     // 기체: 가운데 아래, 양자 잔상(시안/마젠타로 어긋난 복제) + 빛
-    if (mecha && mecha.complete && mecha.naturalWidth) {
-      var ms = Math.min(W * 0.62, H * 0.3), mx = cx - ms / 2, my = H * 0.26 + Math.sin(t * 2) * 6;   //글상자 위에 보이도록
+    //(멀티) 함께 참여하는 두 기체를 나란히: 호스트(P1) 왼쪽, 게스트(P2) 오른쪽
+    var two = allyImg && allyImg.complete && allyImg.naturalWidth;
+    var list = !two ? [[mecha, 0, 0]] : meLeft ? [[mecha, -1, 0], [allyImg, 1, 1.3]] : [[allyImg, -1, 1.3], [mecha, 1, 0]];
+    list.forEach(function (it) {
+      var im = it[0]; if (!(im && im.complete && im.naturalWidth)) return;
+      var ms = Math.min(W * 0.62, H * 0.3) * (two ? 0.8 : 1), mcx = cx + it[1] * ms * 0.46, mx = mcx - ms / 2, my = H * 0.26 + Math.sin(t * 2 + it[2]) * 6;   //글상자 위에 보이도록
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      glow(cx, my + ms * 0.5, ms * 0.6, '120,170,255', 0.35);
-      var off = 6 + 4 * Math.sin(t * 9);
-      ctx.globalAlpha = 0.35; ctx.drawImage(mecha, mx - off, my, ms, ms); ctx.drawImage(mecha, mx + off, my, ms, ms);
+      glow(mcx, my + ms * 0.5, ms * 0.6, '120,170,255', 0.35);
+      var off = 6 + 4 * Math.sin(t * 9 + it[2]);
+      ctx.globalAlpha = 0.35; ctx.drawImage(im, mx - off, my, ms, ms); ctx.drawImage(im, mx + off, my, ms, ms);
       ctx.restore();
-      ctx.drawImage(mecha, mx, my, ms, ms);
-    }
+      ctx.drawImage(im, mx, my, ms, ms);
+    });
   }
 
   // ---------- 4. 콜로니 내부 공격 ----------
@@ -452,6 +457,13 @@ window.GDIntro = (function () {
     if (fade > 0) { ctx.fillStyle = 'rgba(0,0,0,' + fade.toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); fade = Math.max(0, fade - 0.035); }
   }
   return {
+    //(멀티) 상대 기체 번호와 내 자리(호스트면 왼쪽)
+    setAlly: function (n, left) {
+      meLeft = left !== false;
+      if (!n) return;
+      if (allyImg && allyImg._n == n) return;
+      var im = new Image(); im._n = n; im.src = './img/v2/' + (n == 2 ? 'p2' : 'p1') + '.png'; allyImg = im;
+    },
     start: function (canvas, mechaNum) {
       cv = canvas; ctx = cv.getContext('2d');
       mechaNum2 = (mechaNum == 2);

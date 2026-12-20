@@ -179,7 +179,7 @@ $(function(){
     if (starting) return; starting = true;
     localStorage.setItem('mecha_num', mechaNum);
     GDAudio.fadeOut(misound, 0.6);
-    window.location = 'intro.html?player=' + mechaNum + '&' + q;   //멀티도 혼자 할 때처럼 시나리오(미션 브리핑)를 보고 게임으로
+    window.location = 'play.html?player=' + mechaNum + '&' + q;   //멀티: 게임 화면에서 방을 먼저 만들고(연결) 그 위에 시나리오(미션 브리핑)를 보여 줌
   }
   function mpMechaPaint(){ $("#mpMechaNum").text(("0" + mechaNum).slice(-2)); }
   $("#mpMecha").on('click', function(){ toggleMecha(); setTimeout(mpMechaPaint, 0); });   //창 안에서도 기체 바꾸기 (링크로 바로 들어온 경우)

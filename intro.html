@@ -40,7 +40,7 @@
 <script src="js/audiofx.js?v=20261130m"></script>
 <script src="js/music.js?v=20261130m"></script>
 <script src="js/city.js?v=20261130m"></script>
-<script src="js/introfx.js?v=20261130m"></script>
+<script src="js/introfx.js?v=20261220-mp"></script>
 <script>
 //뒤로가기방지
 history.pushState(null, null, location.href);
@@ -67,6 +67,13 @@ window.addEventListener('load', function(){
 
   //장면 그림: 코드로 그리는 큰 스케일 애니메이션 (js/introfx.js)
   GDIntro.start(document.getElementById('introFx'), mechaN);
+  //(멀티) 게임 화면 안에 띄운 경우: 함께 참여하는 상대 기체도 장면에 보여 줌 (연결되면 게임 화면이 알려 줌)
+  if (/(^|&)embed=1/.test(mNum)) {
+    var allyN = (mNum.match(/(?:^|&)ally=(\d)/) || [])[1], meL = !/(?:^|&)side=R/.test(mNum);
+    GDIntro.setAlly(allyN, meL);
+    window.addEventListener('message', function(e){ if (e.data && e.data.gdAlly) GDIntro.setAlly(e.data.gdAlly, meL); });
+    try { parent.postMessage({ gdIntroReady: true }, '*'); } catch (e) {}
+  }
   SLIDES.forEach(function(){ dotsEl.appendChild(document.createElement('span')); });
 
   //배경음악: 자체 작곡(코드로 연주) - 인트로 곡
@@ -106,6 +113,8 @@ window.addEventListener('load', function(){
     GDAudio.fadeOut(music, 0.7);
     try { GDIntro.stop(); } catch (e) {}
     document.getElementById('flash').classList.add('on');
+    //(멀티) 게임 화면 안에 띄운 경우: 게임 화면에 "다 봤음"을 알리고 끝 (방 연결은 게임 화면이 유지)
+    if (/(^|&)embed=1/.test(mNum)) { setTimeout(function(){ try { parent.postMessage({ gdIntroDone: true }, '*'); } catch (e) {} }, 700); return; }
     setTimeout(function(){ window.location = 'play.html?' + mNum; }, 700);
   }
 
