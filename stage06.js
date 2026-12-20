@@ -444,6 +444,7 @@
         x.fillStyle='rgba(255,60,40,.85)';x.fillRect(cx-22,cy-24,5,3);   //표적 센서
     }
     //거칠고 투박한 표면: 전체를 조금 밝게(누런 회색) + 덧댄 장갑판 + 용접 이음 + 녹·때 흘러내린 자국 + 긁힘·얼룩 알갱이 + 리벳 줄
+    var SAILTX=null;function sailTex(){if(SAILTX!==null)return SAILTX;try{var cv=document.createElement('canvas');cv.width=cv.height=320;var x=cv.getContext('2d');x.fillStyle='rgb(128,128,128)';x.fillRect(0,0,320,320);rough(cv,57);rough(cv,91);var id=x.getImageData(0,0,320,320),dd=id.data;for(var i=0;i<dd.length;i+=4){var v=(dd[i]+dd[i+1]+dd[i+2])/3-128,rr=dd[i]-dd[i+2];if(v<0){dd[i]=rr>8?40:0;dd[i+1]=rr>8?18:0;dd[i+2]=0;dd[i+3]=Math.min(255,-v*4.2);}else{dd[i]=230;dd[i+1]=220;dd[i+2]=195;dd[i+3]=Math.min(255,v*3.2);}}x.putImageData(id,0,0);SAILTX=Context.createPattern(cv,'repeat');   /*회색과의 차이만 남김 -> 어두운 면에도 판·리벳·녹·긁힘이 보임*/}catch(err){SAILTX=false;}return SAILTX;}   //관제탑 질감 무늬 (회색 바탕 = overlay 에서 원래 색 유지)
     function rough(cnv,seed){var x=cnv.getContext('2d'),W0=cnv.width,H0=cnv.height,sd=seed||11,i;function r(){sd=(sd*16807)%2147483647;return sd/2147483647;}
         x.save();x.globalCompositeOperation='source-atop';
         x.fillStyle='rgba(150,142,120,.08)';x.fillRect(0,0,W0,H0);x.fillStyle='rgba(10,12,14,.12)';x.fillRect(0,0,W0,H0);
@@ -719,7 +720,9 @@
         var fb=at(zb1,b.x,YT+dy),fm=at(zb1+.35,b.x,YT+SH*.9+dy),ft=at(zb1+.8,b.x,YT+SH+dy),bt=at(zb0-.4,b.x,YT+SH*.95+dy),bb=at(zb0,b.x,YT+dy);
         var hw1=fb.s*UW*.15,hwm=fm.s*UW*.12,hwt=ft.s*UW*.07,hb=bt.s*UW*.05;
         c.save();c.globalAlpha=a;c.lineJoin='round';
-        function poly(pts,fill,st){c.fillStyle=fill;c.beginPath();c.moveTo(pts[0],pts[1]);for(var i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.closePath();c.fill();c.strokeStyle=st||'rgba(0,0,0,.65)';c.lineWidth=Math.max(1,hw1*.025);c.stroke();}
+        var TX=sailTex(),tk=Math.max(.15,Math.min(3,hw1/160));try{TX.setTransform(new DOMMatrix([tk,0,0,tk,fb.x,fb.y]));}catch(err){}
+        function poly(pts,fill,st){c.fillStyle=fill;c.beginPath();c.moveTo(pts[0],pts[1]);for(var i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.closePath();c.fill();c.strokeStyle=st||'rgba(0,0,0,.65)';c.lineWidth=Math.max(1,hw1*.025);c.stroke();
+            if(TX&&hw1>6){var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(var j=0;j<pts.length;j+=2){x0=Math.min(x0,pts[j]);x1=Math.max(x1,pts[j]);y0=Math.min(y0,pts[j+1]);y1=Math.max(y1,pts[j+1]);}c.save();c.clip();c.globalAlpha*=.85;c.fillStyle=TX;c.fillRect(x0,y0,x1-x0,y1-y0);c.restore();}}   //다른 표면과 같은 거친 철판 질감(덧댄 판·리벳·녹·용접선·긁힘)
         //아래로 퍼지는 받침 장갑 (선체와 이어지는 치마)
         var sk=at(zb1-.25,b.x,YT+dy),hws=sk.s*UW*.2;poly([sk.x-hws,sk.y,fb.x-hw1,fb.y-fb.s*.04,bb.x-hw1*.8,bb.y,bb.x+hw1*.8,bb.y,fb.x+hw1,fb.y-fb.s*.04,sk.x+hws,sk.y],'#2a2925');
         //윗면 (뒤로 가늘어지는 등뼈 능선)
