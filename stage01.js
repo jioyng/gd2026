@@ -299,12 +299,13 @@ function joyUpdate(){
     //(쉽게 회피) 손을 떼지 않고 가운데 쪽으로 살짝 당겼다가 다시 밀어도 "두 번 민 것"으로
     //(한 번 멀리 밀었다가 -> 가운데 근처로 돌아오면 준비 -> 다시 멀리 밀면 두 번째)
     if (dist > JOY_DEAD * 2.6) joy.wentOut = true;
+    if (joy.mouse) joy.wentOut = joy.rearm = false;   //(PC 마우스) 회피는 두 번 클릭으로 따로 처리
     if (joy.wentOut && dist < JOY_DEAD * 2){ joy.rearm = true; joy.wentOut = false; }
     var sector = Math.round(Math.atan2(dy, dx) / (Math.PI / 4));
     var d = JOY_DIRS[(sector + 8) % 8];
     if (joy.rearm && dist > JOY_DEAD * 2.6){ joy.rearm = false; gdDirTap(d.code, true); }
     if (joy.dir != d.code){
-        if (joy.dir == null) gdDirTap(d.code, true);   //같은 방향을 빠르게 두 번 밀면 회피
+        if (joy.dir == null && !joy.mouse) gdDirTap(d.code, true);   //같은 방향을 빠르게 두 번 밀면 회피
         //방향이 바뀌면 이전 관성을 없애서 바로 반응하도록
         pmovex = 0;
         pmovey = 0;
@@ -374,6 +375,35 @@ if (ONE_HAND){
     window.addEventListener('mouseup', function(e){ if (!e.handler_simulated) joyEnd('mouse'); });
 }
 
+//////////////////(PC) 마우스 조작: 휴대폰 터치와 같게
+//왼쪽 버튼을 누르고 있으면 커서 쪽으로 이동 + 특수무기 자동 발사(커서 쪽 조준), 두 번 빠르게 누르면 그쪽으로 회피
+var gdMouse = { down: false, last: 0 };
+function gdMouseDown(p){
+    var now = performance.now(), dbl = now - gdMouse.last < 330; gdMouse.last = now;
+    gdMouse.down = true;
+    joy.active = true; joy.id = 'pcmouse'; joy.mouse = true; joy.x = p.x; joy.y = p.y; joy.dir = null;
+    autoFireOn = true; lastAutoFire = -999;   //누르는 순간 바로 한 발
+    gdMouseTick();
+    if (dbl){
+        var cx = playerX + playerWidth / 2, cy = playerY + playerHeight / 2, dx = p.x - cx, dy = p.y - cy;
+        if (dx * dx + dy * dy > JOY_DEAD * JOY_DEAD){ var d = JOY_DIRS[(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8]; gdDash(d.way); }
+    }
+}
+function gdMouseUp(){
+    if (!gdMouse.down) return;
+    gdMouse.down = false;
+    if (joy.id == 'pcmouse'){ joy.active = false; joy.id = null; joy.mouse = false; autoFireOn = false; joyStop(); }
+}
+function gdMouseTick(){   //매 프레임: 기체 가운데를 조이스틱 받침으로 (기체가 커서에 닿으면 멈춤)
+    if (!gdMouse.down || !joy.mouse) return;
+    if (status != 2){ gdMouseUp(); return; }
+    joy.bx = playerX + playerWidth / 2; joy.by = playerY + playerHeight / 2;
+    joyUpdate();
+}
+window.addEventListener('mousemove', function(e){ if (gdMouse.down && joy.mouse){ var p = toGameXY(e); joy.x = p.x; joy.y = p.y; } });
+window.addEventListener('mouseup', function(e){ if (e.button == 0) gdMouseUp(); });
+window.addEventListener('blur', gdMouseUp);
+
 //가장 가까운 적(없으면 화면 소실점 쪽)을 조준
 function autoAimTarget(){
     var px = playerX + playerWidth / 2, py = playerY;
@@ -416,7 +446,7 @@ function playerFire(tx, ty){
 }
 
 function autoFire(){
-    if (!((ONE_HAND && autoFireOn) || gdSpaceHeld) || !skill || status != 2 || ready_time > 0 || window.__gdDying) return;
+    if (!((autoFireOn && (ONE_HAND || joy.mouse)) || gdSpaceHeld) || !skill || status != 2 || ready_time > 0 || window.__gdDying) return;
     var gap = skill == 3 ? gdBombGap() : Math.max(4, Math.round((AUTO_FIRE_GAP[skill] || 20) / (1 + 0.22 * gdPL())));   //파워가 오르면 연사 빨라짐 (폭열탄은 조금씩)
     if (gameTime - lastAutoFire < gap) return;
     lastAutoFire = gameTime;
@@ -2814,6 +2844,7 @@ function gdCamera(){
 var DIR_VEC = { 'R':[1,0], 'RD':[0.71,0.71], 'D':[0,1], 'LD':[-0.71,0.71], 'L':[-1,0], 'LU':[-0.71,-0.71], 'U':[0,-1], 'RU':[0.71,-0.71] };
 function gdShotTarget(){
     if (aimX != null) return { x: aimX, y: aimY };   //조준점(관역)으로 발사
+    if (joy.mouse && joy.active) return { x: joy.x, y: joy.y };   //(PC 마우스) 커서 쪽으로 발사
     var px = playerX + playerWidth / 2, py = playerY + playerHeight * 0.3;
     var vx = 0, vy = 0;
     if (ONE_HAND){
@@ -10530,6 +10561,8 @@ GameCanvas.addEventListener('mousedown', function(event) {
         }
     } 
     
+    //(PC) 게임 중 왼쪽 버튼: 휴대폰 터치처럼 이동·자동 발사·두 번 누르면 회피
+    if (status == 2 && event.button == 0){ gdMouseDown(toGameXY(event)); return; }
     //마우스 왼쪽 버튼 클릭(down)
     if (event.button == 0){
 
@@ -10559,8 +10592,10 @@ GameCanvas.addEventListener('mousedown', function(event) {
         laser_radian(x,y);     
     }
 
+    //(사용 안 함) 마우스 가운데 버튼(예전: 무기 바꾸기)
+    if (event.button == 1) return;
     //스킬체이지
-    if (event.button == 1){
+    if (false){
 
         //폭멸탄 사운드 
         //appear_sound.currentTime = 2;
@@ -10571,12 +10606,8 @@ GameCanvas.addEventListener('mousedown', function(event) {
         //(skill == 1)?skill=2:skill=1;
     }
 
-    //마우스 오른쪽 버튼 클릭
-    if (event.button == 2){
-
-        isKeyCode = 16; 
-
-    }
+    //(사용 안 함) 마우스 오른쪽 버튼: PC 조작은 키보드 또는 마우스 왼쪽 버튼만
+    if (event.button == 2) return;
 
     //플레이어(보너스)가 남아있는경우 자동 재시작
     //게인 진행중이 아닐때 마우스로 화면 클릭시 재시도,종료 버튼 보여줌
@@ -10591,6 +10622,7 @@ GameCanvas.addEventListener('mousedown', function(event) {
   
   //마우스휠
   GameCanvas.addEventListener('mousewheel', function(event) {  
+        return;   //(사용 안 함) 마우스 휠(예전: 검 공격): PC 조작은 키보드 또는 마우스 왼쪽 버튼만
         //event.preventDefault(); 
         //모바일인경우 게임진행시에는 리턴
         if (status == 2){
@@ -10632,7 +10664,7 @@ GameCanvas.addEventListener('mousedown', function(event) {
 
     //마우스 오른쪽 버튼 떼기
     if (event.button == 2){
-        isKeyCode = null;
+        //(사용 안 함)
     } 
 
   }); 
@@ -12622,6 +12654,7 @@ function drawScreen(){
     meleeUpdate();
     //조준점 이동 + 에너지 캡슐
     //한손 조작: 누르고 있는 동안 자동 공격
+    gdMouseTick();
     autoFire();
     updateAim();
     gunUpdate();      //지상 기관총(기본 무기)
