@@ -267,6 +267,8 @@ var joy = { active:false, id:null, bx:0, by:0, x:0, y:0, dir:null, lastDir:null 
 var JOY_DEAD = 18;     //이 거리 안에서는 멈춤
 var JOY_MAX = 85;      //조이스틱 반경(더 끌면 받침이 손가락을 따라옴)
 var autoFireOn = false;
+var gdSpaceHeld = false;   //(PC) 스페이스키를 누르고 있는 동안 특수무기 자동 발사 (손가락 자동 공격과 같은 간격)
+window.addEventListener('blur', function(){ gdSpaceHeld = false; });
 var lastAutoFire = -999;
 var AUTO_FIRE_GAP = {1:14, 2:18, 3:140, 4:95, 5:45};   //(폭열탄 190 -> 140: 약 1초 빠르게)   //폭열탄은 한 번 쏜 뒤 더 오래 기다림(110 -> 190, 약 1.6초 더)   //무기별 자동 발사 간격(프레임)
 
@@ -414,7 +416,7 @@ function playerFire(tx, ty){
 }
 
 function autoFire(){
-    if (!ONE_HAND || !autoFireOn || !skill || status != 2 || ready_time > 0 || window.__gdDying) return;
+    if (!((ONE_HAND && autoFireOn) || gdSpaceHeld) || !skill || status != 2 || ready_time > 0 || window.__gdDying) return;
     var gap = skill == 3 ? gdBombGap() : Math.max(4, Math.round((AUTO_FIRE_GAP[skill] || 20) / (1 + 0.22 * gdPL())));   //파워가 오르면 연사 빨라짐 (폭열탄은 조금씩)
     if (gameTime - lastAutoFire < gap) return;
     lastAutoFire = gameTime;
@@ -12716,6 +12718,8 @@ function drawScreen(){
 
 ////////////////// 키 다운 이벤트 처리(데스크 탑 이용시)
 function onkeyDown(e, as_strKeyEventValue){
+    //(PC) 스페이스키: 누르고 있으면 특수무기 자동 발사 (이동은 그대로 이어짐)
+    if (e && e.keyCode == 32 && status == 2){ if (!e.repeat && !gdSpaceHeld){ gdSpaceHeld = true; lastAutoFire = -999; } if (e.preventDefault) e.preventDefault(); return; }
     //같은 방향키를 빠르게 두 번 누르면 회피
     if (e && !e.repeat) gdDirTap(e.keyCode);
  
@@ -12888,6 +12892,7 @@ function onkeyDown(e, as_strKeyEventValue){
 
 ////////////////// 키 업 이벤트 처리(데스크 탑 이용시)
 function onkeyUp(e){
+    if (e.keyCode == 32) gdSpaceHeld = false;
     //alert(e.keyCode + ","  + wayBefore2);
     //와프키를 누루고 있을때 연속으로 계속 적용되지 않도록 초기화
     if (e.keyCode == 16){  
