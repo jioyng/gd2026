@@ -104,23 +104,126 @@
   }
 
   // ---------- 상대 기체 (아군) ----------
-  var ally = null, allyImg = new Image();
+  var ally = null, lastDashAt = -99, slashQ = [];
+  //내가 벤 것을 상대에게 알림 (상대 화면에 같은 베기 효과)
+  var baseSlash = gdSlash;
+  gdSlash = function () { var before = lastSlash, r = baseSlash.apply(this, arguments); if (lastSlash !== before) { var sl = slashes[slashes.length - 1]; if (sl && !sl.wave) slashQ.push([sl.dir, Math.round(sl.R), sl.cross ? 1 : 0]); } return r; };
   function allyMecha() { return GDNet.other == 2 ? 2 : 1; }
   function meState() {
     return { t: 'p', x: Math.round(playerX), y: Math.round(playerY), w: Math.round(playerWidth), h: Math.round(playerHeight), l: player_life, m: ini_player_life, c: player_cnt,
-             sl: (gameTime - lastSlash) < 10 ? 1 : 0, ds: dash ? 1 : 0, dead: (status != 2 || ghost || playerImage == explosionImage01 || playerImage == noneImage) ? 1 : 0, o: (ghost || (status == 4 && parseInt(player_cnt) <= 0)) ? 1 : 0 };
+             sl: (gameTime - lastSlash) < 10 ? 1 : 0, ds: (dash && (lastDashAt = gameTime), gameTime - lastDashAt < 12) ? 1 : 0, dead: (status != 2 || ghost || playerImage == explosionImage01 || playerImage == noneImage) ? 1 : 0, o: (ghost || (status == 4 && parseInt(player_cnt) <= 0)) ? 1 : 0, sh: myShots(), pi: myPose(), ln: Math.round(playerLean * 100) / 100, sk: skill, wb: wayBefore, mv: (pmovex || pmovey) ? 1 : 0, iv: (gameTime < playerInvulUntil && playerInvulUntil - gameTime < 1000) ? 1 : 0, sq: slashQ.splice(0) };
+  }
+  //내 총알·무기 위치 (상대 화면에 보이게만, 피해는 각자 판정한 것을 호스트가 반영)
+  function R(v) { return Math.round(v); }
+  function myShots() {
+    var o = {}, a;
+    try {
+      if (gunShots.length) o.g = gunShots.slice(-30).map(function (s) { return [R(s.x), R(s.y), Math.round(s.vx * 10) / 10, Math.round(s.vy * 10) / 10]; });
+      if (railShots.length) o.r = railShots.map(function (s) { return [R(s.x), R(s.y), R(s.sx), R(s.sy)]; });
+      a = droneBeams.filter(function (s) { return s.t >= 0; }); if (a.length) o.d = a.map(function (s) { return [R(s.x1), R(s.y1)]; });
+      if (bombs.length) o.b = bombs.map(function (s) { return [R(s.x), R(s.y)]; });
+      if (blasts.length) o.x = blasts.map(function (s) { return [R(s.x), R(s.y), R(s.R), s.t]; });
+      a = ionShots.filter(function (s) { return s.t > 18 && s.tx != null; }); if (a.length) o.i = a.map(function (s) { return [R(s.tx), R(s.ty)]; });
+      if (pMissiles.length) o.m = pMissiles.map(function (s) { return [R(s.x), R(s.y)]; });
+    } catch (e) {}
+    return o;
+  }
+  function drawAllyShots() {
+    var s = ally && ally.sh; if (!s || ally.dead) return;
+    var c = Context, k = Math.min(4, (performance.now() - (ally.at || 0)) / 16.7);   //받은 뒤 지난 프레임 수만큼 앞으로
+    var w = ally.w || playerWidth, h = ally.h || playerHeight, ox = (ally.dx || 0) + w / 2, oy = (ally.dy || 0) + h * 0.3;
+    function spr(rgb, x, y, r) { c.drawImage(bulletSprite(rgb), x - r, y - r, r * 2, r * 2); }
+    c.save(); c.globalCompositeOperation = 'lighter';
+    (s.g || []).forEach(function (p) { var x = p[0] + p[2] * k, y = p[1] + p[3] * k; spr('255,220,120', x, y, 7); c.strokeStyle = 'rgba(255,220,140,.7)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x - p[2] * 2, y - p[3] * 2); c.stroke(); });
+    (s.r || []).forEach(function (p) { c.strokeStyle = 'rgba(150,220,255,.8)'; c.lineWidth = 4; c.beginPath(); c.moveTo(p[2], p[3]); c.lineTo(p[0], p[1]); c.stroke(); spr('150,220,255', p[0], p[1], 12); });
+    (s.d || []).forEach(function (p) { c.strokeStyle = 'rgba(120,255,150,.75)'; c.lineWidth = 4; c.beginPath(); c.moveTo(ox, oy); c.lineTo(p[0], p[1]); c.stroke(); spr('120,255,150', p[0], p[1], 14); });
+    (s.b || []).forEach(function (p) { spr('255,150,60', p[0], p[1], 14); });
+    (s.x || []).forEach(function (p) { var r = p[2] * Math.min(1, (p[3] + 2) / 10); c.globalAlpha = Math.max(0, 1 - p[3] / 30); spr('255,140,50', p[0], p[1], r); c.globalAlpha = 1; });
+    (s.i || []).forEach(function (p) { c.strokeStyle = 'rgba(170,150,255,.55)'; c.lineWidth = 22; c.beginPath(); c.moveTo(ox, oy); c.lineTo(p[0], p[1]); c.stroke(); c.strokeStyle = 'rgba(240,235,255,.9)'; c.lineWidth = 7; c.stroke(); });
+    (s.m || []).forEach(function (p) { spr('255,200,120', p[0], p[1], 9); });
+    c.restore();
+  }
+  //상대 기체 그림 묶음 (자세별 그림). 같은 기체면 내 그림을 그대로 씀
+  var POSES = { player: '', player_90: '_90', player_135: '_135', player_180: '_180', player_270: '_270', player_360: '_360', player_45: '_45', player_shield: '_shield' };
+  var allySet = null;
+  function allyImages() {
+    if (allySet) return allySet;
+    allySet = {};
+    var same = allyMecha() == (mNum == 2 ? 2 : 1);
+    for (var n in POSES) { if (same) allySet[n] = window[n]; else { var im = new Image(); im.src = './img/v2/p' + allyMecha() + POSES[n] + '.png'; allySet[n] = im; } }
+    return allySet;
+  }
+  function myPose() { for (var n in POSES) if (window[n] === playerImage) return n; return 'player'; }
+  //상대 기체를 내 기체 그리는 함수로 그림: 잠깐 내 값들을 상대 값으로 바꿔 그리고 되돌림
+  var SWAP = ['playerX', 'playerY', 'playerWidth', 'playerHeight', 'playerImage', 'playerLean', 'FEM', 'skill', 'player_life', 'ini_player_life', 'wayBefore', 'pmovex', 'pmovey', 'joy'].concat(Object.keys(POSES));
+  function withAlly(vals, fn) {
+    var keepV = {}; SWAP.forEach(function (k) { keepV[k] = window[k]; });
+    try { for (var k in vals) window[k] = vals[k]; fn(); } catch (e) {} finally { SWAP.forEach(function (k) { window[k] = keepV[k]; }); }
+  }
+  var allySlashes = [];
+  function drawAllySlashes(cx, cy, fem) {
+    var c = Context;
+    var col = fem ? { out: '255,30,90', mid: '255,90,150', tip: '255,190,215', cross: '255,220,230' } : { out: '150,90,255', mid: '120,225,255', tip: '190,240,255', cross: '220,240,255' };
+    for (var s = allySlashes.length - 1; s >= 0; s--) {
+      var sl = allySlashes[s]; sl.t++; var p = sl.t / 16; if (p >= 1) { allySlashes.splice(s, 1); continue; }
+      c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+      var start = sl.dir > 0 ? -2.4 : Math.PI + 2.4, sweep = sl.dir > 0 ? 3.2 : -3.2;
+      var head = start + sweep * (1 - Math.pow(1 - Math.min(1, p * 1.7), 3));
+      var bx0 = cx + Math.cos(head) * sl.R * 0.2, by0 = cy + Math.sin(head) * sl.R * 0.2, bx1 = cx + Math.cos(head) * sl.R * 1.08, by1 = cy + Math.sin(head) * sl.R * 1.08;
+      [[16, 'rgba(' + col.out + ',' + (0.45 * (1 - p)) + ')'], [7, 'rgba(' + col.mid + ',' + (0.95 * (1 - p)) + ')'], [2.5, 'rgba(255,255,255,' + (1 - p) + ')']].forEach(function (st) { c.strokeStyle = st[1]; c.lineWidth = st[0]; c.beginPath(); c.moveTo(bx0, by0); c.lineTo(bx1, by1); c.stroke(); });
+      if (p < 0.6) { var tg = 50 * (1 - p); c.drawImage(bulletSprite(col.tip), bx1 - tg / 2, by1 - tg / 2, tg, tg); }
+      for (var gi = 0; gi < 4; gi++) {
+        var gh = head - sweep * 0.12 * gi, fade = (1 - p) * (1 - gi * 0.22);
+        [[46, 'rgba(' + col.out + ',' + (0.35 * fade) + ')'], [22, 'rgba(' + col.mid + ',' + (0.85 * fade) + ')'], [7, 'rgba(255,255,255,' + fade + ')']].forEach(function (st) {
+          c.strokeStyle = st[1]; c.lineWidth = st[0] * (1 - gi * 0.15); c.beginPath();
+          if (sl.dir > 0) c.arc(cx, cy, sl.R, Math.max(start, gh - 1.1), gh); else c.arc(cx, cy, sl.R, gh, Math.min(start, gh + 1.1));
+          c.stroke();
+        });
+      }
+      if (sl.cross && p > 0.3) { var cp = (p - 0.3) / 0.7; c.strokeStyle = 'rgba(' + col.cross + ',' + (0.9 * (1 - cp)) + ')'; c.lineWidth = 12 * (1 - cp) + 2; c.beginPath(); c.arc(cx, cy, sl.R * 0.85, sl.dir > 0 ? 1.4 - cp * 2.4 : Math.PI - 1.4 + cp * 2.4 - 0.9, sl.dir > 0 ? 1.4 - cp * 2.4 + 0.9 : Math.PI - 1.4 + cp * 2.4); c.stroke(); }
+      c.restore();
+    }
   }
   function drawAlly() {
     if (!ally || !GDNet.connected) return;
-    if (!allyImg.src) allyImg.src = './img/v2/p' + allyMecha() + '.png';
-    var a = ally; a.dx = a.dx == null ? a.x : a.dx + (a.x - a.dx) * 0.35; a.dy = a.dy == null ? a.y : a.dy + (a.y - a.dy) * 0.35;   //부드럽게 따라감
-    var c = Context, x = a.dx, y = a.dy, w = a.w || playerWidth, h = a.h || playerHeight;
+    var a = ally, f = a.ds ? 0.6 : 0.35;   //회피(대시) 중에는 더 빠르게 따라감
+    var pvx = a.dx == null ? 0 : a.dx;
+    a.dx = a.dx == null ? a.x : a.dx + (a.x - a.dx) * f; a.dy = a.dy == null ? a.y : a.dy + (a.y - a.dy) * f;   //부드럽게 따라감
+    var c = Context, x = a.dx, y = a.dy, w = a.w || playerWidth, h = a.h || playerHeight, fem = allyMecha() == 2, glow = fem ? '255,110,190' : '120,210,255';
+    var set = allyImages(), img = set[a.pi] || set.player;
+    a.lean = (a.lean || 0) + ((a.ln || 0) - (a.lean || 0)) * 0.3;
+    //움직임 잔상 + 회피 잔상
+    var tr = a.trail || (a.trail = []);
+    if (!a.dead && (a.ds || (Math.abs(x - pvx) > 4 && gameTime % 2 == 0))) tr.push({ img: img, x: x, y: y, r: a.lean, a: a.ds ? 0.5 : 0.3 });
+    if (tr.length > 12) tr.shift();
+    for (var ti = tr.length - 1; ti >= 0; ti--) {
+      var g = tr[ti]; g.a -= 0.045; if (g.a <= 0) { tr.splice(ti, 1); continue; }
+      var gx = g.x + w / 2, gy = g.y + h * 0.55;
+      c.save(); c.globalAlpha = g.a; c.translate(gx, gy); c.rotate(g.r); c.translate(-gx, -gy); drawGlowImage(g.img, glow, 16, g.x, g.y, w, h); c.restore();
+    }
+    if (a.dead) {
+      c.save(); c.globalAlpha = 0.3; try { c.drawImage(img, x, y, w, h); } catch (e) {} c.restore();
+    } else {
+      var vals = { playerX: x, playerY: y, playerWidth: w, playerHeight: h, playerImage: img, playerLean: a.lean, FEM: fem, skill: a.sk || 0, player_life: a.l, ini_player_life: a.m,
+                   wayBefore: a.wb || null, pmovex: a.mv ? 1 : 0, pmovey: 0, joy: { dir: null } };
+      for (var n in POSES) vals[n] = set[n];
+      withAlly(vals, function () {
+        var lcx = x + w / 2, lcy = y + h * 0.55;
+        c.save(); c.translate(lcx, lcy); c.rotate(a.lean); c.translate(-lcx, -lcy);
+        c.save(); if (a.iv && Math.floor(gameTime / 4) % 2 == 0) c.globalAlpha = 0.3;
+        drawFemDetails(x, y, w, h, false);
+        drawGlowImage(img, glow, 16, x, y, w, h);
+        c.restore();
+        drawThrusters(x, y, w, h);
+        drawFemDetails(x, y, w, h, true);
+        drawWeaponGear(x, y, w, h);
+        drawDamageFx(x, y, w, h);
+        c.restore();
+      });
+    }
+    drawAllySlashes(x + w / 2, y + h / 2, fem);
     c.save();
-    c.globalAlpha = a.dead ? 0.35 : 0.92;
-    try { if (allyImg.complete && allyImg.naturalWidth) c.drawImage(allyImg, x, y, w, h); } catch (e) {}
-    if (a.sl) { c.globalAlpha = 0.8; c.strokeStyle = allyMecha() == 2 ? 'rgba(255,120,190,.9)' : 'rgba(140,210,255,.9)'; c.lineWidth = 6; c.beginPath(); c.arc(x + w / 2, y + h * 0.4, w * 0.75, -2.6, -0.5); c.stroke(); }
-    c.globalAlpha = 1;
-    var tag = HOST ? 'P2' : 'P1', col = allyMecha() == 2 ? '#ff8ac0' : '#8fd8ff';
+    var tag = HOST ? 'P2' : 'P1', col = fem ? '#ff8ac0' : '#8fd8ff';
     c.font = 'bold 20px Arial'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.8)'; c.fillStyle = col;
     c.strokeText(tag, x + w / 2, y - 22); c.fillText(tag, x + w / 2, y - 22);
     var bw = w * 0.8, bx = x + w / 2 - bw / 2, by = y - 14, k = Math.max(0, Math.min(1, (a.l || 0) / (a.m || 1)));
@@ -173,7 +276,7 @@
   } else {
     GDNet.on('s', function (m) { try { applySnap(m.j); } catch (e) { console.error('snap', e); } });
   }
-  GDNet.on('p', function (m) { if (!ally) ally = {}; for (var k in m) ally[k] = m[k]; });
+  GDNet.on('p', function (m) { if (!ally) ally = {}; ally.sh = null; for (var k in m) ally[k] = m[k]; ally.at = performance.now(); (m.sq || []).forEach(function (q) { allySlashes.push({ dir: q[0], R: q[1], cross: q[2], t: 0 }); }); });
   GDNet.on('lost', function () { ally = null; });
 
   // ---------- 목숨을 다 잃었을 때: 상대가 살아 있으면 관전 -> 다음 스테이지에서 부활 ----------
@@ -224,7 +327,7 @@
 
   // ---------- 매 프레임: 아군 그리기 (HUD 바로 전에) ----------
   var baseStatus = game_status;
-  game_status = function () { try { ghostTick(); drawAlly(); drawAllyHud(); } catch (e) {} return baseStatus.apply(this, arguments); };
+  game_status = function () { try { ghostTick(); drawAllyShots(); drawAlly(); drawAllyHud(); } catch (e) {} return baseStatus.apply(this, arguments); };
 
   // ---------- 주기적으로 보내기 ----------
   setInterval(function () { if (GDNet.connected) GDNet.send(meState()); }, ME_MS);   //게임 오버 상태(o)도 알려야 하므로 항상 보냄
