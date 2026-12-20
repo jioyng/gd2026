@@ -1045,7 +1045,12 @@
                 c.fillStyle=KC.DK;c.fillRect(-sl*.62,-ww*.62,sl*1.24,ww*1.24);var g=c.createLinearGradient(0,-ww*.5,0,ww*.5);g.addColorStop(0,KC.HI);g.addColorStop(.45,KC.MID);g.addColorStop(1,KC.DK);c.fillStyle=g;c.fillRect(-sl*.5,-ww*.5,sl,ww);   //금속 마디
                 if(k%2===0&&ww>5){c.fillStyle=KC.MID;c.beginPath();c.moveTo(-sl*.2,-ww*.5);c.lineTo(sl*.1,-ww*.95);c.lineTo(sl*.25,-ww*.5);c.closePath();c.fill();}   //등 가시
                 c.fillStyle='rgba(255,50,50,'+(ex>0?.9:(.35+.35*Math.sin(b.t*.1-k*.4)))+')';c.fillRect(-sl*.08,-ww*.12,sl*.16,ww*.24);c.restore();}   //마디를 타고 흐르는 붉은 빛
-            var e1=pts[n-1],ta=e1[2],hk=S*(ex>0?.1:.07);c.fillStyle='#c8c0d8';c.beginPath();c.moveTo(e1[0],e1[1]);c.lineTo(e1[0]+Math.cos(ta+cu*1.1)*hk,e1[1]+Math.sin(ta+cu*1.1)*hk);c.lineTo(e1[0]+Math.cos(ta)*hk*.45,e1[1]+Math.sin(ta)*hk*.45);c.closePath();c.fill();c.strokeStyle=KC.DK;c.lineWidth=1.5;c.stroke();});   //칼날 갈고리
+            var e1=pts[n-1],ta=e1[2],hk=S*(ex>0?.1:.07);c.fillStyle='#c8c0d8';c.beginPath();c.moveTo(e1[0],e1[1]);c.lineTo(e1[0]+Math.cos(ta+cu*1.1)*hk,e1[1]+Math.sin(ta+cu*1.1)*hk);c.lineTo(e1[0]+Math.cos(ta)*hk*.45,e1[1]+Math.sin(ta)*hk*.45);c.closePath();c.fill();c.strokeStyle=KC.DK;c.lineWidth=1.5;c.stroke();   //칼날 갈고리
+            if(L){var gp=.75+.25*Math.sin(b.t*.5),tr=S*(ex>0?.2:.15);c.save();c.globalCompositeOperation='lighter';   //(공격 중) 촉수 끝이 초록빛으로 번쩍 - 잘 보여서 피하기 쉽게
+                for(k=Math.max(0,n-9);k<n;k++){var f=(k-(n-9))/9,pq=pts[k],rq=S*(.035+.06*f);var gq=c.createRadialGradient(pq[0],pq[1],0,pq[0],pq[1],rq);gq.addColorStop(0,'rgba(120,255,120,'+(.55*f*gp)+')');gq.addColorStop(1,'rgba(40,255,90,0)');c.fillStyle=gq;c.beginPath();c.arc(pq[0],pq[1],rq,0,6.2832);c.fill();}
+                var gt=c.createRadialGradient(e1[0],e1[1],0,e1[0],e1[1],tr);gt.addColorStop(0,'rgba(230,255,220,'+gp+')');gt.addColorStop(.25,'rgba(110,255,110,'+(.85*gp)+')');gt.addColorStop(1,'rgba(30,255,80,0)');c.fillStyle=gt;c.beginPath();c.arc(e1[0],e1[1],tr,0,6.2832);c.fill();
+                c.strokeStyle='rgba(150,255,140,'+(.6*gp)+')';c.lineWidth=2;c.beginPath();c.arc(e1[0],e1[1],tr*.55,0,6.2832);c.stroke();c.restore();}
+            });
         c.restore();}
     //---- 촉수 던지기 (철퇴처럼): 예고 표식 -> 순식간에 뻗어 내리꽂음 -> 충격파 -> 거둬들임
     var L_CH=30,L_ST=7,L_HD=22,L_RT=20;
@@ -1081,7 +1086,7 @@
     function bossStart(){
         var e=foeMakeEnemy(35);if(!e)return;K.clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
         var v=V(),gx=v?v.gx/W():.5,gy=v?v.gy/H():.3;
-        boss={e:e,t:0,life:20000,maxLife:20000,u:gx,v:gy,u0:gx,v0:gy,sz:.05,tu:.5,tv:.42,wing:0,mode:'emerge',mt:0,atk:null,at:0,hit:0,dying:0,rage:false,eye:null,en:0,sw:null,swn:0,nAtk:0,guardT:0};
+        boss={e:e,t:0,life:16000,maxLife:16000,u:gx,v:gy,u0:gx,v0:gy,sz:.05,tu:.5,tv:.42,wing:0,mode:'emerge',mt:0,atk:null,at:0,hit:0,dying:0,rage:false,eye:null,en:0,sw:null,swn:0,nAtk:0,guardT:0};
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=boss.life;
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!!  ABYSS KRAKEN',t:0,col:'#9fd8ff'});
         gdCaption(FEM?'거대한 크라켄이야…! 갑각 팔로 몸을 감쌀 땐 공격이 안 통해! 팔을 펼 때를 노려! 칼은 막으면 돼!':'최종 보스, 거대 크라켄이다. 갑각 팔로 몸을 감싼 동안은 공격이 통하지 않는다. 팔을 펼칠 때 노려라. 빔 사벨은 검으로 막아라.');
@@ -1175,19 +1180,26 @@
     }
     //양손: 거대한 칼날 집게발 (예전 전자 쌍도끼 자리)
     function drawAxe(c,hx,hy,ang,S,t,hot,al){   //(도끼 대신) 거대한 칼날 집게발: 장갑 팔 + 톱니 날이 선 두 개의 낫 모양 집게 (공격 땐 크게 벌리고 날이 달아오름)
-        var bw=S*.13,L=S*.27,BL=S*.36,op=hot?.62+.08*Math.sin(t*.5):.2+.06*Math.sin(t*.07),ex=hx+Math.cos(ang)*(L+BL*.9),ey=hy+Math.sin(ang)*(L+BL*.9);
+        var bw=S*.13,L=S*.27,BL=S*.62,op=hot?.62+.08*Math.sin(t*.5):.2+.06*Math.sin(t*.07),ex=hx+Math.cos(ang)*(L+BL*.9),ey=hy+Math.sin(ang)*(L+BL*.9);
         c.save();c.globalAlpha=al;c.translate(hx,hy);c.rotate(ang);c.lineJoin='round';
         var ag=c.createLinearGradient(0,-bw*.4,0,bw*.4);ag.addColorStop(0,'#3a3440');ag.addColorStop(.5,'#1c1922');ag.addColorStop(1,'#0a090d');c.fillStyle=ag;   //장갑 팔 (점점 굵어짐)
         c.beginPath();c.moveTo(0,-bw*.22);c.lineTo(L,-bw*.42);c.lineTo(L,bw*.42);c.lineTo(0,bw*.22);c.closePath();c.fill();c.strokeStyle='#050407';c.lineWidth=Math.max(1,S*.006);c.stroke();
         for(var k=1;k<3;k++){var jx=L*k/3;c.fillStyle='#0c0b10';c.fillRect(jx-bw*.05,-bw*.36,bw*.1,bw*.72);c.fillStyle=KC.RED;c.beginPath();c.arc(jx,0,bw*.06,0,6.2832);c.fill();}   //마디 + 붉은 관절등
         c.translate(L,0);c.fillStyle='#24202a';c.beginPath();c.arc(0,0,bw*.5,0,6.2832);c.fill();c.strokeStyle='#08070a';c.stroke();   //집게 관절 덩어리
-        [-1,1].forEach(function(sg){c.save();c.rotate(sg*op);   //위·아래 두 칼날
-            var bg=c.createLinearGradient(0,sg*bw*.6,0,-sg*bw*.1);bg.addColorStop(0,'#141118');bg.addColorStop(.6,'#3c3644');bg.addColorStop(1,'#6a6274');c.fillStyle=bg;
-            c.beginPath();c.moveTo(0,sg*bw*.42);c.quadraticCurveTo(BL*.5,sg*bw*.95,BL,-sg*bw*.12);   //바깥 등 (굽은 낫)
-            var n=7;for(var i=n;i>=0;i--){var f=i/n,px=BL*f*.97,py=-sg*bw*.1*f+sg*bw*.05;c.lineTo(px,py);if(i>0)c.lineTo(px-BL/n*.5,py+sg*bw*.14);}   //안쪽 톱니 날
-            c.closePath();c.fill();c.strokeStyle='#060508';c.lineWidth=Math.max(1,S*.006);c.stroke();
-            c.strokeStyle='rgba(200,195,215,.55)';c.lineWidth=Math.max(1,S*.004);c.beginPath();c.moveTo(BL*.1,sg*bw*.5);c.quadraticCurveTo(BL*.5,sg*bw*.82,BL*.96,-sg*bw*.08);c.stroke();   //등날 반사
-            c.globalCompositeOperation='lighter';var ga=(hot?.9:.4)+.1*Math.sin(t*.9);c.strokeStyle=hot?'rgba(255,90,70,'+ga+')':'rgba(120,220,255,'+ga+')';c.lineWidth=Math.max(1.5,S*(hot?.016:.009));c.beginPath();c.moveTo(BL*.08,sg*bw*.05);c.lineTo(BL,-sg*bw*.12);c.stroke();   //달아오른 날
+        [-1,1].forEach(function(sg){c.save();c.rotate(sg*op);c.scale(1,.62);   //위·아래 두 칼날(가늘게): 길게 휘어 끝이 안쪽으로 갈고리처럼 꺾인 낫 + 등의 가시 + 안쪽 갈고리 톱니
+            var IN=[],n=8;for(var i=0;i<=n;i++){var f=i/n,px=BL*(.9-.82*f),py=sg*bw*(.1+.22*f*f)-sg*bw*.18*Math.sin(f*3.14)*(1-f);IN.push([px,py]);}
+            var bg=c.createLinearGradient(0,sg*bw*1.5,BL*.6,-sg*bw*.2);bg.addColorStop(0,'#0e0c12');bg.addColorStop(.45,'#332d3b');bg.addColorStop(.8,'#5e5668');bg.addColorStop(1,'#8a8296');c.fillStyle=bg;
+            c.beginPath();c.moveTo(0,sg*bw*.5);c.quadraticCurveTo(BL*.14,sg*bw*1.2,BL*.36,sg*bw*1.34);
+            c.lineTo(BL*.2,sg*bw*1.95);c.lineTo(BL*.47,sg*bw*1.32);   //등의 큰 가시
+            c.quadraticCurveTo(BL*.6,sg*bw*1.3,BL*.68,sg*bw*1.18);c.lineTo(BL*.62,sg*bw*1.62);c.lineTo(BL*.76,sg*bw*1.06);   //작은 가시
+            c.bezierCurveTo(BL*.95,sg*bw*.75,BL*1.1,sg*bw*.05,BL*1.04,-sg*bw*.62);   //길게 휘어 안쪽으로 꺾이는 끝
+            c.quadraticCurveTo(BL*.99,-sg*bw*.1,IN[0][0],IN[0][1]);
+            for(var i=0;i<n;i++){var a1=IN[i],a2=IN[i+1],tl=(1-i/n)*.75+.35;c.quadraticCurveTo(a1[0]-BL*.02,a1[1]-sg*bw*.05,a1[0]+(a2[0]-a1[0])*.35+BL*.04*tl,a1[1]-sg*bw*.34*tl);c.lineTo(a2[0],a2[1]);}   //앞쪽으로 휜 갈고리 톱니 (끝쪽일수록 큼)
+            c.lineTo(0,sg*bw*.12);c.closePath();c.fill();c.strokeStyle='#050407';c.lineWidth=Math.max(1,S*.006);c.stroke();
+            c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=Math.max(1,S*.007);c.beginPath();c.moveTo(BL*.08,sg*bw*.55);c.bezierCurveTo(BL*.4,sg*bw*.95,BL*.8,sg*bw*.6,BL*.98,-sg*bw*.35);c.stroke();   //날 가운데 홈
+            c.strokeStyle='rgba(210,205,225,.6)';c.lineWidth=Math.max(1,S*.004);c.beginPath();c.moveTo(BL*.1,sg*bw*.9);c.quadraticCurveTo(BL*.4,sg*bw*1.28,BL*.72,sg*bw*1.1);c.bezierCurveTo(BL*.92,sg*bw*.75,BL*1.06,sg*bw*.1,BL*1.03,-sg*bw*.55);c.stroke();   //등날 반사
+            c.globalCompositeOperation='lighter';var ga=(hot?.9:.4)+.1*Math.sin(t*.9);c.strokeStyle=hot?'rgba(255,90,70,'+ga+')':'rgba(120,220,255,'+ga+')';c.lineWidth=Math.max(1.5,S*(hot?.014:.008));c.beginPath();c.moveTo(BL*1.04,-sg*bw*.62);c.quadraticCurveTo(BL*.99,-sg*bw*.1,IN[0][0],IN[0][1]);IN.forEach(function(q){c.lineTo(q[0],q[1]);});c.stroke();   //달아오른 안쪽 날
+            var tg=c.createRadialGradient(BL*1.04,-sg*bw*.62,0,BL*1.04,-sg*bw*.62,bw*.5);tg.addColorStop(0,hot?'rgba(255,220,200,.9)':'rgba(220,245,255,.7)');tg.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=tg;c.fillRect(BL*1.04-bw*.5,-sg*bw*.62-bw*.5,bw,bw);   //칼끝 번뜩임
             c.restore();});
         if(hot){c.globalCompositeOperation='lighter';var gg=c.createRadialGradient(BL*.5,0,0,BL*.5,0,BL*.8);gg.addColorStop(0,'rgba(255,90,60,.28)');gg.addColorStop(1,'rgba(255,40,30,0)');c.fillStyle=gg;c.fillRect(-BL*.3,-BL*.8,BL*1.6,BL*1.6);}
         c.restore();return{x:ex,y:ey};}
