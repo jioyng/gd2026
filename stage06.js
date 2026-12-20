@@ -141,9 +141,9 @@
     function mineField(){var n=3+Math.floor(Math.random()*3),bx=rnd(-.6,.6);for(var i=0;i<n;i++){var hid=Math.random()<.5,px=[-.17,0,.17][Math.floor(Math.random()*3)];   /*절반은 파이프 사이·바닥에 숨어 있음*/
         mk(31,{kind:'mine',t:0,wz:TR()+20+i*rnd(1.4,3),x:hid?px+rnd(-.08,.08):Math.max(-.92,Math.min(.92,bx+rnd(-.45,.45))),y:hid?rnd(.05,.16):rnd(.18,.72),hid:hid,life:2,ph:Math.random()*6});}}
     //뒤(화면 아래)나 양옆에서 갑자기 튀어나오는 상어: 바로 플레이어 주위를 돌다 물기/꼬리 공격
-    function sharkFlank(side){var w=W(),h=H(),pc=playerCenter(),sd=side||(Math.random()<.5?-1:1),fromRear=Math.random()<.8,x=fromRear?pc.x+rnd(-.25,.25)*w:(sd<0?-.15*w:1.15*w),y=fromRear?h*1.1:pc.y+rnd(-.2,.15)*h;
+    function sharkFlank(side){var w=W(),h=H(),pc=playerCenter(),sd=side||(Math.random()<.5?-1:1),fromRear=Math.random()<.4,x=fromRear?pc.x+rnd(-.25,.25)*w:(sd<0?-.15*w:1.15*w),y=fromRear?h*1.1:h*rnd(.68,.98);   //뒤(아래 가운데) 4할, 하단 양 좌·우 6할
         mk(32,{kind:'shark',t:0,ph:'circle',pt:0,u:x/w,v:y/h,sz:.065,a:fromRear?-Math.PI/2:(sd<0?0:Math.PI),oa:Math.atan2(y-pc.y,x-pc.x),life:12,sw:Math.random()*6,n:0});}
-    function sharkPack(){var n=1+(Math.random()<.6?1:0)+(Math.random()<.25?1:0);for(var i=0;i<n;i++)sharkFlank(i%2?1:-1);popText.push({x:W()/2,y:H()*.26,text:'SHARK DRONES BEHIND!',t:0,col:'#ff7a5a'});try{sonar(.08);}catch(e){}}
+    function sharkPack(){var n=1+(Math.random()<.6?1:0)+(Math.random()<.35?1:0),pk=n>=2&&Math.random()<.5?{go:gameTime+100+Math.floor(Math.random()*40)}:null;for(var i=0;i<n;i++)sharkFlank(i%2?1:-1);if(pk)enemy_array.forEach(function(q){if(q&&q.enemy_type==32&&q.gdNat&&q.gdNat.kind==='shark'&&q.gdNat.t===0)q.gdNat.pk=pk;});/*가끔 2~3마리가 둘러싼 뒤 한꺼번에 덤벼듦*/popText.push({x:W()/2,y:H()*.26,text:'SHARK DRONES BEHIND!',t:0,col:'#ff7a5a'});try{sonar(.08);}catch(e){}}
     function sharkStart(){mk(32,{kind:'shark',t:0,ph:'come',wz:TR()+24,x:rnd(-.7,.7),y:rnd(.35,.75),life:12,sw:Math.random()*6,n:0});popText.push({x:W()/2,y:H()*.26,text:'SHARK DRONE!',t:0,col:'#ff7a5a'});try{sonar(.08);}catch(e){}}
     function fishSchool(){var n=3+Math.floor(Math.random()*3),bx=rnd(-.6,.6),by=rnd(.3,.75),z0=TR()+21;for(var i=0;i<n;i++)mk(33,{kind:'fish',t:0,wz:z0+i*.9,x:bx+rnd(-.25,.25),y:by+rnd(-.12,.12),life:2,ph:Math.random()*6,dir:bx<0?1:-1});}
     //죽을 때: 바로 지우지 않고 몇 프레임 동안 폭발을 그림 (게스트 화면에도 같은 폭발이 보이게 상태로 남김)
@@ -280,10 +280,11 @@
             if(z<2.6){d.ph='circle';d.pt=0;d.u=p.x/w;d.v=p.y/h;d.sz=s/h;d.a=Math.cos(d.t*.03+d.sw)>0?0:Math.PI;d.oa=Math.atan2(p.y-pc.y,p.x-pc.x);}
             else{c.save();c.globalAlpha=fA(z);drawShark(c,p.x,p.y,s,Math.cos(d.t*.03+d.sw)>0?.15:Math.PI-.15,d.t,0);c.restore();setR(e,p.x-s,p.y-s*.45,s*2,s*.9,d.life);return;}
         }
-        var x=d.u*w,y=d.v*h,S=d.sz*h;e.__lastP={x:x,y:y};
+        if(d.kv==null)d.kv=d.v;var kf=function(v){return .35+.85*Math.max(.05,Math.min(1.15,v));};   //원근감: 화면 위(앞쪽 멀리)로 갈수록 작게, 아래(가까이)로 올수록 크게
+        var x=d.u*w,y=d.v*h,S=d.sz*h*kf(d.v)/kf(d.kv);e.__lastP={x:x,y:y};
         if(d.boom){boomTick(e,d,{x:x,y:y},S);return;}
         d.pt++;var tx,ty,spd,mouth=0;
-        if(d.ph==='circle'){d.oa+=.035;var R=h*.26;tx=pc.x+Math.cos(d.oa)*R;ty=pc.y+Math.sin(d.oa)*R*.7;spd=.07;if(d.pt>70+(d.n%2)*30){d.ph=Math.random()<.6?'bite':'tail';d.pt=0;d.n++;d.lx=pc.x/w;d.ly=pc.y/h;}}
+        if(d.ph==='circle'){d.oa+=.035;var R=h*.26;tx=pc.x+Math.cos(d.oa)*R;ty=pc.y+Math.sin(d.oa)*R*.7;spd=.07;if(d.pk?gameTime>=d.pk.go:d.pt>70+(d.n%2)*30){if(d.pk&&once(d.pk,'say')){popText.push({x:w/2,y:h*.3,text:'PACK ATTACK!!',t:0,col:'#ff5a4a'});try{sonar(.1);}catch(err){}}d.ph=d.pk?'bite':Math.random()<.6?'bite':'tail';d.pk=null;d.pt=0;d.n++;d.lx=pc.x/w;d.ly=pc.y/h;}}
         else if(d.ph==='bite'){mouth=1;if(d.pt<14){tx=x;ty=y;spd=0;d.a=angTo(x,y,pc.x,pc.y);mouth=d.pt/14;}else{tx=d.lx*w+(pc.x-d.lx*w)*.5;ty=d.ly*h+(pc.y-d.ly*h)*.5;spd=.16;}
             if(d.pt>=14&&touching(x+Math.cos(d.a)*S*.8,y+Math.sin(d.a)*S*.8,S*.4)){
                 if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<16&&lhit(d,'par'+d.n)){popText.push({x:x,y:y-50,text:'PARRY!',t:0,col:'#9fe8ff'});burst(x,y,'200,240,255',24);damageEnemy(e,6);d.ph='flee';d.pt=0;}
@@ -367,6 +368,11 @@
     function minorDamage6(e,dmg){
         var d=e.gdNat;if(!d||d.boom)return;
         if(d.kind==='mine'){dieMinor(e,d,90);return;}
+        if(d.kind==='shark'&&typeof lastSlash!=='undefined'&&gameTime===lastSlash){   //다가온 로봇 상어는 검으로 베면 한 번에 두 동강 + 체력 1 회복
+            var r2=e.gdRect,sx=r2?r2.x+r2.w/2:W()/2,sy=r2?r2.y+r2.h/2:H()/2;d.life=0;e.enemy_life=0;burst(sx,sy,'160,230,255',22);burst(sx,sy,'255,200,140',14);K.ring(sx,sy,70,5,'170,235,255',12);bub(sx,sy,14,30);
+            popText.push({x:sx,y:sy-40,text:'SLASH!',t:0,col:'#9fe8ff'});
+            if(player_life<ini_player_life){player_life++;var pc2=playerCenter();popText.push({x:pc2.x,y:pc2.y-70,text:'체력 +1',t:0,col:'#ff6b7d'});burst(pc2.x,pc2.y,'255,90,110',16);}
+            dieMinor(e,d,320);return;}
         d.life-=dmg;e.enemy_life=d.life;var r=e.gdRect;if(r)burst(r.x+r.w/2,r.y+r.h/2,'255,190,120',5);
         if(d.life<=0)dieMinor(e,d,d.kind==='bot'?150:d.kind==='pod'?300:d.kind==='sub'?260:d.kind==='shark'?320:110);
     }
@@ -750,6 +756,18 @@
         c.filter='none';c.globalCompositeOperation='lighter';var hb=Math.pow(.5+.5*Math.sin(b.t*(b.rage?.16:.09)),2);
         ST.forEach(function(q,i){if(i%2)return;var y0=q.pf.y,y1=q.pn.y+.8,wd=(q.pf.s+q.pn.s)/2*UW,cx=(q.pf.x+q.pn.x)/2;if(y1<-20||y0>h+20)return;c.globalAlpha=fa*(.2+.5*hb);var q2=ST[i+1]||q;c.drawImage(MS.topG,0,q.u0*TOPV.h,TOPV.w,(q2.u1-q.u0)*TOPV.h+.5,cx-wd/2,y0,wd,q2.pn.y-y0+.8);});
         c.restore();
+        //좌우 지느러미(날개): 정면 모습의 양 끝 날개와 같게 - 중앙 주날개 한 쌍 + 꼬리 안정날개 한 쌍 (갑판보다 조금 아래, 뒤로 젖혀짐)
+        (function(){var dy=b.uy||0,FY=YT-.03+dy;[[.76,.46,.60,.50,3.1,1],[.17,.02,.07,.0,2.0,.8]].forEach(function(F){[-1,1].forEach(function(sd){
+            var zr0=b.zb+(1-F[0])*UL,zr1=b.zb+(1-F[1])*UL,zt0=b.zb+(1-F[2])*UL,zt1=b.zb+(1-F[3])*UL;if(zr0<.4)return;
+            var rw=UW*.42*hullW(F[0]),rw2=UW*.42*hullW(F[1]),A=at(zr0,b.x+sd*rw,FY),B=at(zt0,b.x+sd*F[4],FY-.02),C=at(zt1,b.x+sd*F[4]*.96,FY-.02),D=at(zr1,b.x+sd*rw2,FY);
+            if(A.y<-40&&D.y<-40)return;if(A.y>h+200&&D.y>h+200)return;
+            c.save();c.globalAlpha=fa;var g=c.createLinearGradient(A.x,A.y,B.x,B.y);g.addColorStop(0,'#4a4e50');g.addColorStop(.6,'#33373a');g.addColorStop(1,'#1e2224');c.fillStyle=g;
+            c.beginPath();c.moveTo(A.x,A.y);c.lineTo(B.x,B.y);c.lineTo(C.x,C.y);c.lineTo(D.x,D.y);c.closePath();c.fill();c.strokeStyle='#050607';c.lineWidth=Math.max(1,A.s*.02);c.stroke();
+            c.strokeStyle='rgba(170,180,185,.35)';c.lineWidth=Math.max(1,A.s*.012);c.beginPath();c.moveTo(A.x,A.y);c.lineTo(B.x,B.y);c.stroke();   //앞날 반사
+            c.strokeStyle='rgba(0,0,0,.45)';for(var k=1;k<4;k++){var t=k/4,P=at(zr0+(zt0-zr0)*t,b.x+sd*(rw+(F[4]-rw)*t),FY),Q=at(zr1+(zt1-zr1)*t,b.x+sd*(rw2+(F[4]*.96-rw2)*t),FY);c.beginPath();c.moveTo(P.x,P.y);c.lineTo(Q.x,Q.y);c.stroke();}   //장갑판 이음
+            c.strokeStyle='rgba(90,200,255,.45)';c.lineWidth=Math.max(1,A.s*.01);c.beginPath();c.moveTo((A.x+D.x)/2,(A.y+D.y)/2);c.lineTo((B.x+C.x)/2,(B.y+C.y)/2);c.stroke();   //푸른 이음선
+            if(F[5]===1&&(b.t>>4)%2===0){c.globalCompositeOperation='lighter';c.fillStyle='rgba(255,60,40,.9)';c.beginPath();c.arc((B.x+C.x)/2,(B.y+C.y)/2,Math.max(2,B.s*.035),0,6.2832);c.fill();}   //날개 끝 경고등
+            c.restore();});});})();
         drawSail(c,b,fa);
         //관제탑에 부딪힘: 관제탑 앞면이 플레이어 높이까지 다가왔을 때 겹치면 에너지 차감 (화면 위로 올라가면 피할 수 있음)
         var SR=b.sailR;if(SR&&SR.z<2.2&&SR.z>.6&&(b.sailHitT||0)<gameTime&&K.canHitPlayer()&&pc.x>SR.x&&pc.x<SR.x+SR.w&&pc.y>SR.y+SR.h*.15&&pc.y<SR.y+SR.h){b.sailHitT=gameTime+90;hurt(e,0);burst(pc.x,pc.y,'255,200,120',18);K.ring(pc.x,pc.y,60,5,'255,170,90',14);camKick=Math.max(camKick||0,1.2);clank(.25);popText.push({x:pc.x,y:pc.y-50,text:'CRASH!',t:0,col:'#ff5a4a'});}
