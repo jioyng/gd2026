@@ -715,7 +715,7 @@
         c.save();c.translate(180,160);c.scale(.74,.74);c.translate(-200,-276);   /*새 문양을 동그라미 한가운데로*/c.fillStyle='rgba(201,29,29,.95)';c.beginPath();c.moveTo(EMB[0][0],EMB[0][1]);for(var i=1;i<5;i++)c.lineTo(EMB[i][0],EMB[i][1]);c.closePath();c.fill('evenodd');
         c.globalCompositeOperation='lighter';c.fillStyle='rgba(255,70,50,'+(.15+.12*Math.sin(t*.08))+')';c.fill('evenodd');c.restore();c.restore();}
     function drawSail(c,b,a){   //관제탑: 낮고 날렵한 쐐기형 장갑 탑 - 뒤로 젖혀진 앞날, 겹친 장갑판, 빛나는 이음선, 앞면에 건닷지 엠블럼, 꼭대기 쌍열 함포 + 발칸 돔 + 레이더
-        b.sailG=null;b.sailR=null;var u0=.6,u1=.8,zb0=b.zb+(1-u0)*UL,zb1=b.zb+(1-u1)*UL;if(zb1<.6)return;var dy=b.uy||0,SH=.1;   //(조금 더 높여 눈에 띄게 - 화면 위로 올라가면 여전히 피할 수 있음)
+        b.sailG=null;b.sailR=null;var u0=.6,u1=.8,zb0=b.zb+(1-u0)*UL,zb1=b.zb+(1-u1)*UL;if(zb1<.6)return;a*=Math.min(1,(zb1-.6)/.7);var dy=b.uy||0,SH=.1;   /*머리 위를 지나 사라질 때 갑자기 없어지지 않고 서서히 흐려짐*/   //(조금 더 높여 눈에 띄게 - 화면 위로 올라가면 여전히 피할 수 있음)
         var fb=at(zb1,b.x,YT+dy),fm=at(zb1+.35,b.x,YT+SH*.9+dy),ft=at(zb1+.8,b.x,YT+SH+dy),bt=at(zb0-.4,b.x,YT+SH*.95+dy),bb=at(zb0,b.x,YT+dy);
         var hw1=fb.s*UW*.15,hwm=fm.s*UW*.12,hwt=ft.s*UW*.07,hb=bt.s*UW*.05;
         c.save();c.globalAlpha=a;c.lineJoin='round';
@@ -764,6 +764,7 @@
         var over=b.ph==='over',sp;
         if(b.pt===1){b.haltZ=rnd(2.4,3.4);b.haltO=Math.random()<.65;}   //멈춰 설 자리·물러날 때도 멈출지 무작위
         var slow=(b.cyc||0)>0?.7:1;   //두 번째 접근부터 더 천천히
+        var szb=b.zb+(1-.8)*UL;if(szb>.3&&szb<2.6)slow*=.45+.55*Math.max(0,Math.min(1,Math.abs(szb-1.3)/1.3));   //관제탑이 바로 앞·머리 위를 지날 땐 확 지나가지 않게 더 천천히
         if(over)sp=b.halt?0:(.009+.005*Math.min(1,b.pt/220))*slow;else sp=b.halt?0:(b.zb>4?.02:.009+.007*Math.min(1,b.pt/180))*(b.rage?1.1:1)*slow;   //(더 천천히) 관제탑 레이저를 쏠 땐 멈춤   //멀리서는 조금 빨리 다가오다가 가까이선 천천히
         b.zb+=over?sp:-sp;   //올라올 땐 내려갔던 길을 거꾸로, 더 느리게 서서히 물러남
         b.x+=((pc.x/w-.5)*.4-b.x)*.003+(Math.sin(b.t*.011)-Math.sin((b.t-1)*.011))*.12;b.uy=Math.sin(b.t*.017)*.05+Math.sin(b.t*.041)*.015;   //천천히 좌우·위아래로 흔들림
