@@ -1,6 +1,6 @@
 /* Stage 06: 수중 탱크 (R-18) - 콜로니의 거대한 물탱크 안. stage05.js 다음에 불러옴.
    - 배경: js/water.js 의 GDCity.drawWater (수중 파이프라인·인공 암초·바위·해초·기포·빛줄기)
-   - 물의 저항: 이 스테이지에서는 기체 최대 속도가 2/3 (gdPlayerSpeed)
+   - (물의 저항으로 기체를 느리게 하던 것은 없앰: 다른 스테이지와 같은 속도)
    - 소형 잠수정 (enemy_type 30): 멀리서 다가와 앞에서 머물며 어뢰 발사
    - 기뢰 (enemy_type 31): 바닥에 사슬로 묶여 떠 있음. 부딪히면 폭발(체력 -2). 쏘면 터짐
    - 드론 상어 (enemy_type 32): 다가와 주위를 돌다가 물기 돌진 / 꼬리 후려치기 후 도망감
@@ -121,7 +121,6 @@
     var baseNextStage=gdNextStage;
     gdNextStage=function(){var r=baseNextStage.apply(this,arguments);if(gdStage===6){s6Reset();gdCaption(FEM?'콜로니 물탱크 안이야… 물이 무거워서 빨리 못 움직여! 기뢰에 부딪히지 마!':'콜로니 수조 구역이다. 물의 저항으로 기동이 둔해진다… 기뢰를 조심해라.');}else{ambStop();}return r;};
     //물의 저항: 최대 속도 2/3
-    var baseSpeed=gdPlayerSpeed;gdPlayerSpeed=function(){var v=baseSpeed.apply(this,arguments);return gdStage===6?v*.67:v;};
 
     // ---------- 물거품 효과 (각 화면에서만 그리는 장식) ----------
     var FXB=[];
@@ -756,6 +755,19 @@
         //관제탑 함포: 위에 있는 플레이어에게 쌍열 포탄 / 발칸 돔: 번갈아 연사
         var SG=b.sailG;if(SG&&SG.cy>0&&SG.cy<h){if(b.pt>30&&b.pt%Math.round(70/R)===35){var a2=angTo(SG.cx,SG.cy,pc.x,pc.y);[-1,1].forEach(function(sd){var ox=Math.cos(a2+Math.PI/2)*SG.cr*.3*sd,oy=Math.sin(a2+Math.PI/2)*SG.cr*.3*sd,mx2=SG.cx+Math.cos(a2)*SG.cr*2.1+ox,my2=SG.cy+Math.sin(a2)*SG.cr*2.1+oy;eShoot(e,mx2,my2,a2,3.4,'aim');burst(mx2,my2,'255,200,120',5);});K.ring(SG.cx,SG.cy,SG.cr*2,3,'255,190,120',8);gdEnemySfx('aim');camKick=Math.max(camKick||0,.2);}
             if(b.pt%Math.round(50/R)<15&&b.pt%3===0&&b.pt>40){var vq=SG.v[Math.floor(b.pt/Math.round(50/R))%SG.v.length];if(vq){eShoot(e,vq[0],vq[1],angTo(vq[0],vq[1],pc.x,pc.y)+rnd(-.08,.08),5,'aim');burst(vq[0],vq[1],'255,230,150',2);}}}
+        //갑판 수직 미사일 발사관: 지나가는 동안 뚜껑(해치)이 차례로 열리며 경고등 -> 미사일 연속 발사 -> 다시 닫힘
+        var VLS=[[.32,-1],[.32,1],[.38,-1],[.38,1],[.44,-1],[.44,1],[.5,-1],[.5,1],[.56,-1],[.56,1]];b.vls=b.vls||[];
+        if(!over&&b.pt>20&&b.pt%Math.round(22/R)===0){var cand=[];VLS.forEach(function(q,i){var st=b.vls[i];if(st&&st.t>=0)return;var zq=b.zb+(1-q[0])*UL;if(zq<.7)return;var pq=at(zq,b.x,YT);if(pq.y>h*.05&&pq.y<h*.8)cand.push(i);});if(cand.length)b.vls[cand[Math.floor(Math.random()*cand.length)]]={t:0};}
+        VLS.forEach(function(q,i){var zq=b.zb+(1-q[0])*UL;if(zq<.6)return;var dy=b.uy||0,pq=at(zq,b.x+q[1]*UW*.2,YT+dy);if(pq.y<-30||pq.y>h+30)return;var S=pq.s*UW*.085,st=b.vls[i],op=0;
+            if(st&&st.t>=0){st.t++;op=st.t<12?st.t/12:st.t<52?1:Math.max(0,1-(st.t-52)/12);if(st.t>64)st.t=-1;}
+            c.save();c.globalAlpha=fa;c.translate(pq.x,pq.y);
+            c.fillStyle='#0c0d0e';c.fillRect(-S/2,-S*.35,S,S*.7);   //발사관 구멍
+            if(op>0){var gg=c.createRadialGradient(0,0,0,0,0,S*.6);gg.addColorStop(0,'rgba(255,120,60,'+(.8*op)+')');gg.addColorStop(1,'rgba(255,60,20,0)');c.globalCompositeOperation='lighter';c.fillStyle=gg;c.fillRect(-S/2,-S*.35,S,S*.7);c.globalCompositeOperation='source-over';
+                c.fillStyle='#2a2b2c';c.fillRect(-S/2,-S*.35-S*.75*op,S,S*.75*op);c.fillStyle='rgba(230,190,40,.8)';for(var k=0;k<4;k++)c.fillRect(-S/2+k*S/4,-S*.35-S*.75*op,S/8,Math.max(1,S*.06));   //위로 젖혀진 뚜껑(노랑 경고 줄)
+                if(st.t<12&&st.t%4<2){c.fillStyle='rgba(255,50,40,.95)';c.beginPath();c.arc(S*.6,0,Math.max(1.5,S*.1),0,6.2832);c.fill();}}   //경고등
+            else{c.fillStyle='#3a3b3a';c.fillRect(-S/2,-S*.35,S,S*.7);c.strokeStyle='rgba(230,190,40,.55)';c.lineWidth=Math.max(1,S*.05);c.strokeRect(-S/2,-S*.35,S,S*.7);c.fillStyle='rgba(0,0,0,.5)';c.fillRect(-S*.04,-S*.35,S*.08,S*.7);}   //닫힌 뚜껑
+            c.restore();
+            if(st&&(st.t===16||st.t===28||st.t===40)){eShoot(e,pq.x,pq.y,-Math.PI/2+rnd(-.5,.5),2.3+Math.random()*.6,'homing');burst(pq.x,pq.y,'255,200,120',8);K.ring(pq.x,pq.y,S*1.2,4,'255,190,120',10);bub(pq.x,pq.y,6,S*.5);if(st.t===16){gdEnemySfx('homing');torpLaunch(.12);}}});   //솟구쳤다 휘어 들어오는 유도 미사일
         //갑판에 올라탄 드론 로봇들: 차례로 추진기를 켜고 날아올라 공격하러 옴
         if(b.pt===1)b.bl={};var BOTS=[[.2,-.2],[.36,.22],[.5,-.24],[.7,.25],[.84,-.16],[.28,.05]];
         BOTS.forEach(function(q,i){if(b.bl&&b.bl[i])return;var zq=b.zb+(1-q[0])*UL;if(zq<.6)return;var pq=at(zq,b.x+q[1]*UW*.75/1.3,YT+(b.uy||0));if(pq.y<-20||pq.y>h+20)return;var S2=pq.s*.3;
@@ -772,7 +784,7 @@
             bub(hx,hy,4,10);}
         if(vis.length){
             if(over){if(b.pt>12&&b.pt%Math.round(6/R)===0){var rr=Math.random();deckShot(rr<.55?0:1);if(b.pt%12===0){gdEnemySfx('homing');torpLaunch(.1);}}}   //물러나며 갑판에서 마구잡이 미사일·유도 어뢰
-            else if(b.pt>20&&b.pt%Math.round(12/R)===0){deckShot(b.fn++%2?0:1);gdEnemySfx('homing');torpLaunch();}}
+            else if(b.pt>20&&b.pt%Math.round(30/R)===0){deckShot(1);}}   //(미사일은 위 발사관 해치에서) 가끔 유도 어뢰
         //갑판 발칸(흰 돔 기관포)들이 번갈아 연발 사격 (붉은 점멸 예고 뒤 9발)
         if(!b.vb&&b.pt%Math.round(60/R)===30)b.vb={t:0,u:[.25,.33,.45,.64,.89,.94][b.fn++%6],sd:Math.random()<.5?-1:1};
         if(b.vb){var VB=b.vb;VB.t++;var qv=null;for(var iv=0;iv<ST.length;iv++)if(ST[iv].u0<=VB.u&&ST[iv].u1>=VB.u){qv=ST[iv];break;}
