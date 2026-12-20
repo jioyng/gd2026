@@ -75,11 +75,14 @@
 
   // ---------- 게스트: 상태 받기 ----------
   var lastSnap = null;
+  //(게스트) 다음 스테이지는 호스트를 따라서만 넘어감: 내 화면의 승리 연출이 끝날 때 따로 넘어가면 한 단계 더 가 버림(1 -> 3)
+  var nextOk = false;
+  if (!HOST) { var baseNext = gdNextStage; gdNextStage = function () { if (GDNet.connected && !nextOk) return; return baseNext.apply(this, arguments); }; }
   function applySnap(j) {
     var s = JSON.parse(j), g = s.g;
     if (status != 2) { lastSnap = s; return; }
     //스테이지가 넘어갔으면 같이 넘어감
-    var guard = 0; while (gdStage < g.st && guard++ < 5) { try { gdNextStage(); } catch (e) { gdStage = g.st; } }
+    var guard = 0; nextOk = true; while (gdStage < g.st && guard++ < 5) { try { gdNextStage(); } catch (e) { gdStage = g.st; } } nextOk = false;
     if (Math.abs(gameTime - g.gt) > 20) gameTime = g.gt;   //시간이 많이 어긋났을 때만 맞춤 (작은 차이는 그대로 둬야 검·대시 타이머가 안 꼬임)
     gameScore = g.sc; enemy_cnt = g.ec; enemy_boss_01_status = g.b1; enemy_boss_02_status = g.b2; gdFinalStage = g.fin; foeShipAt = g.fa;
     if (g.wd) warshipDone = dec(g.wd);
