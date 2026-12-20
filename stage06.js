@@ -587,10 +587,10 @@
             if(Math.abs(b.x)>1.1||b.pt>300){midTurn(b,'front');b.ph='charge';}}
         //돌진: 앞으로 쭉 다가오다 플레이어 밑으로 잠항해 지나가며 화면 아래로 사라짐
         else if(b.ph==='charge'){if(b.pt===1){popText.push({x:w/2,y:h*.3,text:'DIVE CHARGE!',t:0,col:'#ff7a5a'});sonar(.14);}
-            var kc=Math.min(1,b.pt/200);b.z=Math.max(1.5,b.z-(.01+.022*kc));b.x+=(pu*.25-b.x)*.008;var dk=Math.max(0,Math.min(1,(7.2-b.z)/3.6));b.y+=((.02-.55*dk*dk*(3-2*dk))-b.y)*.06;   /*다가올수록 서서히 낮게 깔려 날아옴 -> 위에서 본 모습으로 바뀔 때 높이가 딱 맞음*/   /*바닥에 붙어 천천히 길게 전진*/   /*바닥에 붙어 천천히 길게 전진 -> 플레이어 아래로 지나 화면 아래로*/
+            b.z=Math.max(5.5,b.z-.006);b.x+=(pu*.25-b.x)*.008;var dk=Math.min(1,b.pt/100);b.y+=((.06-.59*dk*dk*(3-2*dk))-b.y)*.08;   /*아직 멀리 있을 때 먼저 낮게 내려앉음 -> 작게 보일 때 위에서 본 모습으로 천천히 바뀐 뒤 그대로 다가옴*/
             if(b.pt%40===0)camKick=Math.max(camKick||0,.25);
             if(b.pt>16&&b.pt%Math.round(18/R)===0){var tq2=[[218,372],[482,372],[218,282],[482,282]][b.fn++%4],tm=midScr(b,'front',tq2[0],tq2[1]);eShoot(e,tm.x,tm.y,angTo(tm.x,tm.y,pc.x,pc.y)+rnd(-.45,.45),2.6+Math.random()*.6,'homing');bub(tm.x,tm.y,4,12);gdEnemySfx('homing');torpLaunch();}   //내려가면서 어뢰관 사격
-            if(b.z<=3.6||b.pt>=420){b.ph='under';b.pt=0;b.beam=null;b.salvo=null;b.zb=b.z;b.uy=0;}}   //충분히 가까워졌을 때(크기가 맞을 때) 위에서 본 두툼한 선체로 바뀜   //밑으로 지나가는 순간부터 위에서 본 선체
+            if(b.pt>=105){b.ph='under';b.pt=0;b.beam=null;b.salvo=null;b.zb=b.z;b.uy=0;}}   //충분히 가까워졌을 때(크기가 맞을 때) 위에서 본 두툼한 선체로 바뀜   //밑으로 지나가는 순간부터 위에서 본 선체
         else if(b.ph==='under'){}
         //뒤(화면 아래)에서 떠올라 앞으로 나아가며 어뢰를 마구 쏨
         else if(b.ph==='riseA'){b.z+=(4.4-b.z)*.012;b.y+=(.12-b.y)*.016;b.x+=(pu*.35-b.x)*.008;
@@ -724,14 +724,14 @@
     function midUnder(b,e,c,w,h,pc,R){
         if(!MS.top)buildTop();
         var over=b.ph==='over',sp;
-        if(over)sp=.011+.007*Math.min(1,b.pt/220);else sp=(.016+.014*Math.min(1,b.pt/180))*(b.rage?1.1:1);
+        if(over)sp=.011+.007*Math.min(1,b.pt/220);else sp=(b.zb>4?.026:.016+.014*Math.min(1,b.pt/180))*(b.rage?1.1:1);   //멀리서는 조금 빨리 다가오다가 가까이선 천천히
         b.zb+=over?sp:-sp;   //올라올 땐 내려갔던 길을 거꾸로, 더 느리게 서서히 물러남
         b.x+=((pc.x/w-.5)*.4-b.x)*.003+(Math.sin(b.t*.011)-Math.sin((b.t-1)*.011))*.12;b.uy=Math.sin(b.t*.017)*.05+Math.sin(b.t*.041)*.015;   //천천히 좌우·위아래로 흔들림
         if(b.pt===1&&!over){popText.push({x:w/2,y:h*.3,text:'PASSING BELOW!',t:0,col:'#ff7a5a'});sonar(.12);passBy(TOUCH?.55:.45,7);}if(b.pt===1&&over)passBy(.25,6);if(over&&b.zb+UL>2.5&&once(b,'storm'+b.cyc)){popText.push({x:w/2,y:h*.5,text:'MISSILE STORM!!',t:0,col:'#ffb04a'});sonar(.12);gdEnemySfx('lcharge');}
         if(b.pt%40===0)camKick=Math.max(camKick||0,.25);
-        var ST=underStrips(b),fk=Math.min(1,b.pt/50),fa=fk*fk*(3-2*fk);   //정면 -> 위에서 본 모습: 약 0.8초 동안 부드럽게 겹쳐 바뀜
+        var ST=underStrips(b),fk=Math.min(1,b.pt/80),fa=fk*fk*(3-2*fk);   //정면 -> 위에서 본 모습: 약 0.8초 동안 부드럽게 겹쳐 바뀜
         if(over){fa=1;if(b.zb>3.6){b.fo=(b.fo||0)+1;fa=Math.max(0,1-b.fo/30);b.z=b.zb;b.y=-.53+(b.uy||0);b.view='front';c.save();c.globalAlpha=1-fa;drawMid(c,b);c.restore();if(b.fo>=30){b.ph='riseB';b.pt=90;b.fo=0;return;}}}
-        else if(b.pt<50){b.z=Math.max(1.3,b.zb);c.save();c.globalAlpha=1-fa;drawMid(c,b);c.restore();}   //정면 모습도 함께 계속 다가오며 사라짐   //정면 모습에서 자연스럽게 넘어감
+        else if(b.pt<80){b.z=Math.max(1.3,b.zb);c.save();c.globalAlpha=1-fa;drawMid(c,b);c.restore();}   //정면 모습도 함께 계속 다가오며 사라짐   //정면 모습에서 자연스럽게 넘어감
         if(!ST.length){if(!over&&b.zb+UL<.38){b.ph='gap';b.pt=0;b.fo=0;b.cyc=(b.cyc||0)+1;}hideR(e);return;}   //다 지나가면 막간: 갑판의 드론 로봇들이 날아올라 공격
         //물속 항적: 꼬리 추진기(펌프제트)에서 소용돌이치며 뒤로 길게 끌리는 기포 기둥 + 선체 가장자리에서 떨어져 위로 떠오르는 잔기포
         var zs=b.zb+UL*.99;if(zs>.6){c.save();for(var k=0;k<26;k++){var zk=zs+k*.32,sw=Math.sin(b.t*.25-k*.7)*.09*(k/26),sy=Math.cos(b.t*.25-k*.7)*.06*(k/26),pk=at(zk,b.x+sw,YT-.12+sy+(b.uy||0));for(var j=0;j<3;j++){var rr=pk.s*(.03+.02*Math.abs(Math.sin(k*1.9+j*2.2+b.t*.07)))*(1+k*.05),ox=Math.sin(k*2.7+j*2.1+b.t*.11)*pk.s*.12*(1+k*.06);c.strokeStyle='rgba(215,250,255,'+(.5*(1-k/26)*fa).toFixed(3)+')';c.fillStyle='rgba(170,235,255,'+(.1*(1-k/26)*fa).toFixed(3)+')';c.lineWidth=1;c.beginPath();c.arc(pk.x+ox,pk.y-j*rr*1.5,rr,0,6.2832);c.fill();c.stroke();}}c.restore();
