@@ -1142,9 +1142,11 @@
         if(!b.rage&&b.life<b.maxLife*.5){b.rage=true;popText.push({x:b.u*w,y:b.v*h-b.sz*h*.6,text:'BERSERK',t:0,col:'#ff4a6a'});roar(.38,3);gdCaption(FEM?'더 빨라졌어! 팔을 펴는 시간이 짧아!':'놈이 격앙했다. 공격이 더 빠르다!');camKick=Math.max(camKick||0,1);}
         b.mt++;var R=b.rage?1.3:1;
         //거리: 평소엔 멀찍이(작게) 버티다가, 빔 사벨로 덤빌 때만 앞으로 확 다가와 거대해짐
-        var near=b.atk==='axe'&&(b.dash===1||b.dash===2),tsz=near?.36:(b.mode==='open'?.24:.22);if(b.atk!=='rush')b.sz+=(tsz-b.sz)*(near?.045:.025);
+        if(b.dz==null){b.dz=1;b.dzc=1;b.dzT=b.t+300;}if(!guest()&&b.t>=b.dzT&&b.atk!=='axe'&&b.atk!=='rush'){var DZ=[.42,.55,.7,.9,1.08].filter(function(v){return Math.abs(v-b.dz)>.15;});b.dz=DZ[Math.floor(Math.random()*DZ.length)];b.dzT=b.t+260+Math.floor(Math.random()*200);}   /*(원근) 앞뒤로 헤엄쳐 멀어졌다(작게) 다가왔다(크게) - 멀리서도 공격*/
+        if(b.atk==='axe'||b.atk==='rush')b.dz=1;b.dzc+=(b.dz-b.dzc)*.012;
+        var near=b.atk==='axe'&&(b.dash===1||b.dash===2),tsz=near?.36:(b.mode==='open'?.24:.22)*b.dzc;if(b.atk!=='rush')b.sz+=(tsz-b.sz)*(near?.045:.025);
         //움직임: 웅크리면 무겁게, 펴면 빠르게 (비율 좌표)
-        if(b.atk!=='axe'&&b.atk!=='rush'){if(b.t%(b.mode==='open'?50:90)===0){b.tu=rnd(.26,.74);b.tv=rnd(.28,.4);}var sp=(b.mode==='open'?.03:.012)*R;b.u+=(b.tu-b.u)*sp;b.v+=(b.tv-b.v)*sp;b.tilt=Math.max(-.1,Math.min(.1,(b.tu-b.u)*.4));}
+        if(b.atk!=='axe'&&b.atk!=='rush'){if(b.t%(b.mode==='open'?50:90)===0){b.tu=rnd(.26,.74);b.tv=rnd(.28,.4);}var sp=(b.mode==='open'?.03:.012)*R,tvz=b.tv-(1-b.dzc)*.13+Math.sin(b.t*.045)*.012*b.dzc,tuz=.5+(b.tu-.5)*(.55+.45*b.dzc);b.u+=(tuz-b.u)*sp;b.v+=(tvz-b.v)*sp;   /*멀수록 소실점(위·가운데) 쪽 + 헤엄치는 출렁임*/b.tilt=Math.max(-.1,Math.min(.1,(b.tu-b.u)*.4));}
         if(b.mode==='closed'){b.wing=Math.max(0,b.wing-.04);
             if(b.mt%Math.round(90/R)===75&&!guest())lashStart(b,b.rage?2:1,pc,w,h);   //웅크린 채로도 촉수를 던짐
             if(!b.eye&&b.mt>40&&b.mt%Math.round(110/R)===40&&!guest()){b.en++;var ei;do{ei=Math.floor(Math.random()*6);}while(ei===b.lastEye);b.lastEye=ei;b.eye={n:b.en,i:ei,t:0,ch:40,dur:ei===2?(b.rage?90:76):(b.rage?80:66),a:0};gdEnemySfx('lcharge');}
