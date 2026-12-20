@@ -392,13 +392,36 @@ window.GDMusic = (function () {
         if (sec % 4 == 3 && pos >= 12) I.tom(c, o, t, 0.2 + (pos - 12) * 0.05, rv, 80 + (pos - 12) * 14);   //탐 연타 필인
         if (sec == 7 && pos == 0) I.riser(c, o, t, sd * 16, 0.12, rv, 140);
       }
+    },
+    //스테이지 06 수중 탱크: E단조 150bpm, 깊고 묵직하게. 물속에 울리는 소나(핑) 종소리, 출렁이는 저음 펄스,
+    //넓게 퍼지는 현악·합창, 후반엔 금관 주제와 타이코가 몰아침 (고음을 깎아 물속처럼 먹먹하게)
+    abyss: {
+      bpm: 150, vol: 0.54, tone: 3000,
+      chords: [[40, 'm'], [36, 'M'], [43, 'M'], [38, 'M'], [40, 'm'], [45, 'm'], [36, 'M'], [47, 'M']],   // Em C G D Em Am C B
+      step: function (c, o, rv, t, s, sd) {
+        var bar = Math.floor(s / 16), pos = s % 16, sec = bar % 8, ch = this.chords[sec], root = ch[0], late = sec >= 4;
+        if (pos == 0 || pos == 6 || pos == 8 || (late && pos == 14)) I.kick(c, o, t, 0.95);
+        if (pos == 4 || pos == 12) I.snare(c, o, t, 0.38, rv);
+        if (pos == 0) I.drone(c, o, t, midi(root - 24), sd * 16, 0.08);
+        var sw = [0, 0, 12, 0, 7, 0, 12, 7, 0, 0, 12, 0, 10, 7, 12, 3];   //출렁이는 저음 (물결처럼 오르내림)
+        I.cbass(c, o, t, midi(root - 12 + sw[pos]), sd * 0.85, pos % 4 == 0 ? 0.24 : 0.13);
+        if (pos == 0) I.strings(c, o, t, F(tones(ch, 0)), sd * 16, 0.036, rv, 1500);
+        if (pos == 0 && sec % 2 == 0) I.choir(c, o, t, F(tones(ch, 12)), sd * 16, 0.04, rv);
+        if (pos == 0 || pos == 10) I.bell(c, o, t, midi(root + 31), 0.03, rv);   //소나 핑
+        var third = ch[1] == 'm' ? 3 : 4, arp = [0, 7, 12, 7, third + 12, 7, 12, 7];
+        if (pos % 2 == 0) I.spic(c, o, t, midi(root + 12 + arp[pos / 2]), sd * 1.4, 0.05, rv);
+        if (late && (pos == 0 || pos == 8)) I.taiko(c, o, t, 0.55, rv, 58);
+        if (late) { var mel = { 0: 7, 4: 12, 8: 10, 10: 7, 12: 3 }; if (mel[pos] != null) I.brass(c, o, t, [midi(root + 12 + mel[pos])], sd * (pos == 4 ? 3 : 2), 0.05, rv); }
+        if (sec % 4 == 3 && pos >= 12) I.tom(c, o, t, 0.2 + (pos - 12) * 0.05, rv, 70 + (pos - 12) * 12);
+        if (sec == 7 && pos == 0) I.riser(c, o, t, sd * 16, 0.11, rv, 120);
+      }
     }
   };
 
   // ---------- 재생기 (Audio 요소와 같은 사용법) ----------
   //(음 끊김 수정) 예전엔 악기 수십 개를 실시간으로 계산해 휴대폰이 따라가지 못해 소리가 깨졌음.
   //이제는 곡 한 바퀴를 처음에 한 번만 조용히 "녹음"(미리 연주)해 두고, 그 녹음을 반복 재생 -> 재생 부담 거의 없음.
-  var LOOP_BARS = { battle: 16, menu: 16, intro: 16, end: 8, final: 8, factory: 8, core: 8, nature: 8, tunnel: 8 };
+  var LOOP_BARS = { battle: 16, menu: 16, intro: 16, end: 8, final: 8, factory: 8, core: 8, nature: 8, tunnel: 8, abyss: 8 };
   var RENDER_RATE = 24000;   //음악 고음은 7kHz 아래로 정리하므로 충분
   //곡 출력 체인: 악기 -> 곡 음량 -> 전용 압축기(겹쳐도 안 찢어지게) -> 고음 정리 -> 출구
   function buildChain(c, song, out, rev) {

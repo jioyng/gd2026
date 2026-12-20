@@ -57,7 +57,7 @@
     for (var k2 in t) { if (!(k2 in s) && !SKIP[k2] && Object.prototype.hasOwnProperty.call(t, k2) && !keep(t[k2])) delete t[k2]; }
     return t;
   }
-  function stageHandle() { return gdStage === 3 ? window.__gdS3 : gdStage === 4 ? window.__gdS5 : gdStage >= 5 ? window.__gdS4 : null; }
+  function stageHandle() { return gdStage === 3 ? window.__gdS3 : gdStage === 4 ? window.__gdS5 : gdStage === 5 ? window.__gdS4 : gdStage === 6 ? window.__gdS6 : null; }
 
   // ---------- 큰 연출(보스 폭발 빛줄기·내파, 최종 폭발, 빔 레인 등) 상태: 게스트에서 호스트에 없는 것이 남아 있으면 지움 ----------
   //보스 폭발 연출은 "정확히 몇 번째 프레임"에 켜고 끄는데, 게스트는 0.1초마다 호스트 값으로 덮여 그 프레임을 건너뛸 수 있음 -> 빛줄기·잔상이 안 꺼지고 계속 남던 문제

@@ -864,8 +864,8 @@ for(var tj=1;tj<tp.length;tj++){if(segD(pc.x,pc.y,tp[tj-1].x,tp[tj-1].y,tp[tj].x
     // ================= 흐름 연결 =================
     var baseBlast=gdFinalBlastUpdate;gdFinalBlastUpdate=function(){var r=baseBlast.apply(this,arguments);if(status==2&&gdStage===5)s4WinTick();return r;};
     //옛 보스 둘을 쓰러뜨리면 원래 수송함/합체 보스 -> 스테이지 04 에선 중간 보스
-    var baseFoeShipStart=foeShipStart;foeShipStart=function(){if(gdStage>=5){if(!mid&&!boss)bossStart();return;}return baseFoeShipStart.apply(this,arguments);};
-    var baseFusionStart=gdFactoryFusionStart;gdFactoryFusionStart=function(){if(gdStage>=5){if(!mid&&!boss)bossStart();return;}return baseFusionStart.apply(this,arguments);};
+    var baseFoeShipStart=foeShipStart;foeShipStart=function(){if(gdStage===5){if(!mid&&!boss)bossStart();return;}return baseFoeShipStart.apply(this,arguments);};
+    var baseFusionStart=gdFactoryFusionStart;gdFactoryFusionStart=function(){if(gdStage===5){if(!mid&&!boss)bossStart();return;}return baseFusionStart.apply(this,arguments);};
     function count(t){return enemy_array.filter(function(q){return q&&q.enemy_type==t&&q.enemyy!=null;}).length;}
     var baseMinor=gdMinorSpawner;
     gdMinorSpawner=function(){

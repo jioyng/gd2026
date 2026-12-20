@@ -478,9 +478,10 @@ try {
     if (gdInitialParams.get('stage') === '3' || gdInitialParams.get('boss') === 's3mid' || gdInitialParams.get('boss') === 's3final') gdInitialStage = 3;   //스테이지 03 바로 시작 (테스트: ?stage=3, ?boss=s3mid, ?boss=s3final)
     if (gdInitialParams.get('stage') === '4' || gdInitialParams.get('boss') === 's5mid' || gdInitialParams.get('boss') === 's5final' || gdInitialParams.get('boss') === 's5twins') gdInitialStage = 4;   //스테이지 04(반중력 터널) 바로 시작 (테스트: ?stage=4, ?boss=s5mid, ?boss=s5final, ?boss=s5twins)
     if (gdInitialParams.get('stage') === '5' || gdInitialParams.get('boss') === 's4mid' || gdInitialParams.get('boss') === 's4final') gdInitialStage = 5;   //스테이지 05(원시 지구) 바로 시작 (테스트: ?stage=5, ?boss=s4mid, ?boss=s4final)
+    if (gdInitialParams.get('stage') === '6' || gdInitialParams.get('boss') === 's6mid' || gdInitialParams.get('boss') === 's6final') gdInitialStage = 6;   //스테이지 06(수중 탱크) 바로 시작 (테스트: ?stage=6, ?boss=s6mid, ?boss=s6final)
 } catch (e) {}
 var gdRetryStage = 0;   //Retry 때 이어서 시작할 스테이지 (0 = 처음부터)
-var gdStage = gdInitialStage, GD_STAGES = ['R-13 도시구역', 'R-14 공업 지구', 'R-15 코어 통제 구역', 'R-16 반중력 터널', 'R-17 원시 지구'];
+var gdStage = gdInitialStage, GD_STAGES = ['R-13 도시구역', 'R-14 공업 지구', 'R-15 코어 통제 구역', 'R-16 반중력 터널', 'R-17 원시 지구', 'R-18 수중 탱크'];
 function gdLevel(){ return Math.min(6, Math.floor(gameTime / 2400) + Math.min(2, gdStage - 1)); }   //약 48초마다 1단계 (초반을 길고 쉽게), 스테이지 04는 총알이 너무 많아 스테이지 03과 같은 레벨로
 //적 한 마리가 한 번에 쏘는 총알 수: 처음 2발에서 레벨마다 1발씩, 원래 최대치까지
 function gdBulletCap(max){ return Math.max(1, Math.min(max, 2 + gdLevel())); }
@@ -4466,7 +4467,7 @@ function gameStart(as_keycode) {
         gdStage = Math.max(2, retryAt || gdInitialStage);
         try {
             if (window.__battleAudio && audio !== window.__battleAudio) audio.pause();
-            audio = (gdStage >= 5 && window.gdStage4Track) ? gdStage4Track() : (gdStage >= 4 && window.gdStage5Track) ? gdStage5Track() : (gdStage >= 3 && window.gdStage3Track) ? gdStage3Track() : (window.__factoryTrack || GDMusic.track('factory', { volume: 0.62 })); audio.volume = 0.62;   //스테이지 03은 전용 곡
+            audio = (gdStage >= 6 && window.gdStage6Track) ? gdStage6Track() : (gdStage >= 5 && window.gdStage4Track) ? gdStage4Track() : (gdStage >= 4 && window.gdStage5Track) ? gdStage5Track() : (gdStage >= 3 && window.gdStage3Track) ? gdStage3Track() : (window.__factoryTrack || GDMusic.track('factory', { volume: 0.62 })); audio.volume = 0.62;   //스테이지 03은 전용 곡
         } catch (e2) {}
     }
 
@@ -8227,8 +8228,8 @@ function game_background(){
 
         //새 도시: 코드로 그리는 3D 파괴된 도시(예전 사진 조각 도시 대신)
         if (window.GDCity && theCanvas.clientWidth >= 1 && theCanvas.clientHeight >= 1){   //(안전) 화면 크기가 0인 순간엔 배경을 건너뜀 (오류로 멈추지 않게)
-            var sceneDraw = gdStage >= 5 && GDCity.drawNature ? GDCity.drawNature : gdStage >= 4 && GDCity.drawTunnel ? GDCity.drawTunnel : gdStage >= 3 && GDCity.drawCore ? GDCity.drawCore : (gdStage >= 2 && GDCity.drawFactory ? GDCity.drawFactory : GDCity.draw);
-            if (sceneDraw === GDCity.drawNature || sceneDraw === GDCity.drawTunnel){
+            var sceneDraw = gdStage >= 6 && GDCity.drawWater ? GDCity.drawWater : gdStage >= 5 && GDCity.drawNature ? GDCity.drawNature : gdStage >= 4 && GDCity.drawTunnel ? GDCity.drawTunnel : gdStage >= 3 && GDCity.drawCore ? GDCity.drawCore : (gdStage >= 2 && GDCity.drawFactory ? GDCity.drawFactory : GDCity.draw);
+            if (sceneDraw === GDCity.drawNature || sceneDraw === GDCity.drawTunnel || sceneDraw === GDCity.drawWater){
                 //(최적화) 스테이지 04 배경(숲·강·원통)은 그릴 것이 많아 화면이 끊겼음 -> 60% 크기 캔버스에 그린 뒤 화면 크기로 늘려 붙임
                 // (기체·적·총알은 그대로 원래 해상도)
                 var nW = theCanvas.clientWidth, nH = theCanvas.clientHeight, nb = window.__gdNatBuf || (window.__gdNatBuf = document.createElement('canvas'));
@@ -9567,7 +9568,7 @@ function gdNextStage(){
         try {
             if (!window.__battleAudio) window.__battleAudio = audio;
             if (audio && audio.fadeOut) audio.fadeOut(0.8);
-            audio = (gdStage >= 5 && window.gdStage4Track) ? gdStage4Track() : (gdStage >= 4 && window.gdStage5Track) ? gdStage5Track() : (gdStage >= 3 && window.gdStage3Track) ? gdStage3Track() : (window.__factoryTrack || GDMusic.track('factory', { volume: 0.62 })); audio.volume = 0.62;   //스테이지 03은 전용 곡
+            audio = (gdStage >= 6 && window.gdStage6Track) ? gdStage6Track() : (gdStage >= 5 && window.gdStage4Track) ? gdStage4Track() : (gdStage >= 4 && window.gdStage5Track) ? gdStage5Track() : (gdStage >= 3 && window.gdStage3Track) ? gdStage3Track() : (window.__factoryTrack || GDMusic.track('factory', { volume: 0.62 })); audio.volume = 0.62;   //스테이지 03은 전용 곡
             audio.currentTime = 0; audio.play();
         } catch (e) {}
     }
