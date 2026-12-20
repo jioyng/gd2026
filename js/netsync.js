@@ -190,7 +190,11 @@
   }
   function drawAlly() {
     if (!ally || !GDNet.connected) return;
-    if (ally.dead) { ally.trail = []; ally.dx = ally.dy = null; allySlashes.length = 0; return; }   //파괴됐거나 대기(관전) 중이면 상대 화면에 아무것도 안 보임 (잔상·게이지·이름표 없이)
+    if (ally.dead) {   //파괴 중이면 안 보임, 목숨을 다 써서 대기(관전) 중이면 시작 자리에 아주 흐린 대기 잔상만
+      ally.trail = []; ally.dx = ally.dy = null; allySlashes.length = 0;
+      if (ally.o && status == 2) { var gs = allyImages(), gi = gs.player; Context.save(); Context.globalAlpha = 0.16 + 0.06 * Math.sin(gameTime * 0.08); try { Context.drawImage(gi, ally.x, ally.y, ally.w || playerWidth, ally.h || playerHeight); } catch (e) {} Context.restore(); }
+      return;
+    }
     var a = ally, f = a.ds ? 0.6 : 0.35;   //회피(대시) 중에는 더 빠르게 따라감
     var pvx = a.dx == null ? 0 : a.dx;
     a.dx = a.dx == null ? a.x : a.dx + (a.x - a.dx) * f; a.dy = a.dy == null ? a.y : a.dy + (a.y - a.dy) * f;   //부드럽게 따라감
@@ -305,23 +309,45 @@
       return true;
     }
     ghost = true; ghostStage = gdStage; window.__gdDying = null;
-    playerImage = noneImage; playerInvulUntil = gameTime + 1e7;
-    //(다시 참가 버튼 없음) 상대가 모두 파괴될 때까지 관전 -> 함께 게임 오버 -> Retry 로 둘 다 다시 시작
+    playerImage = noneImage; playerInvulUntil = gameTime + 1e7; dash = null; dashGhosts = []; motionTrail = [];
+    //시작 자리에서 흐린 대기 잔상으로 기다림 -> [다시 참가]를 누르면 처음 상태(목숨·에너지)로 바로 참여
+    playerX = (maxX - playerWidth) / 2 + window.gdMpStartOffset; playerY = maxY * PLAYER_START_Y - playerHeight / 2;
+    showRejoin();
     return true;
   };
+  var pickM = 0;   //다시 참가할 때 고른 기체 (1 또는 2)
   function showRejoin() {
     if (!ghost || rejoinBtn) return;
-    rejoinBtn = document.createElement('button'); rejoinBtn.type = 'button'; rejoinBtn.textContent = '다시 참가';
-    rejoinBtn.style.cssText = 'position:fixed;left:50%;bottom:16%;transform:translateX(-50%);z-index:10002;padding:16px 46px;border-radius:30px;border:3px solid #ffd27a;background:rgba(60,30,5,.88);color:#fff3d6;font:900 24px Arial;letter-spacing:2px;box-shadow:0 0 22px rgba(255,190,90,.6);cursor:pointer;';
-    ['pointerdown', 'touchstart', 'mousedown'].forEach(function (t) { rejoinBtn.addEventListener(t, function (e) { e.stopPropagation(); }); });
-    rejoinBtn.onclick = function (e) { e.stopPropagation(); rejoin(); };
+    pickM = mNum == 2 ? 2 : 1;
+    rejoinBtn = document.createElement('div');
+    rejoinBtn.style.cssText = 'position:fixed;left:50%;top:34%;transform:translateX(-50%);z-index:10002;display:flex;flex-direction:column;align-items:center;gap:12px;';
+    var sel = document.createElement('button'), go = document.createElement('button');
+    sel.type = go.type = 'button';
+    sel.style.cssText = 'padding:10px 26px;border-radius:22px;border:2px solid #7ad0ff;background:rgba(5,25,50,.88);color:#d6f0ff;font:800 18px Arial;letter-spacing:1px;cursor:pointer;';
+    go.style.cssText = 'padding:16px 46px;border-radius:30px;border:3px solid #ffd27a;background:rgba(60,30,5,.88);color:#fff3d6;font:900 24px Arial;letter-spacing:2px;box-shadow:0 0 22px rgba(255,190,90,.6);cursor:pointer;';
+    function label() { sel.textContent = '기체 : MECHA 0' + pickM + ' ⇄'; }
+    label(); go.textContent = '다시 참가';
+    [rejoinBtn, sel, go].forEach(function (el) { ['pointerdown', 'touchstart', 'mousedown'].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }); }); });
+    sel.onclick = function (e) { e.stopPropagation(); pickM = pickM == 2 ? 1 : 2; label(); };
+    go.onclick = function (e) { e.stopPropagation(); rejoin(); };
+    rejoinBtn.appendChild(sel); rejoinBtn.appendChild(go);
     document.body.appendChild(rejoinBtn);
   }
   function hideRejoin() { if (rejoinBtn) { rejoinBtn.remove(); rejoinBtn = null; } }
+  //기체 바꾸기 (게임 중에): 자세별 그림·여성형 여부·체력 칸 수를 고른 기체 것으로
+  var MECHA_IMGS = { player: '', player_90: '_90', player_135: '_135', player_180: '_180', player_270: '_270', player_360: '_360', player_45: '_45', player_shield: '_shield', player_warp: '_warp', warp: '_warp' };
+  function setMecha(n) {
+    n = n == 2 ? 2 : 1; if ((mNum == 2 ? 2 : 1) == n) return;
+    for (var k in MECHA_IMGS) { var im = new Image(); im.src = './img/v2/p' + n + MECHA_IMGS[k] + '.png'; window[k] = im; }
+    mNum = String(n); FEM = (n == 2); ini_player_life = (n == 2) ? 5 : 6;
+    GDNet.me = n; allySet = null;   //상대 그림 묶음은 내 그림을 같이 쓸 수 있어서 다시 만듦
+    GDNet.send({ t: 'mecha', m: n });
+  }
   //다시 참가: 처음 시작처럼 목숨을 채우고 내 시작 자리로 (게임은 그대로 이어서)
   function rejoin() {
     if (!ghost) return;
     hideRejoin();
+    if (pickM) setMecha(pickM);
     ghost = false; player_cnt = ini_player_cnt; player_life = ini_player_life; playerImage = player; player_collision_yn = 'N';
     playerX = (maxX - playerWidth) / 2 + window.gdMpStartOffset; playerY = maxY * PLAYER_START_Y - playerHeight / 2;
     playerInvulUntil = gameTime + 150;
@@ -335,14 +361,17 @@
     if (status != 2) return;
     //남은 플레이어가 스테이지를 끝내고 다음 스테이지로 넘어가면 그때 다시 참여
     if (gdStage > ghostStage) { ghost = true; rejoin(); return; }
-    playerImage = noneImage;
+    playerImage = noneImage; showRejoin();
+    playerX = (maxX - playerWidth) / 2 + window.gdMpStartOffset; playerY = maxY * PLAYER_START_Y - playerHeight / 2;
     if (!GDNet.connected || (ally && ally.o)) {   //상대도 모두 잃음 -> 함께 게임 오버
       ghost = false; hideRejoin(); status = 4;
       setTimeout(function () { if (status == 4) { game_status(); gameRetryExitButton(); } }, 120);
       return;
     }
+    //내 화면: 시작 자리에 아주 흐린 대기 잔상
+    try { Context.save(); Context.globalAlpha = 0.16 + 0.06 * Math.sin(gameTime * 0.08); Context.drawImage(player, playerX, playerY, playerWidth, playerHeight); Context.restore(); } catch (e) {}
     var c = Context; c.save(); c.font = 'bold 26px Arial'; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,.85)'; c.fillStyle = '#ffd27a';
-    var t1 = '관전 중', t2 = '상대가 이 스테이지를 끝내면 다음 스테이지에서 참여해요', cx = theCanvas.clientWidth / 2;
+    var t1 = '관전 중', t2 = '[다시 참가]를 누르면 바로 참여해요', cx = theCanvas.clientWidth / 2;
     c.strokeText(t1, cx, 300); c.fillText(t1, cx, 300); c.font = 'bold 20px Arial'; c.strokeText(t2, cx, 332); c.fillText(t2, cx, 332); c.restore();
   }
   //목숨을 다 써서 대기(관전) 중인지: 이때는 내 화면에서도 기체·게이지를 그리지 않음
@@ -382,6 +411,8 @@
 
   // ---------- 다시 하기: 한쪽이 누르면 둘 다 다시 시작 ----------
   //상대가 내 여분 목숨을 하나 가져감
+  //상대가 기체를 바꿈 (다시 참가할 때)
+  GDNet.on('mecha', function (m) { GDNet.other = m.m == 2 ? 2 : 1; allySet = null; });
   GDNet.on('borrow', function () {
     if (parseInt(player_cnt) > 1) player_cnt = parseInt(player_cnt) - 1;
     try { popText.push({ x: playerX + playerWidth / 2, y: playerY - 10, text: (HOST ? 'P2' : 'P1') + ' +1 LIFE', t: 40, col: '#ffd27a' }); } catch (e) {}
