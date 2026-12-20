@@ -186,6 +186,7 @@
   }
   function drawAlly() {
     if (!ally || !GDNet.connected) return;
+    if (ally.dead) { ally.trail = []; ally.dx = ally.dy = null; allySlashes.length = 0; return; }   //파괴됐거나 대기(관전) 중이면 상대 화면에 아무것도 안 보임 (잔상·게이지·이름표 없이)
     var a = ally, f = a.ds ? 0.6 : 0.35;   //회피(대시) 중에는 더 빠르게 따라감
     var pvx = a.dx == null ? 0 : a.dx;
     a.dx = a.dx == null ? a.x : a.dx + (a.x - a.dx) * f; a.dy = a.dy == null ? a.y : a.dy + (a.y - a.dy) * f;   //부드럽게 따라감
@@ -286,7 +287,7 @@
   GDNet.on('lost', function () { ally = null; });
 
   // ---------- 목숨을 다 잃었을 때: 상대가 살아 있으면 게임은 계속 (나는 관전) -> [다시 참가]로 새 기체로 들어감 ----------
-  var ghost = false, rejoinBtn = null;
+  var ghost = false, rejoinBtn = null, ghostStage = 0;
   window.gdMpOut = function () {
     if (!GDNet.connected || !ally || ally.o) return false;   //상대도 끝났으면 진짜 게임 오버
     //상대에게 여분 목숨(부활 횟수)이 남아 있으면 하나 받아서 버튼 없이 바로 이어서
@@ -299,7 +300,7 @@
       try { audio.play(); } catch (e) {}
       return true;
     }
-    ghost = true; window.__gdDying = null;
+    ghost = true; ghostStage = gdStage; window.__gdDying = null;
     playerImage = noneImage; playerInvulUntil = gameTime + 1e7;
     //(다시 참가 버튼 없음) 상대가 모두 파괴될 때까지 관전 -> 함께 게임 오버 -> Retry 로 둘 다 다시 시작
     return true;
@@ -328,6 +329,8 @@
   function ghostTick() {
     if (!ghost) { hideRejoin(); return; }
     if (status != 2) return;
+    //남은 플레이어가 스테이지를 끝내고 다음 스테이지로 넘어가면 그때 다시 참여
+    if (gdStage > ghostStage) { ghost = true; rejoin(); return; }
     playerImage = noneImage;
     if (!GDNet.connected || (ally && ally.o)) {   //상대도 모두 잃음 -> 함께 게임 오버
       ghost = false; hideRejoin(); status = 4;
@@ -335,9 +338,11 @@
       return;
     }
     var c = Context; c.save(); c.font = 'bold 26px Arial'; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,.85)'; c.fillStyle = '#ffd27a';
-    var t1 = '관전 중', t2 = '상대가 모두 파괴되면 함께 다시 시작해요', cx = theCanvas.clientWidth / 2;
+    var t1 = '관전 중', t2 = '상대가 이 스테이지를 끝내면 다음 스테이지에서 참여해요', cx = theCanvas.clientWidth / 2;
     c.strokeText(t1, cx, 300); c.fillText(t1, cx, 300); c.font = 'bold 20px Arial'; c.strokeText(t2, cx, 332); c.fillText(t2, cx, 332); c.restore();
   }
+  //목숨을 다 써서 대기(관전) 중인지: 이때는 내 화면에서도 기체·게이지를 그리지 않음
+  window.gdMpHidden = function () { return ghost; };
   //두 사람 모두 게임 중인지 (2인 난이도)
   window.gdMpTwoP = function () { return GDNet.connected && !!ally && !ally.o && !ghost && status == 2; };
   //시작 자리: 호스트는 가운데에서 조금 왼쪽, 게스트는 오른쪽 (겹치지 않게)

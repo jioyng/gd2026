@@ -5183,6 +5183,7 @@ function player_move(){
     } 
 
     //(예전 무기 장착 그림은 기체와 어울리지 않아 사용 안 함 -> 아래 drawWeaponGear 에서 기체에 맞게 그림)
+    if (window.gdMpHidden && gdMpHidden()){ motionTrail = []; } else   //(멀티) 목숨을 다 써서 대기 중이면 기체를 아예 그리지 않음
     if (window.__gdDying){ drawDeathFx(playerX, playerY, playerWidth, playerHeight); } else {   //마지막 폭발 중에는 기체 대신 폭발
     //움직임 연출: 잔상 + 움직이는 쪽으로 부드럽게 기울기
     leanUpdate();
@@ -5244,7 +5245,7 @@ function player_move(){
     //enemy_energe(player_life);
     player_energe();
     //START 전(아직 기체가 없을 때)과 출격 연출 중에는 게이지를 그리지 않음
-    if ((status == 2 || status == 3) && player_size <= 140) Context.fillText(penerge_bar,playerX,playerY - 10);
+    if ((status == 2 || status == 3) && player_size <= 140 && playerImage != noneImage && !(window.gdMpHidden && gdMpHidden())) Context.fillText(penerge_bar,playerX,playerY - 10);   //(멀티) 대기 중(기체 없음)에는 게이지도 안 보임
 
 }
 
