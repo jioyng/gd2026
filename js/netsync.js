@@ -84,14 +84,16 @@
   }
 
   // ---------- 호스트: 상태 보내기 ----------
+  //(최적화) 유도 미사일 꼬리 연기 입자는 보내지 않음 - 미사일마다 수십 개라 미사일이 많을 때 0.1초마다 수십 KB가 되어 멀티가 느려졌음. 게스트가 자기 화면에서 직접 만듦
+  function noSmoke(a) { if (a) for (var i = 0; i < a.length; i++) if (a[i] && a[i].smoke) delete a[i].smoke; return a; }
   function snapshot() {
     eIdx = new Map(); for (var i = 0; i < enemy_array.length; i++) if (enemy_array[i]) eIdx.set(enemy_array[i], i);
     var h = stageHandle(), st = h && h.state ? h.state() : null;
     var s = {
       g: { gt: gameTime, st: gdStage, sc: gameScore, ec: enemy_cnt, b1: enemy_boss_01_status, b2: enemy_boss_02_status, fin: gdFinalStage, fa: foeShipAt, wd: enc(warshipDone, 0), vic: !!gdVictory, hs: status,
            cs: CAM_SHOTS.indexOf(camShot), cu: camShotUntil, bg: (window.GDCity && GDCity.bgGet) ? GDCity.bgGet() : null },   //카메라 장면·배경 진행도 같게
-      ea: enemy_array.map(function (e) { return e ? enc(e, 0, true) : null; }),
-      eb: enc(eBullets, 0), el: enc(eLasers, 0), cp: enc(capsules, 0),
+      ea: enemy_array.map(function (e) { return e ? ((e.enemyy == null && !e.gdRect) ? { $x: 1 } : enc(e, 0, true)) : null; }),   //(최적화) 이미 없어진 적은 통째로 보내지 않고 '없음' 표시만
+      eb: noSmoke(enc(eBullets, 0)), el: enc(eLasers, 0), cp: enc(capsules, 0),
       fs: enc(foeShip, 0), fb: enc(finalBoss, 0), ws: enc(warship, 0),
       sm: st ? enc(st.mid, 0) : null, sb: st ? enc(st.boss, 0) : null,
       fx: fxState(st)   //(잔상 정리용) 지금 호스트 화면에 남아 있는 큰 연출들
@@ -126,8 +128,10 @@
       e.enemy_array = enemy_array; e.create_enemy = create_enemy;
     }
     eIdx = new Map(); for (var i2 = 0; i2 < enemy_array.length; i2++) if (enemy_array[i2]) eIdx.set(enemy_array[i2], i2);
-    for (var i3 = 0; i3 < s.ea.length; i3++) if (s.ea[i3]) apply(enemy_array[i3], s.ea[i3], 0);
-    eBullets = dec(s.eb) || []; eLasers = dec(s.el) || []; capsules = dec(s.cp) || [];
+    for (var i3 = 0; i3 < s.ea.length; i3++) { var s3 = s.ea[i3]; if (!s3) continue; if (s3.$x) { var e3 = enemy_array[i3]; if (e3) { e3.enemyy = null; e3.gdRect = null; } continue; } apply(enemy_array[i3], s3, 0); }
+    var oldB = eBullets; eBullets = dec(s.eb) || [];
+    for (var bi = 0; bi < eBullets.length; bi++) { var nb = eBullets[bi], ob = oldB && oldB[bi]; if (nb && !nb.smoke) nb.smoke = (ob && ob.smoke && ob.kind === nb.kind) ? ob.smoke : []; }   //꼬리 연기는 내 것을 이어서 씀
+    eLasers = dec(s.el) || []; capsules = dec(s.cp) || [];
     //(게스트) 방금 주운 캡슐이 호스트에서 아직 안 지워진 상태로 다시 오면 무시 -> 한 개를 두세 번 먹어 게이지가 더 오르던 문제
     if (!HOST && recentPicks.length) { var nowP = performance.now(); recentPicks = recentPicks.filter(function (r) { return nowP - r.at < 1500; }); capsules = capsules.filter(function (q) { return !recentPicks.some(function (r) { return r.ty === q.type && Math.hypot(r.x - q.x, r.y - q.y) < 260; }); }); }
     foeShip = s.fs ? apply(foeShip && typeof foeShip === 'object' ? foeShip : {}, s.fs, 0) : null;
