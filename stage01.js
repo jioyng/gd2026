@@ -7055,7 +7055,7 @@ function enemy_collision(){
 function player_energe(){
 
     Context.font = '10px Arial';
-    Context.fillStyle = 'white';
+    Context.fillStyle = (window.GDNet && GDNet.active && !GDNet.isHost) ? '#ffa030' : 'white';   //(멀티) 게스트 체력 게이지는 주황색 (같은 기체끼리도 구분)
 
     penerge_bar = '';
 

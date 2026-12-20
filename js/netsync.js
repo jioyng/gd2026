@@ -230,7 +230,7 @@
     var lf = Math.max(0, a.l || 0), mx = a.m || 5, shown = Math.min(lf, mx), bar = '';
     for (var bi = 1; bi <= mx; bi++) bar += bi <= shown ? '■' : '□';
     if (lf > mx) bar += '+' + (lf - mx);
-    if (!a.dead) { c.font = '10px Arial'; c.textAlign = 'start'; c.fillStyle = 'white'; c.fillText(bar, x, y - 10); }
+    if (!a.dead) { c.font = '10px Arial'; c.textAlign = 'start'; c.fillStyle = HOST ? '#ffa030' : 'white'; c.fillText(bar, x, y - 10); }   //상대가 게스트면 주황색
     c.restore();
   }
   //내 화면 위쪽에 상대 상태 한 줄
