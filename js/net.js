@@ -100,7 +100,7 @@ window.GDNet = (function () {
       msg('연결 오류: ' + (err && err.type || err));
     });
     peer.on('connection', function (c) {
-      if (conn && conn.open) { c.on('open', function () { c.send({ t: 'full' }); setTimeout(function () { c.close(); }, 300); }); return; }   //이미 한 명이 들어와 있으면 거절
+      if ((conn && conn.open) || started) { c.on('open', function () { c.send({ t: started ? 'closed' : 'full' }); setTimeout(function () { c.close(); }, 300); }); return; }   //이미 한 명이 들어와 있거나 게임이 시작된 방이면 거절 (나간 사람도 다시 못 들어옴)
       bind(c);
     });
   }
@@ -124,6 +124,7 @@ window.GDNet = (function () {
     c.on('data', function (d) {
       if (!d || !d.t) return;
       if (d.t === 'full') { msg('이미 두 명이 들어가 있는 방이에요.'); return; }
+      if (d.t === 'closed') { msg('이미 게임이 시작된 방이라 들어갈 수 없어요. 새 방을 만들어 주세요.'); if (intro) { intro.remove(); intro = null; } return; }
       if (d.t === 'hello') { api.other = d.mecha == 2 ? 2 : 1; if (d.ready) otherReady = true; if (!api.connected) onConnected(); return; }
       if (d.t === 'ready') { otherReady = true; bannerPaint(); if (meReady) msg('상대도 준비 완료!'); maybeGo(); return; }
       if (d.t === 'ping') { c.send({ t: 'pong', s: d.s }); return; }
@@ -163,10 +164,12 @@ window.GDNet = (function () {
     (handlers.lost || []).forEach(function (fn) { try { fn(); } catch (e) {} });
     var t = document.createElement('div');
     t.style.cssText = 'position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:10001;padding:10px 18px;border-radius:12px;background:rgba(40,10,10,.9);border:2px solid #ff8a8a;color:#ffd0d0;font:bold 15px Arial;';
-    t.textContent = '상대와 연결이 끊겼어요';
+    t.textContent = '상대가 나갔어요 · 혼자 계속합니다';
     document.body.appendChild(t); setTimeout(function () { t.remove(); }, 4000);
   }
 
+  //게임을 나가거나 브라우저를 닫으면 바로 연결을 끊어서 상대가 곧바로 혼자 하기로 넘어가게 (방도 사라짐)
+  window.addEventListener('pagehide', function () { try { if (conn) conn.close(); if (peer) peer.destroy(); } catch (e) {} });
   api.send = function (obj) { if (conn && conn.open) { try { conn.send(obj); } catch (e) {} } };
   api.on = function (type, fn) { (handlers[type] || (handlers[type] = [])).push(fn); };
 

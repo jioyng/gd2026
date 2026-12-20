@@ -245,9 +245,14 @@
     if (!a.dead) { c.font = '10px Arial'; c.textAlign = 'start'; c.fillStyle = HOST ? '#ffa030' : 'white'; c.fillText(bar, x, y - 10); }   //상대가 게스트면 주황색
     c.restore();
   }
+  var wasConnected = false;
   //내 화면 위쪽에 상대 상태 한 줄
   function drawAllyHud() {
-    if (!GDNet.connected) return;
+    if (!GDNet.connected) {   //상대가 나감: 혼자 하기로 이어서 (1인 난이도)
+      if (wasConnected && status == 2) { var c0 = Context; c0.save(); c0.font = 'bold 19px Arial'; c0.textAlign = 'right'; c0.fillStyle = 'rgba(200,210,225,.9)'; c0.fillText('SINGLE · 상대가 나갔어요', theCanvas.clientWidth - 16, 138); c0.restore(); }
+      return;
+    }
+    wasConnected = true;
     var c = Context; c.save(); c.font = 'bold 22px Arial'; c.textAlign = 'left'; c.fillStyle = 'rgba(200,230,255,.9)';
     var t = (HOST ? 'P2' : 'P1') + ' 체력 ' + (ally ? ally.l : '-') + ' · ' + GDNet.ping + 'ms';
     c.fillText(t, 12, 192);
@@ -270,7 +275,12 @@
     };
     //아이템을 주우면(목록에서 사라지면) 호스트에 알림
     var baseCap = capsuleUpdate;
+    var soloCap = false;
     capsuleUpdate = function () {
+      if (!GDNet.connected) {   //(상대가 나감) 혼자 하기: 아이템도 다시 스스로 만듦
+        if (!soloCap) { soloCap = true; nextCapsule = gameTime + 400; nextWeaponItem = gameTime + 700; window.__gdLuckyAt = gameTime + 900; nextHealItem = gameTime + 600; }
+        return baseCap.apply(this, arguments);
+      }
       //게스트는 아이템을 스스로 만들지 않음 (호스트 것만)
       nextCapsule = gameTime + 999999; nextWeaponItem = gameTime + 2999; window.__gdLuckyAt = gameTime + 2999; nextHealItem = gameTime + 999999;
       var before = capsules.slice();
@@ -367,7 +377,8 @@
     playerImage = noneImage; showRejoin();
     playerX = (maxX - playerWidth) / 2 + window.gdMpStartOffset; playerY = maxY * PLAYER_START_Y - playerHeight / 2;
     //상대도 모두 잃음 -> 함께 게임 오버 (대기 시작 직후의 예전 상태로 잘못 끝나지 않게, 그 뒤에 받은 상대 상태로만 판단)
-    if (!GDNet.connected || (ally && ally.o && ally.at > ghostAt + 400)) {   //상대도 모두 잃음 -> 함께 게임 오버
+    if (!GDNet.connected) { ghost = true; rejoin(); return; }   //(상대가 나감) 기다리던 나는 혼자 하기로 바로 참여
+    if (ally && ally.o && ally.at > ghostAt + 400) {   //상대도 모두 잃음 -> 함께 게임 오버
       ghost = false; hideRejoin(); status = 4;
       setTimeout(function () { if (status == 4) { game_status(); gameRetryExitButton(); } }, 120);
       return;
