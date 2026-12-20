@@ -141,7 +141,7 @@
     function mineField(){var n=3+Math.floor(Math.random()*3),bx=rnd(-.6,.6);for(var i=0;i<n;i++){var hid=Math.random()<.5,px=[-.17,0,.17][Math.floor(Math.random()*3)];   /*절반은 파이프 사이·바닥에 숨어 있음*/
         mk(31,{kind:'mine',t:0,wz:TR()+20+i*rnd(1.4,3),x:hid?px+rnd(-.08,.08):Math.max(-.92,Math.min(.92,bx+rnd(-.45,.45))),y:hid?rnd(.05,.16):rnd(.18,.72),hid:hid,life:2,ph:Math.random()*6});}}
     //뒤(화면 아래)나 양옆에서 갑자기 튀어나오는 상어: 바로 플레이어 주위를 돌다 물기/꼬리 공격
-    function sharkFlank(side){var w=W(),h=H(),pc=playerCenter(),sd=side||(Math.random()<.5?-1:1),fromRear=Math.random()<.45,x=fromRear?pc.x+rnd(-.25,.25)*w:(sd<0?-.15*w:1.15*w),y=fromRear?h*1.1:pc.y+rnd(-.2,.15)*h;
+    function sharkFlank(side){var w=W(),h=H(),pc=playerCenter(),sd=side||(Math.random()<.5?-1:1),fromRear=Math.random()<.8,x=fromRear?pc.x+rnd(-.25,.25)*w:(sd<0?-.15*w:1.15*w),y=fromRear?h*1.1:pc.y+rnd(-.2,.15)*h;
         mk(32,{kind:'shark',t:0,ph:'circle',pt:0,u:x/w,v:y/h,sz:.065,a:fromRear?-Math.PI/2:(sd<0?0:Math.PI),oa:Math.atan2(y-pc.y,x-pc.x),life:12,sw:Math.random()*6,n:0});}
     function sharkPack(){var n=1+(Math.random()<.6?1:0)+(Math.random()<.25?1:0);for(var i=0;i<n;i++)sharkFlank(i%2?1:-1);popText.push({x:W()/2,y:H()*.26,text:'SHARK DRONES BEHIND!',t:0,col:'#ff7a5a'});try{sonar(.08);}catch(e){}}
     function sharkStart(){mk(32,{kind:'shark',t:0,ph:'come',wz:TR()+24,x:rnd(-.7,.7),y:rnd(.35,.75),life:12,sw:Math.random()*6,n:0});popText.push({x:W()/2,y:H()*.26,text:'SHARK DRONE!',t:0,col:'#ff7a5a'});try{sonar(.08);}catch(e){}}
@@ -627,7 +627,9 @@
         if(b.beam)drawMidBeam(c,b,e,pc,w,h);
         //맞는 곳
         var I=vInfo(vw),pp=at(b.z,b.x,b.y),sc=pp.s*I.L/I.w,sx=b.turn?Math.abs(Math.cos(b.turn.k*Math.PI)):1,bw=I.w*sc*sx*.86,bh=I.h*sc*.55;
-        if((b.ph==='enter'&&b.t<200)||pp.y-bh/2>h||b.z>24)hideR(e);else setR(e,pp.x-bw/2,pp.y-bh/2,bw,bh,b.life);
+        //맞는 곳은 관제탑(조종탑)만: 몸통은 너무 두꺼워 못 부수고, 관제탑을 부수면 퇴각 (자동 조준도 관제탑을 노림)
+        var SB={front:[285,20,415,128],side:[596,26,834,126],back:[285,36,415,218]}[vw],sa=midScr(b,vw,SB[0],SB[1]),sb2=midScr(b,vw,SB[2],SB[3]),rx0=Math.min(sa.x,sb2.x),rx1=Math.max(sa.x,sb2.x),ry0=Math.min(sa.y,sb2.y),ry1=Math.max(sa.y,sb2.y),pad=Math.max(0,(44-(rx1-rx0))/2);rx0-=pad;rx1+=pad;if(ry1-ry0<34)ry0=ry1-34;b.zone='sail';b.hz={x:(rx0+rx1)/2,y:ry1,w:rx1-rx0,h:ry1-ry0};
+        if((b.ph==='enter'&&b.t<200)||pp.y-bh/2>h||b.z>24)hideR(e);else setR(e,rx0,ry0,rx1-rx0,ry1-ry0,b.life);
         GQ=[b,'LEVIATHAN','#7a1a2a','#ff8a3a'];   //체력 게이지는 맨 위에(다른 그림에 안 가리게) 그림
         if(b.t%140===0)sonar(.05);
     }
@@ -792,7 +794,8 @@
                 else if(VB.t%3===0){eShoot(e,vx,vy,angTo(vx,vy,pc.x,pc.y)+rnd(-.07,.07),5.2,'aim');burst(vx,vy,'255,230,150',2);if(VB.t%6===0)gdEnemySfx('aim');}}
             if(VB.t>12+27)b.vb=null;}
         //맞는 범위는 플레이어보다 앞쪽 갑판까지만: 총알이 위로 날아가다 갑판(천장)에 부딪혀 맞음
-        minY=Math.max(0,minY);maxY=Math.min(h,maxY,pc.y-h*.12);if(maxY-minY>20&&maxX>minX){setR(e,minX,minY,maxX-minX,maxY-minY,b.life);b.hz={x:pc.x,y:maxY,w:Math.min(90,maxX-minX),h:Math.min(70,maxY-minY)};}else{hideR(e);b.hz=null;}
+        var SR2=b.sailR;if(SR2&&SR2.y+SR2.h<pc.y-20&&SR2.y+SR2.h>0&&SR2.w>8){var sw2=Math.max(44,SR2.w),sh2=Math.max(34,SR2.h),sx2=SR2.x+SR2.w/2-sw2/2,sy2=SR2.y+SR2.h-sh2;setR(e,sx2,sy2,sw2,sh2,b.life);b.zone='sail';b.hz={x:sx2+sw2/2,y:sy2+sh2,w:sw2,h:sh2};}   //관제탑이 플레이어 앞(위)에 보이면 그걸 노림
+        else{minY=Math.max(0,minY);maxY=Math.min(h,maxY,pc.y-h*.12);b.zone='deck';if(maxY-minY>20&&maxX>minX){setR(e,minX,minY,maxX-minX,maxY-minY,b.life);b.hz={x:pc.x,y:maxY,w:Math.min(90,maxX-minX),h:Math.min(70,maxY-minY)};}else{hideR(e);b.hz=null;}}
     }
     function drawMid(c,b,al){
         var vw=midView(b),I=vInfo(vw),im=MS[vw],p=at(b.z,b.x,b.y),sc=p.s*I.L/I.w,sx=b.turn?Math.abs(Math.cos(b.turn.k*Math.PI)):1,fl=(vw==='side'&&b.dir<0)?-1:1;b.sx=sx;
@@ -827,12 +830,14 @@
     function midDeath(b,e,c,w,h){   //게이지를 다 쓰면 폭발하지 않고 연기를 뿜으며 뒤돌아 멀리 도망감 (나중에 다시 등장)
         var d=++b.dying;
         if(d===1||once(b,'start')){if(b.ph==='under'||b.ph==='over'){b.z=Math.max(3.2,(b.zb||4)+2);b.y=.03;b.uy=0;}b.ph='flee';b.beam=null;b.salvo=null;b.turn=null;b.vb=null;b.ciws=null;eBullets=[];eLasers=[];torpLaunch(.2);
-            popText.push({x:w/2,y:h*.32,text:'LEVIATHAN RETREATING!',t:0,col:'#ffb04a'});gdCaption(FEM?'도망친다! 저 녀석, 다시 올 거야...':'적 잠수함 이탈. 다시 나타날 것이다.');}
+            var hz0=b.hz;if(hz0){var bx=hz0.x,by=hz0.y-hz0.h*.5,br=Math.max(60,hz0.w*1.4);K.flash(bx,by,.7,PAL.flash);K.plasma(bx,by,br,60,PAL);K.ring(bx,by,br*2,14,PAL.o,24);K.bits(bx,by,30,br*.06,PAL,14);K.embers(bx,by,br*.5,40,'255,170,90',1.4);bub(bx,by,50,br*.5,true);camKick=Math.max(camKick||0,1.6);shakeUntil=Math.max(shakeUntil||0,gameTime+40);K.sfx(true);}   //관제탑 폭파
+            popText.push({x:w/2,y:h*.26,text:'BRIDGE DESTROYED!',t:0,col:'#ff6a4a'});popText.push({x:w/2,y:h*.34,text:'LEVIATHAN RETREATING!',t:0,col:'#ffb04a'});gdCaption(FEM?'관제탑 파괴! 도망친다... 다시 올 거야.':'관제탑 파괴. 적 잠수함 이탈 - 다시 나타날 것이다.');}
         if(d<70){b.view='front';var sh=2.2*(1-d/70);b.jx=rnd(-sh,sh);b.jy=rnd(-sh,sh)*.5;}   //피격 충격에 흔들림
         else if(d<110){b.view=d<90?'side':'back';b.jx=b.jy=0;}   //옆으로 돌아 등을 보임
         else{b.view='back';var k=Math.min(1,(d-110)/120);b.z+=.03+.22*k*k;b.y+=(.25-b.y)*.01;b.x+=(0-b.x)*.01;}   //점점 빨라지며 멀리 달아남
         var pp=at(b.z,b.x,b.y),half=pp.s*3;
         if(d%4===0){var sx=pp.x+rnd(-1,1)*half*.5,sy=pp.y+rnd(-.4,.2)*half*.3;bub(sx,sy,3,half*.15,true);if(d%12===0)K.embers(sx,sy,half*.12,3,'255,150,70',1);}   //파손 부위에서 기포·불티
+        var SP={front:[350,70],side:[715,80],back:[350,120]}[midView(b)],sp2=midScr(b,midView(b),SP[0],SP[1]);if(d%3===0){K.embers(sp2.x,sp2.y,Math.max(8,sp2.sc*40),2,'255,140,60',1.2);bub(sp2.x,sp2.y,2,sp2.sc*30,true);}if(d%9===0)K.pop(sp2.x+rnd(-1,1)*sp2.sc*30,sp2.y,Math.max(6,sp2.sc*24),PAL,false);   //부서진 관제탑에서 계속 불꽃·연기
         if(d%26===5&&d<110){var hx=pp.x+rnd(-1,1)*half*.6,hy=pp.y+rnd(-.2,.2)*half*.3;K.pop(hx,hy,half*rnd(.06,.1),PAL,false);}
         if(d>110&&d%3===0)bub(pp.x+rnd(-.2,.2)*half,pp.y,4,half*.2);   //추진 기포
         c.save();c.globalAlpha=Math.max(0,Math.min(1,(34-b.z)/8));drawMid(c,b);c.restore();
@@ -1153,7 +1158,7 @@
     var baseFront=eBulletsDrawFront;eBulletsDrawFront=function(){var r=baseFront.apply(this,arguments);if(gdStage===6&&status==2){if(gameTime%4===0&&!(typeof ghost!=="undefined"&&ghost)){var pc=playerCenter();bub(pc.x+rnd(-playerWidth*.2,playerWidth*.2),pc.y+playerHeight*.25,1,4);}if(Math.random()<.01)blub(.025);drawFXB();if(GQ){var gq=GQ;GQ=null;K.gauge(gq[0],gq[1],gq[2],gq[3]);}}return r;};
     var GQ=null;
     //---- 분대장 드론(스테이지 1의 분대장 보스, 물속 색): 스테이지 초반에 한 번 나옴. 중간 보스 등장과는 상관없음
-    var s6Squad=0,SQ6_AT=700,sq6Imgs=null;
+    var s6Squad=0,SQ6_AT=1700,sq6Imgs=null;
     function sq6Tint(img){try{if(!img||!img.naturalWidth)return img;var cv2=document.createElement('canvas');cv2.width=img.naturalWidth;cv2.height=img.naturalHeight;var x=cv2.getContext('2d');x.filter='hue-rotate(185deg) saturate(1.4) brightness(.95)';x.drawImage(img,0,0);var im=new Image();im.src=cv2.toDataURL();return im;}catch(e){return img;}}
     function squad6Spawn(){
         var i,pick=-1;for(i=0;i<enemy_array.length;i++){var q=enemy_array[i];if(!q||q.enemyy==null||q.enemy_collision_yn=='Y'){pick=i;break;}}
@@ -1168,16 +1173,16 @@
     }
     var baseMinor=gdMinorSpawner;    gdMinorSpawner=function(){
         if(gdStage===6&&status==2){
-            if(!s6Primed){s6Primed=true;setTimeout(function(){try{if(!MS)buildMid();if(!MS.top)buildTop();}catch(err){}},1500);nextFish=gameTime+110;nextMine=gameTime+280;nextSub=gameTime+420;nextShark=gameTime+520;nextPod=gameTime+360;}
+            if(!s6Primed){s6Primed=true;setTimeout(function(){try{if(!MS)buildMid();if(!MS.top)buildTop();}catch(err){}},1500);nextFish=gameTime+110;nextMine=gameTime+280;nextSub=gameTime+420;nextShark=gameTime+300;nextPod=gameTime+360;}
             nextTank=gameTime+1500;nextSentry=gameTime+1500;nextJetWave=gameTime+1500;nextMinor=gameTime+1500;   //(땅 위 탱크·감시 로봇·비행기 편대·작은 드론은 물속에 없음)
             if(enemy_boss_01_status==0)enemy_boss_01_status=2;if(enemy_boss_02_status==0)enemy_boss_02_status=2;   //옛 보스 대신 잠수함
             var two=window.gdMpTwoP&&gdMpTwoP(),calm=player_size<=140&&!gdFinalStage&&!mid&&!boss&&!s6Win&&!gdVictory;
-            if(calm&&gameTime>=nextFish){nextFish=gameTime+(two?240:300)+Math.floor(Math.random()*200);if(count(33)<(two?8:6))fishSchool();}
+            if(calm&&gameTime>=nextFish){nextFish=gameTime+(two?170:210)+Math.floor(Math.random()*140);if(count(33)<(two?10:8))fishSchool();}
             if(calm&&gameTime>=nextMine){nextMine=gameTime+260+Math.floor(Math.random()*180);if(count(31)<10)mineField();}
-            if(calm&&gameTime>=nextSub){nextSub=gameTime+(two?420:520)+Math.floor(Math.random()*260);if(count(30)<(two?3:2))subStart();}
-            if(calm&&gameTime>=nextPod){nextPod=gameTime+(two?380:480)+Math.floor(Math.random()*300);if(count(36)<(two?3:2))podStart();}
+            if(calm&&gameTime>=nextSub){nextSub=gameTime+(two?300:360)+Math.floor(Math.random()*200);if(count(30)<(two?4:3))subStart();}
+            if(calm&&gameTime>=nextPod){nextPod=gameTime+(two?300:360)+Math.floor(Math.random()*220);if(count(36)<(two?3:2))podStart();}
             if(!s6Squad&&!guest()&&calm&&gameTime>=SQ6_AT){s6Squad=squad6Spawn()?1:(gameTime>SQ6_AT+600?2:0);}
-            if(calm&&gameTime>=nextShark){nextShark=gameTime+300+Math.floor(Math.random()*200);var ns=count(32);if(ns<(two?5:4)){if(Math.random()<.6)sharkPack();else sharkStart();}}
+            if(calm&&gameTime>=nextShark){nextShark=gameTime+(two?180:210)+Math.floor(Math.random()*140);var ns=count(32);if(ns<(two?7:6)){if(Math.random()<.8)sharkPack();else sharkStart();}}   //편대기 대신 뒤에서 로봇 상어 떼가 자주
             if(!s6MidDone&&!mid&&!boss&&gameTime>=MID_AT&&player_size<=140){s6MidDone=true;midStart();}
             if(s6After&&gameTime>=s6After&&!mid&&!boss){s6After=0;bossStart();}
         }
@@ -1200,7 +1205,7 @@
     damageEnemy=function(e,dmg){
         if(e&&((e.enemy_type>=30&&e.enemy_type<=33)||e.enemy_type==36||e.enemy_type==37)){minorDamage6(e,dmg);return;}
         if((e&&e.enemy_type==34&&mid&&mid.e===e)||(e&&e.enemy_type==35&&boss&&boss.e===e)){if(dmg<1)dmg*=5;}
-        if(e&&e.enemy_type==34&&mid&&mid.e===e){if(mid.dying||(mid.ph==='enter'&&mid.t<200))return;mid.life-=Math.max(.5,dmg);mid.hit=4;if(mid.ph==='under'||mid.ph==='over')deckSpark();if(mid.life<=0){mid.life=0;mid.dying=1;mid.beam=null;mid.salvo=null;try{if(!guest())gdDropRevive(W()/2,H()*.4);}catch(err){}eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+6000;}return;}
+        if(e&&e.enemy_type==34&&mid&&mid.e===e){if(mid.dying||(mid.ph==='enter'&&mid.t<200))return;var mul=mid.zone==='sail'?2.6:.25;mid.life-=Math.max(.15,dmg*mul);mid.hit=4;deckSpark();/*관제탑은 크게, 두꺼운 갑판(몸통)은 조금만*/if(mid.life<=0){mid.life=0;mid.dying=1;mid.beam=null;mid.salvo=null;try{if(!guest())gdDropRevive(W()/2,H()*.4);}catch(err){}eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+6000;}return;}
         if(e&&e.enemy_type==35&&boss&&boss.e===e){if(boss.dying||boss.mode==='emerge')return;
             if(boss.wing<.55){boss.hit=3;if(boss.guardT<=0){boss.guardT=26;var r=e.gdRect;if(r){popText.push({x:r.x+r.w/2,y:r.y,text:'GUARD',t:0,col:'#a0c8ff'});K.ring(r.x+r.w/2,r.y+r.h*.4,r.w*.5,5,'150,220,255',14);}try{if(GDAudio.clang)GDAudio.clang();}catch(err){}}return;}   //날개를 웅크린 동안은 공격이 안 통함
             boss.life-=Math.max(.5,dmg);boss.hit=4;if(boss.life<=0){boss.life=0;boss.dying=1;boss.atk=null;boss.sw=null;boss.eye=null;eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+15000;}return;}
