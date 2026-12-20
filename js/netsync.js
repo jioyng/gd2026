@@ -295,7 +295,7 @@
   GDNet.on('lost', function () { ally = null; });
 
   // ---------- 목숨을 다 잃었을 때: 상대가 살아 있으면 게임은 계속 (나는 관전) -> [다시 참가]로 새 기체로 들어감 ----------
-  var ghost = false, rejoinBtn = null, ghostStage = 0;
+  var ghost = false, rejoinBtn = null, ghostStage = 0, ghostAt = 0, ghostNoAuto = false;
   window.gdMpOut = function () {
     if (!GDNet.connected || !ally || ally.o) return false;   //상대도 끝났으면 진짜 게임 오버
     //상대에게 여분 목숨(부활 횟수)이 남아 있으면 하나 받아서 버튼 없이 바로 이어서
@@ -308,7 +308,7 @@
       try { audio.play(); } catch (e) {}
       return true;
     }
-    ghost = true; ghostStage = gdStage; window.__gdDying = null;
+    ghost = true; ghostStage = gdStage; ghostAt = performance.now(); ghostNoAuto = false; window.__gdDying = null;
     playerImage = noneImage; playerInvulUntil = gameTime + 1e7; dash = null; dashGhosts = []; motionTrail = [];
     //시작 자리에서 흐린 대기 잔상으로 기다림 -> [다시 참가]를 누르면 처음 상태(목숨·에너지)로 바로 참여
     playerX = (maxX - playerWidth) / 2 + window.gdMpStartOffset; playerY = maxY * PLAYER_START_Y - playerHeight / 2;
@@ -346,7 +346,7 @@
   //다시 참가: 처음 시작처럼 목숨을 채우고 내 시작 자리로 (게임은 그대로 이어서)
   function rejoin() {
     if (!ghost) return;
-    hideRejoin();
+    hideRejoin(); ghostNoAuto = false;
     if (pickM) setMecha(pickM);
     ghost = false; player_cnt = ini_player_cnt; player_life = ini_player_life; playerImage = player; player_collision_yn = 'N';
     playerX = (maxX - playerWidth) / 2 + window.gdMpStartOffset; playerY = maxY * PLAYER_START_Y - playerHeight / 2;
@@ -360,10 +360,11 @@
     if (!ghost) { hideRejoin(); return; }
     if (status != 2) return;
     //남은 플레이어가 스테이지를 끝내고 다음 스테이지로 넘어가면 그때 다시 참여
-    if (gdStage > ghostStage) { ghost = true; rejoin(); return; }
+    if (gdStage > ghostStage && !ghostNoAuto) { ghost = true; rejoin(); return; }   //(Retry로 대기 중이면 버튼을 눌러야만 참여)
     playerImage = noneImage; showRejoin();
     playerX = (maxX - playerWidth) / 2 + window.gdMpStartOffset; playerY = maxY * PLAYER_START_Y - playerHeight / 2;
-    if (!GDNet.connected || (ally && ally.o)) {   //상대도 모두 잃음 -> 함께 게임 오버
+    //상대도 모두 잃음 -> 함께 게임 오버 (대기 시작 직후의 예전 상태로 잘못 끝나지 않게, 그 뒤에 받은 상대 상태로만 판단)
+    if (!GDNet.connected || (ally && ally.o && ally.at > ghostAt + 400)) {   //상대도 모두 잃음 -> 함께 게임 오버
       ghost = false; hideRejoin(); status = 4;
       setTimeout(function () { if (status == 4) { game_status(); gameRetryExitButton(); } }, 120);
       return;
@@ -417,7 +418,63 @@
     if (parseInt(player_cnt) > 1) player_cnt = parseInt(player_cnt) - 1;
     try { popText.push({ x: playerX + playerWidth / 2, y: playerY - 10, text: (HOST ? 'P2' : 'P1') + ' +1 LIFE', t: 40, col: '#ffd27a' }); } catch (e) {}
   });
-  GDNet.on('retry', function () { if (status == 4) { ghost = false; try { gameEnd(13); } catch (e) {} } });
+  //상대가 Retry를 누름: 게임은 함께 새로 시작하지만 나는 대기(관전) 상태로 -> [다시 참가]를 눌러야만 참여
+  GDNet.on('retry', function () {
+    if (status != 4) return;
+    ghost = false; try { gameEnd(13); } catch (e) {}
+    setTimeout(function () {
+      ghost = true; ghostAt = performance.now(); ghostNoAuto = true; ghostStage = gdStage; window.__gdDying = null;
+      playerImage = noneImage; playerInvulUntil = gameTime + 1e7; dash = null; dashGhosts = []; motionTrail = [];
+      showRejoin();
+    }, 30);
+  });
+
+  // ---------- 호스트: 적·보스가 두 플레이어를 골고루 노림 ----------
+  // 적마다 노릴 플레이어(호스트/게스트)를 무작위로 정하고 3~6초마다 다시 정함. 보스(전역 함수)는 하나의 목표를 같이 씀.
+  // 상대를 노리는 동안에는 잠깐 내 위치를 상대 위치로 바꿔서 그 적의 움직임·발사를 계산하고 되돌림.
+  // (그동안 맞는 판정은 상대 화면이 자기 기체로 따로 하므로, 여기서는 내가 잘못 맞지 않게 막음)
+  if (HOST) {
+    var aimSwapped = false, bossAim = { t: 0, until: 0 }, aimFlip = 0;
+    function allyAimable() { return GDNet.connected && ally && !ally.dead && !ally.o && !ghost && status == 2 && ally.x != null; }
+    function pickAim(o) {
+      if (!o) return 0;
+      if (!(gameTime < o.__gdTU)) { aimFlip = (aimFlip + 1 + (Math.random() < 0.15 ? 1 : 0)) % 2; o.__gdT = aimFlip; o.__gdTU = gameTime + 180 + Math.floor(Math.random() * 180); }   //번갈아 정해서 한쪽으로 쏠리지 않게 (가끔 섞임)
+      return o.__gdT;
+    }
+    function aimAtAlly(fn, self, args) {
+      var k = { x: playerX, y: playerY, w: playerWidth, h: playerHeight, iv: playerInvulUntil, dv: dashInvulUntil };
+      aimSwapped = true;
+      playerX = ally.x; playerY = ally.y; playerWidth = ally.w || playerWidth; playerHeight = ally.h || playerHeight;
+      playerInvulUntil = dashInvulUntil = gameTime + 1e6;
+      //이때 예약되는 "조금 뒤에 쏘는" 공격(연발 미사일·물결탄 등)도 같은 상대를 노리게
+      var st = window.setTimeout;
+      window.setTimeout = function (cb, ms) {
+        if (typeof cb !== 'function') return st.apply(window, arguments);
+        return st.call(window, function () { if (!aimSwapped && allyAimable()) aimAtAlly(cb, null, []); else cb(); }, ms);
+      };
+      try { return fn.apply(self, args); }
+      finally { window.setTimeout = st; aimSwapped = false; playerX = k.x; playerY = k.y; playerWidth = k.w; playerHeight = k.h; playerInvulUntil = k.iv; dashInvulUntil = k.dv; }
+    }
+    //적 하나씩 움직이고 쏘는 함수들 (스테이지 2~5 적·중간/최종 보스도 이 안에서 움직임)
+    ['gdEnemyPosition', 'gdEnemyFire', 'gdJetVolley', 'foeDroneUpdate', 'tankUpdate', 'miniDroneUpdate', 'factorySentinelUpdate'].forEach(function (n) {
+      var f = window[n]; if (typeof f !== 'function') return;
+      window[n] = function (e) {
+        if (aimSwapped || !allyAimable() || pickAim(e) !== 1) return f.apply(this, arguments);
+        return aimAtAlly(f, this, arguments);
+      };
+    });
+    //스테이지 01 보스들 (한 번에 하나): 목표를 함께 정함
+    ['foeShipUpdate', 'finalBossUpdate', 'gdFactoryFusionUpdate', 'gdCentipedeUpdate'].forEach(function (n) {
+      var f = window[n]; if (typeof f !== 'function') return;
+      window[n] = function () {
+        if (aimSwapped || !allyAimable() || pickAim(bossAim) !== 1) return f.apply(this, arguments);
+        return aimAtAlly(f, this, arguments);
+      };
+    });
+    //상대를 노리는 계산 중에는 내 기체가 맞은 것으로 처리하지 않음
+    var baseHitBy = hitPlayerBy;
+    hitPlayerBy = function () { if (aimSwapped) return; return baseHitBy.apply(this, arguments); };
+  }
 
   // ---------- 매 프레임: 아군 그리기 (HUD 바로 전에) ----------
   var baseStatus = game_status;
