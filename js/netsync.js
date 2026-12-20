@@ -224,10 +224,13 @@
     drawAllySlashes(x + w / 2, y + h / 2, fem);
     c.save();
     var tag = HOST ? 'P2' : 'P1', col = fem ? '#ff8ac0' : '#8fd8ff';
-    c.font = 'bold 20px Arial'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.8)'; c.fillStyle = col;
-    c.strokeText(tag, x + w / 2, y - 22); c.fillText(tag, x + w / 2, y - 22);
-    var bw = w * 0.8, bx = x + w / 2 - bw / 2, by = y - 14, k = Math.max(0, Math.min(1, (a.l || 0) / (a.m || 1)));
-    c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(bx, by, bw, 6); c.fillStyle = col; c.fillRect(bx, by, bw * k, 6);
+    c.font = 'bold 16px Arial'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.8)'; c.fillStyle = col;
+    c.strokeText(tag, x + w / 2, y - 26); c.fillText(tag, x + w / 2, y - 26);
+    //체력 게이지: 내 기체와 똑같이 (흰색 ■□ 칸, 기체 왼쪽 위)
+    var lf = Math.max(0, a.l || 0), mx = a.m || 5, shown = Math.min(lf, mx), bar = '';
+    for (var bi = 1; bi <= mx; bi++) bar += bi <= shown ? '■' : '□';
+    if (lf > mx) bar += '+' + (lf - mx);
+    if (!a.dead) { c.font = '10px Arial'; c.textAlign = 'start'; c.fillStyle = 'white'; c.fillText(bar, x, y - 10); }
     c.restore();
   }
   //내 화면 위쪽에 상대 상태 한 줄
