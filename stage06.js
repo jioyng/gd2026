@@ -582,6 +582,9 @@
         snd(window.alam_sound);setTimeout(function(){try{alam_sound.pause();}catch(err){}},2000);sonar(.14);setTimeout(function(){sonar(.1);},2600);
     }
     function midTurn(b,to){b.turn={from:b.view,to:to,k:0};}
+    function sayWeak(b){   //관제 안내 음성: 관제탑이 약점 - 집중 공격 (다른 대사를 끊고 바로, 같은 말은 20초 안에 반복 안 함)
+        popText.push({x:W()/2,y:H()*.36,text:'WEAK POINT: BRIDGE!',t:0,col:'#ffd04a'});
+        try{if(Date.now()-(gdSayLast['s6weak']||0)<20000)return;gdCap.until=0;gdSayAny=0;window.__voiceBusyUntil=0;gdCap.text='';gdSay('s6weak','관제탑이 약점입니다! 관제탑을 집중 공격하세요!','관제탑이 약점이야! 관제탑을 집중 공격해!',20000);}catch(err){}}
     function midUpdate(e){
         var b=mid;if(!b||b.e!==e){e.enemyy=null;e.gdRect=null;return;}
         if(!MS)buildMid();
@@ -593,7 +596,7 @@
         var R=b.rage?1.25:1;b.pt++;
         var pu=Math.max(-.85,Math.min(.85,(pc.x/w-.5)*2.2));   //플레이어 쪽 가로 위치
         if(b.turn){b.turn.k+=1/44;if(b.turn.k>=1){b.view=b.turn.to;b.turn=null;b.pt=0;}}
-        else if(b.ph==='enter'){var k=Math.min(1,b.t/260);b.z=lerp(36,7.5,ease(k));b.y=.06;if(b.t%60===0){shakeUntil=Math.max(shakeUntil||0,gameTime+8);}if(k>=1){b.ph='front';b.pt=0;}}
+        else if(b.ph==='enter'){var k=Math.min(1,b.t/260);b.z=lerp(36,7.5,ease(k));b.y=.06;if(b.t%60===0){shakeUntil=Math.max(shakeUntil||0,gameTime+8);}if(k>=1){b.ph='front';b.pt=0;sayWeak(b);}}
         //정면: 거리를 두고 버티며 함포·뱃머리 빔·정면 어뢰
         else if(b.ph==='front'){b.z+=(7.5-b.z)*.012;b.x+=(pu*.45-b.x)*.005;b.y+=(.06-b.y)*.015;
             if(b.pt===70&&!b.beam){b.bn++;b.beam={n:b.bn,t:0,ch:54,dur:b.rage?96:80,a:0};popText.push({x:w/2,y:h*.32,text:'BOW BEAM!',t:0,col:'#7ae8ff'});}
@@ -750,7 +753,7 @@
         if(over)sp=.011+.007*Math.min(1,b.pt/220);else sp=(b.zb>4?.026:.016+.014*Math.min(1,b.pt/180))*(b.rage?1.1:1);   //멀리서는 조금 빨리 다가오다가 가까이선 천천히
         b.zb+=over?sp:-sp;   //올라올 땐 내려갔던 길을 거꾸로, 더 느리게 서서히 물러남
         b.x+=((pc.x/w-.5)*.4-b.x)*.003+(Math.sin(b.t*.011)-Math.sin((b.t-1)*.011))*.12;b.uy=Math.sin(b.t*.017)*.05+Math.sin(b.t*.041)*.015;   //천천히 좌우·위아래로 흔들림
-        if(b.pt===1&&!over){popText.push({x:w/2,y:h*.3,text:'PASSING BELOW!',t:0,col:'#ff7a5a'});sonar(.12);passBy(TOUCH?.55:.45,7);}if(b.pt===1&&over)passBy(.25,6);if(over&&b.zb+UL>2.5&&once(b,'storm'+b.cyc)){popText.push({x:w/2,y:h*.5,text:'MISSILE STORM!!',t:0,col:'#ffb04a'});sonar(.12);gdEnemySfx('lcharge');}
+        if(b.pt===40&&!over)sayWeak(b);if(b.pt===1&&!over){popText.push({x:w/2,y:h*.3,text:'PASSING BELOW!',t:0,col:'#ff7a5a'});sonar(.12);passBy(TOUCH?.55:.45,7);}if(b.pt===1&&over)passBy(.25,6);if(over&&b.zb+UL>2.5&&once(b,'storm'+b.cyc)){popText.push({x:w/2,y:h*.5,text:'MISSILE STORM!!',t:0,col:'#ffb04a'});sonar(.12);gdEnemySfx('lcharge');}
         if(b.pt%40===0)camKick=Math.max(camKick||0,.25);
         var ST=underStrips(b),fk=Math.min(1,b.pt/80),fa=fk*fk*(3-2*fk);   //정면 -> 위에서 본 모습: 약 0.8초 동안 부드럽게 겹쳐 바뀜
         if(over){fa=1;if(b.zb>3.6){b.fo=(b.fo||0)+1;fa=Math.max(0,1-b.fo/30);alignFront(b,ST);b.view='front';c.save();c.globalAlpha=1-fa;drawMid(c,b);c.restore();if(b.fo>=30){b.ph='riseB';b.pt=90;b.fo=0;return;}}}
