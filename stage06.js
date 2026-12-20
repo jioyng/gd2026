@@ -30,6 +30,8 @@
     function hurt(e,extra){if(!K.canHitPlayer())return;var lb=player_life;hitPlayerBy(e);if(player_life===lb&&player_life>1)player_life--;for(var q=0;q<(extra||0)&&player_life>1;q++)player_life--;}
     function guest(){return !!(window.GDNet&&GDNet.active&&!GDNet.isHost&&GDNet.connected);}
     //(멀티) 각 화면에서 한 번만: 같은 객체·같은 이름이면 두 번째부터 false (호스트 상태로 덮여도 객체는 그대로라 다시 일어나지 않음)
+    //(멀티) 게스트가 받아치기·베기 한 기록은 내 기기에만 둠 - 보스 상태는 0.1초마다 호스트 것으로 덮여서 보스 안에 적어 두면 지워져, 받아친 뒤에도 맞던 문제
+    var LOC={};function LK(L){return 'L'+L.n+'_'+L.i;}function PL(L){return !!(L.par||LOC[LK(L)]);}function CP(b){return !!LOC['C'+(b.an||0)];}
     var LH=new WeakMap();function lhit(o,k){if(!o||typeof o!=='object')return false;var m=LH.get(o);if(!m){m={};LH.set(o,m);}if(m[k])return false;m[k]=1;return true;}
     function once(b,k){return lhit(b,'o_'+k);}
     function fA(z){return Math.max(0,Math.min(1,(30-z)/12));}   //물안개 속에서 서서히 나타남
@@ -284,9 +286,9 @@
     //물속 기둥 장애물: 바닥부터 천장까지 이어진 굵은 강철 기둥이 줄지어 다가옴 (부술 수 없음 - 빈 틈으로 피해야 함)
     var PIL_AT=[1300,2900],s6Pil=0;
     function pillarRow(){var lanes=[-.62,0,.62];popText.push({x:W()/2,y:H()*.22,text:'PILLARS AHEAD! DODGE!',t:0,col:'#ffb04a'});try{sonar(.09);}catch(err){}
-        for(var r=0;r<3;r++){var gap=Math.floor(Math.random()*3);lanes.forEach(function(lx,i){if(i!==gap)mk(31,{kind:'pillar',t:0,wz:TR()+22+r*7,x:lx+rnd(-.05,.05),life:999,ph:Math.random()*6});});}}
+        for(var r=0;r<3;r++){var gap=Math.floor(Math.random()*3);lanes.forEach(function(lx,i){if(i!==gap)mk(31,{kind:'pillar',rw:s6Pil,t:0,wz:TR()+22+r*7,x:lx+rnd(-.05,.05),life:999,ph:Math.random()*6});});}}
     function pillarUpdate(e){
-        var d=e.gdNat,c=Context;d.t++;var z=d.wz-TR();if(z<.45){kill(e);return;}hideR(e);e.__lastP=at(z,d.x,.5);if(z>30)return;
+        var d=e.gdNat,c=Context;d.t++;var z=d.wz-TR();if(z<.45){kill(e);return;}hideR(e);if(guest()&&!LOC['P'+d.rw]){LOC['P'+d.rw]=1;popText.push({x:W()/2,y:H()*.22,text:'PILLARS AHEAD! DODGE!',t:0,col:'#ffb04a'});}   /*(멀티) 게스트 화면에도 경고*/e.__lastP=at(z,d.x,.5);if(z>30)return;
         var pb=at(z,d.x,-1.0),pt=at(z,d.x,2.0),hw=Math.max(2,pb.s*.17),x0=pb.x,x1=pt.x;
         c.save();c.globalAlpha=fA(z);
         var g=c.createLinearGradient(x0-hw,0,x0+hw,0);g.addColorStop(0,'#0b0d0f');g.addColorStop(.3,'#46505a');g.addColorStop(.45,'#5c666e');g.addColorStop(.7,'#262c31');g.addColorStop(1,'#08090a');c.fillStyle=g;
@@ -1070,13 +1072,13 @@
         if(player_life<ini_player_life){player_life++;popText.push({x:pc.x,y:pc.y-80,text:'체력 +1',t:0,col:'#ff6b7d'});burst(pc.x,pc.y,'255,90,110',16);}}
     function lashUpdate(b,e,pc,w,h,c){if(!b.lash||!b.lash.length)return;var S=b.sz*h;
         for(var j=b.lash.length-1;j>=0;j--){var L=b.lash[j];L.t++;if(L.t<0)continue;var tx=L.tx*w,ty=L.ty*h;
-            if(!L.par&&L.t>=L_CH-14&&L.t<L_CH+L_ST+L_HD&&typeof lastSlash!=='undefined'&&gameTime-lastSlash<=3&&Math.hypot(pc.x-tx,pc.y-ty)<S*.14+playerWidth*.3+70){   //(받아치기) 촉수가 날아올 때 칼을 휘두르면 튕겨내고 체력 +1
-                L.par=1;lashParry(b,e,L,pc,tx,ty);if(L.t<L_CH+L_ST)L.t=L_CH+L_ST+L_HD;continue;}
+            if(!PL(L)&&L.t>=L_CH-14&&L.t<L_CH+L_ST+L_HD&&typeof lastSlash!=='undefined'&&gameTime-lastSlash<=3&&Math.hypot(pc.x-tx,pc.y-ty)<S*.14+playerWidth*.3+70){   //(받아치기) 촉수가 날아올 때 칼을 휘두르면 튕겨내고 체력 +1
+                LOC[LK(L)]=1;L.par=1;lashParry(b,e,L,pc,tx,ty);if(L.t<L_CH+L_ST)L.t=L_CH+L_ST+L_HD;continue;}
             if(L.t<L_CH){var k=L.t/L_CH,rr=S*.16*(1.3-k*.5);c.save();c.globalCompositeOperation='lighter';c.strokeStyle='rgba(255,50,40,'+(.35+.4*Math.sin(L.t*.6))+')';c.lineWidth=2.5;c.beginPath();c.arc(tx,ty,rr,0,6.2832);c.stroke();c.beginPath();c.moveTo(tx-rr*.5,ty-rr*.5);c.lineTo(tx+rr*.5,ty+rr*.5);c.moveTo(tx+rr*.5,ty-rr*.5);c.lineTo(tx-rr*.5,ty+rr*.5);c.stroke();c.restore();}   //예고 표식
             if(L.t===L_CH)torpLaunch(.1);
-            if(L.t>=L_CH+L_ST&&lhit(L,'imp')){K.ring(tx,ty,S*.3,5,'255,120,90',18);bub(tx,ty,14,S*.12,true);burst(tx,ty,'255,140,110',18);camKick=Math.max(camKick||0,.8);shakeUntil=Math.max(shakeUntil||0,gameTime+14);snd(window.crash02_sound);
+            if(L.t>=L_CH+L_ST&&lhit(b,'imp'+LK(L))){K.ring(tx,ty,S*.3,5,'255,120,90',18);bub(tx,ty,14,S*.12,true);burst(tx,ty,'255,140,110',18);camKick=Math.max(camKick||0,.8);shakeUntil=Math.max(shakeUntil||0,gameTime+14);snd(window.crash02_sound);
                 if(Math.hypot(pc.x-tx,pc.y-ty)<S*.14+playerWidth*.3&&K.canHitPlayer()){
-                    if(L.par){}else if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<16){L.par=1;lashParry(b,e,L,pc,tx,ty);}
+                    if(PL(L)){}else if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<16){LOC[LK(L)]=1;L.par=1;lashParry(b,e,L,pc,tx,ty);}
                     else if(lhit(b,'ls'+L.n)){hurt(e,1);popText.push({x:pc.x,y:pc.y-80,text:'TENTACLE SLAM!!  -2',t:0,col:'#ff5a4a'});camKick=Math.max(camKick||0,1.3);try{gdVibrate([90,30,140]);}catch(err){}}}}
             if(L.t>L_CH+L_ST+L_HD+L_RT)b.lash.splice(j,1);}}
     //---- 가슴 괴물 아가리의 수중 음파: 부채꼴 파동이 퍼져 나옴 (칼로 베면 사라짐)
@@ -1088,10 +1090,10 @@
             if(V.gw){c.fillStyle='rgba(150,255,170,'+(al*.8).toFixed(3)+')';[-1,1].forEach(function(sg){var ea=V.a+V.gc+sg*V.gw,ex=V.x+Math.cos(ea)*V.r,ey=V.y+Math.sin(ea)*V.r;c.beginPath();c.arc(ex,ey,Math.max(2.5,band*.22),0,6.2832);c.fill();});}   /*틈 양끝 초록 표시*/
             var d=Math.hypot(pc.x-V.x,pc.y-V.y),da=Math.abs(wrapA(Math.atan2(pc.y-V.y,pc.x-V.x)-V.a));
             var inGap=V.gw&&Math.abs(wrapA(Math.atan2(pc.y-V.y,pc.x-V.x)-V.a-V.gc))<V.gw*.92;
-            if(da<V.span&&!inGap&&Math.abs(d-V.r)<band*.6+playerWidth*.15&&!V.cut){
-                if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<12){V.cut=1;popText.push({x:pc.x,y:pc.y-90,text:'CUT!',t:0,col:'#9fe8ff'});}
+            if(da<V.span&&!inGap&&Math.abs(d-V.r)<band*.6+playerWidth*.15&&!V.cut&&!LOC['W'+V.n]){
+                if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<12){V.cut=1;LOC['W'+V.n]=1;popText.push({x:pc.x,y:pc.y-90,text:'CUT!',t:0,col:'#9fe8ff'});}
                 else if(K.canHitPlayer()&&lhit(b,'wv'+V.n)){hurt(e,0);popText.push({x:pc.x,y:pc.y-80,text:'SONIC WAVE!',t:0,col:'#7ae8ff'});camKick=Math.max(camKick||0,.9);}}
-            if(V.r>maxR||V.cut)b.waves.splice(j,1);}
+            if(V.r>maxR||V.cut||LOC['W'+V.n])b.waves.splice(j,1);}
         c.restore();}
     function bossPt(b,px,py){var S=b.sz*H(),sc=S/BB.h;return{x:b.u*W()+(px-BB.w/2)*sc+(b.jx||0),y:b.v*H()+(py-BB.h/2)*sc+(b.jy||0),sc:sc};}
     function wingAng(b,i){var p=WPIV[i];return lerp(p.c,p.o,ease(b.wing));}
@@ -1243,23 +1245,24 @@
             if(b.at>20+dur+30)done=true;}
         else{   //전자 쌍도끼 돌격: 두 도끼를 치켜들고(예고) -> 플레이어 앞으로 확 다가와 -> 두 도끼를 X자로 내리찍음 (칼로 막으면 체력 +1, 보스는 튕겨나감)
             var tele=b.rage?18:26;
-            if(b.at===1){popText.push({x:b.u*w,y:b.v*h-S*.6,text:'CLAW ASSAULT!!',t:0,col:'#ff7a5a'});gdEnemySfx('lcharge');b.dash=0;b.parT=0;}
+            if(b.at===1){popText.push({x:b.u*w,y:b.v*h-S*.6,text:'CLAW ASSAULT!!',t:0,col:'#ff7a5a'});gdEnemySfx('lcharge');b.dash=0;b.parT=0;b.an=(b.an||0)+1;}
             if(b.at<=tele){if(b.at%6===0)burst(b.u*w,b.v*h,'140,220,255',3);}
             else if(b.dash===0){b.dash=1;b.dt=0;b.ax=pc.x/w;b.ay=(pc.y-S*.42)/h;roar(.2,1);}
-            if((b.dash===1&&b.dt>=30||b.dash===2)&&!b.parT&&typeof lastSlash!=='undefined'&&gameTime-lastSlash<=3&&Math.hypot(pc.x-b.u*w,pc.y-b.v*h)<S*.95){b.parT=1;clawParry(b,e,pc,S,w,h);}   /*(받아치기) 다가와 내리찍기 직전·도중에 칼을 휘두르면 집게를 튕겨냄*/
+            if((b.dash===1&&b.dt>=30||b.dash===2)&&!b.parT&&!CP(b)&&typeof lastSlash!=='undefined'&&gameTime-lastSlash<=3&&Math.hypot(pc.x-b.u*w,pc.y-b.v*h)<S*.95){b.parT=1;LOC['C'+(b.an||0)]=1;clawParry(b,e,pc,S,w,h);}   /*(받아치기) 다가와 내리찍기 직전·도중에 칼을 휘두르면 집게를 튕겨냄*/
             if(b.dash===1){b.dt++;var dk=Math.min(1,b.dt/50);b.u+=(b.ax-b.u)*(.02+.06*dk);b.v+=(b.ay-b.v)*(.02+.06*dk);b.tilt=0;   //천천히 묵직하게 다가옴
                 if(b.dt>=55){b.dash=2;b.swn++;b.sw={t:0,dur:18,n:b.swn};snd(window.crash01_sound);}}
             if(b.dash===2&&b.sw){var SW=b.sw;SW.t++;var AA=axeAngs(b);
                 if(SW.t>=4&&SW.t<=SW.dur-2){var hitA=false,tipA=null;HANDS.forEach(function(hp,j){var hd=bossPt(b,hp[0],hp[1]),tp={x:hd.x+Math.cos(AA[j])*S*.72,y:hd.y+Math.sin(AA[j])*S*.72};if(segD(pc.x,pc.y,hd.x,hd.y,tp.x,tp.y)<S*.08+playerWidth*.3){hitA=true;tipA=tp;}});
-                    if(hitA){if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<18&&!b.parT){b.parT=1;clawParry(b,e,pc,S,w,h,tipA);}
-                        else if(K.canHitPlayer()&&lhit(b,'sw'+SW.n)){hurt(e,1);popText.push({x:pc.x,y:pc.y-80,text:'CLAW SLASH!!  -2',t:0,col:'#ff7a5a'});burst(pc.x,pc.y,'150,220,255',30);camKick=Math.max(camKick||0,1.4);shakeUntil=Math.max(shakeUntil||0,gameTime+34);snd(window.crash02_sound);try{gdVibrate([100,30,160]);}catch(err){}}}}
+                    if(hitA){if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<18&&!b.parT&&!CP(b)){b.parT=1;LOC['C'+(b.an||0)]=1;clawParry(b,e,pc,S,w,h,tipA);}
+                        else if(!CP(b)&&K.canHitPlayer()&&lhit(b,'sw'+SW.n)){hurt(e,1);popText.push({x:pc.x,y:pc.y-80,text:'CLAW SLASH!!  -2',t:0,col:'#ff7a5a'});burst(pc.x,pc.y,'150,220,255',30);camKick=Math.max(camKick||0,1.4);shakeUntil=Math.max(shakeUntil||0,gameTime+34);snd(window.crash02_sound);try{gdVibrate([100,30,160]);}catch(err){}}}}
                 if(SW.t===Math.round(SW.dur*.75)){K.ring(b.u*w,b.v*h+S*.4,S*.5,5,'140,220,255',16);camKick=Math.max(camKick||0,.9);}
                 if(b.sw&&SW.t>=SW.dur){b.sw=null;if(b.rage&&!b.twice){b.twice=1;b.dash=0;b.at=tele;}else{b.twice=0;b.dash=3;b.rt=0;}}}
             if(b.dash===3){b.rt++;b.u+=(.5-b.u)*.035;b.v+=(.38-b.v)*.035;b.tilt=0;if(b.rt>50)done=true;}}
         if(done){b.atk=null;b.at=0;b.sw=null;b.dash=0;b.saberA=null;b.mt=Math.min(b.mt,40);}
     }
     function clawParry(b,e,pc,S,w,h,tp){   //집게를 칼로 튕겨냄: 칼 부딪힘(체력 +1) + 큰 불꽃 + 보스 피해 + 뒤로 크게 밀려남
-        var mx=tp?tp.x:(pc.x+b.u*w)/2,my=tp?tp.y:(pc.y+b.v*h)/2;try{gdClash(e);}catch(err){}thud(.32);
+        var mx=tp?tp.x:(pc.x+b.u*w)/2,my=tp?tp.y:(pc.y+b.v*h)/2;try{if(GDAudio.clang)GDAudio.clang();}catch(err){}thud(.32);try{gdSayClash('clashheal',6000);}catch(err){}try{clashFx.push({x:mx,y:my,t:0});}catch(err){}
+        if(player_life<ini_player_life){player_life++;popText.push({x:pc.x,y:pc.y-70,text:'체력 +1',t:0,col:'#ff6b7d'});burst(pc.x,pc.y,'255,90,110',16);}   /*(멀티) 게스트에서도 확실히 체력 +1 (예전엔 칼 부딪힘 처리에 맡겨 보스 판정 영역이 없으면 빠졌음)*/
         popText.push({x:pc.x,y:pc.y-110,text:'PARRY!!',t:0,col:'#9fe8ff'});K.ring(mx,my,S*.45,6,'255,200,150',18);burst(mx,my,'255,230,180',30);try{K.embers(mx,my,16,6,'255,170,90',1.4);}catch(err){}
         camKick=Math.max(camKick||0,1.2);shakeUntil=Math.max(shakeUntil||0,gameTime+18);damageEnemy(e,60);b.v-=.08;b.sw=null;b.dash=3;b.rt=0;b.twice=0;}
     var B_BOOM=170;
@@ -1310,8 +1313,8 @@
     //로봇 상어가 덤벼들면 검(근접 모드)이 켜짐: 좌우로 밀거나 방향키로 베어 한 번에 두 동강 (칼 든 적이 아니어서 검이 안 나가던 문제)
     var baseMelee=meleeUpdate;meleeUpdate=function(){baseMelee.apply(this,arguments);if(gdStage!==6||status!=2)return;
         var pc=playerCenter(),best=null,bd=1e9;for(var i=0;i<enemy_array.length;i++){var q=enemy_array[i],d=q&&q.gdNat;if(!d||d.kind!=='shark'||d.boom||q.enemyy==null||!q.gdRect)continue;var r=q.gdRect,dx=r.x+r.w/2-pc.x,dy=r.y+r.h/2-pc.y,dd=Math.hypot(dx,dy),hot=d.ph==='bite'||d.ph==='tail';if((hot&&dd<MELEE_ALERT)||dd<MELEE_ALERT*.55){if(dd<bd){bd=dd;best={x:r.x+r.w/2,y:r.y+r.h/2,hot:hot};}}}
-        if(boss&&boss.lash&&!boss.dying)boss.lash.forEach(function(L){if(L.par||L.t<L_CH-26||L.t>=L_CH+L_ST+L_HD)return;var tx=L.tx*W(),ty=L.ty*H(),dd=Math.hypot(tx-pc.x,ty-pc.y);if(dd<MELEE_ALERT*1.3&&dd<bd){bd=dd;best={x:tx,y:ty,hot:true};}});
-        if(boss&&!boss.dying&&boss.atk==='axe'&&(boss.dash===1||boss.dash===2)&&!boss.parT){var Sb=boss.sz*H(),bx=boss.u*W(),by=boss.v*H()+Sb*.35,dB=Math.hypot(bx-pc.x,by-pc.y);if(dB<Sb*1.1+MELEE_ALERT){bd=0;best={x:bx,y:by,hot:true};}}   //(받아치기) 집게 돌격도 칼로
+        if(boss&&boss.lash&&!boss.dying)boss.lash.forEach(function(L){if(PL(L)||L.t<L_CH-26||L.t>=L_CH+L_ST+L_HD)return;var tx=L.tx*W(),ty=L.ty*H(),dd=Math.hypot(tx-pc.x,ty-pc.y);if(dd<MELEE_ALERT*1.3&&dd<bd){bd=dd;best={x:tx,y:ty,hot:true};}});
+        if(boss&&!boss.dying&&boss.atk==='axe'&&(boss.dash===1||boss.dash===2)&&!boss.parT&&!CP(boss)){var Sb=boss.sz*H(),bx=boss.u*W(),by=boss.v*H()+Sb*.35,dB=Math.hypot(bx-pc.x,by-pc.y);if(dB<Sb*1.1+MELEE_ALERT){bd=0;best={x:bx,y:by,hot:true};}}   //(받아치기) 집게 돌격도 칼로
         if(!best)return;meleeActive=true;if(gameTime-lastSlash>30)lastSwipeDir=best.x<pc.x?-1:1;   //검이 상어·촉수 쪽을 향함
         if(best.hot){var c=Context,pr=26+6*Math.sin(gameTime*.5);c.save();c.globalCompositeOperation='lighter';c.strokeStyle='rgba(120,230,255,.85)';c.lineWidth=3;c.beginPath();c.arc(best.x,best.y,pr,0,6.2832);c.stroke();c.globalCompositeOperation='source-over';c.fillStyle='#9fe8ff';c.font='bold 18px Arial';c.textAlign='center';c.fillText('SWING!',best.x,best.y-pr-8);c.restore();}};   //베라는 표시
     var baseMinor=gdMinorSpawner;    gdMinorSpawner=function(){
