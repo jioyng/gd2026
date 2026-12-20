@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
   <head>
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width,height=device-height, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, target-densitydpi=medium-dpi" />
   <link rel="stylesheet" href="./css/style.css?v=20261130m">
   <link rel="manifest" href="./manifest.json">
-  <!--留덉?留됱쑝濡?PWA媛 Safari?먯꽌?????몄떇?섏? ?딅뒗 寃쎌슦 媛 ?덉뒿?덈떎. 洹멸쾬???鍮? 異쒖쿂: https://uxgjs.tistory.com/225 [UX 怨듭옉?? -->
+  <!--마지막으로 PWA가 Safari에서는 잘 인식하지 않는 경우 가 있습니다. 그것을 대비, 출처: https://uxgjs.tistory.com/225 [UX 공작소] -->
   <!-- <link rel="apple-touch-icon" href="touch-icon-iphone.png">
   <link rel="apple-touch-icon" sizes="152x152" href="touch-icon-ipad.png"> 
   <link rel="apple-touch-icon" sizes="167x167" href="touch-icon-ipad-retina.png"> 
@@ -27,32 +27,32 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title> 嫄대떣吏 </title>
+<title> 건닷지 </title>
 <style>
-  /* ?뚮젅??以??먭??쎌쑝濡?????釉뚮씪?곗????ㅽ겕濡??밴꺼???덈줈怨좎묠/醫뚯슦 ?섍린湲곌? ?쇱뼱?ㅼ뼱 ?꾩껜 ?붾㈃???由щ뜕 臾몄젣 諛⑹? */
+  /* 플레이 중 손가락으로 끌 때 브라우저의 스크롤/당겨서 새로고침/좌우 넘기기가 끼어들어 전체 화면이 풀리던 문제 방지 */
   html, body, #tot_hidden { overscroll-behavior: none; touch-action: none; }
   html, body { height: 100%; overflow: hidden; }
 </style>
   <body style="background:#000 none; overflow:hidden; margin:0; touch-action:none;">
   <div id="tot_hidden" style="position:absolute;top:0px;left:0px;overflow:auto;background-color:black;width:100%;height:100%;">
-	<!-- <h2>媛濡?紐⑤뱶?먯꽌 ?ㅽ뻾 諛붾엻?덈떎.<br>湲곌린???ㅼ튂??醫??苡뚯쟻?섍쾶<br>寃뚯엫??利먭린?ㅼ닔 ?덉뒿?덈떎.</h2>
+	<!-- <h2>가로 모드에서 실행 바랍니다.<br>기기에 설치시 좀더 쾌적하게<br>게임을 즐기실수 있습니다.</h2>
 	<img src="./img/rainbow.jpg"  style="overflow:auto;"> -->
-	<!--?ㅼ튂 踰꾪듉-->
+	<!--설치 버튼-->
 	<!-- &nbsp;
-	<button id="btnInstall">湲곌린???ㅼ튂?섍린<button> -->
+	<button id="btnInstall">기기에 설치하기<button> -->
     <p><h1>Loading......</h1></p>    
     <!-- <p><h1>Play landscape mode.</h1></p> -->
     <!-- <p><h1>This game is impossible on portrait.</h1></p> -->
 	</div>
 	<div id="tot_div" class="tot">
-    <!--罹붾쾭???붾㈃ ?ㅻ쾭???쒕옒洹?諛⑹?-->
+    <!--캔버스 화면 오버시 드래그 방지-->
       <div id="can_div" style="position: absolute; top: 0px; left: 0px;overflow:hidden; width:720px; height:1280px;" ondrop="drop(event)" ondragover="allowDrop(event)">
       <div class="game_div" ondrop="drop(event)" ondragover="allowDrop(event)">
           <canvas id="GameCanvas"  width="720" height="1280"style="position:absolute;top:0px;left:0px;border:0" onclick="clickCanvas(window.event,1)"  onMouseMove="clickCanvas(window.event,2)" onMouseOver="clickCanvas(window.event,3)" onMouseDown="clickCanvas(window.event,4)">        
-            HTML5 Canvas瑜?吏?먰븯吏 ?딆뒿?덈떎.
+            HTML5 Canvas를 지원하지 않습니다.
         </canvas>
       </div>
-      <!-- ?쒖옉 ?덈궡: READY 媛 ?좉퉸 ?섏삩 ??START 媛 ???덇퀬, ?꾨Ⅴ硫?寃뚯엫 ?쒖옉 + ?щ씪吏?-->
+      <!-- 시작 안내: READY 가 잠깐 나온 뒤 START 가 떠 있고, 누르면 게임 시작 + 사라짐 -->
       <div id="startOverlay" style="position:absolute;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;z-index:20;cursor:pointer;touch-action:none;">
         <div id="startText" style="font:900 110px Arial,sans-serif;color:#fff;letter-spacing:8px;text-shadow:0 0 18px rgba(80,180,255,.95),0 0 46px rgba(60,140,255,.6);transform:scale(.6);opacity:0;transition:transform .35s ease-out,opacity .35s;">READY</div>
       </div>
@@ -100,18 +100,18 @@
 -->
     <!-- <div id="MainCtl" style="position: absolute; top: calc(100%); left: calc(2%)" style="text-align:center;width:200px;height:200px; z-index:1;">
 	  &nbsp;&nbsp;&nbsp;
-      <button onMouseDown="moveDirection(103)" onMouseUp="moveDirection2(103)"  style="width:60px; height:60px; opacity:0.1" ><b>??/b></button>
-      <button onMouseDown="moveDirection(38)" onMouseUp="moveDirection2(38)" style="width:100px; height:100px; opacity:0.3" ><b>??/b></button>
-      <button onMouseDown="moveDirection(105)" onMouseUp="moveDirection2(105)" style="width:60px; height:60px; opacity:0.1" ><b>??/b></button>
+      <button onMouseDown="moveDirection(103)" onMouseUp="moveDirection2(103)"  style="width:60px; height:60px; opacity:0.1" ><b>↖</b></button>
+      <button onMouseDown="moveDirection(38)" onMouseUp="moveDirection2(38)" style="width:100px; height:100px; opacity:0.3" ><b>▲</b></button>
+      <button onMouseDown="moveDirection(105)" onMouseUp="moveDirection2(105)" style="width:60px; height:60px; opacity:0.1" ><b>↗</b></button>
       <br>
-      <button onMouseDown="moveDirection(37)" onMouseUp="moveDirection2(37)" style="width:100px; height:100px; opacity:0.3" ><b>?</b></button>
+      <button onMouseDown="moveDirection(37)" onMouseUp="moveDirection2(37)" style="width:100px; height:100px; opacity:0.3" ><b>◀</b></button>
       <button onMouseDown="moveDirection(16)" onMouseUp="moveDirection2(16)" style="width:60px; height:60px; opacity:0.3" > <h3><b>Break</b></h3></button>
-      <button onMouseDown="moveDirection(39)" onMouseUp="moveDirection2(39)" style="width:100px; height:100px; opacity:0.3" ><b>??/b></button>
+      <button onMouseDown="moveDirection(39)" onMouseUp="moveDirection2(39)" style="width:100px; height:100px; opacity:0.3" ><b>▶</b></button>
       <br>
 	  &nbsp;&nbsp;&nbsp;
-      <button onMouseDown="moveDirection(97)" onMouseUp="moveDirection2(97)"  style="width:60px; height:60px; opacity:0.1" ><b>??/b></button>
-      <button onMouseDown="moveDirection(40)" onMouseUp="moveDirection2(40)" style="width:100px; height:100px; opacity:0.3" ><b>??/b></button>
-      <button onMouseDown="moveDirection(99)" onMouseUp="moveDirection2(99)"  style="width:60px; height:60px; opacity:0.1" ><b>??/b></button>   
+      <button onMouseDown="moveDirection(97)" onMouseUp="moveDirection2(97)"  style="width:60px; height:60px; opacity:0.1" ><b>↙</b></button>
+      <button onMouseDown="moveDirection(40)" onMouseUp="moveDirection2(40)" style="width:100px; height:100px; opacity:0.3" ><b>▼</b></button>
+      <button onMouseDown="moveDirection(99)" onMouseUp="moveDirection2(99)"  style="width:60px; height:60px; opacity:0.1" ><b>↘</b></button>   
 	  </div> -->
 <!--
     <div id="MainCtl2" style="position: absolute; top: calc(90%); right: calc(-30%)" style="text-align:right;width:300px;height:150px; z-index:1000;"> 
@@ -121,7 +121,7 @@
 -->
 
     <script type="text/javascript" language="javascript" charset="utf-8">
-      //?ㅻ줈媛湲곕갑吏
+      //뒤로가기방지
       history.pushState(null, null, location.href); 
       window.onpopstate = function(event) { 
         history.go(1); 
@@ -129,7 +129,7 @@
       
      $(function() { 
 
-      //紐⑤컮?쇱뿉???붾툝??떆 ?붾㈃ ?뺣?,異뺤냼(spread, pinch) 諛⑹?
+      //모바일에서 더블탭시 화면 확대,축소(spread, pinch) 방지
       document.documentElement.addEventListener('touchstart', function (event) { 
 
         if (event.touches.length > 1) {
@@ -154,7 +154,7 @@
 		  lastTouchEnd = now;
 		  
         }, false);
-      //紐⑤컮?쇱뿉???붾툝??떆 ?붾㈃ ?뺣? 諛⑹? ??
+      //모바일에서 더블탭시 화면 확대 방지 끝	
 	 
 
       var isTouch = false;
@@ -162,10 +162,10 @@
       var touch_click_array = {};
       const clickMoveThreshold = 20; //Pixels
      
-      //媛濡쒕え?쒖뿉?쒕쭔 ?ㅽ뻾(?붾㈃ 濡쒕뱶???쒖옉?섎뒗 紐⑤뱶 泥댄겕, common.js??紐낆떆)
+      //가로모드에서만 실행(화면 로드시 시작되는 모드 체크, common.js에 명시)
       //f_search_landmode();
      
-        //?붾㈃ ?쒕옒洹?諛⑹?
+        //화면 드래그 방지
        //$('html, body, totdiv').css({'overflow': 'hidden', 'height': '100%'});
        $('#can_div').on('scroll touchmove mousewheel', function(event) {
            event.preventDefault();
@@ -264,22 +264,22 @@
     }, false) 
      
  
-	//?몃줈紐⑤뱶 寃뚯엫: ?붾㈃ 諛⑺뼢怨??곴??놁씠 ??긽 寃뚯엫 ?붾㈃??蹂댁뿬以??
-	//(?붾㈃ ?ш린 留욎땄? stage01.js ??fit_scale ?먯꽌 泥섎━)
+	//세로모드 게임: 화면 방향과 상관없이 항상 게임 화면을 보여준다.
+	//(화면 크기 맞춤은 stage01.js 의 fit_scale 에서 처리)
     document.getElementById('tot_div').style.visibility = 'visible';
 	document.getElementById('tot_hidden').style.display = 'none';
  
     
-    /*罹좊쾭?ㅻ줈 踰꾪듉 援ы쁽???꾩슂?놁쓬.
+    /*캠버스로 버튼 구현시 필요없음.
     //////////////////////////////hammer.js//////////////////////////////////////
-    //紐⑤컮?쇱뿉???쒖뒪爾먯씠踰ㅽ듃(?붾툝?대┃???먮룞?뺣? 諛?濡깊꺆???듭뀡 ?앹뾽)瑜?諛⑹??섍린 ?꾪빐 hammer.js 異붽? ?ъ슜
+    //모바일에서 제스쳐이벤트(더블클릭시 자동확대 및 롱탭시 옵션 팝업)를 방지하기 위해 hammer.js 추가 사용
      $(function() {
         var mc = new Hammer.Manager($('body')[0]);
         mc.add( new Hammer.Tap({ event: 'doubletap', taps: 2 }) );
         mc.add( new Hammer.Tap({ event: 'singletap' }) );
         mc.add( new Hammer.Press({event: 'press', time : 400}) );;
          
-        mc.get('doubletap').recognizeWith('singletap'); //doubletap ?대깽??諛쒖깮??singletap ?대깽??誘몃컻??泥섎━
+        mc.get('doubletap').recognizeWith('singletap'); //doubletap 이벤트 발생시 singletap 이벤트 미발생 처리
         mc.get('singletap').requireFailure('doubletap');
          
         mc.on("singletap doubletap", onTap);
@@ -306,9 +306,9 @@
             var target = $(ev.target).parents("li").find("a");
             if (target && target[0].href.match(/[0-9]+/)[0]) {
                 var nDealSrl = target[0].href.match(/[0-9]+/)[0];
-                $(ev.target).attr("oncontextmenu", "return false"); //濡깊꺆??釉뚮씪?곗? contextmenu ?앹뾽 諛⑹?
+                $(ev.target).attr("oncontextmenu", "return false"); //롱탭시 브라우저 contextmenu 팝업 방지
                 //$.post("http://m.ticketmonster.co.kr/wishlist/pushwishlist/" + nDealSrl)
-                //console.log("李쒗븯湲?: " + nDealSrl)
+                //console.log("찜하기 : " + nDealSrl)
             }
             
             ev.preventDefault();
@@ -319,59 +319,62 @@
     */
 	
 
-    //諛곌꼍?뚯븙: ?덉쟾 ?뚯씪 ????먯껜 ?묎끝 怨??먮옒 怨≪쓽 議곗꽦/鍮좊Ⅴ湲?遺꾩쐞湲곗뿉 留욎땄)
-	var audio = GDMusic.track('battle', { volume: 0.8 });   //諛곌꼍?뚯븙: ?먯껜 ?묎끝(肄붾뱶濡??곗＜) - ?꾪닾 怨?	var directFactoryLaunch = false;
+    //배경음악: 예전 파일 대신 자체 작곡 곡(원래 곡의 조성/빠르기/분위기에 맞춤)
+	var audio = GDMusic.track('battle', { volume: 0.8 });   //배경음악: 자체 작곡(코드로 연주) - 전투 곡
+	var directFactoryLaunch = false;
 	try { var launchParams = new URLSearchParams(location.search), launchBoss = launchParams.get('boss'); directFactoryLaunch = launchParams.get('stage') === '2' || launchBoss === 'centipede' || launchBoss === 'fusion' || launchBoss === 'final'; } catch (e) {}
-	if (directFactoryLaunch) window.__factoryTrack = GDMusic.track('factory', { volume: 0.62 }); //?ㅽ뀒?댁? 2 諛붾줈 ?쒖옉 留곹겕??怨듭옣 ?뚯븙???섏씠吏 濡쒕뱶 利됱떆 以鍮?	setTimeout(function(){ try { window.__finalTrack = GDMusic.track('final', { volume: 0.85 }); if (!window.__factoryTrack) window.__factoryTrack = GDMusic.track('factory', { volume: 0.62 }); GDMusic.current = audio; } catch (e) {} }, 2500);   //理쒖쥌 蹂댁뒪/怨듭뾽 吏援?怨≪쓣 誘몃━ 以鍮?
+	if (directFactoryLaunch) window.__factoryTrack = GDMusic.track('factory', { volume: 0.62 }); //스테이지 2 바로 시작 링크는 공장 음악을 페이지 로드 즉시 준비
+	setTimeout(function(){ try { window.__finalTrack = GDMusic.track('final', { volume: 0.85 }); if (!window.__factoryTrack) window.__factoryTrack = GDMusic.track('factory', { volume: 0.62 }); GDMusic.current = audio; } catch (e) {} }, 2500);   //최종 보스/공업 지구 곡을 미리 준비
 
-    /*異붽???遺遺? 醫낅즺?섎㈃ 泥섏쓬遺???ㅼ떆 ?ъ깮*/
+
+    /*추가된 부분: 종료되면 처음부터 다시 재생*/
     audio.addEventListener('ended', function() { 
         this.currentTime = 0;
         this.play();
     }, false);
 
-	//?ㅽ넗嫄??ъ슫??濡쒕뱶
+	//오토건 사운드 로드
 	var shootgun_sound = new Audio();
 	shootgun_sound.src = "./sound/shootgun.ogg";
 	window.addEventListener("load",shootgun_sound, false); 
 
-	//?덉씠???ъ슫??濡쒕뱶
+	//레이져 사운드 로드
 	var laser_sound = new Audio();
 	laser_sound.src = "./sound/laser01.ogg";
 	window.addEventListener("load",laser_sound, false); 
 
-	//????ъ슫??濡쒕뱶
+	//와프 사운드 로드
 	var warp_sound = new Audio();
 	warp_sound.src = "./sound/warp01.ogg";
 	window.addEventListener("load",warp_sound, false); 
 
-  //寃 ?ъ슫??濡쒕뱶
+  //검 사운드 로드
 	var sword_sound = new Audio();
 	sword_sound.src = "./sound/sword.ogg";
 	window.addEventListener("load",sword_sound, false); 
 
 
-  //湲고빀1 ?ъ슫??濡쒕뱶
+  //기합1 사운드 로드
 	var shout01_sound = new Audio();
 	shout01_sound.src = "./sound/shout01.ogg";
 	window.addEventListener("load",shout01_sound, false); 
 
-  //湲고빀2 ?ъ슫??濡쒕뱶
+  //기합2 사운드 로드
 	var shout02_sound = new Audio();
 	shout02_sound.src = "./sound/shout02.ogg";
 	window.addEventListener("load",shout02_sound, false); 
 
-  //湲고빀3 ?ъ슫??濡쒕뱶
+  //기합3 사운드 로드
 	var shout03_sound = new Audio();
 	shout03_sound.src = "./sound/shout03.ogg";
 	window.addEventListener("load",shout03_sound, false); 
 
-	//??컻 ?ъ슫??濡쒕뱶
+	//폭발 사운드 로드
 	var explosion_sound = new Audio();
 	explosion_sound.src = "./sound/explosion01.ogg";
 	window.addEventListener("load",explosion_sound, false); 
      
-	//猿섏쭚(遺?붿묠) ?ъ슫??濡쒕뱶
+	//께짐(부디침) 사운드 로드
 	var crash01_sound = new Audio();
 	crash01_sound.src = "./sound/crash01.ogg";
   window.addEventListener("load",crash01_sound, false); 
@@ -381,57 +384,60 @@
   window.addEventListener("load",crash02_sound, false); 
   
 
-  //?붿쭊 ?ъ슫??濡쒕뱶
+  //엔진 사운드 로드
 	var engin01_sound = new Audio();
 	engin01_sound.src = "./sound/engin01.ogg";
   window.addEventListener("load",engin01_sound, false); 
 
-  //蹂대꼫???ъ슫??濡쒕뱶
+  //보너스 사운드 로드
 	var bonus_sound = new Audio();
 	bonus_sound.src = "./sound/bonus.ogg";
   window.addEventListener("load",bonus_sound, false); 
 
-  //?쒖옉 ?ъ슫??濡쒕뱶
+  //시작 사운드 로드
 	var start_sound = new Audio();
 	start_sound.src = "./sound/start.ogg";
   window.addEventListener("load",start_sound, false); 
 
 
-  //異쒗쁽 ?ъ슫??濡쒕뱶
+  //출현 사운드 로드
 	var appear_sound = new Audio();
 	appear_sound.src = "./sound/appear.ogg";
   window.addEventListener("load",appear_sound, false); 
 
-  //臾닿린?μ갑 ?ъ슫??濡쒕뱶
+  //무기장착 사운드 로드
 	var mount_sound = new Audio();
 	mount_sound.src = "./sound/mount.ogg";
   window.addEventListener("load",mount_sound, false); 
 
 
-  //?먮룞嫄?	var autogun_sound = new Audio();
+  //자동건
+	var autogun_sound = new Audio();
 	autogun_sound.src = "./sound/autogun.ogg";
   window.addEventListener("load",autogun_sound, false); 
 
-  //?먮룞嫄?
+  //자동건2
 	var autogun02_sound = new Audio();
 	autogun02_sound.src = "./sound/autogun02.ogg";
   window.addEventListener("load",autogun02_sound, false); 
 
-  //?룰굔
+  //샷건
 	var shootgun_sound = new Audio();
 	shootgun_sound.src = "./sound/shootgun.ogg";
   window.addEventListener("load",shootgun_sound, false); 
 
-    //?룰굔
+    //샷건
 	var shootgun02_sound = new Audio();
 	shootgun02_sound.src = "./sound/shootgun02.ogg";
   window.addEventListener("load",shootgun02_sound, false); 
 
-  //3嫄?	var threegun_sound = new Audio();
+  //3건
+	var threegun_sound = new Audio();
 	threegun_sound.src = "./sound/threegun.ogg";
   window.addEventListener("load",threegun_sound, false); 
 
-  //誘몄궗??	var missile_sound = new Audio();
+  //미사일
+	var missile_sound = new Audio();
 	missile_sound.src = "./sound/missile_sound.ogg";
   window.addEventListener("load",missile_sound, false);   
   
@@ -457,59 +463,62 @@
 	raygun_sound.src = "./sound/raygun.ogg";
   window.addEventListener("load",raygun_sound, false); 
 
-  //紐⑹냼由ш???  //?ㅽ궗蹂寃?	var vskill_sound = new Audio();
+  //목소리관련
+  //스킬변경
+	var vskill_sound = new Audio();
   vskill_sound.src = "./sound/vskill.ogg";
   window.addEventListener("load",vskill_sound, false); 
 
 
-  //異쒕컻?섏옄
+  //출발하자
 	var vstart_sound = new Audio();
   vstart_sound.src = "./sound/vstart.ogg";
   window.addEventListener("load",vstart_sound, false); 
 
-  //?붾궓
+  //화남
 	var vangry_sound = new Audio();
   vangry_sound.src = "./sound/vangry.ogg";
   window.addEventListener("load",vangry_sound, false); 
 
-  //踰뚮븣
+  //벌때
   var vbee_sound = new Audio();
   vbee_sound.src = "./sound/vbee.ogg";
   window.addEventListener("load",vbee_sound, false); 
 
-  //蹂댁뒪
+  //보스
 	var vboss_sound = new Audio();
   vboss_sound.src = "./sound/vboss.ogg";
   window.addEventListener("load",vboss_sound, false); 
 
-  //?덉쟾
+  //안전
 	var vsafe_sound = new Audio();
   vsafe_sound.src = "./sound/vsafe.ogg";
   window.addEventListener("load",vsafe_sound, false); 
 
-  //?꾪뿕
+  //위험
 	var vdanger_sound = new Audio();
   vdanger_sound.src = "./sound/vdanger.ogg";
   window.addEventListener("load",vdanger_sound, false); 
 
-  //??	var vfinish_sound = new Audio();
+  //끝
+	var vfinish_sound = new Audio();
   vfinish_sound.src = "./sound/vfinish.ogg";
   window.addEventListener("load",vfinish_sound, false); 
 
-  //?꾪쉶
+  //후회
 	var vregret_sound = new Audio();
   vregret_sound.src = "./sound/vregret.ogg";
   window.addEventListener("load",vregret_sound, false); 
 
-	//寃뚯엫 ?ㅼ튂 踰꾪듉
+	//게임 설치 버튼
 	/*
-	湲곗〈?????깆씠 ?ㅼ튂?섏뼱 ?덉? ?딆븘???⑸땲??
-	30珥??댁긽 ?뱀궗?댄듃瑜??먯깋?댁빞 ?⑸땲??
-	start_url, short_name, name???ㅼ젙?섏뼱 ?덉뼱???⑸땲??
-	192px ?ш린 ?댁긽?????꾩씠肄섏씠 ?ㅼ젙?섏뼱 ?덉뼱???⑸땲??
-	Service Worker??fetch ?대깽?멸? 援ы쁽?섏뼱 ?덉뼱???⑸땲??
-	HTTPS濡?蹂댁븞 ?쒕퉬???섏뼱???⑸땲??  
-	異쒖쿂: https://uxgjs.tistory.com/225 [UX 怨듭옉??
+	기존에 웹 앱이 설치되어 있지 않아야 합니다.
+	30초 이상 웹사이트를 탐색해야 합니다.
+	start_url, short_name, name이 설정되어 있어야 합니다.
+	192px 크기 이상의 앱 아이콘이 설정되어 있어야 합니다.
+	Service Worker의 fetch 이벤트가 구현되어 있어야 합니다.
+	HTTPS로 보안 서비스 되어야 합니다.  
+	출처: https://uxgjs.tistory.com/225 [UX 공작소]
 	*/
 	var deferredPrompt; 
 	
@@ -521,7 +530,7 @@
 		deferredPrompt = e; 
 
 		return false; 
-	}); // ?뱀젙 踰꾪듉 ?대┃ ???ㅼ튂 ?쒖옉 
+	}); // 특정 버튼 클릭 시 설치 시작 
 	
 	// btnInstall.addEventListener('click', function() { 
 
@@ -547,21 +556,22 @@
     
 
 
-  //   //////////////////留덉슦???대┃???대깽??硫뷀븨
+  //   //////////////////마우스 클릭시 이벤트 메핑
   //   tot_div.addEventListener('mousedown', function(event) {
     
   //     event.preventDefault();
  
   //   });
 
-  //   //留덉슦???ㅻⅨ履?踰꾪듉 ?대┃???앹뾽 諛⑹?
+  //   //마우스 오른쪽 버튼 클릭시 팝업 방지
   //   tot_div.oncontextmenu = function () {
   //   return false;
   //   };   
      
 	// });
  
-  //?④낵???ㅻ벉湲? ?뚯깋 ?뺣━ + 怨듦컙媛?+ ?뚮웾 洹좏삎, 珥앹냼由???컻?뚯? 留ㅻ쾲 ???믪씠瑜??댁쭩 ?ㅻⅤ寃?  (function(){
+  //효과음 다듬기: 음색 정리 + 공간감 + 음량 균형, 총소리/폭발음은 매번 음 높이를 살짝 다르게
+  (function(){
     var SFX = {
       shootgun_sound:[0.8,0.05], shootgun02_sound:[0.8,0.05], autogun_sound:[0.75,0.05], autogun02_sound:[0.75,0.05],
       threegun_sound:[0.8,0.05], laser_sound:[0.8,0.04], beam_sound:[0.8,0.04], raygun_sound:[0.8,0.03],
@@ -572,38 +582,38 @@
       vskill_sound:[1,0], vstart_sound:[1,0], vangry_sound:[1,0], vbee_sound:[1,0], vboss_sound:[1,0],
       vsafe_sound:[1,0], vdanger_sound:[1,0], vfinish_sound:[1,0], vregret_sound:[1,0]
     };
-    //紐⑹냼由? 湲곗껜 01 = ?먮옒 ?⑥꽦 紐⑹냼由щ? ???덇퀬 ?먮졆?섍쾶, 湲곗껜 02 = ?ъ꽦 紐⑹냼由?sound/f_*.wav)
+    //목소리: 기체 01 = 원래 남성 목소리를 힘 있고 또렷하게, 기체 02 = 여성 목소리(sound/f_*.wav)
     var voiceParams = new URLSearchParams(location.search), FEMV = (location.search.substring(1) == '2' || voiceParams.get('player') == '2' || voiceParams.get('character') == '2');
-    //湲곗껜 02 ??? ?딆? ?ъ꽦 議곗쥌?ъ쓽 湲대컯?섍퀬 湲됲븳 留먰닾 (?믪? ?? 鍮좊Ⅸ 留? 吏㏐퀬 ?딆뼱吏??臾몄옣)
+    //기체 02 대사: 젊은 여성 조종사의 긴박하고 급한 말투 (높은 음, 빠른 말, 짧고 끊어지는 문장)
     var FEM_LINES = {
-      vstart:  ['醫뗭븘, 媛꾨떎!', 1.4, 1.3],
-      vboss:   ['?좉퉸! ?寃?.. 蹂댁뒪??!', 1.52, 1.3],   //?? 留먰닾: ?믪? ??+ ?앹쓣 ?щ┝
-      vskill:  ['臾닿린 援먯껜, ?꾨즺!', 1.4, 1.35],
-      vregret: ['?? ?쒕?濡?留욎븯??..', 1.32, 1.25],
-      vfinish: ['?댁젣 ??.. ?앸궃嫄곗빞?', 1.25, 1.0],
-      vdanger: ['?꾪뿕?? ?쇳빐????', 1.5, 1.42],
-      vsafe:   ['?ш릿 愿쒖갖?? 怨꾩냽 媛??', 1.36, 1.3],
-      vbee:    ['萸먯빞, ?덈Т 留롮옏??', 1.45, 1.38],
-      vangry:  ['鍮꾩폒! ???몄뼱踰꾨┫ 嫄곗빞!', 1.45, 1.38]
+      vstart:  ['좋아, 간다!', 1.4, 1.3],
+      vboss:   ['잠깐! 저게... 보스야?!', 1.52, 1.3],   //놀란 말투: 높은 음 + 끝을 올림
+      vskill:  ['무기 교체, 완료!', 1.4, 1.35],
+      vregret: ['윽! 제대로 맞았어...', 1.32, 1.25],
+      vfinish: ['이제 다... 끝난거야?', 1.25, 1.0],
+      vdanger: ['위험해! 피해야 돼!', 1.5, 1.42],
+      vsafe:   ['여긴 괜찮아, 계속 가자!', 1.36, 1.3],
+      vbee:    ['뭐야, 너무 많잖아!', 1.45, 1.38],
+      vangry:  ['비켜! 다 쓸어버릴 거야!', 1.45, 1.38]
     };
     for (var k in SFX) if (window[k]){
       var isVoice = /^(v[a-z]+|shout0[0-9])_sound$/.test(k);
       if (isVoice && FEMV){
         var nm = k.replace('_sound', '');
         if (nm.indexOf('shout') == 0){
-          //湲고빀: ?щ엺 紐⑹냼由??먮옒 湲고빀)瑜??믪뿬 ?ъ꽦 ?뚯깋?쇰줈 (?⑹꽦 ?뚯꽦 湲고빀? ?댁깋??
+          //기합: 사람 목소리(원래 기합)를 높여 여성 음색으로 (합성 음성 기합은 어색함)
           window[k] = GDAudio.sound(window[k], { volume: 0.85, voice: 'female', rate: 1.42, vary: 0.04 });
         } else {
           var fb = GDAudio.sound(new Audio('./sound/f_' + nm + '.wav'), { volume: 1, voice: 'female', noSeek: true, rate: 1.06 });
           var L = FEM_LINES[nm];
-          //湲곌린???먯뿰?ㅻ윭???ъ꽦 ?뚯꽦???덉쑝硫?洹??뚯꽦?쇰줈 ?듭뼇???대젮 留먰븯怨? ?놁쑝硫??뚯씪
+          //기기에 자연스러운 여성 음성이 있으면 그 음성으로 억양을 살려 말하고, 없으면 파일
           window[k] = L ? GDVoice.line(L[0], L[1], L[2], fb) : fb;
         }
       } else if (isVoice){
         window[k] = GDAudio.sound(window[k], { volume: SFX[k][0], voice: 'male', rate: 0.97, vary: k.indexOf('shout') == 0 ? 0.03 : 0 });
-      } else window[k] = GDAudio.sound(window[k], { volume: SFX[k][0], vary: SFX[k][1], maxDur: k == 'timmer_sound' ? 1.2 : 0 });   //??뿴??珥덉떆怨??뚮━???묎퀬 吏㏐쾶
+      } else window[k] = GDAudio.sound(window[k], { volume: SFX[k][0], vary: SFX[k][1], maxDur: k == 'timmer_sound' ? 1.2 : 0 });   //폭열탄 초시계 소리는 작고 짧게
     }
-    //諛붾줈 ?욎뿉 ????ъ? 媛숈? ??щ뒗 ?ㅼ떆 留먰븯吏 ?딆쓬 (湲고빀 ?뚮━???쒖쇅)
+    //바로 앞에 한 대사와 같은 대사는 다시 말하지 않음 (기합 소리는 제외)
     window.__lastVoice = null;
     Object.keys(SFX).forEach(function(k){
       if (!/^v[a-z]+_sound$/.test(k) || !window[k]) return;
@@ -611,7 +621,7 @@
       snd.play = function(){
         if (window.__lastVoice === k) return Promise.resolve();
         var now = Date.now();
-        //愿?쒓? 留먰븯??以묒씠硫?寃뱀튂吏 ?딄쾶 ?앸궃 ?ㅼ뿉 留먰븿 (??踰덈쭔 誘몃８)
+        //관제가 말하는 중이면 겹치지 않게 끝난 뒤에 말함 (한 번만 미룸)
         if (now < (window.__voiceBusyUntil || 0) && window.__voiceBusyBy == 'op') {
           if (!snd.__deferred) { snd.__deferred = true; setTimeout(function(){ snd.__deferred = false; snd.play(); }, window.__voiceBusyUntil - now + 150); }
           return Promise.resolve();
@@ -622,7 +632,8 @@
         return orig();
       };
     });
-    //??臾닿린蹂??④낵?? 議곗???鍮? 3媛덈옒=?고깂, 臾쇨껐=臾쇨껐鍮? ?먰삎=異⑷꺽?? ?뚯쟾=?덉씠?, ?좊룄=誘몄궗?? ?쒗듃湲?吏㏃? 鍮?    var ES = { aim:['beam',0.45,0.06,0], spread:['threegun',0.5,0.05,0.5], wave:['beam03',0.45,0.12,0.6], ring:['shootgun02',0.55,0.05,0.6],
+    //적 무기별 효과음: 조준탄=빔, 3갈래=산탄, 물결=물결빔, 원형=충격포, 회전=레이저, 유도=미사일, 제트기=짧은 빔
+    var ES = { aim:['beam',0.45,0.06,0], spread:['threegun',0.5,0.05,0.5], wave:['beam03',0.45,0.12,0.6], ring:['shootgun02',0.55,0.05,0.6],
                spiral:['laser01',0.35,0.08,0.5], homing:['missile_sound',0.6,0.04,1.1], jet:['beam02',0.35,0.1,0.35],
                rocket:['longgun',0.5,0.06,0.6], lcharge:['laser02',0.4,0.03,0.9], laser:['laser',0.55,0.05,0.7], aalaser:['raygun',1,0,1.8], drone:['autogun02',0.3,0.12,0.3], pmg:['autogun',0.16,0.12,0.12], wave:['raygun',1,0,2.4] };
     window.eSfx = {};
