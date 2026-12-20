@@ -11,7 +11,7 @@ window.GDNet = (function () {
   var PREFIX = 'gd2026-room-';
   var api = { active: true, role: role, isHost: role === 'host', connected: false, code: q.get('room') || '', me: mechaNum(), other: null, ping: 0 };
   var peer = null, conn = null, handlers = {}, ui = null, tries = 0;
-  var meReady = false, otherReady = false, started = false, intro = null;   //시나리오(미션 브리핑)를 다 봤는지 (둘 다 보면 시작)
+  var meReady = false, otherReady = false, started = false, intro = null, pingT = 0;   //시나리오(미션 브리핑)를 다 봤는지 (둘 다 보면 시작)
 
   function mechaNum() { var p = q.get('player'); return p == '2' ? 2 : 1; }
   function newCode() { return String(1000 + Math.floor(Math.random() * 9000)); }
@@ -77,10 +77,14 @@ window.GDNet = (function () {
     maybeGo();
   });
   function maybeGo() {   //호스트: 연결됨 + 둘 다 브리핑을 봤으면 시작 신호
-    if (!api.isHost || started || !api.connected || !meReady || !otherReady) return;
-    started = true;
+    if (!api.isHost || !api.connected || !otherReady) return;
+    //(게임 중에 새 게스트가 들어옴) 브리핑을 다 보면 게스트만 3·2·1 뒤 바로 합류 (호스트 게임은 그대로)
+    if (started) { if (!lateGo) { lateGo = true; api.send({ t: 'go', late: 1 }); } return; }
+    if (!meReady) return;
+    started = true; lateGo = true;
     setTimeout(function () { api.send({ t: 'go' }); countdown(); }, 800);
   }
+  var lateGo = false;
 
   // ---------- 연결 ----------
   function loadPeer(cb) {
@@ -100,7 +104,9 @@ window.GDNet = (function () {
       msg('연결 오류: ' + (err && err.type || err));
     });
     peer.on('connection', function (c) {
-      if ((conn && conn.open) || started) { c.on('open', function () { c.send({ t: started ? 'closed' : 'full' }); setTimeout(function () { c.close(); }, 300); }); return; }   //이미 한 명이 들어와 있거나 게임이 시작된 방이면 거절 (나간 사람도 다시 못 들어옴)
+      if (conn && conn.open) { c.on('open', function () { c.send({ t: 'full' }); setTimeout(function () { c.close(); }, 300); }); return; }   //이미 한 명이 들어와 있으면 거절
+      //게임 중이어도 게스트 자리가 비어 있으면 새 게스트를 받음 (호스트가 방을 유지하는 동안)
+      otherReady = false; lateGo = false;
       bind(c);
     });
   }
@@ -122,7 +128,7 @@ window.GDNet = (function () {
     conn = c;
     c.on('open', function () { c.send({ t: 'hello', mecha: api.me, ready: meReady }); });
     c.on('data', function (d) {
-      if (!d || !d.t) return;
+      if (!d || !d.t || c !== conn) return;   //예전(끊긴) 연결에서 늦게 온 것은 무시
       if (d.t === 'full') { msg('이미 두 명이 들어가 있는 방이에요.'); return; }
       if (d.t === 'closed') { msg('이미 게임이 시작된 방이라 들어갈 수 없어요. 새 방을 만들어 주세요.'); if (intro) { intro.remove(); intro = null; } return; }
       if (d.t === 'hello') { api.other = d.mecha == 2 ? 2 : 1; if (d.ready) otherReady = true; if (!api.connected) onConnected(); return; }
@@ -132,14 +138,16 @@ window.GDNet = (function () {
       if (d.t === 'go' && !api.isHost) { countdown(); return; }
       (handlers[d.t] || []).forEach(function (fn) { try { fn(d); } catch (e) { console.error(e); } });
     });
-    c.on('close', onLost);
+    c.on('close', function () { if (c === conn) onLost(); });
     c.on('error', function () {});
   }
   function onConnected() {
     api.connected = true;
     var me = 'MECHA 0' + api.me, ot = 'MECHA 0' + api.other;
     msg('연결됨!  P1 ' + (api.isHost ? me : ot) + '  ·  P2 ' + (api.isHost ? ot : me));
-    setInterval(function () { if (conn && conn.open) conn.send({ t: 'ping', s: performance.now() }); }, 2000);
+    if (!pingT) pingT = setInterval(function () { if (conn && conn.open) conn.send({ t: 'ping', s: performance.now() }); }, 2000);
+    (handlers.join || []).forEach(function (fn) { try { fn(); } catch (e) {} });   //(게임 중 합류 포함) 새 상대가 붙음
+    if (started) { try { var tj = document.createElement('div'); tj.style.cssText = 'position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:10001;padding:10px 18px;border-radius:12px;background:rgba(10,30,40,.9);border:2px solid #7fe0ff;color:#d8f4ff;font:bold 15px Arial;'; tj.textContent = '새 게스트가 들어오는 중… (브리핑을 보면 합류)'; document.body.appendChild(tj); setTimeout(function () { tj.remove(); }, 4000); } catch (e) {} }
     if (meReady) api.send({ t: 'ready' });   //(늦게 붙은 경우) 나는 이미 브리핑을 봤음
     if (meReady && !otherReady) msg('상대가 미션 브리핑을 보는 중… 끝나면 바로 시작해요');
     bannerPaint(); introAlly(); maybeGo();   //호스트: 둘 다 브리핑을 보면 시작 신호

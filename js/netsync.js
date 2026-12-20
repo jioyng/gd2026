@@ -249,7 +249,11 @@
   //내 화면 위쪽에 상대 상태 한 줄
   function drawAllyHud() {
     if (!GDNet.connected) {   //상대가 나감: 혼자 하기로 이어서 (1인 난이도)
-      if (wasConnected && status == 2) { var c0 = Context; c0.save(); c0.font = 'bold 19px Arial'; c0.textAlign = 'right'; c0.fillStyle = 'rgba(200,210,225,.9)'; c0.fillText('SINGLE · 상대가 나갔어요', theCanvas.clientWidth - 16, 138); c0.restore(); }
+      if (wasConnected && status == 2) {   //호스트: 방은 그대로 열려 있음(새 게스트가 들어올 수 있음) / 게스트: 방이 사라져 혼자 하기
+        var c0 = Context; c0.save(); c0.font = 'bold 19px Arial'; c0.textAlign = 'right';
+        c0.fillStyle = HOST ? 'rgba(160,220,255,.95)' : 'rgba(200,210,225,.9)';
+        c0.fillText(HOST ? 'MULTI HOST (P1) : ' + GDNet.code + ' · 혼자' : 'SINGLE', theCanvas.clientWidth - 16, 138); c0.restore();
+      }
       return;
     }
     wasConnected = true;
@@ -306,6 +310,7 @@
   }
   GDNet.on('p', function (m) { if (!ally) ally = {}; ally.sh = null; for (var k in m) ally[k] = m[k]; ally.at = performance.now(); (m.sq || []).forEach(function (q) { allySlashes.push({ dir: q[0], R: q[1], cross: q[2], t: 0 }); }); });
   GDNet.on('lost', function () { ally = null; });
+  GDNet.on('join', function () { ally = null; allySet = null; allySlashes.length = 0; });   //(게임 중 합류) 새 상대: 기체 그림 등을 새로
 
   // ---------- 목숨을 다 잃었을 때: 상대가 살아 있으면 게임은 계속 (나는 관전) -> [다시 참가]로 새 기체로 들어감 ----------
   var ghost = false, rejoinBtn = null, ghostStage = 0, ghostAt = 0, ghostNoAuto = false;
