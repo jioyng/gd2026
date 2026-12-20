@@ -6,6 +6,8 @@
 (function () {
   if (!window.GDNet || !GDNet.active) return;
   var HOST = GDNet.isHost, SNAP_MS = 100, ME_MS = 50;
+  //(호스트·게스트 똑같이) 게임 속도(초당 프레임)를 고정: 혼자 할 때는 45~59 중 무작위라, 같은 기체라도 기기마다 이동·발사·충전 속도가 달랐음
+  try { ini_gameFrame = 52; gameFrame = 52; } catch (e) {}
 
   // ---------- 상태 인코딩 (함수·그림·적 참조를 이름/번호로) ----------
   var SKIP = { enemy_array: 1, create_enemy: 1 };
