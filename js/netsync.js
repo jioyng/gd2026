@@ -289,9 +289,19 @@
   var ghost = false, rejoinBtn = null;
   window.gdMpOut = function () {
     if (!GDNet.connected || !ally || ally.o) return false;   //상대도 끝났으면 진짜 게임 오버
+    //상대에게 여분 목숨(부활 횟수)이 남아 있으면 하나 받아서 버튼 없이 바로 이어서
+    if (parseInt(ally.c) > 1) {
+      GDNet.send({ t: 'borrow' }); ally.c = parseInt(ally.c) - 1;
+      window.__gdDying = null; player_cnt = 1; player_life = ini_player_life; playerImage = player; player_collision_yn = 'N';
+      playerInvulUntil = gameTime + 150; eBullets = HOST ? [] : eBullets;
+      try { popText.push({ x: playerX + playerWidth / 2, y: playerY - 10, text: 'LIFE SHARED!', t: 40, col: '#8fffb0' }); } catch (e) {}
+      try { mount_sound.currentTime = 0; mount_sound.play(); } catch (e) {}
+      try { audio.play(); } catch (e) {}
+      return true;
+    }
     ghost = true; window.__gdDying = null;
     playerImage = noneImage; playerInvulUntil = gameTime + 1e7;
-    setTimeout(showRejoin, 900);
+    //(다시 참가 버튼 없음) 상대가 모두 파괴될 때까지 관전 -> 함께 게임 오버 -> Retry 로 둘 다 다시 시작
     return true;
   };
   function showRejoin() {
@@ -325,7 +335,7 @@
       return;
     }
     var c = Context; c.save(); c.font = 'bold 26px Arial'; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,.85)'; c.fillStyle = '#ffd27a';
-    var t1 = '관전 중', t2 = '[다시 참가]를 누르면 새 기체로 바로 들어가요', cx = theCanvas.clientWidth / 2;
+    var t1 = '관전 중', t2 = '상대가 모두 파괴되면 함께 다시 시작해요', cx = theCanvas.clientWidth / 2;
     c.strokeText(t1, cx, 300); c.fillText(t1, cx, 300); c.font = 'bold 20px Arial'; c.strokeText(t2, cx, 332); c.fillText(t2, cx, 332); c.restore();
   }
   //두 사람 모두 게임 중인지 (2인 난이도)
@@ -359,6 +369,11 @@
   }
 
   // ---------- 다시 하기: 한쪽이 누르면 둘 다 다시 시작 ----------
+  //상대가 내 여분 목숨을 하나 가져감
+  GDNet.on('borrow', function () {
+    if (parseInt(player_cnt) > 1) player_cnt = parseInt(player_cnt) - 1;
+    try { popText.push({ x: playerX + playerWidth / 2, y: playerY - 10, text: (HOST ? 'P2' : 'P1') + ' +1 LIFE', t: 40, col: '#ffd27a' }); } catch (e) {}
+  });
   GDNet.on('retry', function () { if (status == 4) { ghost = false; try { gameEnd(13); } catch (e) {} } });
 
   // ---------- 매 프레임: 아군 그리기 (HUD 바로 전에) ----------

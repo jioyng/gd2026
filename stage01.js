@@ -4430,7 +4430,7 @@ function gameStart(as_keycode) {
 
     //플레이어 변수 초기화
     player_init();
-    if (retryAt >= 2) player_cnt = 1;   //(다시 하기) 스테이지부터 이어 할 때는 남은 기체(여분 목숨) 없이 지금 기체 하나로만 (부활 아이템은 그대로 나옴)
+    if (retryAt >= 2 && !(window.GDNet && GDNet.active)) player_cnt = 1;   //(다시 하기) 스테이지부터 이어 할 때는 남은 기체(여분 목숨) 없이 지금 기체 하나로만 (부활 아이템은 그대로 나옴)
 
     //적 생성
     create_enemy();
@@ -7478,7 +7478,7 @@ function game_background(){
                 //(떨림 수정) 기체 중심이 화면 아래쪽에서 시작 위치까지 부드러운 곡선으로 이동 (가장자리 제한 없이)
                 //위치: 시작 자리를 살짝 지나쳤다가 제자리로 (착지하는 느낌)
                 var ie = 1 + 2.4 * Math.pow(ip - 1, 3) + 1.4 * Math.pow(ip - 1, 2);
-                var icx = maxX / 2, icy = maxY * 1.05 + (maxY * PLAYER_START_Y - maxY * 1.05) * ie;
+                var icx = maxX / 2 + (window.gdMpStartOffset || 0) * (1 + 2 * (1 - ie)), icy = maxY * 1.05 + (maxY * PLAYER_START_Y - maxY * 1.05) * ie;   //(멀티) 호스트는 왼쪽, 게스트는 오른쪽 바깥에서 날아와 각자 자리로
                 var iw = ini_player_width * ini_player_size / 100000 * Math.max(1, Pdistance) * PLAYER_SCALE;
                 playerX = icx - Math.max(PLAYER_MIN_SIZE, iw) / 2;
                 playerY = icy - Math.max(PLAYER_MIN_SIZE, iw) / 2;
