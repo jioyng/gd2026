@@ -138,8 +138,8 @@
             camKick=Math.max(camKick||0,.9);shakeUntil=Math.max(shakeUntil||0,gameTime+Math.round(len*40));}catch(err){}}
 
     // ---------- 흐름 ----------
-    var mid=null,boss=null,s6Win=null,s6After=0,s6MidDone=false,s6Primed=false,s6LastTime=-1,nextFish=0,nextSub=0,nextMine=0,nextShark=0,nextPod=0,MID_AT=2600;
-    function s6Reset(){humSet(0);s6Squad=0;SQ6_AT=800;nextPod=0;GQ=null;mid=null;boss=null;s6Win=null;s6After=0;s6MidDone=false;s6Primed=false;nextFish=0;nextSub=0;nextMine=0;nextShark=0;FXB.length=0;}
+    var mid=null,boss=null,s6Win=null,s6After=0,s6MidDone=false,s6Primed=false,s6LastTime=-1,nextFish=0,nextSub=0,nextMine=0,nextShark=0,nextPod=0,MID_AT=4100;   //(중간보스까지 약 68초 - 더 길게)
+    function s6Reset(){humSet(0);s6Squad=0;SQ6_AT=800;s6Pil=0;nextPod=0;GQ=null;mid=null;boss=null;s6Win=null;s6After=0;s6MidDone=false;s6Primed=false;nextFish=0;nextSub=0;nextMine=0;nextShark=0;FXB.length=0;}
     var baseNextStage=gdNextStage;
     gdNextStage=function(){var r=baseNextStage.apply(this,arguments);if(gdStage===6){s6Reset();gdCaption(FEM?'콜로니 물탱크 안이야… 물이 무거워서 빨리 못 움직여! 기뢰에 부딪히지 마!':'콜로니 수조 구역이다. 물의 저항으로 기동이 둔해진다… 기뢰를 조심해라.');}else{ambStop();}return r;};
     //물의 저항: 최대 속도 2/3
@@ -276,7 +276,25 @@
         c.save();c.translate(x,y);c.fillStyle='#121416';c.fillRect(-S*.45,-S*.15,S*.9,S*.2);var g=c.createLinearGradient(0,-S*.7,0,0);g.addColorStop(0,'#6a6e70');g.addColorStop(1,'#1a1d1f');c.fillStyle=g;c.beginPath();c.moveTo(-S*.32,-S*.05);c.lineTo(-S*.28,-S*.5);c.lineTo(S*.28,-S*.5);c.lineTo(S*.32,-S*.05);c.closePath();c.fill();c.strokeStyle='#060708';c.lineWidth=1;c.stroke();
         c.fillStyle='#2a2e31';c.fillRect(-S*.16,-S*.72,S*.32,S*.22);c.fillStyle='rgba(255,50,40,'+(.55+.45*Math.sin(t*.15+i))+')';c.fillRect(-S*.12,-S*.64,S*.24,S*.06);c.restore();}
     //기뢰: 바닥에 사슬로 묶여 물결에 흔들림. 가까워질수록 붉은 등이 빨리 깜빡임
-    function mineUpdate(e){
+    //물속 기둥 장애물: 바닥부터 천장까지 이어진 굵은 강철 기둥이 줄지어 다가옴 (부술 수 없음 - 빈 틈으로 피해야 함)
+    var PIL_AT=[1300,2900],s6Pil=0;
+    function pillarRow(){var lanes=[-.62,0,.62];popText.push({x:W()/2,y:H()*.22,text:'PILLARS AHEAD! DODGE!',t:0,col:'#ffb04a'});try{sonar(.09);}catch(err){}
+        for(var r=0;r<3;r++){var gap=Math.floor(Math.random()*3);lanes.forEach(function(lx,i){if(i!==gap)mk(31,{kind:'pillar',t:0,wz:TR()+22+r*7,x:lx+rnd(-.05,.05),life:999,ph:Math.random()*6});});}}
+    function pillarUpdate(e){
+        var d=e.gdNat,c=Context;d.t++;var z=d.wz-TR();if(z<.45){kill(e);return;}hideR(e);e.__lastP=at(z,d.x,.5);if(z>30)return;
+        var pb=at(z,d.x,-1.0),pt=at(z,d.x,2.0),hw=Math.max(2,pb.s*.17),x0=pb.x,x1=pt.x;
+        c.save();c.globalAlpha=fA(z);
+        var g=c.createLinearGradient(x0-hw,0,x0+hw,0);g.addColorStop(0,'#0b0d0f');g.addColorStop(.3,'#46505a');g.addColorStop(.45,'#5c666e');g.addColorStop(.7,'#262c31');g.addColorStop(1,'#08090a');c.fillStyle=g;
+        c.beginPath();c.moveTo(x1-hw,pt.y);c.lineTo(x1+hw,pt.y);c.lineTo(x0+hw,pb.y);c.lineTo(x0-hw,pb.y);c.closePath();c.fill();c.strokeStyle='rgba(0,0,0,.8)';c.lineWidth=Math.max(1,hw*.06);c.stroke();
+        var L=pb.y-pt.y;for(var k=1;k<6;k++){var yy=pt.y+L*k/6,xx=x1+(x0-x1)*k/6;c.fillStyle='rgba(0,0,0,.45)';c.fillRect(xx-hw*1.06,yy-hw*.08,hw*2.12,hw*.16);c.fillStyle='rgba(200,190,160,.35)';for(var q=-2;q<=2;q++)c.fillRect(xx+q*hw*.4-1,yy-hw*.03,2,2);}   //이음 띠 + 리벳
+        for(var k=0;k<5;k++){var rx=x1+(x0-x1)*(.15+k*.17)+Math.sin(k*3.1+d.ph)*hw*.5,ry=pt.y+L*(.15+k*.17);var rg=c.createLinearGradient(0,ry,0,ry+L*.1);rg.addColorStop(0,'rgba(120,70,30,.4)');rg.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=rg;c.fillRect(rx,ry,Math.max(1,hw*.12),L*.1);}   //녹 흘러내림
+        var hy=pt.y+L*.55,hx=x1+(x0-x1)*.55;c.save();c.beginPath();c.rect(hx-hw,hy-hw*.35,hw*2,hw*.7);c.clip();c.fillStyle='#c9a21c';c.fillRect(hx-hw,hy-hw*.35,hw*2,hw*.7);c.fillStyle='#111';for(var s2=-4;s2<4;s2++){c.beginPath();c.moveTo(hx+s2*hw*.5,hy+hw*.35);c.lineTo(hx+s2*hw*.5+hw*.25,hy+hw*.35);c.lineTo(hx+s2*hw*.5+hw*.6,hy-hw*.35);c.lineTo(hx+s2*hw*.5+hw*.35,hy-hw*.35);c.closePath();c.fill();}c.restore();   //노랑·검정 경고 띠
+        if((d.t>>3)%2===0||z<6){c.globalCompositeOperation='lighter';[.12,.88].forEach(function(f){var lx=x1+(x0-x1)*f,ly=pt.y+L*f,lr=Math.max(3,hw*.35),lg=c.createRadialGradient(lx,ly,0,lx,ly,lr*2.2);lg.addColorStop(0,'rgba(255,90,60,.95)');lg.addColorStop(1,'rgba(255,40,20,0)');c.fillStyle=lg;c.beginPath();c.arc(lx,ly,lr*2.2,0,6.2832);c.fill();});}   //붉은 경고등
+        c.restore();
+        if(d.t%9===0&&z<14)bub(x1+(x0-x1)*Math.random(),pt.y+L*Math.random(),1,hw*.3);
+        if(z<1.3&&z>.6){var pc=playerCenter(),px=x1+(x0-x1)*Math.max(0,Math.min(1,(pc.y-pt.y)/(L||1)));if(Math.abs(pc.x-px)<hw+playerWidth*.2&&K.canHitPlayer()&&lhit(d,'hit')){hurt(e,0);burst(pc.x,pc.y,'255,200,140',18);clank(.25);camKick=Math.max(camKick||0,1.2);shakeUntil=Math.max(shakeUntil||0,gameTime+20);popText.push({x:pc.x,y:pc.y-80,text:'CRASH!',t:0,col:'#ff5a4a'});}}
+    }
+    function mineUpdate(e){if(e.gdNat&&e.gdNat.kind==='pillar'){pillarUpdate(e);return;}
         var d=e.gdNat,c=Context;d.t++;var z=d.wz-TR();
         if(z<.7){kill(e);return;}
         var yy=d.y+Math.sin(d.t*.035+d.ph)*(d.hid?.006:.025),p=at(z,d.x,yy),b0=at(z,d.x+Math.sin(d.t*.02+d.ph)*.02,0),s=p.s*.095;e.__lastP=p;
@@ -390,6 +408,7 @@
     }
     function minorDamage6(e,dmg){
         var d=e.gdNat;if(!d||d.boom)return;
+        if(d.kind==='pillar'){var r9=e.gdRect;return;}   //기둥은 부서지지 않음
         if(d.kind==='mine'){dieMinor(e,d,90);return;}
         if(d.kind==='shark'&&typeof lastSlash!=='undefined'&&gameTime===lastSlash){   //다가온 로봇 상어는 검으로 베면 한 번에 두 동강 + 체력 1 회복
             var r2=e.gdRect,sx=r2?r2.x+r2.w/2:W()/2,sy=r2?r2.y+r2.h/2:H()/2;d.life=0;e.enemy_life=0;burst(sx,sy,'160,230,255',22);burst(sx,sy,'255,200,140',14);K.ring(sx,sy,70,5,'170,235,255',12);bub(sx,sy,14,30);
@@ -1261,6 +1280,7 @@
             var two=window.gdMpTwoP&&gdMpTwoP(),calm=player_size<=140&&!gdFinalStage&&!mid&&!boss&&!s6Win&&!gdVictory;
             if(calm&&gameTime>=nextFish){nextFish=gameTime+(two?170:210)+Math.floor(Math.random()*140);if(count(33)<(two?10:8))fishSchool();}
             if(calm&&gameTime>=nextMine){nextMine=gameTime+200+Math.floor(Math.random()*150);if(count(31)<16)mineField();}   //(더 자주) 곳곳에 기뢰 지대
+            if(calm&&s6Pil<PIL_AT.length&&gameTime>=PIL_AT[s6Pil]){s6Pil++;pillarRow();}   //물속 기둥 장애물 (중간보스 전 2번)
             if(calm&&gameTime>=nextSub){nextSub=gameTime+(two?300:360)+Math.floor(Math.random()*200);if(count(30)<(two?4:3))subStart();}
             if(calm&&gameTime>=nextPod){nextPod=gameTime+(two?300:360)+Math.floor(Math.random()*220);if(count(36)<(two?3:2))podStart();}
             if(!guest()&&calm&&gameTime>=SQ6_AT&&!enemy_array.some(function(q){return q&&q.gdSquad6&&q.enemyy!=null&&q.enemy_collision_yn!='Y';})){if(squad6Spawn()){s6Squad=1;SQ6_AT=gameTime+1000+Math.floor(Math.random()*500);}else SQ6_AT=gameTime+90;}   //(더 자주) 분대장: 처음 약 13초, 그 뒤 쓰러뜨리면 약 17~25초마다 다시
@@ -1303,7 +1323,7 @@
         if(typeof railShots!=='undefined')for(var j=0;j<railShots.length;j++){railShots[j].tx=ec.x;railShots[j].ty=ec.y;}}
     //개발/테스트: ?boss=s6mid 는 중간 보스, ?boss=s6final 은 최종 보스부터
     try{var qp=new URLSearchParams(location.search),bp=qp.get('boss');if(bp==='s6mid'||bp==='s6final'){var wait=setInterval(function(){if(typeof status!=='undefined'&&status==2&&gameTime>60&&player_size<=140&&gdStage===6){clearInterval(wait);if(guest())return;s6MidDone=true;if(bp==='s6mid')midStart();else bossStart();}},300);}}catch(err){}
-    window.__gdS6={set:function(m,b){mid=m;boss=b;},clearWin:function(){s6Win=null;},   /*(멀티) 게스트가 호스트의 보스 상태를 그대로 받음*/
+    window.__gdS6={pillars:function(){pillarRow();},set:function(m,b){mid=m;boss=b;},clearWin:function(){s6Win=null;},   /*(멀티) 게스트가 호스트의 보스 상태를 그대로 받음*/
         mid:function(){midStart();},boss:function(){bossStart();},sub:subStart,mine:mineField,shark:sharkStart,pack:sharkPack,fish:fishSchool,pod:podStart,squad:function(){return squad6Spawn();},state:function(){return{mid:mid,boss:boss,win:s6Win};}};   //(개발용)
 })();
 //(stage06.js 로 옮김: 맨 마지막 파일에서 곱해야 함)
