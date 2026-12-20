@@ -58,14 +58,15 @@ window.addEventListener('load', function(){
     { text: '그러나 남은 시간은 얼마 없다. 침입을 감지한 A.I 병기들이 무차별 공격을 퍼붓기 시작하는데...' }
   ];
   var SLIDE_MS = 6500;
-  var mNum = window.location.search.substring(1);
+  var mNum = window.location.search.substring(1);   //혼자: '2' 처럼 숫자만, 멀티: 'player=2&mp=host' 처럼 (그대로 게임에 넘김)
+  var mechaN = (mNum.match(/(?:^|[?&])player=(\d)/) || [])[1] || mNum;
 
   var dotsEl = document.getElementById('dots');
   var textEl = document.getElementById('storyText');
   var chapterEl = document.getElementById('chapter');
 
   //장면 그림: 코드로 그리는 큰 스케일 애니메이션 (js/introfx.js)
-  GDIntro.start(document.getElementById('introFx'), mNum);
+  GDIntro.start(document.getElementById('introFx'), mechaN);
   SLIDES.forEach(function(){ dotsEl.appendChild(document.createElement('span')); });
 
   //배경음악: 자체 작곡(코드로 연주) - 인트로 곡
