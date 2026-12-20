@@ -279,32 +279,62 @@
   GDNet.on('p', function (m) { if (!ally) ally = {}; ally.sh = null; for (var k in m) ally[k] = m[k]; ally.at = performance.now(); (m.sq || []).forEach(function (q) { allySlashes.push({ dir: q[0], R: q[1], cross: q[2], t: 0 }); }); });
   GDNet.on('lost', function () { ally = null; });
 
-  // ---------- 목숨을 다 잃었을 때: 상대가 살아 있으면 관전 -> 다음 스테이지에서 부활 ----------
-  var ghost = false, ghostStage = 0;
+  // ---------- 목숨을 다 잃었을 때: 상대가 살아 있으면 게임은 계속 (나는 관전) -> [다시 참가]로 새 기체로 들어감 ----------
+  var ghost = false, rejoinBtn = null;
   window.gdMpOut = function () {
     if (!GDNet.connected || !ally || ally.o) return false;   //상대도 끝났으면 진짜 게임 오버
-    ghost = true; ghostStage = gdStage; window.__gdDying = null;
+    ghost = true; window.__gdDying = null;
     playerImage = noneImage; playerInvulUntil = gameTime + 1e7;
+    setTimeout(showRejoin, 900);
     return true;
   };
-  function ghostRevive() {
-    ghost = false; player_cnt = 1; player_life = ini_player_life; playerImage = player; player_collision_yn = 'N';
-    playerInvulUntil = gameTime + 120;
-    try { if (typeof popText === 'function') popText(playerX + playerWidth / 2, playerY - 20, 'REVIVE!', '#8fffb0'); } catch (e) {}
+  function showRejoin() {
+    if (!ghost || rejoinBtn) return;
+    rejoinBtn = document.createElement('button'); rejoinBtn.type = 'button'; rejoinBtn.textContent = '다시 참가';
+    rejoinBtn.style.cssText = 'position:fixed;left:50%;bottom:16%;transform:translateX(-50%);z-index:10002;padding:16px 46px;border-radius:30px;border:3px solid #ffd27a;background:rgba(60,30,5,.88);color:#fff3d6;font:900 24px Arial;letter-spacing:2px;box-shadow:0 0 22px rgba(255,190,90,.6);cursor:pointer;';
+    ['pointerdown', 'touchstart', 'mousedown'].forEach(function (t) { rejoinBtn.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    rejoinBtn.onclick = function (e) { e.stopPropagation(); rejoin(); };
+    document.body.appendChild(rejoinBtn);
+  }
+  function hideRejoin() { if (rejoinBtn) { rejoinBtn.remove(); rejoinBtn = null; } }
+  //다시 참가: 처음 시작처럼 목숨을 채우고 내 시작 자리로 (게임은 그대로 이어서)
+  function rejoin() {
+    if (!ghost) return;
+    hideRejoin();
+    ghost = false; player_cnt = ini_player_cnt; player_life = ini_player_life; playerImage = player; player_collision_yn = 'N';
+    playerX = (maxX - playerWidth) / 2 + window.gdMpStartOffset; playerY = maxY * PLAYER_START_Y - playerHeight / 2;
+    playerInvulUntil = gameTime + 150;
+    try { if (typeof mechaBasePower === 'function') powerLevel = Math.max(powerLevel, mechaBasePower()); } catch (e) {}
+    try { popText.push({ x: playerX + playerWidth / 2, y: playerY - 10, text: 'REJOIN!', t: 30, col: '#8fffb0' }); } catch (e) {}
+    try { mount_sound.currentTime = 0; mount_sound.play(); } catch (e) {}
     try { audio.play(); } catch (e) {}
   }
   function ghostTick() {
-    if (!ghost || status != 2) return;
-    if (gdStage > ghostStage) { ghostRevive(); return; }
+    if (!ghost) { hideRejoin(); return; }
+    if (status != 2) return;
     playerImage = noneImage;
     if (!GDNet.connected || (ally && ally.o)) {   //상대도 모두 잃음 -> 함께 게임 오버
-      ghost = false; status = 4;
+      ghost = false; hideRejoin(); status = 4;
       setTimeout(function () { if (status == 4) { game_status(); gameRetryExitButton(); } }, 120);
       return;
     }
     var c = Context; c.save(); c.font = 'bold 26px Arial'; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,.85)'; c.fillStyle = '#ffd27a';
-    var t1 = '관전 중', t2 = '상대가 버티면 다음 스테이지에서 부활!', cx = theCanvas.clientWidth / 2;
+    var t1 = '관전 중', t2 = '[다시 참가]를 누르면 새 기체로 바로 들어가요', cx = theCanvas.clientWidth / 2;
     c.strokeText(t1, cx, 300); c.fillText(t1, cx, 300); c.font = 'bold 20px Arial'; c.strokeText(t2, cx, 332); c.fillText(t2, cx, 332); c.restore();
+  }
+  //두 사람 모두 게임 중인지 (2인 난이도)
+  window.gdMpTwoP = function () { return GDNet.connected && !!ally && !ally.o && !ghost && status == 2; };
+  //시작 자리: 호스트는 가운데에서 조금 왼쪽, 게스트는 오른쪽 (겹치지 않게)
+  window.gdMpStartOffset = HOST ? -110 : 110;
+  try { ini_playerX += window.gdMpStartOffset; playerX = ini_playerX; } catch (e) {}
+  //멀티 중에는 일시정지(Enter) 안 됨: 둘 다 파괴되기 전까지 게임은 멈추지 않음
+  document.addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.keyCode === 13) && status == 2 && GDNet.connected) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  //(호스트) 2인일 때 적이 더 튼튼함: 받는 피해 0.65배 (= 체력 약 1.5배). 한 명만 남으면 1인 난이도
+  if (HOST) {
+    var baseDmgH = damageEnemy;
+    damageEnemy = function (e, dmg) { return baseDmgH.call(this, e, (typeof dmg === 'number' && gdMpTwoP()) ? dmg * 0.65 : dmg); };
   }
   //관전 중에는 공격하지 않음
   ['autoFire', 'gunUpdate', 'meleeUpdate', 'weaponsUpdate', 'dashUpdate'].forEach(function (n) {

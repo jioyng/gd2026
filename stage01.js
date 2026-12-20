@@ -429,7 +429,7 @@ function settleIntro(){
     if (player_size > 140) return;                       //아직 출격 연출 중
     //플레이어가 직접 움직이기 시작하면 그만
     if ((joy && joy.dir != null) || pmovex != 0 || pmovey != 0) { introSettled = true; return; }
-    var tx = (maxX - playerWidth) / 2;
+    var tx = (maxX - playerWidth) / 2 + (window.gdMpStartOffset || 0);   //(멀티) 호스트는 조금 왼쪽, 게스트는 오른쪽
     var ty = maxY * PLAYER_START_Y - playerHeight / 2;
     playerX += (tx - playerX) * 0.12;
     playerY += (ty - playerY) * 0.12;
@@ -1200,7 +1200,7 @@ function eBulletsDrawFront(){
     c.restore();
 }
 //레벨에 따라 동시에 나오는 적 수: 처음 2기 -> 최대 8기
-function gdMaxEnemies(){ return Math.min(8, 2 + gdLevel()); }
+function gdMaxEnemies(){ return Math.min(8, 2 + gdLevel()) + (window.gdMpTwoP && gdMpTwoP() ? 2 : 0); }   //(멀티) 둘 다 살아 있으면 적 2기 더
 function gdActiveEnemies(){
     var n = 0;
     for (var i = 0; i < enemy_array.length; i++){ var e = enemy_array[i]; if (e && e.enemy_type != 4 && e.enemy_type < 10 && e.enemyy != null && e.enemy_collision_yn != 'Y') n++; }   //뒤 비행기 편대/드론/탱크는 따로 셈
@@ -12733,7 +12733,7 @@ function onkeyDown(e, as_strKeyEventValue){
             audio.play();
             //audio.pause();
 
-        }else if(status == 2){
+        }else if(status == 2 && !(window.GDNet && GDNet.connected)){   //(멀티) 함께 하는 중에는 일시정지 안 됨
 
             status = 3;         //멈춤
 
