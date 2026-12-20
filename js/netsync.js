@@ -252,7 +252,7 @@
     var t = (HOST ? 'P2' : 'P1') + ' 체력 ' + (ally ? ally.l : '-') + ' · ' + GDNet.ping + 'ms';
     c.fillText(t, 12, 192);
     //우측 상단 GUN 게이지 아래: MULTI : 방 번호
-    if (GDNet.code) { c.font = 'bold 15px Arial'; c.textAlign = 'right'; c.fillStyle = 'rgba(160,220,255,.85)'; c.fillText('MULTI : ' + GDNet.code, theCanvas.clientWidth - 16, 134); }
+    if (GDNet.code) { c.font = 'bold 19px Arial'; c.textAlign = 'right'; c.fillStyle = HOST ? 'rgba(160,220,255,.95)' : 'rgba(255,170,70,.95)'; c.fillText('MULTI ' + (HOST ? 'HOST (P1)' : 'GUEST (P2)') + ' : ' + GDNet.code, theCanvas.clientWidth - 16, 138); }   //내가 호스트인지 게스트인지 (게스트는 체력 게이지처럼 주황)
     c.restore();
   }
 
