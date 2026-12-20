@@ -534,5 +534,6 @@
     //다음 스테이지(04)에서도 같은 폭발 연출·보스 도구를 쓰도록 공개 (매 프레임 그리기는 위 gdFinalBlastUpdate 에서 계속됨)
     window.GDS3Kit={S3:S3,rnd:rnd,plasma:s3Plasma,ring:s3Ring,bits:s3Bits,arcs:s3Arcs,embers:s3Embers,smoke:s3Smoke,flash:s3Flash,sfx:s3Sfx,pop:s3Pop,shards:s3Shards,
         drift:bossDrift,thrust:drawThrust,emitTrail:emitTrail,drawTrail:drawTrail,thrustAng:thrustAng,gauge:drawGauge,setRect:bossSetRect,clearMinions:clearMinions,cleanWhite:cleanWhite,ready:ready,canHitPlayer:canHitPlayer};
-    window.__gdS3={mid:function(){midStart();},boss:function(){bossStart();},debris:function(){debrisStart();},state:function(){return{mid:mid,boss:boss};}};   //(개발용)
+    window.__gdS3={set:function(m,b){mid=m;boss=b;},   /*(멀티) 게스트가 호스트의 보스 상태를 그대로 받음*/
+        mid:function(){midStart();},boss:function(){bossStart();},debris:function(){debrisStart();},state:function(){return{mid:mid,boss:boss};}};   //(개발용)
 })();

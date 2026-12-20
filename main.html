@@ -74,6 +74,37 @@ if (window.top === window) location.replace('index.html' + location.search);
 </div>
 
 <div class="toast" id="toast" role="status">MULTI PLAY 준비 중이에요 · Coming soon</div>
+
+<!-- 멀티 플레이: 방 만들기 / 게임방 참가 -->
+<div class="mp-modal" id="mpModal" hidden>
+  <div class="mp-box">
+    <div class="mp-title">MULTI PLAY</div>
+    <button type="button" class="mp-mecha" id="mpMecha">기체 : MECHA <b id="mpMechaNum">01</b>  ⇄</button>
+    <div class="mp-step" id="mpMenu">
+      <button type="button" class="btn-primary mp-btn" id="mpCreate">방 만들기</button>
+      <button type="button" class="btn-ghost mp-btn" id="mpJoinOpen">게임방 참가</button>
+    </div>
+    <div class="mp-step" id="mpJoin" hidden>
+      <input class="mp-code" id="mpCode" inputmode="numeric" maxlength="6" placeholder="코드 입력" autocomplete="off">
+      <button type="button" class="btn-primary mp-btn" id="mpJoinGo">참가</button>
+      <p class="mp-err" id="mpErr"></p>
+    </div>
+    <button type="button" class="mp-close" id="mpClose">닫기</button>
+  </div>
+</div>
+<style>
+  .mp-modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(3,6,14,.78);}
+  .mp-modal[hidden]{display:none;}
+  .mp-box{width:min(86vw,360px);padding:26px 22px 18px;border-radius:18px;background:rgba(10,20,40,.94);border:2px solid rgba(120,200,255,.7);box-shadow:0 0 30px rgba(80,170,255,.35);text-align:center;}
+  .mp-title{font:900 22px Orbitron,Arial,sans-serif;letter-spacing:3px;color:#9fe0ff;margin-bottom:18px;}
+  .mp-step{display:flex;flex-direction:column;gap:12px;align-items:stretch;}
+  .mp-step[hidden]{display:none;}
+  .mp-btn{width:100%;margin:0;}
+  .mp-code{font:900 30px Orbitron,Arial,sans-serif;letter-spacing:8px;text-align:center;padding:12px 6px;border-radius:12px;border:2px solid #7fe0ff;background:#06101e;color:#fff;outline:none;}
+  .mp-err{min-height:18px;margin:2px 0 0;color:#ff8a8a;font-size:13px;}
+  .mp-mecha{margin:-6px 0 16px;padding:7px 16px;border-radius:16px;border:1px solid rgba(127,224,255,.6);background:rgba(20,40,70,.8);color:#cfe8ff;font-size:14px;cursor:pointer;}
+  .mp-close{margin-top:14px;background:none;border:0;color:#9fbfdc;font-size:14px;cursor:pointer;}
+</style>
 <div class="flash" id="flash"></div>
 
 <audio id="stsound" src="./sound/laser.ogg"></audio>
@@ -138,14 +169,34 @@ $(function(){
   function toggleMecha(){ setMecha(mechaNum == 1 ? 2 : 1); }
   $("#nextMecha, #prevMecha").on('click', toggleMecha);   //기체 변경은 MECHA 좌우 화살표로
 
-  //멀티 플레이(준비 중): 안내 문구만 잠깐 보여줌
-  var toastTimer = null;
-  $("#multi").on('click', function(){
-    //(소리 없이) 안내 문구만
-    $("#toast").text("MULTI PLAY 준비 중이에요 · Coming soon").addClass("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ $("#toast").removeClass('show'); }, 2200);
+  //멀티 플레이: 방 만들기(호스트, P1) / 게임방 참가(게스트, P2). 기체는 각자 고른 것
+  function mpOpen(join){
+    $("#mpModal").prop('hidden', false); $("#mpErr").text(''); mpMechaPaint();
+    $("#mpMenu").prop('hidden', !!join); $("#mpJoin").prop('hidden', !join);
+    if (join) setTimeout(function(){ $("#mpCode").trigger('focus'); }, 50);
+  }
+  function mpGo(q){
+    if (starting) return; starting = true;
+    localStorage.setItem('mecha_num', mechaNum);
+    GDAudio.fadeOut(misound, 0.6);
+    window.location = 'play.html?player=' + mechaNum + '&' + q;
+  }
+  function mpMechaPaint(){ $("#mpMechaNum").text(("0" + mechaNum).slice(-2)); }
+  $("#mpMecha").on('click', function(){ toggleMecha(); setTimeout(mpMechaPaint, 0); });   //창 안에서도 기체 바꾸기 (링크로 바로 들어온 경우)
+  $("#multi").on('click', function(){ mpOpen(false); });
+  $("#mpClose").on('click', function(){ $("#mpModal").prop('hidden', true); });
+  $("#mpCreate").on('click', function(){ mpGo('mp=host'); });
+  $("#mpJoinOpen").on('click', function(){ mpOpen(true); });
+  $("#mpCode").on('input', function(){ this.value = this.value.replace(/\D/g, '').slice(0, 6); $("#mpErr").text(''); });
+  $("#mpCode").on('keydown', function(e){ e.stopPropagation(); if (e.keyCode == 13) $("#mpJoinGo").click(); });
+  $("#mpJoinGo").on('click', function(){
+    var c = $("#mpCode").val();
+    if (!/^\d{4,6}$/.test(c)){ $("#mpErr").text('코드 4자리를 입력하세요'); return; }
+    mpGo('mp=guest&room=' + c);
   });
+  //링크로 들어온 경우(index.html?join=1234): 참가 창을 코드가 채워진 채로 열어 둠 (기체만 고르고 참가)
+  var joinQ = (location.search.match(/[?&]join=(\d{4,6})/) || [])[1];
+  if (joinQ){ $("#mpCode").val(joinQ); mpOpen(true); }
 
   //게임 시작
   var starting = false;
@@ -163,6 +214,7 @@ $(function(){
   $("#start").on('click', startGame);
 
   $(document).keydown(function(e){
+    if (!$("#mpModal").prop('hidden')) return;   //멀티 창이 열려 있으면 엔터로 혼자 시작하지 않음
     if (e.keyCode == 13 || e.keyCode == 32) startGame();
     if (e.keyCode == 37 || e.keyCode == 39) toggleMecha();
   });

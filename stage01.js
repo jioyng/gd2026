@@ -34,6 +34,8 @@ var VIRTUAL_W = 720;
 var VIRTUAL_MIN_H = 1280;   //가로로 긴 화면(PC 모니터)에서는 9:16 세로 화면으로 가운데 표시
 var VIRTUAL_MAX_H = 1700;   //아주 길쭉한 화면에서 너무 길어지지 않도록
 var VIRTUAL_H = 0;          //처음 한 번 정해지면 게임 중에는 바뀌지 않음(주소창이 숨겨져도 화면이 튀지 않도록)
+//(멀티 플레이) 두 기기의 게임 좌표가 같아야 하므로 화면 비율을 9:16(720x1280)으로 고정
+try { if (/[?&]mp=(host|guest)/.test(location.search)) VIRTUAL_H = 1280; } catch (e) {}
 var view_scale = 1;
 
 function calcVirtualSize(){
@@ -3199,6 +3201,7 @@ function drawDeathFx(x, y, w, h){
             //부활하면 POWER·SWORD·GUN 게이지가 부활 전보다 1칸씩 줄어든 상태로 시작
             powerLevel = Math.max(mechaBasePower(), powerLevel - LV_STEP); swordLevel = Math.max(0, swordLevel - LV_STEP); gunLevel = Math.max(0, gunLevel - LV_STEP);
             return; }   //부활 직후 2초 무적 + 화면의 적 총알 지움 (바로 이어서 진행)   //부활 직후 2초 무적 + 화면의 적 총알 지움 (바로 이어서 진행)
+        if (window.gdMpOut && gdMpOut()) return;   //(멀티) 상대가 아직 살아 있으면 게임 오버 대신 관전 (다음 스테이지에서 부활)
         status = 4;   //게임 END (다음 화면에서 멈춤)
         setTimeout(function(){ if (status == 4){ game_status(); gameRetryExitButton(); } }, 120);
     }
@@ -4460,6 +4463,7 @@ function gameStart(as_keycode) {
 ////////////////// 게임 종료
 //(다시 하기) 기체 고르기 창: 같은 기체면 바로 이어서, 다른 기체면 그 기체로 같은 스테이지부터 새로 시작 (여분 기체 없이)
 function gdRetryPick(){
+    if (window.GDNet && GDNet.active){ GDNet.send({ t: 'retry' }); gameEnd(13); return; }   //(멀티) 기체를 바꾸면 페이지가 새로 열려 연결이 끊기므로 같은 기체로 바로 다시 시작
     if (document.getElementById('gdRetryPick')) return;
     var st = gdStage, cur = (mNum == 2) ? 2 : 1;
     var box = document.createElement('div'); box.id = 'gdRetryPick';
