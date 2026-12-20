@@ -5,7 +5,7 @@
 //       게스트가 적에게 준 피해·주운 아이템은 호스트에 알려서 호스트가 판정.
 (function () {
   if (!window.GDNet || !GDNet.active) return;
-  var HOST = GDNet.isHost, SNAP_MS = 100, ME_MS = 50;
+  var HOST = GDNet.isHost, SNAP_MS = 100, ME_MS = 50, recentPicks = [];
   //(호스트·게스트 똑같이) 게임 속도(초당 프레임)를 고정: 혼자 할 때는 45~59 중 무작위라, 같은 기체라도 기기마다 이동·발사·충전 속도가 달랐음
   try { ini_gameFrame = 52; gameFrame = 52; } catch (e) {}
 
@@ -103,6 +103,8 @@
     eIdx = new Map(); for (var i2 = 0; i2 < enemy_array.length; i2++) if (enemy_array[i2]) eIdx.set(enemy_array[i2], i2);
     for (var i3 = 0; i3 < s.ea.length; i3++) if (s.ea[i3]) apply(enemy_array[i3], s.ea[i3], 0);
     eBullets = dec(s.eb) || []; eLasers = dec(s.el) || []; capsules = dec(s.cp) || [];
+    //(게스트) 방금 주운 캡슐이 호스트에서 아직 안 지워진 상태로 다시 오면 무시 -> 한 개를 두세 번 먹어 게이지가 더 오르던 문제
+    if (!HOST && recentPicks.length) { var nowP = performance.now(); recentPicks = recentPicks.filter(function (r) { return nowP - r.at < 1500; }); capsules = capsules.filter(function (q) { return !recentPicks.some(function (r) { return r.ty === q.type && Math.hypot(r.x - q.x, r.y - q.y) < 260; }); }); }
     foeShip = s.fs ? apply(foeShip && typeof foeShip === 'object' ? foeShip : {}, s.fs, 0) : null;
     warship = s.ws ? apply(warship && typeof warship === 'object' ? warship : {}, s.ws, 0) : null;
     finalBoss = s.fb ? apply(finalBoss && typeof finalBoss === 'object' ? finalBoss : {}, s.fb, 0) : null;
@@ -291,7 +293,7 @@
       nextCapsule = gameTime + 999999; nextWeaponItem = gameTime + 2999; window.__gdLuckyAt = gameTime + 2999; nextHealItem = gameTime + 999999;
       var before = capsules.slice();
       var r = baseCap.apply(this, arguments);
-      before.forEach(function (q) { if (capsules.indexOf(q) < 0 && q.t > 5) GDNet.send({ t: 'pick', ty: q.type, x: Math.round(q.x), y: Math.round(q.y) }); });
+      before.forEach(function (q) { if (capsules.indexOf(q) < 0 && q.t > 5) { GDNet.send({ t: 'pick', ty: q.type, x: Math.round(q.x), y: Math.round(q.y) }); recentPicks.push({ ty: q.type, x: q.x, y: q.y, at: performance.now() }); } });
       return r;
     };
   }
