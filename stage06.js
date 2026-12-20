@@ -127,14 +127,14 @@
             lfo.start(t0);lfo.stop(t0+len+.1);}catch(err){}}
     function roar(v,len){   //크라켄 포효: 으르렁대는 저음 톱니파 + 떨리는 목울림 + 일그러진 거친 숨소리 + 땅울림
         v=v||.3;len=len||2.2;
-        try{var ac=actx(),t0=ac.currentTime,out=ac.createGain();out.gain.setValueAtTime(0,t0);out.gain.linearRampToValueAtTime(v,t0+.18);out.gain.setValueAtTime(v,t0+len*.6);out.gain.exponentialRampToValueAtTime(.001,t0+len);
-            var ws=ac.createWaveShaper(),cu=new Float32Array(1024);for(var i=0;i<1024;i++){var xx=i/512-1;cu[i]=Math.tanh(xx*4);}ws.curve=cu;ws.connect(out);out.connect(AOUT);
+        try{var ac=actx(),t0=ac.currentTime,out=ac.createGain();out.gain.setValueAtTime(0,t0);out.gain.linearRampToValueAtTime(v*1.6,t0+.18);out.gain.setValueAtTime(v*1.6,t0+len*.6);out.gain.exponentialRampToValueAtTime(.001,t0+len);
+            var ws=ac.createWaveShaper(),cu=new Float32Array(1024);for(var i=0;i<1024;i++){var xx=i/512-1;cu[i]=Math.tanh(xx*1.7)/Math.tanh(1.7);}ws.curve=cu;ws.oversample='4x';var lpR=ac.createBiquadFilter();lpR.type='lowpass';lpR.frequency.value=2200;lpR.Q.value=.5;var cmp=ac.createDynamicsCompressor();cmp.threshold.value=-18;cmp.knee.value=12;cmp.ratio.value=8;cmp.attack.value=.005;cmp.release.value=.2;ws.connect(lpR);lpR.connect(out);out.connect(cmp);cmp.connect(AOUT);   /*(깨짐 수정) 일그러짐을 약하게 + 거친 고음 거르고 + 압축기로 찢어지지 않게*/
             [[62,1],[93,.7],[124,.4]].forEach(function(q){var o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(q[0]*1.25,t0);o.frequency.exponentialRampToValueAtTime(q[0],t0+.4);o.frequency.setValueAtTime(q[0],t0+len*.55);o.frequency.exponentialRampToValueAtTime(q[0]*.62,t0+len);
                 var vib=ac.createOscillator(),vg=ac.createGain();vib.frequency.value=7+Math.random()*3;vg.gain.value=q[0]*.06;vib.connect(vg);vg.connect(o.frequency);
-                var trem=ac.createOscillator(),tg=ac.createGain();trem.frequency.value=28;tg.gain.value=.5*q[1];g.gain.value=.5*q[1];trem.connect(tg);tg.connect(g.gain);
+                var trem=ac.createOscillator(),tg=ac.createGain();trem.frequency.value=28;tg.gain.value=.16*q[1];g.gain.value=.24*q[1];trem.connect(tg);tg.connect(g.gain);
                 o.connect(g);g.connect(ws);o.start(t0);vib.start(t0);trem.start(t0);o.stop(t0+len+.1);vib.stop(t0+len+.1);trem.stop(t0+len+.1);});
-            var ns=ac.createBufferSource();ns.buffer=nBuf(ac,len+.2);var bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=2.5;bp.frequency.setValueAtTime(380,t0);bp.frequency.linearRampToValueAtTime(1100,t0+len*.35);bp.frequency.exponentialRampToValueAtTime(240,t0+len);var ng=ac.createGain();ng.gain.value=.9;ns.connect(bp);bp.connect(ng);ng.connect(ws);ns.start(t0);
-            var th=ac.createOscillator(),thg=ac.createGain();th.type='sine';th.frequency.setValueAtTime(48,t0);th.frequency.exponentialRampToValueAtTime(26,t0+.9);thg.gain.setValueAtTime(v*2.2,t0);thg.gain.exponentialRampToValueAtTime(.001,t0+1);th.connect(thg);thg.connect(AOUT);th.start(t0);th.stop(t0+1.05);
+            var ns=ac.createBufferSource();ns.buffer=nBuf(ac,len+.2);var bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=2.5;bp.frequency.setValueAtTime(380,t0);bp.frequency.linearRampToValueAtTime(1100,t0+len*.35);bp.frequency.exponentialRampToValueAtTime(240,t0+len);var ng=ac.createGain();ng.gain.value=.35;ns.connect(bp);bp.connect(ng);ng.connect(ws);ns.start(t0);ns.stop(t0+len+.2);
+            var th=ac.createOscillator(),thg=ac.createGain();th.type='sine';th.frequency.setValueAtTime(48,t0);th.frequency.exponentialRampToValueAtTime(26,t0+.9);thg.gain.setValueAtTime(v*1.2,t0);thg.gain.exponentialRampToValueAtTime(.001,t0+1);th.connect(thg);thg.connect(AOUT);th.start(t0);th.stop(t0+1.05);
             camKick=Math.max(camKick||0,.9);shakeUntil=Math.max(shakeUntil||0,gameTime+Math.round(len*40));}catch(err){}}
 
     // ---------- 흐름 ----------
@@ -1173,15 +1173,23 @@
             if(k>E.dur)b.eye=null;}
         c.restore();
     }
-    //전자 쌍도끼: 손잡이 + 초승달 도끼날 + 날을 따라 튀는 전기 (양손에 늘 들고 있음)
-    function drawAxe(c,hx,hy,ang,S,t,hot,al){var L=S*.42,ex=hx+Math.cos(ang)*L,ey=hy+Math.sin(ang)*L,nx=-Math.sin(ang),ny=Math.cos(ang),bw=S*.13;
-        c.save();c.globalAlpha=al;c.lineCap='round';c.strokeStyle='#0c0b10';c.lineWidth=Math.max(2,S*.03);c.beginPath();c.moveTo(hx,hy);c.lineTo(ex,ey);c.stroke();c.strokeStyle='#5a5468';c.lineWidth=Math.max(1,S*.014);c.stroke();
-        c.translate(ex,ey);c.rotate(ang);   //도끼날 (바깥쪽 = +y 방향 초승달)
-        c.fillStyle='#2a2632';c.beginPath();c.moveTo(-bw*.5,-bw*.25);c.quadraticCurveTo(bw*.2,bw*.2,-bw*.55,bw*1.15);c.quadraticCurveTo(bw*.6,bw*1.0,bw*.95,bw*.2);c.quadraticCurveTo(bw*.5,-bw*.1,bw*.4,-bw*.35);c.quadraticCurveTo(bw*.6,-bw*.9,-bw*.2,-bw*1.1);c.quadraticCurveTo(bw*.25,-bw*.5,-bw*.5,-bw*.25);c.closePath();c.fill();c.strokeStyle='#a8a0b8';c.lineWidth=Math.max(1,S*.006);c.stroke();
-        c.fillStyle=KC.RED;c.beginPath();c.arc(0,0,bw*.18,0,6.2832);c.fill();
-        c.globalCompositeOperation='lighter';var ga=(hot?.9:.45)+.1*Math.sin(t*.9);c.strokeStyle='rgba(120,220,255,'+ga+')';c.lineWidth=Math.max(1.5,S*(hot?.02:.012));c.beginPath();c.moveTo(-bw*.55,bw*1.15);c.quadraticCurveTo(bw*.6,bw*1.0,bw*.95,bw*.2);c.moveTo(bw*.4,-bw*.35);c.quadraticCurveTo(bw*.6,-bw*.9,-bw*.2,-bw*1.1);c.stroke();
-        c.strokeStyle='rgba(220,250,255,'+(hot?.95:.6)+')';c.lineWidth=Math.max(1,S*.006);for(var q=0;q<(hot?4:2);q++){var sx=rnd(-bw*.4,bw*.9),sy=rnd(-bw,bw*1.1);c.beginPath();c.moveTo(sx,sy);for(var z=0;z<4;z++){sx+=rnd(-bw*.3,bw*.3);sy+=rnd(-bw*.3,bw*.3);c.lineTo(sx,sy);}c.stroke();}   //튀는 전기
-        var gg=c.createRadialGradient(bw*.2,0,0,bw*.2,0,bw*1.4);gg.addColorStop(0,'rgba(120,220,255,'+(hot?.35:.15)+')');gg.addColorStop(1,'rgba(60,160,255,0)');c.fillStyle=gg;c.fillRect(-bw*1.4,-bw*1.4,bw*2.8,bw*2.8);
+    //양손: 거대한 칼날 집게발 (예전 전자 쌍도끼 자리)
+    function drawAxe(c,hx,hy,ang,S,t,hot,al){   //(도끼 대신) 거대한 칼날 집게발: 장갑 팔 + 톱니 날이 선 두 개의 낫 모양 집게 (공격 땐 크게 벌리고 날이 달아오름)
+        var bw=S*.13,L=S*.27,BL=S*.36,op=hot?.62+.08*Math.sin(t*.5):.2+.06*Math.sin(t*.07),ex=hx+Math.cos(ang)*(L+BL*.9),ey=hy+Math.sin(ang)*(L+BL*.9);
+        c.save();c.globalAlpha=al;c.translate(hx,hy);c.rotate(ang);c.lineJoin='round';
+        var ag=c.createLinearGradient(0,-bw*.4,0,bw*.4);ag.addColorStop(0,'#3a3440');ag.addColorStop(.5,'#1c1922');ag.addColorStop(1,'#0a090d');c.fillStyle=ag;   //장갑 팔 (점점 굵어짐)
+        c.beginPath();c.moveTo(0,-bw*.22);c.lineTo(L,-bw*.42);c.lineTo(L,bw*.42);c.lineTo(0,bw*.22);c.closePath();c.fill();c.strokeStyle='#050407';c.lineWidth=Math.max(1,S*.006);c.stroke();
+        for(var k=1;k<3;k++){var jx=L*k/3;c.fillStyle='#0c0b10';c.fillRect(jx-bw*.05,-bw*.36,bw*.1,bw*.72);c.fillStyle=KC.RED;c.beginPath();c.arc(jx,0,bw*.06,0,6.2832);c.fill();}   //마디 + 붉은 관절등
+        c.translate(L,0);c.fillStyle='#24202a';c.beginPath();c.arc(0,0,bw*.5,0,6.2832);c.fill();c.strokeStyle='#08070a';c.stroke();   //집게 관절 덩어리
+        [-1,1].forEach(function(sg){c.save();c.rotate(sg*op);   //위·아래 두 칼날
+            var bg=c.createLinearGradient(0,sg*bw*.6,0,-sg*bw*.1);bg.addColorStop(0,'#141118');bg.addColorStop(.6,'#3c3644');bg.addColorStop(1,'#6a6274');c.fillStyle=bg;
+            c.beginPath();c.moveTo(0,sg*bw*.42);c.quadraticCurveTo(BL*.5,sg*bw*.95,BL,-sg*bw*.12);   //바깥 등 (굽은 낫)
+            var n=7;for(var i=n;i>=0;i--){var f=i/n,px=BL*f*.97,py=-sg*bw*.1*f+sg*bw*.05;c.lineTo(px,py);if(i>0)c.lineTo(px-BL/n*.5,py+sg*bw*.14);}   //안쪽 톱니 날
+            c.closePath();c.fill();c.strokeStyle='#060508';c.lineWidth=Math.max(1,S*.006);c.stroke();
+            c.strokeStyle='rgba(200,195,215,.55)';c.lineWidth=Math.max(1,S*.004);c.beginPath();c.moveTo(BL*.1,sg*bw*.5);c.quadraticCurveTo(BL*.5,sg*bw*.82,BL*.96,-sg*bw*.08);c.stroke();   //등날 반사
+            c.globalCompositeOperation='lighter';var ga=(hot?.9:.4)+.1*Math.sin(t*.9);c.strokeStyle=hot?'rgba(255,90,70,'+ga+')':'rgba(120,220,255,'+ga+')';c.lineWidth=Math.max(1.5,S*(hot?.016:.009));c.beginPath();c.moveTo(BL*.08,sg*bw*.05);c.lineTo(BL,-sg*bw*.12);c.stroke();   //달아오른 날
+            c.restore();});
+        if(hot){c.globalCompositeOperation='lighter';var gg=c.createRadialGradient(BL*.5,0,0,BL*.5,0,BL*.8);gg.addColorStop(0,'rgba(255,90,60,.28)');gg.addColorStop(1,'rgba(255,40,30,0)');c.fillStyle=gg;c.fillRect(-BL*.3,-BL*.8,BL*1.6,BL*1.6);}
         c.restore();return{x:ex,y:ey};}
     var HANDS=[[66,396],[454,396]];
     function axeAngs(b){var sw=b.sw,rest=[2.1,1.04],up=[-2.25,-.9];if(sw){var k=Math.min(1,sw.t/(sw.dur*.75));return[up[0]+3.1*k,up[1]-3.1*k];}if(b.atk==='axe'&&b.dash<=1)return up;return[rest[0]+Math.sin(b.t*.05)*.1,rest[1]-Math.sin(b.t*.05)*.1];}
@@ -1208,7 +1216,7 @@
             if(b.at>20+dur+30)done=true;}
         else{   //전자 쌍도끼 돌격: 두 도끼를 치켜들고(예고) -> 플레이어 앞으로 확 다가와 -> 두 도끼를 X자로 내리찍음 (칼로 막으면 체력 +1, 보스는 튕겨나감)
             var tele=b.rage?18:26;
-            if(b.at===1){popText.push({x:b.u*w,y:b.v*h-S*.6,text:'AXE ASSAULT!!',t:0,col:'#7ad8ff'});gdEnemySfx('lcharge');b.dash=0;}
+            if(b.at===1){popText.push({x:b.u*w,y:b.v*h-S*.6,text:'CLAW ASSAULT!!',t:0,col:'#ff7a5a'});gdEnemySfx('lcharge');b.dash=0;}
             if(b.at<=tele){if(b.at%6===0)burst(b.u*w,b.v*h,'140,220,255',3);}
             else if(b.dash===0){b.dash=1;b.dt=0;b.ax=pc.x/w;b.ay=(pc.y-S*.42)/h;roar(.2,1);}
             if(b.dash===1){b.dt++;var dk=Math.min(1,b.dt/50);b.u+=(b.ax-b.u)*(.02+.06*dk);b.v+=(b.ay-b.v)*(.02+.06*dk);b.tilt=0;   //천천히 묵직하게 다가옴
@@ -1216,7 +1224,7 @@
             if(b.dash===2&&b.sw){var SW=b.sw;SW.t++;var AA=axeAngs(b);
                 if(SW.t>=4&&SW.t<=SW.dur-2){var hitA=false,tipA=null;HANDS.forEach(function(hp,j){var hd=bossPt(b,hp[0],hp[1]),tp={x:hd.x+Math.cos(AA[j])*S*.5,y:hd.y+Math.sin(AA[j])*S*.5};if(segD(pc.x,pc.y,hd.x,hd.y,tp.x,tp.y)<S*.08+playerWidth*.3){hitA=true;tipA=tp;}});
                     if(hitA){if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<18&&lhit(b,'par'+SW.n)){gdClash(e);popText.push({x:pc.x,y:pc.y-110,text:'PARRY!!',t:0,col:'#9fe8ff'});K.ring(tipA.x,tipA.y,S*.4,6,'160,230,255',18);b.v-=.06;b.sw=null;b.dash=3;b.rt=0;}
-                        else if(K.canHitPlayer()&&lhit(b,'sw'+SW.n)){hurt(e,1);popText.push({x:pc.x,y:pc.y-80,text:'AXE CRUSH!!  -2',t:0,col:'#7ad8ff'});burst(pc.x,pc.y,'150,220,255',30);camKick=Math.max(camKick||0,1.4);shakeUntil=Math.max(shakeUntil||0,gameTime+34);snd(window.crash02_sound);try{gdVibrate([100,30,160]);}catch(err){}}}}
+                        else if(K.canHitPlayer()&&lhit(b,'sw'+SW.n)){hurt(e,1);popText.push({x:pc.x,y:pc.y-80,text:'CLAW SLASH!!  -2',t:0,col:'#ff7a5a'});burst(pc.x,pc.y,'150,220,255',30);camKick=Math.max(camKick||0,1.4);shakeUntil=Math.max(shakeUntil||0,gameTime+34);snd(window.crash02_sound);try{gdVibrate([100,30,160]);}catch(err){}}}}
                 if(SW.t===Math.round(SW.dur*.75)){K.ring(b.u*w,b.v*h+S*.4,S*.5,5,'140,220,255',16);camKick=Math.max(camKick||0,.9);}
                 if(b.sw&&SW.t>=SW.dur){b.sw=null;if(b.rage&&!b.twice){b.twice=1;b.dash=0;b.at=tele;}else{b.twice=0;b.dash=3;b.rt=0;}}}
             if(b.dash===3){b.rt++;b.u+=(.5-b.u)*.035;b.v+=(.38-b.v)*.035;b.tilt=0;if(b.rt>50)done=true;}}
