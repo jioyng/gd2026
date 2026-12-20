@@ -65,6 +65,11 @@
         try{var ac=actx(),t0=ac.currentTime,g=ac.createGain();g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+.18);g.connect(AOUT);
             var f=1400+Math.random()*1600;[[f,'triangle',.6],[f*2.7,'sine',.3]].forEach(function(q){var o=ac.createOscillator(),og=ac.createGain();o.type=q[1];o.frequency.setValueAtTime(q[0],t0);o.frequency.exponentialRampToValueAtTime(q[0]*.8,t0+.15);og.gain.value=q[2];o.connect(og);og.connect(g);o.start(t0);o.stop(t0+.2);});
             var ns=ac.createBufferSource();ns.buffer=nBuf(ac,.1);var hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=2500;var ng=ac.createGain();ng.gain.value=.8;ns.connect(hp);hp.connect(ng);ng.connect(g);ns.start(t0);}catch(err){}}
+    var thudT=0;
+    function thud(v){   //크라켄 피격음: 깡통 같은 "깡" 대신 두꺼운 몸통을 때리는 묵직하고 둔탁한 "퍽/쿵"
+        var n=performance.now();if(n-thudT<95)return;thudT=n;v=v||.2;
+        try{var ac=actx(),t0=ac.currentTime,f0=58+Math.random()*14,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(f0*1.9,t0);o.frequency.exponentialRampToValueAtTime(f0*.55,t0+.16);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(v*1.6,t0+.006);g.gain.exponentialRampToValueAtTime(.0008,t0+.24);o.connect(g);g.connect(AOUT);o.start(t0);o.stop(t0+.26);
+            var ns=ac.createBufferSource();ns.buffer=nBuf(ac,.14);var lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(520,t0);lp.frequency.exponentialRampToValueAtTime(120,t0+.12);lp.Q.value=.7;var ng=ac.createGain();ng.gain.setValueAtTime(v*1.1,t0);ng.gain.exponentialRampToValueAtTime(.0008,t0+.13);ns.connect(lp);lp.connect(ng);ng.connect(AOUT);ns.start(t0);ns.stop(t0+.15);}catch(err){}}
     var boomT=0;
     function hitBoom(v,big){   //잠수함 피격음: 가벼운 "팅" 대신 물속에서 먹먹하게 터지는 "쿵/콰광" 폭발음
         var n=performance.now();if(n-boomT<(big?70:110))return;boomT=n;v=v||.2;
@@ -1059,13 +1064,19 @@
     function lashStart(b,cnt,pc,w,h){if(guest())return;b.lash=b.lash||[];var used={};b.lash.forEach(function(L){used[L.i]=1;});var free=[];for(var i=0;i<TENT.length;i++)if(!used[i])free.push(i);
         for(var j=0;j<cnt&&free.length;j++){var ii=free.splice(Math.floor(Math.random()*free.length),1)[0],aim=j===0||Math.random()<.4,tx=aim?pc.x/w:rnd(.12,.88),ty=aim?pc.y/h:rnd(.45,.92);b.ln=(b.ln||0)+1;
             b.lash.push({i:ii,t:-j*Math.round(rnd(8,20)),tx:Math.max(.06,Math.min(.94,tx+(aim?rnd(-.04,.04):0))),ty:Math.max(.3,Math.min(.95,ty)),n:b.ln});}}
+    function lashParry(b,e,L,pc,tx,ty){var mx=(pc.x+tx)/2,my=(pc.y+ty)/2-20;try{if(GDAudio.clang)GDAudio.clang();}catch(err){}thud(.3);
+        burst(mx,my,'255,245,210',30);burst(mx,my,'120,255,140',18);K.ring(mx,my,60,5,'140,255,160',16);camKick=Math.max(camKick||0,.9);try{clashFx.push({x:mx,y:my,t:0});}catch(err){}
+        popText.push({x:mx,y:my-40,text:'PARRY!',t:0,col:'#9fffb0'});damageEnemy(e,40);
+        if(player_life<ini_player_life){player_life++;popText.push({x:pc.x,y:pc.y-80,text:'체력 +1',t:0,col:'#ff6b7d'});burst(pc.x,pc.y,'255,90,110',16);}}
     function lashUpdate(b,e,pc,w,h,c){if(!b.lash||!b.lash.length)return;var S=b.sz*h;
         for(var j=b.lash.length-1;j>=0;j--){var L=b.lash[j];L.t++;if(L.t<0)continue;var tx=L.tx*w,ty=L.ty*h;
+            if(!L.par&&L.t>=L_CH-14&&L.t<L_CH+L_ST+L_HD&&typeof lastSlash!=='undefined'&&gameTime-lastSlash<=3&&Math.hypot(pc.x-tx,pc.y-ty)<S*.14+playerWidth*.3+70){   //(받아치기) 촉수가 날아올 때 칼을 휘두르면 튕겨내고 체력 +1
+                L.par=1;lashParry(b,e,L,pc,tx,ty);if(L.t<L_CH+L_ST)L.t=L_CH+L_ST+L_HD;continue;}
             if(L.t<L_CH){var k=L.t/L_CH,rr=S*.16*(1.3-k*.5);c.save();c.globalCompositeOperation='lighter';c.strokeStyle='rgba(255,50,40,'+(.35+.4*Math.sin(L.t*.6))+')';c.lineWidth=2.5;c.beginPath();c.arc(tx,ty,rr,0,6.2832);c.stroke();c.beginPath();c.moveTo(tx-rr*.5,ty-rr*.5);c.lineTo(tx+rr*.5,ty+rr*.5);c.moveTo(tx+rr*.5,ty-rr*.5);c.lineTo(tx-rr*.5,ty+rr*.5);c.stroke();c.restore();}   //예고 표식
             if(L.t===L_CH)torpLaunch(.1);
             if(L.t>=L_CH+L_ST&&lhit(L,'imp')){K.ring(tx,ty,S*.3,5,'255,120,90',18);bub(tx,ty,14,S*.12,true);burst(tx,ty,'255,140,110',18);camKick=Math.max(camKick||0,.8);shakeUntil=Math.max(shakeUntil||0,gameTime+14);snd(window.crash02_sound);
                 if(Math.hypot(pc.x-tx,pc.y-ty)<S*.14+playerWidth*.3&&K.canHitPlayer()){
-                    if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<16){popText.push({x:pc.x,y:pc.y-90,text:'PARRY!',t:0,col:'#9fe8ff'});damageEnemy(e,40);}
+                    if(L.par){}else if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<16){L.par=1;lashParry(b,e,L,pc,tx,ty);}
                     else if(lhit(b,'ls'+L.n)){hurt(e,1);popText.push({x:pc.x,y:pc.y-80,text:'TENTACLE SLAM!!  -2',t:0,col:'#ff5a4a'});camKick=Math.max(camKick||0,1.3);try{gdVibrate([90,30,140]);}catch(err){}}}}
             if(L.t>L_CH+L_ST+L_HD+L_RT)b.lash.splice(j,1);}}
     //---- 가슴 괴물 아가리의 수중 음파: 부채꼴 파동이 퍼져 나옴 (칼로 베면 사라짐)
@@ -1290,7 +1301,8 @@
     //로봇 상어가 덤벼들면 검(근접 모드)이 켜짐: 좌우로 밀거나 방향키로 베어 한 번에 두 동강 (칼 든 적이 아니어서 검이 안 나가던 문제)
     var baseMelee=meleeUpdate;meleeUpdate=function(){baseMelee.apply(this,arguments);if(gdStage!==6||status!=2)return;
         var pc=playerCenter(),best=null,bd=1e9;for(var i=0;i<enemy_array.length;i++){var q=enemy_array[i],d=q&&q.gdNat;if(!d||d.kind!=='shark'||d.boom||q.enemyy==null||!q.gdRect)continue;var r=q.gdRect,dx=r.x+r.w/2-pc.x,dy=r.y+r.h/2-pc.y,dd=Math.hypot(dx,dy),hot=d.ph==='bite'||d.ph==='tail';if((hot&&dd<MELEE_ALERT)||dd<MELEE_ALERT*.55){if(dd<bd){bd=dd;best={x:r.x+r.w/2,y:r.y+r.h/2,hot:hot};}}}
-        if(!best)return;meleeActive=true;if(gameTime-lastSlash>30)lastSwipeDir=best.x<pc.x?-1:1;   //검이 상어 쪽을 향함
+        if(boss&&boss.lash&&!boss.dying)boss.lash.forEach(function(L){if(L.par||L.t<L_CH-26||L.t>=L_CH+L_ST+L_HD)return;var tx=L.tx*W(),ty=L.ty*H(),dd=Math.hypot(tx-pc.x,ty-pc.y);if(dd<MELEE_ALERT*1.3&&dd<bd){bd=dd;best={x:tx,y:ty,hot:true};}});   //(받아치기) 날아오는 촉수도 칼로
+        if(!best)return;meleeActive=true;if(gameTime-lastSlash>30)lastSwipeDir=best.x<pc.x?-1:1;   //검이 상어·촉수 쪽을 향함
         if(best.hot){var c=Context,pr=26+6*Math.sin(gameTime*.5);c.save();c.globalCompositeOperation='lighter';c.strokeStyle='rgba(120,230,255,.85)';c.lineWidth=3;c.beginPath();c.arc(best.x,best.y,pr,0,6.2832);c.stroke();c.globalCompositeOperation='source-over';c.fillStyle='#9fe8ff';c.font='bold 18px Arial';c.textAlign='center';c.fillText('SWING!',best.x,best.y-pr-8);c.restore();}};   //베라는 표시
     var baseMinor=gdMinorSpawner;    gdMinorSpawner=function(){
         if(gdStage===6&&status==2){
@@ -1329,8 +1341,8 @@
         if((e&&e.enemy_type==34&&mid&&mid.e===e)||(e&&e.enemy_type==35&&boss&&boss.e===e)){if(dmg<1)dmg*=5;}
         if(e&&e.enemy_type==34&&mid&&mid.e===e){if(mid.dying||(mid.ph==='enter'&&mid.t<200))return;var mul=mid.zone==='sail'?2.6:.25;mid.life-=Math.max(.15,dmg*mul);mid.hit=4;deckSpark(mul>1);/*관제탑은 크게, 두꺼운 갑판(몸통)은 조금만*/if(mid.life<=0){mid.life=0;mid.dying=1;mid.beam=null;mid.salvo=null;try{if(!guest())gdDropRevive(W()/2,H()*.4);}catch(err){}eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+6000;}return;}
         if(e&&e.enemy_type==35&&boss&&boss.e===e){if(boss.dying||boss.mode==='emerge')return;
-            if(boss.wing<.55){boss.hit=3;if(boss.guardT<=0){boss.guardT=26;var r=e.gdRect;if(r){popText.push({x:r.x+r.w/2,y:r.y,text:'GUARD',t:0,col:'#a0c8ff'});K.ring(r.x+r.w/2,r.y+r.h*.4,r.w*.5,5,'150,220,255',14);}try{if(GDAudio.clang)GDAudio.clang();}catch(err){}}return;}   //날개를 웅크린 동안은 공격이 안 통함
-            boss.life-=Math.max(.5,dmg);boss.hit=4;if(boss.life<=0){boss.life=0;boss.dying=1;boss.atk=null;boss.sw=null;boss.eye=null;eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+15000;}return;}
+            if(boss.wing<.55){boss.hit=3;if(boss.guardT<=0){boss.guardT=26;var r=e.gdRect;if(r){popText.push({x:r.x+r.w/2,y:r.y,text:'GUARD',t:0,col:'#a0c8ff'});K.ring(r.x+r.w/2,r.y+r.h*.4,r.w*.5,5,'150,220,255',14);}}thud(.24);return;}   //날개를 웅크린 동안은 공격이 안 통함
+            boss.life-=Math.max(.5,dmg);boss.hit=4;thud(.2);if(boss.life<=0){boss.life=0;boss.dying=1;boss.atk=null;boss.sw=null;boss.eye=null;eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+15000;}return;}
         return baseDamage.apply(this,arguments);
     };
     //(조준 보조) 보스전 중엔 조준점·사거리·유도를 보스에 맞춤 (다른 스테이지와 같은 방식)
