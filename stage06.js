@@ -1082,11 +1082,13 @@
     //---- 가슴 괴물 아가리의 수중 음파: 부채꼴 파동이 퍼져 나옴 (칼로 베면 사라짐)
     function waveUpd(b,e,pc,w,h,c){if(!b.waves||!b.waves.length)return;var S=b.sz*h,maxR=Math.hypot(w,h);
         c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
-        for(var j=b.waves.length-1;j>=0;j--){var V=b.waves[j];V.r+=h*.009*(b.rage?1.25:1);var band=S*.05+V.r*.04,al=Math.max(0,1-V.r/maxR);
+        for(var j=b.waves.length-1;j>=0;j--){var V=b.waves[j];V.r+=h*.0075*(b.rage?1.2:1);var band=S*.05+V.r*.04,al=Math.max(0,1-V.r/maxR);
             for(var s=0;s<3;s++){var rr=V.r-s*band*.45;if(rr<=0)continue;c.strokeStyle='rgba('+(s?'120,220,255':'220,250,255')+','+(al*(.7-s*.18)).toFixed(3)+')';c.lineWidth=Math.max(1.5,band*(s?.5:.32));c.beginPath();
-                for(var q=0;q<=24;q++){var aa=V.a-V.span+2*V.span*q/24,wob=Math.sin(aa*9+V.r*.05)*band*.15;var px=V.x+Math.cos(aa)*(rr+wob),py=V.y+Math.sin(aa)*(rr+wob);if(q)c.lineTo(px,py);else c.moveTo(px,py);}c.stroke();}
+                var pen=false;for(var q=0;q<=36;q++){var aa=V.a-V.span+2*V.span*q/36;if(V.gw&&Math.abs(aa-V.a-V.gc)<V.gw){pen=false;continue;}var wob=Math.sin(aa*9+V.r*.05)*band*.15;var px=V.x+Math.cos(aa)*(rr+wob),py=V.y+Math.sin(aa)*(rr+wob);if(pen)c.lineTo(px,py);else{c.moveTo(px,py);pen=true;}}c.stroke();}
+            if(V.gw){c.fillStyle='rgba(150,255,170,'+(al*.8).toFixed(3)+')';[-1,1].forEach(function(sg){var ea=V.a+V.gc+sg*V.gw,ex=V.x+Math.cos(ea)*V.r,ey=V.y+Math.sin(ea)*V.r;c.beginPath();c.arc(ex,ey,Math.max(2.5,band*.22),0,6.2832);c.fill();});}   /*틈 양끝 초록 표시*/
             var d=Math.hypot(pc.x-V.x,pc.y-V.y),da=Math.abs(wrapA(Math.atan2(pc.y-V.y,pc.x-V.x)-V.a));
-            if(da<V.span&&Math.abs(d-V.r)<band*.6+playerWidth*.15&&!V.cut){
+            var inGap=V.gw&&Math.abs(wrapA(Math.atan2(pc.y-V.y,pc.x-V.x)-V.a-V.gc))<V.gw*.92;
+            if(da<V.span&&!inGap&&Math.abs(d-V.r)<band*.6+playerWidth*.15&&!V.cut){
                 if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<12){V.cut=1;popText.push({x:pc.x,y:pc.y-90,text:'CUT!',t:0,col:'#9fe8ff'});}
                 else if(K.canHitPlayer()&&lhit(b,'wv'+V.n)){hurt(e,0);popText.push({x:pc.x,y:pc.y-80,text:'SONIC WAVE!',t:0,col:'#7ae8ff'});camKick=Math.max(camKick||0,.9);}}
             if(V.r>maxR||V.cut)b.waves.splice(j,1);}
@@ -1211,10 +1213,10 @@
             c.lineTo(0,sg*bw*.12);c.closePath();c.fill();c.strokeStyle='#050407';c.lineWidth=Math.max(1,S*.006);c.stroke();
             c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=Math.max(1,S*.007);c.beginPath();c.moveTo(BL*.08,sg*bw*.55);c.bezierCurveTo(BL*.4,sg*bw*.95,BL*.8,sg*bw*.6,BL*.98,-sg*bw*.35);c.stroke();   //날 가운데 홈
             c.strokeStyle='rgba(210,205,225,.6)';c.lineWidth=Math.max(1,S*.004);c.beginPath();c.moveTo(BL*.1,sg*bw*.9);c.quadraticCurveTo(BL*.4,sg*bw*1.28,BL*.72,sg*bw*1.1);c.bezierCurveTo(BL*.92,sg*bw*.75,BL*1.06,sg*bw*.1,BL*1.03,-sg*bw*.55);c.stroke();   //등날 반사
-            c.globalCompositeOperation='lighter';var ga=(hot?.9:.4)+.1*Math.sin(t*.9);c.strokeStyle=hot?'rgba(255,90,70,'+ga+')':'rgba(120,220,255,'+ga+')';c.lineWidth=Math.max(1.5,S*(hot?.014:.008));c.beginPath();c.moveTo(BL*1.04,-sg*bw*.62);c.quadraticCurveTo(BL*.99,-sg*bw*.1,IN[0][0],IN[0][1]);IN.forEach(function(q){c.lineTo(q[0],q[1]);});c.stroke();   //달아오른 안쪽 날
-            var tg=c.createRadialGradient(BL*1.04,-sg*bw*.62,0,BL*1.04,-sg*bw*.62,bw*.5);tg.addColorStop(0,hot?'rgba(255,220,200,.9)':'rgba(220,245,255,.7)');tg.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=tg;c.fillRect(BL*1.04-bw*.5,-sg*bw*.62-bw*.5,bw,bw);   //칼끝 번뜩임
+            c.globalCompositeOperation='lighter';var ga=(hot?.9:.4)+.1*Math.sin(t*.9);c.strokeStyle='rgba(120,220,255,'+ga+')';c.lineWidth=Math.max(1.5,S*(hot?.011:.008));c.beginPath();c.moveTo(BL*1.04,-sg*bw*.62);c.quadraticCurveTo(BL*.99,-sg*bw*.1,IN[0][0],IN[0][1]);IN.forEach(function(q){c.lineTo(q[0],q[1]);});c.stroke();   //달아오른 안쪽 날
+            var tg=c.createRadialGradient(BL*1.04,-sg*bw*.62,0,BL*1.04,-sg*bw*.62,bw*.5);tg.addColorStop(0,'rgba(220,245,255,'+(hot?.85:.7)+')');tg.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=tg;c.fillRect(BL*1.04-bw*.5,-sg*bw*.62-bw*.5,bw,bw);   //칼끝 번뜩임
             c.restore();});
-        if(hot){c.globalCompositeOperation='lighter';var gg=c.createRadialGradient(BL*.5,0,0,BL*.5,0,BL*.8);gg.addColorStop(0,'rgba(255,90,60,.28)');gg.addColorStop(1,'rgba(255,40,30,0)');c.fillStyle=gg;c.fillRect(-BL*.3,-BL*.8,BL*1.6,BL*1.6);}
+
         c.restore();return{x:ex,y:ey};}
     var HANDS=[[66,396],[454,396]];
     function axeAngs(b){var sw=b.sw,rest=[2.1,1.04],up=[-2.25,-.9];if(sw){var k=Math.min(1,sw.t/(sw.dur*.75));return[up[0]+3.1*k,up[1]-3.1*k];}if(b.atk==='axe'&&b.dash<=1)return up;return[rest[0]+Math.sin(b.t*.05)*.1,rest[1]-Math.sin(b.t*.05)*.1];}
@@ -1232,8 +1234,8 @@
             if(b.at>(b.rage?170:150)&&(!b.lash||!b.lash.length))done=true;}
         else if(b.atk==='wave'){   //가슴 괴물 아가리에서 수중 음파 연사
             if(b.at===1){popText.push({x:b.u*w,y:b.v*h-S*.6,text:'SONIC BLAST!',t:0,col:'#7ae8ff'});roar(.26,1.4);b.waves=b.waves||[];}
-            var nw=b.rage?5:4;if(b.at>=36&&b.at<36+nw*14&&(b.at-36)%14===0){var mo=bossPt(b,260,296);b.wn=(b.wn||0)+1;b.waves.push({x:mo.x,y:mo.y,a:angTo(mo.x,mo.y,pc.x,pc.y)+rnd(-.12,.12),r:S*.05,span:.5+Math.random()*.15,n:b.wn});camKick=Math.max(camKick||0,.4);blub(.12);}
-            if(b.at>36+nw*14+30)done=true;}
+            var nw=b.rage?5:4,WI=b.rage?20:24;if(b.at>=36&&b.at<36+nw*WI&&(b.at-36)%WI===0&&!guest()){var mo=bossPt(b,260,296);b.wn=(b.wn||0)+1;var sp9=.48+Math.random()*.12,gs=(b.wn%2?1:-1)*rnd(.18,.55)*sp9;b.waves.push({x:mo.x,y:mo.y,a:angTo(mo.x,mo.y,pc.x,pc.y)+rnd(-.1,.1),r:S*.05,span:sp9,gc:gs,gw:.17+Math.random()*.05,n:b.wn});   /*(피할 틈) 파동마다 빈 틈 하나 - 좌우 번갈아, 간격도 넓게*/camKick=Math.max(camKick||0,.4);blub(.12);}
+            if(b.at>36+nw*WI+30)done=true;}
         else if(b.atk==='torp'){   //날개 끝 네 곳에서 유도 어뢰를 번갈아 마구 발사 (처음엔 바깥으로 퍼졌다가 휘어 들어옴)
             if(b.at===1){popText.push({x:b.u*w,y:b.v*h-S*.6,text:'HOMING TORPEDOES!!',t:0,col:'#ffb04a'});gdEnemySfx('lcharge');}
             var dur=b.rage?150:120;
