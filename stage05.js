@@ -650,7 +650,7 @@
     //개발/테스트: ?boss=s5mid 는 중간 보스, ?boss=s5final 은 최종 보스부터, ?turbine=1 은 터빈을 바로 연달아
     try{var qp=new URLSearchParams(location.search),bp=qp.get('boss');if(bp==='s5mid'||bp==='s5final'||bp==='s5twins'){var wait=setInterval(function(){if(typeof status!=='undefined'&&status==2&&gameTime>60&&player_size<=140){clearInterval(wait);if(bp==='s5mid')midStart();else if(bp==='s5twins')twinsStart();else bossStart();}},300);}
         if(qp.get('turbine')==='1'){var tw=setInterval(function(){if(typeof status!=='undefined'&&status==2&&gameTime>60&&gdStage===4){clearInterval(tw);nextTurbine=gameTime+30;}},300);}}catch(err){}
-    window.__gdS5={set:function(m,b){mid=m;boss=b;},   /*(멀티) 게스트가 호스트의 보스 상태를 그대로 받음*/
+    window.__gdS5={set:function(m,b){mid=m;boss=b;},clearWin:function(){s5Win=null;},   /*(멀티) 게스트가 호스트의 보스 상태를 그대로 받음*/
         twins:function(){twinsStart();},mid:function(){midStart();},boss:function(){bossStart();},drone:droneStart,turret:turretStart,turbine:turbineStart,state:function(){return{mid:mid,boss:boss,win:s5Win};}};   //(개발용)
 })();
 //기체별 공격력: 모든 스테이지의 피해 처리(damageEnemy)가 다 덮어쓴 뒤 맨 바깥에서 한 번만 곱함 (기체 01 = 1.3배, 전체 위력 PLAYER_DMG_MUL)

@@ -370,22 +370,45 @@
         (function next(){if(!mid||mid.dying||i>=seq.length)return;var k=seq[i++];popText.push({x:mid.x,y:mid.y-20-(i%2)*14,text:txt[k],t:0,col:i%2?'#ffe07a':'#ff9a6a'});
             if(rangerVoicePlay(k)){if(i===1||i===3)rangerRumble();}setTimeout(next,Math.round((rangerBufs[k].__len||rangerBufs[k].duration)/.8*1000)+90);})();}
     function midFire(e,ang,spd,kind,n,spread){var m=midMuzzle();for(var k=0;k<n;k++)eShoot(e,m.x,m.y,ang+(k-(n-1)/2)*spread,spd,kind);mid.flash=5;}
-    var MID_BOOM=90;
+    //(최종 보스) 웅장한 폭발: ① 동력로 폭주(몸 곳곳 연쇄 폭발 + 중심에서 뻗어 나오는 빛줄기 + 화면이 물듦) -> ② 빛이 한 점으로 빨려 들어감(내파)
+    // -> ③ 대폭발(백색 섬광 + 거대한 플라스마 구름 여러 겹 + 세 겹 충격파 + 파편·불씨 비) -> ④ 여진(뒤이어 터지는 2차 폭발들 + 마지막 거대한 충격파)
+    var MID_BOOM=120,MID_IMP=92,midOnce=new WeakMap();
+    //(멀티 게스트는 단계 값이 호스트 값으로 건너뛰기도 하므로) "정확히 그 프레임"이 아니라 "그 단계에 처음 닿았을 때 한 번"
+    function once(b,k){var m=midOnce.get(b);if(!m){m={};midOnce.set(b,m);}if(m[k])return false;m[k]=1;return true;}
     function midDeath(b,e,c,w,h){
-        var d=++b.dying,P=PAL_MID,ih=b.s,iw=ih*1020/1011,cx=b.x,cy=b.y+ih*.5;
-        if(d===2){eBullets=[];eLasers=[];b.aim=false;gdCaption(FEM?'쓰러진다…! 폭발할 거야, 떨어져!':'놈의 동력로가 터진다! 거리를 벌려!');}
-        if(d<MID_BOOM){var sh=2+d*.06;b.jx=rnd(-sh,sh);b.jy=rnd(-sh,sh)*.6;b.y+=.5;b.tilt=(b.tilt||0)+.004*b.face;
-            if(d%8===3){var pp=midPt([rnd(.5,.95),rnd(.15,.85)]);K.pop(pp.x,pp.y,ih*rnd(.08,.13),P,d%16===3);}
-            if(d%3===0)K.arcs(cx,cy,ih*.4,1,P.m);if(d%4===0)K.smoke(cx,cy,ih*.25,1);
+        var d=++b.dying,P=PAL_MID,ih=b.s,iw=ih*1020/1011,cx=b.x,cy=b.y+ih*.5,big=Math.max(w,h);
+        if(d>=2&&once(b,"start")){eBullets=[];eLasers=[];b.aim=false;gdCaption(FEM?'쓰러진다…! 동력로가 폭주해, 떨어져!':'놈의 동력로가 폭주한다! 거리를 벌려!');
+            S3.rays={x:cx,y:cy,t:0,k:1,list:[],rgb:P.m,core:P.c};K.ring(cx,cy,ih*1.6,10,P.c,24);K.flash(cx,cy,.45,P.flash);shakeUntil=Math.max(shakeUntil||0,gameTime+20);}
+        if(d<MID_BOOM){var sh=d<MID_IMP?2+d*.08:9;b.jx=rnd(-sh,sh);b.jy=rnd(-sh,sh)*.6;if(d<MID_IMP){b.y+=.45;b.tilt=(b.tilt||0)+.004*b.face;}
+            if(d<MID_IMP){
+                if(d%6===3){var pp=midPt([rnd(.45,.95),rnd(.1,.9)]);K.pop(pp.x,pp.y,ih*rnd(.1,.17),P,d%12===3);if(d%12===3)shakeUntil=Math.max(shakeUntil||0,gameTime+6);}
+                if(d%3===0)K.arcs(cx,cy,ih*.5,2,P.m);if(d%4===0)K.smoke(cx,cy,ih*.3,1);if(d%5===0)K.embers(cx,cy,ih*.4,2,P.acc,1.2);
+                if(S3.rays){S3.rays.x=cx;S3.rays.y=cy;if(d%5===0&&S3.rays.list.length<18)S3.rays.list.push({a:Math.random()*Math.PI*2,va:rnd(-.006,.006),w:rnd(.04,.1),len:big*rnd(.5,1.15),t0:S3.rays.t});}
+                S3.tint=Math.min(.3,d/300);
+            }else{
+                if(S3.rays)S3.rays.k=Math.max(0,1-(d-MID_IMP)/(MID_BOOM-MID_IMP));
+                if(once(b,"imp")){S3.implode={x:cx,y:cy,t:0,dur:MID_BOOM-MID_IMP,max:big*.8,rgb:P.m,core:P.c};try{gdEnemySfx('lcharge');}catch(err){}}
+                if(d%2===0)K.arcs(cx,cy,ih*.35,2,P.c);
+            }
             drawMid(c,b,1);
-            c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.1+.25*Math.random()+.35*Math.max(0,(d-70)/20);c.drawImage(bulletSprite(P.m),cx-iw*.4,cy-ih*.55,iw*.8,ih*1.1);c.restore();
-            if(d>70&&!S3.implode)S3.implode={x:cx,y:cy,t:0,dur:MID_BOOM-70,max:ih*1.1,rgb:P.m,core:P.c};}
-        if(d===MID_BOOM){K.flash(cx,cy,1,P.flash);K.plasma(cx,cy,ih*.8,60,P);K.plasma(cx-iw*.15,cy-ih*.2,ih*.4,50,P,4);K.plasma(cx+iw*.15,cy+ih*.15,ih*.4,50,P,7);
-            K.ring(cx,cy,ih*3.2,20,P.m,30);K.ring(cx,cy,ih*2,12,P.c,22,6);
-            K.shards(midIm(b),b.x-(b.face>0?MB_CX:1-MB_CX)*iw,b.y,iw,ih,b.face,P,5,5,10,cx,cy);K.bits(cx,cy,28,ih*.035,P,16);K.arcs(cx,cy,ih,8,P.m);K.embers(cx,cy,iw*.4,36,P.m,1.4);K.smoke(cx,cy,ih*.7,6);
-            camKick=Math.max(camKick||0,1.6);shakeUntil=Math.max(shakeUntil||0,gameTime+45);K.sfx(true);}
-        if(d===MID_BOOM+14||d===MID_BOOM+28)K.pop(cx+rnd(-1,1)*iw*.3,cy+rnd(-1,1)*ih*.4,ih*.15,P,d===MID_BOOM+28);
-        if(d>MID_BOOM+70){e.enemyy=null;e.gdRect=null;mid=null;s4Win={t:0};}
+            c.save();c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,.15+.25*Math.random()+.6*Math.max(0,(d-MID_IMP+20)/(MID_BOOM-MID_IMP+20)));c.drawImage(bulletSprite(P.m),cx-iw*.45,cy-ih*.6,iw*.9,ih*1.2);c.restore();}
+        if(d>=MID_BOOM&&once(b,"boom")){S3.rays=null;S3.tint=0;
+            K.flash(cx,cy,1,'255,255,255');
+            K.plasma(cx,cy,big*.36,90,P);K.plasma(cx,cy,big*.22,70,{o:'255,190,60',m:'255,235,150',c:'255,255,240'},2);K.plasma(cx,cy,ih*.7,60,{o:'90,220,255',m:'180,240,255',c:'240,255,255'},5);
+            for(var k=0;k<7;k++){var a=k/7*Math.PI*2+rnd(0,.5);K.plasma(cx+Math.cos(a)*ih*.6,cy+Math.sin(a)*ih*.45,ih*rnd(.35,.55),rnd(55,80),P,3+k*3);}
+            K.ring(cx,cy,big*1.5,36,P.m,38);K.ring(cx,cy,big*.95,20,'255,235,160',30,5);K.ring(cx,cy,big*.6,12,P.c,24,10);
+            K.shards(midIm(b),b.x-(b.face>0?MB_CX:1-MB_CX)*iw,b.y,iw,ih,b.face,P,6,6,14,cx,cy);K.bits(cx,cy,56,ih*.04,P,22);K.arcs(cx,cy,ih*1.5,16,P.m);
+            K.embers(cx,cy,iw*.6,90,P.acc,1.8);K.embers(cx,cy,iw*.5,50,P.m,1.4);K.smoke(cx,cy,ih*.9,10);
+            camKick=Math.max(camKick||0,2.6);shakeUntil=Math.max(shakeUntil||0,gameTime+95);K.sfx(true);}
+        //여진: 잔해 속에서 2차 폭발이 이어지고, 마지막에 거대한 충격파가 한 번 더
+        var af=[12,24,38,54].filter(function(x){return d>=MID_BOOM+x&&d<MID_BOOM+x+8&&once(b,"a"+x);})[0];
+        if(af){var q=af/54,ax=cx+rnd(-1,1)*iw*.5,ay=cy+rnd(-1,1)*ih*.45;
+            K.plasma(ax,ay,ih*(.45+.25*q),55,P);K.pop(ax,ay,ih*(.18+.1*q),P,true);K.ring(ax,ay,ih*(1.6+q),12,P.acc,22);K.flash(ax,ay,.5,P.flash);
+            camKick=Math.max(camKick||0,1.2);shakeUntil=Math.max(shakeUntil||0,gameTime+18);K.sfx(af===54);}
+        if(d>=MID_BOOM+60&&d<MID_BOOM+70&&once(b,"wave")){K.ring(cx,cy,big*1.8,40,'255,255,255',44);K.ring(cx,cy,big*1.2,18,P.m,36,6);K.flash(cx,cy,.7,'255,255,255');camKick=Math.max(camKick||0,1.8);shakeUntil=Math.max(shakeUntil||0,gameTime+40);}
+        if(d>MID_BOOM&&d<MID_BOOM+100&&d%4===0)K.embers(cx+rnd(-1,1)*iw*.4,cy,ih*.6,3,d%8===0?P.acc:P.m,1.3);
+        if(d>MID_BOOM&&d<MID_BOOM+90&&d%10===5)K.smoke(cx+rnd(-1,1)*iw*.3,cy,ih*.5,1);
+        if(d>MID_BOOM+110){e.enemyy=null;e.gdRect=null;mid=null;s4Win={t:0};}
     }
     function midUpdate(e){
         var b=mid;if(!b||b.e!==e){e.enemyy=null;e.gdRect=null;return;}
@@ -899,7 +922,7 @@ for(var tj=1;tj<tp.length;tj++){if(segD(pc.x,pc.y,tp[tj-1].x,tp[tj-1].y,tp[tj].x
         if(typeof railShots!=='undefined')for(var j=0;j<railShots.length;j++){railShots[j].tx=ec.x;railShots[j].ty=ec.y;}}
     //개발/테스트: ?boss=s4mid 는 중간 보스(티라노), ?boss=s4final 은 최종 보스(WILD RANGER)부터
     try{var bp=new URLSearchParams(location.search).get('boss');if(bp==='s4mid'||bp==='s4final'){var wait=setInterval(function(){if(typeof status!=='undefined'&&status==2&&gameTime>60&&player_size<=140){clearInterval(wait);if(bp==='s4mid')bossStart();else midStart();}},300);}}catch(err){}
-    window.__gdS4={set:function(m,b){mid=m;boss=b;},   /*(멀티) 게스트가 호스트의 보스 상태를 그대로 받음*/
+    window.__gdS4={set:function(m,b){mid=m;boss=b;},clearWin:function(){s4Win=null;},   /*(멀티) 게스트가 호스트의 보스 상태를 그대로 받음*/
         mid:function(){midStart();},boss:function(){bossStart();},bird:birdStart,dino:dinoStart,fish:fishStart,state:function(){return{mid:mid,boss:boss,win:s4Win};}};   //(개발용)
 })();
 

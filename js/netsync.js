@@ -59,6 +59,30 @@
   }
   function stageHandle() { return gdStage === 3 ? window.__gdS3 : gdStage === 4 ? window.__gdS5 : gdStage >= 5 ? window.__gdS4 : null; }
 
+  // ---------- 큰 연출(보스 폭발 빛줄기·내파, 최종 폭발, 빔 레인 등) 상태: 게스트에서 호스트에 없는 것이 남아 있으면 지움 ----------
+  //보스 폭발 연출은 "정확히 몇 번째 프레임"에 켜고 끄는데, 게스트는 0.1초마다 호스트 값으로 덮여 그 프레임을 건너뛸 수 있음 -> 빛줄기·잔상이 안 꺼지고 계속 남던 문제
+  function kitS3() { return window.GDS3Kit && GDS3Kit.S3; }
+  function fxState(st) {
+    var S = kitS3();
+    return { r: !!(S && S.rays), i: !!(S && S.implode), tn: S ? +S.tint || 0 : 0, fb: !!window.gdFinalBlast,
+             ln: (typeof fbLanes !== 'undefined' && fbLanes && fbLanes.length) ? 1 : 0, bl: (typeof fbBlades !== 'undefined' && fbBlades && fbBlades.length) ? 1 : 0,
+             db: (typeof droneBeams !== 'undefined' && droneBeams && droneBeams.length) ? 1 : 0, w: !!(st && st.win) };
+  }
+  var fxMiss = {};
+  function fxReconcile(f) {
+    if (!f) return;
+    var S = kitS3(), mine = fxState(stageHandle() && stageHandle().state ? stageHandle().state() : null);
+    function chk(k, clear) { if (mine[k] && !f[k]) { fxMiss[k] = (fxMiss[k] || 0) + 1; if (fxMiss[k] >= 2) { try { clear(); } catch (e) {} fxMiss[k] = 0; } } else fxMiss[k] = 0; }
+    chk('r', function () { S.rays = null; });
+    chk('i', function () { S.implode = null; });
+    chk('fb', function () { gdFinalBlast = null; });
+    chk('ln', function () { fbLanes = null; });
+    chk('bl', function () { fbBlades = []; });
+    chk('db', function () { droneBeams = []; });
+    chk('w', function () { var h = stageHandle(); if (h && h.clearWin) h.clearWin(); });
+    if (S) S.tint = f.tn;   //붉게 물드는 화면 색도 같게
+  }
+
   // ---------- 호스트: 상태 보내기 ----------
   function snapshot() {
     eIdx = new Map(); for (var i = 0; i < enemy_array.length; i++) if (enemy_array[i]) eIdx.set(enemy_array[i], i);
@@ -69,7 +93,8 @@
       ea: enemy_array.map(function (e) { return e ? enc(e, 0, true) : null; }),
       eb: enc(eBullets, 0), el: enc(eLasers, 0), cp: enc(capsules, 0),
       fs: enc(foeShip, 0), fb: enc(finalBoss, 0), ws: enc(warship, 0),
-      sm: st ? enc(st.mid, 0) : null, sb: st ? enc(st.boss, 0) : null
+      sm: st ? enc(st.mid, 0) : null, sb: st ? enc(st.boss, 0) : null,
+      fx: fxState(st)   //(잔상 정리용) 지금 호스트 화면에 남아 있는 큰 연출들
     };
     eIdx = null;
     return JSON.stringify(s);
@@ -109,8 +134,17 @@
     warship = s.ws ? apply(warship && typeof warship === 'object' ? warship : {}, s.ws, 0) : null;
     finalBoss = s.fb ? apply(finalBoss && typeof finalBoss === 'object' ? finalBoss : {}, s.fb, 0) : null;
     var h = stageHandle();
-    if (h && h.set && h.state) { var cur = h.state(); h.set(s.sm ? apply(cur.mid || {}, s.sm, 0) : null, s.sb ? apply(cur.boss || {}, s.sb, 0) : null); }
+    if (h && h.set && h.state) {
+      var cur = h.state(), md0 = cur.mid && cur.mid.dying, bd0 = cur.boss && cur.boss.dying;
+      //내 화면에서 이미 다 터져 사라진 보스가 (호스트가 조금 늦어) 쓰러지는 중으로 다시 오면 되살리지 않음 -> 폭발이 두 번 나던 문제
+      var nm = s.sm && !(!cur.mid && s.sm.dying) ? apply(cur.mid || {}, s.sm, 0) : null, nb = s.sb && !(!cur.boss && s.sb.dying) ? apply(cur.boss || {}, s.sb, 0) : null;
+      //쓰러지는 연출 단계(dying)는 뒤로 되돌리지 않음: 되돌리거나 건너뛰면 "몇 번째 프레임"에 일어나는 폭발이 두 번 터지거나 안 터지고, 빛줄기가 안 꺼짐
+      if (nm && md0 && nm.dying && nm.dying < md0) nm.dying = md0;
+      if (nb && bd0 && nb.dying && nb.dying < bd0) nb.dying = bd0;
+      h.set(nm, nb);
+    }
     eIdx = null;
+    fxReconcile(s.fx);
     if (g.vic && !gdVictory && typeof gdVictoryStart === 'function') { try { gdVictoryStart(); } catch (e) {} }
   }
 
