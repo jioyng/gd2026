@@ -7468,7 +7468,8 @@ function game_background(){
 
                 //(역동적) 처음엔 카메라 바로 앞에서 아주 빠르게 작아지다가 끝에서 부드럽게 (ease-out)
                 var ip = Math.min(1, LT / LAUNCH_FR);
-                ini_player_size = ip >= 1 ? 140 : 140 + (5000 - 140) * Math.pow(1 - ip, 3);
+                var LS0 = window.gdMpStartOffset ? 1400 : 5000;   //(멀티) 카메라 바로 앞에서 둘이 겹쳐 커다랗게 보이지 않도록 작게 시작
+                ini_player_size = ip >= 1 ? 140 : 140 + (LS0 - 140) * Math.pow(1 - ip, 3);
                 player_size = ini_player_size;
                 //alert(ls_width)
                 //playerX = playerX + parseInt(ls_width)/1800;
@@ -7478,7 +7479,7 @@ function game_background(){
                 //(떨림 수정) 기체 중심이 화면 아래쪽에서 시작 위치까지 부드러운 곡선으로 이동 (가장자리 제한 없이)
                 //위치: 시작 자리를 살짝 지나쳤다가 제자리로 (착지하는 느낌)
                 var ie = 1 + 2.4 * Math.pow(ip - 1, 3) + 1.4 * Math.pow(ip - 1, 2);
-                var icx = maxX / 2 + (window.gdMpStartOffset || 0) * (1 + 2 * (1 - ie)), icy = maxY * 1.05 + (maxY * PLAYER_START_Y - maxY * 1.05) * ie;   //(멀티) 호스트는 왼쪽, 게스트는 오른쪽 바깥에서 날아와 각자 자리로
+                var mpo = window.gdMpStartOffset || 0, icx = maxX / 2 + mpo + (mpo ? (mpo > 0 ? 1 : -1) * maxX * 0.75 * Math.pow(1 - ip, 2) : 0), icy = maxY * 1.05 + (maxY * PLAYER_START_Y - maxY * 1.05) * ie;   //(멀티) 호스트는 왼쪽, 게스트는 오른쪽 바깥에서 날아와 각자 자리로
                 var iw = ini_player_width * ini_player_size / 100000 * Math.max(1, Pdistance) * PLAYER_SCALE;
                 playerX = icx - Math.max(PLAYER_MIN_SIZE, iw) / 2;
                 playerY = icy - Math.max(PLAYER_MIN_SIZE, iw) / 2;
