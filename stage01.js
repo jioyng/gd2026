@@ -2223,6 +2223,20 @@ function bombUpdate(c){
 
 //---- 4. 이온포: 왼쪽 어깨 포신에서 잠깐 충전 후 조준점 쪽으로 굵은 이온 빔 ----
 var ionShots = [];
+//선분(빔)이 사각형(+여유 pad)을 지나가는지: 지나가면 사각형 안에서 빔이 처음 닿는 점, 아니면 null
+function gdSegRectHit(x0, y0, x1, y1, r, pad){
+    var rx0 = r.x - pad, ry0 = r.y - pad, rx1 = r.x + r.w + pad, ry1 = r.y + r.h + pad, t0 = 0, t1 = 1, dx = x1 - x0, dy = y1 - y0;
+    var P = [-dx, dx, -dy, dy], Q = [x0 - rx0, rx1 - x0, y0 - ry0, ry1 - y0];
+    for (var i = 0; i < 4; i++){
+        if (P[i] === 0){ if (Q[i] < 0) return null; continue; }
+        var t = Q[i] / P[i];
+        if (P[i] < 0){ if (t > t1) return null; if (t > t0) t0 = t; } else { if (t < t0) return null; if (t < t1) t1 = t; }
+    }
+    var tm = (t0 + t1) / 2;   //사각형 안에서 빔이 지나는 구간의 가운데
+    return { x: x0 + dx * tm, y: y0 + dy * tm, t: tm };
+}
+//보스 몸에 이온 빔이 꽂힌 자리의 섬광 (작은 폭발 + 화면 흔들림)
+function K3IonBoom(x, y){ burst(x, y, '220,255,255', 14); burst(x, y, '120,240,255', 10); camKick = Math.max(camKick, 0.1); }
 function fireIon(tx, ty){
     try { appear_sound.currentTime = 0; appear_sound.play(); } catch (e) {}
     ionShots.push({ t: 0, tx: tx, ty: ty, fire: Math.round(24 + gdPL() * 4) });   //파워가 높을수록 빔이 더 오래 (파워 0: 24 -> 최대: 44 프레임)
@@ -2255,6 +2269,14 @@ function ionUpdate(c){
         } else {
             var f = (s.t - CH) / FIRE, fade = f < 0.15 ? f / 0.15 : 1 - (f - 0.15) / 0.85;
             var x1 = s.ex, y1 = s.ey;
+            //(통과해 보이던 문제) 보스·큰 적에 맞으면 빔이 몸에 꽂혀 거기서 멈춤 + 꽂힌 자리 섬광
+            var stopT = 1, stopE = null;
+            for (var se = 0; se < enemy_array.length; se++){
+                var sen = enemy_array[se], sr = enemyRect(sen); if (!sr) continue;
+                if (!(sr.w * sr.h > 9000 || sen.enemy_type == 34 || sen.enemy_type == 35)) continue;
+                var sh = gdSegRectHit(mz.x, mz.y, x1, y1, sr, 0); if (sh && sh.t < stopT){ stopT = sh.t; stopE = sh; }
+            }
+            if (stopE){ x1 = mz.x + (x1 - mz.x) * stopT; y1 = mz.y + (y1 - mz.y) * stopT; }
             //파워를 먹을수록 굵어짐
             var w0 = (34 + gdPL() * 4 + Math.max(0, gdPL() - 3) * 9) * fade, w1 = w0 * 0.35;   //원근: 멀어질수록 가늘게
             var ang = Math.atan2(y1 - mz.y, x1 - mz.x), nx = -Math.sin(ang), ny = Math.cos(ang);
@@ -2277,18 +2299,23 @@ function ionUpdate(c){
             }
             c.stroke();
             var mr = w0 * 1.8 + 4; c.drawImage(bulletSprite(wcol('ion')), mz.x - mr, mz.y - mr, mr * 2, mr * 2);
+            if (stopE){ var ir = (w0 * 2.4 + 18) * (0.85 + 0.25 * Math.sin(s.t * 1.7)); c.drawImage(bulletSprite(wcol('ion')), x1 - ir, y1 - ir, ir * 2, ir * 2); c.drawImage(bulletSprite('255,255,255'), x1 - ir * 0.45, y1 - ir * 0.45, ir * 0.9, ir * 0.9); if (s.t % 2 == 0) burst(x1, y1, '200,255,255', 3); }   //몸에 꽂힌 자리 섬광
             if (s.t % 4 == 0){
                 //(잘 안 깎이던 문제) 빔 굵기가 켜질 때·꺼질 때 거의 0 이라 판정이 좁았음 -> 판정은 원래 굵기의 60% 이상 유지
                 //정확히 맞으면(빔 한가운데) 많이, 스치면(가장자리) 조금 깎음
                 var wHit = Math.max(w0, (34 + gdPL() * 4) * 0.6) + 8, ionDmg = 2.3 + gdPL() * 0.45;
                 for (var ie = 0; ie < enemy_array.length; ie++){
                     var en = enemy_array[ie], ec = enemyCenter(en); if (!ec) continue;
-                    var er = Math.min(ec.r.w, ec.r.h) * 0.45, sd = segDist(ec.x, ec.y, mz.x, mz.y, x1, y1);
-                    if (sd >= wHit + er) continue;
-                    var core = sd < wHit * 0.45 + er * 0.5;   //몸 중심이 빔 한가운데
-                    damageEnemy(en, ionDmg * (core ? 1.6 : 0.5));
-                    burst(ec.x, ec.y, core ? '200,255,255' : '160,255,170', core ? 10 : 4);
-                    if (core && s.t % 8 == 0) popText.push({ x: ec.x, y: ec.y - 30, text: 'ION HIT!', t: 0, col: '#9ffcff' });
+                    //(통과 문제) 예전엔 빔이 몸 '중심'에 가까워야만 맞아서, 큰 보스는 몸을 지나가도 그냥 통과 -> 빔이 몸 사각형을 지나가면 맞음
+                    var R0 = ec.r, hp = gdSegRectHit(mz.x, mz.y, x1, y1, R0, wHit * 0.5);
+                    if (!hp) continue;
+                    var er = Math.min(R0.w, R0.h) * 0.45, sd = segDist(ec.x, ec.y, mz.x, mz.y, x1, y1);
+                    var big = R0.w * R0.h > 9000 || en.enemy_type == 34 || en.enemy_type == 35;   //보스·큰 적은 빔을 몸 전체로 받음
+                    var core = big || sd < wHit * 0.45 + er * 0.5;   //몸 중심이 빔 한가운데
+                    damageEnemy(en, ionDmg * (core ? 1.6 : 0.5) * (big ? 2.6 : 1));
+                    burst(hp.x, hp.y, core ? '200,255,255' : '160,255,170', core ? (big ? 16 : 10) : 4);
+                    if (big){ c.drawImage(bulletSprite(wcol('ion')), hp.x - 34, hp.y - 34, 68, 68); if (s.t % 8 == 0){ try { K3IonBoom(hp.x, hp.y); } catch (err) {} } }   //맞은 자리에서 터지는 섬광
+                    if (core && s.t % 8 == 0) popText.push({ x: hp.x, y: hp.y - 30, text: 'ION HIT!', t: 0, col: '#9ffcff' });
                 }
                 hitEnemyMissilesLine(mz.x, mz.y, x1, y1, w0 * 0.7 + 6);
             }
