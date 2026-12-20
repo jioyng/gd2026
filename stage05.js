@@ -247,7 +247,7 @@
     }
     function midStart(){
         var e=foeMakeEnemy(25);if(!e)return;K.clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
-        mid={e:e,t:0,life:13000,maxLife:13000,wz:16,bz:2.4,bx:0,x:W()/2,y:H()*.5,s:H()*.3,tz:2.5,tx:0,cd:90,atk:null,at:0,hit:0,dying:0,mvT:60,rage:false,vx:0};
+        mid={e:e,t:0,life:11700,maxLife:11700,wz:16,bz:2.4,bx:0,x:W()/2,y:H()*.5,s:H()*.3,tz:2.5,tx:0,cd:90,atk:null,at:0,hit:0,dying:0,mvT:60,rage:false,vx:0};
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=mid.life;
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!!  VOID WARDEN',t:0,col:'#b79aff'});
         gdCaption(FEM?'터널 바닥에서 뭔가 와… 가슴이 빛나면 그 줄에서 벗어나! 쇠사슬 철퇴도 조심해!':'터널 저편에서 거대한 수문장이 걸어온다. 가슴 빔의 줄과 쇠사슬 철퇴를 피해라.');
@@ -418,8 +418,8 @@
                 popText.push({x:mx,y:my-50,text:'BLAST!',t:0,col:'#ff7a4a'});camKick=Math.max(camKick||0,1.3);shakeUntil=Math.max(shakeUntil||0,gameTime+26);snd(window.crash02_sound);try{gdVibrate(160);}catch(err){}
                 if(K.canHitPlayer()&&Math.hypot(pc.x-mx,pc.y-my)<XR+playerWidth*.3){hurt(e,1);popText.push({x:pc.x,y:pc.y-80,text:'MACE BLAST!',t:0,col:'#ff6a4a'});burst(pc.x,pc.y,'255,170,90',24);}}
             if(b.at>T1&&b.at<=T3&&!M.hit&&typeof lastSlash!=='undefined'&&gameTime-lastSlash<24&&Math.hypot(pc.x-mx,pc.y-my)<R*2.8+playerWidth*1.1){M.hit=1;gdClash(e);b.at=Math.max(b.at,T3);popText.push({x:mx,y:my-40,text:'DEFLECT!  +1',t:0,col:'#9fe8ff'});K.ring(mx,my,b.s*.35,5,'255,255,220',16);camKick=Math.max(camKick||0,.8);}   /*검으로 쳐내면 튕겨나가고 체력 1칸 회복*/
-            if(b.at>T1&&b.at<=T3&&!M.hit&&K.canHitPlayer()){var tipHit=Math.hypot(pc.x-mx,pc.y-my)<R*2.3+playerWidth*.35;if(tipHit||segD(pc.x,pc.y,sh.x,sh.y,mx,my)<10+playerWidth*.2){   /*철퇴 끝(붉은 빛)에 스치면 체력 2칸, 사슬에 맞으면 1칸*/
-                if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<24){M.hit=1;gdClash(e);}
+            if(b.at>T1&&b.at<=T3&&!M.hit&&K.canHitPlayer()){var tipHit=Math.hypot(pc.x-mx,pc.y-my)<R*1.6+playerWidth*.22;if(tipHit||segD(pc.x,pc.y,sh.x,sh.y,mx,my)<6+playerWidth*.12){   /*철퇴 끝(붉은 빛)에 스치면 체력 2칸, 사슬에 맞으면 1칸*/
+                if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<24){M.hit=1;gdClash(e);b.at=Math.max(b.at,T3);popText.push({x:mx,y:my-40,text:'DEFLECT!  +1',t:0,col:'#9fe8ff'});K.ring(mx,my,b.s*.35,5,'255,255,220',16);}   /*검으로 쳐내면 튕겨 돌아가고 체력 +1*/
                 else{M.hit=1;hurt(e,tipHit?1:0);popText.push({x:pc.x,y:pc.y-80,text:tipHit?'CRUSH!  -2':'CHAIN HIT!',t:0,col:'#ffb04a'});burst(pc.x,pc.y,'255,180,90',26);K.ring(pc.x,pc.y,b.s*.5,6,'255,200,140',18);camKick=Math.max(camKick||0,1.1);shakeUntil=Math.max(shakeUntil||0,gameTime+26);snd(window.crash02_sound);}}}
             if(b.at>T4){b.chain=null;done=true;}}
         else if(b.atk==='blade'){   /*오른팔(그림 왼쪽)의 큰 칼 베기: 칼을 머리 위로 치켜들었다가 앞으로 크게 내리그음. 베는 순간 초승달 모양 참격이 플레이어 쪽으로 날아감. 광폭화하면 연속 두 번*/
@@ -449,7 +449,7 @@
             if(b.at>U1*.5&&b.at<U3){c.save();c.globalCompositeOperation='lighter';c.strokeStyle='rgba(200,185,255,.35)';c.lineWidth=Math.max(2,b.s*.012);for(var wi=0;wi<3;wi++){c.beginPath();c.ellipse(S2.x,S2.y-b.s*.1,b.s*(.3+wi*.28),b.s*(.24+wi*.22),0,b.stormA-1.6-wi*.5,b.stormA-.1-wi*.5);c.stroke();}c.restore();}
             if(b.at%7===0){K.ring(mx,my,b.s*.12,3,'210,190,255',10);}
             if(b.at%10===0){shakeUntil=Math.max(shakeUntil||0,gameTime+6);}
-            if(b.at>U1&&b.at<=U2+10){var R5=b.s*.09,tip5=!b.coreOut&&Math.hypot(pc.x-mx,pc.y-my)<R5*2.3+playerWidth*.35,hitNow=tip5||segD(pc.x,pc.y,S2.x,S2.y-b.s*.1,mx,my)<10+playerWidth*.16;
+            if(b.at>U1&&b.at<=U2+10){var R5=b.s*.09,tip5=!b.coreOut&&Math.hypot(pc.x-mx,pc.y-my)<R5*1.6+playerWidth*.22,hitNow=tip5||segD(pc.x,pc.y,S2.x,S2.y-b.s*.1,mx,my)<6+playerWidth*.12;
                 if(hitNow&&K.canHitPlayer()&&gameTime>=(b.stormHit||0)){
                     if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<16){b.stormHit=gameTime+40;gdClash(e);popText.push({x:mx,y:my-40,text:'DEFLECT!  +1',t:0,col:'#9fe8ff'});K.ring(mx,my,b.s*.35,5,'255,255,220',16);camKick=Math.max(camKick||0,.8);}
                     else{b.stormHit=gameTime+46;hurt(e,tip5?1:0);popText.push({x:pc.x,y:pc.y-80,text:tip5?'WHIRL HIT!  -2':'WHIRL HIT!',t:0,col:'#ffb04a'});burst(pc.x,pc.y,'255,180,90',22);camKick=Math.max(camKick||0,1);shakeUntil=Math.max(shakeUntil||0,gameTime+20);snd(window.crash02_sound);}}}

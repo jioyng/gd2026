@@ -2468,7 +2468,7 @@ function capsuleUpdate(){
         if (ctype) capsules.push({ x: home.x, y: home.y, tx: W * (0.2 + Math.random() * 0.6), ty: H * (0.55 + Math.random() * 0.15), t: 0, type: ctype });   //POWER·GUN·SWORD 가 모두 최대면 캡슐을 내리지 않음
     }
     //무기 아이템: 수시로 무작위 특수무기가 내려옴 (안 가진 무기가 더 잘 나옴). 먹으면 바로 그 무기로 바뀜
-    if (!nextWeaponItem || nextWeaponItem - gameTime > 3000) nextWeaponItem = gameTime + 480;
+    if (!nextWeaponItem || nextWeaponItem - gameTime > 3000) nextWeaponItem = gameTime + 300;   //(Retry·스테이지 시작 뒤 무기가 너무 늦게 나오던 문제) 첫 무기는 약 5초 뒤
     if (gameTime > nextWeaponItem){
         nextWeaponItem = gameTime + 600 + Math.floor(Math.random() * 360);   //(덜 자주) 약 7~12초 -> 약 12~18초마다 (모든 스테이지)
         var notOwned = [1, 2, 3, 4, 5].filter(function(w){ return ownedWeapons.indexOf(w) < 0; });
@@ -3061,7 +3061,7 @@ function gdSay(key, maleText, femText, cool){
         try { v.play(); } catch (e) {}
         var d = (v.fb && v.fb._buf) ? v.fb._buf.duration / (v.fb.rate || 1) : 2.2;
         //기기 음성으로 말할 때는 (PC 에서 천천히 말하므로) 글자 수로 길이를 어림해 다음 대사가 끊지 않게
-        if (GDVoice.available(v.male)) d = Math.max(d, text.replace(/[\s!?,.…]/g, '').length * 0.17 / GDVoice.rateScale(1.4, v.male) + 0.5);
+        if (GDVoice.available(v.male)) d = Math.max(d, text.replace(/[\s!?,.…]/g, '').length * 0.17 / GDVoice.rateScale(v.rate || 1.4, v.male) + 0.5);
         window.__voiceBusyUntil = now + d * 1000 + 150; window.__voiceBusyBy = 'op';
     }
 }
@@ -3107,7 +3107,7 @@ function gdSayVoice(vk, text){
     var opFemale = !FEM;
     var fb = GDAudio.sound(new Audio('./sound/say/' + (opFemale ? 'f_' : 'm_') + vk + '.wav'),
         opFemale ? { volume: 0.9, voice: 'opFemale', noSeek: true, rate: 1 } : { volume: 1, voice: 'opMale', noSeek: true, rate: 0.72 });   //(깨끗한 관제 음색) 남성은 0.72배로 낮춰 확실한 남성 음색
-    return (gdSayVoices[vk] = GDVoice.line(text, opFemale ? 1.3 : 0.8, 1.4, fb, !opFemale));
+    return (gdSayVoices[vk] = GDVoice.line(text, opFemale ? 1.3 : 0.8, opFemale ? 1.4 : 1.1, fb, !opFemale));   //(남성 관제가 너무 빨라 이상하던 문제) 남성은 1.4 -> 1.1 빠르기
 }
 //첫 대사가 늦지 않게 목소리 파일을 미리 불러둠
 setTimeout(function(){ try { GD_SAY_KEYS.forEach(function(k){ gdSayVoice(k, ''); }); } catch (e) {} }, 1500);
@@ -4605,7 +4605,7 @@ function game_init(){
     window.__lastVoice = null; gdCap.text = '';   //새 게임: 직전 대사 기록 지움
     gdStory = { lv: 0, melee: false, jets: false, b1: 0, b2: 0, life: 99, score: 0 }; gdSayLast = {};
     //새 게임: 파워/캡슐/레일건 탄 초기화
-    powerLevel = mechaBasePower(); gunLevel = 0; gunShots = []; mgAcc = {}; capsules = []; railShots = []; nextCapsule = 700; nextReviveItem = 0; reviveScoreGiven = 0; nextHealItem = 0; stage2ReviveDropped = false; aimX = null;
+    powerLevel = mechaBasePower(); gunLevel = 0; gunShots = []; mgAcc = {}; capsules = []; railShots = []; nextCapsule = 700; nextReviveItem = 0; nextWeaponItem = 0; window.__gdLuckyAt = 0; reviveScoreGiven = 0; nextHealItem = 0; stage2ReviveDropped = false; aimX = null;
     swordLevel = 0; slashes = []; sparks = []; popText = []; nextCharge = 1500;
     eBullets = [];
     //(다시 하기 버그 수정) gameTime 이 0 부터 다시 시작하므로, 지난 판 시간 기록이 남아 있으면
@@ -9522,7 +9522,7 @@ function gdNextStage(){
     shakeUntil = 0; playerInvulUntil = 0; dashInvulUntil = 0; gearFlashUntil = 0; camShotUntil = 600; camKick = 0;
     lastAutoFire = -999; lastRailShot = -99; lastWeaponFire = -99; lastSlash = -99; lastDirTap = { code: null, t: -99 }; lastGun = -99;
     dash = null; dashGhosts = []; playerLunge = null; playerKnock = null;
-    nextCharge = 1500; nextCapsule = 700; nextJetWave = 0; nextMinor = 0; nextTank = 0; nextSentry = 0; nextReviveItem = 0; nextHealItem = 0;
+    nextCharge = 1500; nextCapsule = 700; nextWeaponItem = 0; nextJetWave = 0; nextMinor = 0; nextTank = 0; nextSentry = 0; nextReviveItem = 0; nextHealItem = 0;
     if (window.GDCity && GDCity.resetFactory) GDCity.resetFactory();
     gdStory.b1 = 0; gdStory.b2 = 0; gdStory.lv = 0;
     window.__gdLaunchSnd = false;
@@ -9621,7 +9621,7 @@ function finalBossStart(){
     var e = foeMakeEnemy(13); if (!e) return;
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight;
     var home = aimHome();
-    var factory = gdStage >= 2, maxLife = window.__gdBlackTwins ? 5400 : (factory ? 2300 : FINAL_LIFE);   //(스테이지 05) 검은 쌍둥이 보스는 체력을 더 크게
+    var factory = gdStage >= 2, maxLife = window.__gdBlackTwins ? 4320 : (factory ? 2300 : FINAL_LIFE);   //(스테이지 05) 검은 쌍둥이 보스는 체력을 더 크게
     finalBoss = { e:e,t:0,life:maxLife,maxLife:maxLife,factory:factory,x:home.x,y:home.y,s:20,face:1,phase:'rise',atk:null,atkT:0,cool:60,last:null,hitFlash:0,dying:0,tx:W/2,ty:H*.38,trail:[],pose:0,twin:factory?{x:W*.74,y:home.y,t:0,atk:null,atkT:0,cool:95,pattern:0,face:1,pose:0}:null,_blastNodes:[] };
     if (window.__gdBlackTwins && factory){ finalBoss.blackTwins = true; window.__gdBlackTwins = false; }   //스테이지 05: 스테이지 01 최종 보스 2마리(검은색)가 동시에
     fbBlades = [];
@@ -9669,6 +9669,49 @@ function drawCrescent(c, x, y, a, R, glowA){
 }
 //보스 그리기 (원점 = 골반, 단위 = 몸 높이). pose: 0 평소, 1 칼 들어올림(예고), 2 베기, 3 질주(칼을 뒤로)
 //(자체 디자인) 매끈한 곡면의 광택 진홍 장갑 + 드러난 회색 기계 골격 + 금색 관절, 등 뒤로 솟은 곡면 날개 장갑, 양손 초승달 칼날
+//(스테이지4 중간 보스 검은 쌍둥이 격파) 두 기체 곳곳에서 연쇄 폭발 -> 커다란 불덩이 + 하얀 섬광 + 충격파 링 + 파편
+function gdTwinsBigBlast(c, b, age, W, H){
+    var pts = [{ x: b.x, y: b.y, s: b.s }]; if (b.twin && b.twin.x != null) pts.push({ x: b.twin.x, y: b.twin.y, s: b.twin.s || b.s * 0.8 });
+    var fb = b._bigFx || (b._bigFx = { balls: [], rings: [] });
+    //연쇄 폭발 (0~70): 몸 곳곳에서 작은 폭발이 잇따라
+    if (age >= 0 && age < 70 && age % 4 === 0){
+        pts.forEach(function(p){
+            var px = p.x + (Math.random() - 0.5) * p.s * 0.9, py = p.y + (Math.random() - 0.3) * p.s * 0.9;
+            fb.balls.push({ x: px, y: py, r: p.s * (0.12 + Math.random() * 0.12), t: 0, life: 22 });
+            burst(px, py, '255,130,60', 14); burst(px, py, '255,235,190', 6);
+        });
+        shakeUntil = Math.max(shakeUntil, gameTime + 6); camKick = Math.max(camKick || 0, 0.4);
+        if (age % 12 === 0){ try { explosion_sound.currentTime = 0; explosion_sound.play(); } catch (e) {} }
+    }
+    //마지막 대폭발 (72): 두 기체가 한꺼번에 크게 터짐
+    if (age === 72){
+        pts.forEach(function(p){
+            fb.balls.push({ x: p.x, y: p.y, r: p.s * 0.75, t: 0, life: 46, big: 1 });
+            fb.rings.push({ x: p.x, y: p.y, r: p.s * 0.2, t: 0, life: 40, max: p.s * 2.4 });
+            fb.rings.push({ x: p.x, y: p.y, r: p.s * 0.1, t: -8, life: 40, max: p.s * 1.6 });
+            burst(p.x, p.y, '255,120,50', 60); burst(p.x, p.y, '255,240,210', 30); burst(p.x, p.y, '150,120,255', 20);
+        });
+        fb.flash = 14; shakeUntil = Math.max(shakeUntil, gameTime + 40); camKick = Math.max(camKick || 0, 1.6);
+        try { crash01_sound.currentTime = 0; crash01_sound.play(); } catch (e) {}
+        try { explosion_sound.currentTime = 0; explosion_sound.play(); } catch (e) {}
+        try { gdVibrate(300); } catch (e) {}
+    }
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (var i = fb.balls.length - 1; i >= 0; i--){
+        var q = fb.balls[i]; q.t++; if (q.t > q.life){ fb.balls.splice(i, 1); continue; }
+        var k = q.t / q.life, r = q.r * (0.6 + k * (q.big ? 1.6 : 0.9)), a = 1 - k;
+        var g = c.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
+        g.addColorStop(0, 'rgba(255,250,230,' + a + ')'); g.addColorStop(0.35, 'rgba(255,170,70,' + (a * 0.9) + ')'); g.addColorStop(0.7, 'rgba(220,60,30,' + (a * 0.5) + ')'); g.addColorStop(1, 'rgba(80,10,10,0)');
+        c.fillStyle = g; c.beginPath(); c.arc(q.x, q.y, r, 0, Math.PI * 2); c.fill();
+    }
+    for (var j = fb.rings.length - 1; j >= 0; j--){
+        var R = fb.rings[j]; R.t++; if (R.t > R.life){ fb.rings.splice(j, 1); continue; } if (R.t < 0) continue;
+        var kr = R.t / R.life, rr = R.r + (R.max - R.r) * (1 - Math.pow(1 - kr, 2));
+        c.strokeStyle = 'rgba(255,220,170,' + (1 - kr) + ')'; c.lineWidth = 10 * (1 - kr) + 2; c.beginPath(); c.arc(R.x, R.y, rr, 0, Math.PI * 2); c.stroke();
+    }
+    c.restore();
+    if (fb.flash > 0){ c.save(); c.fillStyle = 'rgba(255,248,230,' + (fb.flash / 14) + ')'; c.fillRect(0, 0, W, H); c.restore(); fb.flash--; }
+}
 function drawFinalBoss(c, x, y, s, t, b){
     if(b&&b.factory&&b.blackTwins){   /*(스테이지 05) 스테이지 01 최종 보스 그림 2개를 동시에: 둘 다 검은색*/
         var gapB=scrW()*.24,ownB=b;ownB._blastNodes=[];var x2=b.twin?b.twin.x:x+gapB,y2=b.twin?b.twin.y:y;
@@ -9847,8 +9890,9 @@ function finalBossUpdate(){
     if(b.dying&&b.factory){
         b.dying++;var age=b.dying-2,order=Math.floor(age/9),nodes=b._blastNodes||[];
         if(age>=0&&age<45&&age%9===0){for(var ni=0;ni<nodes.length;ni++)if(nodes[ni].order===order){burst(nodes[ni].x,nodes[ni].y,'255,105,55',22);burst(nodes[ni].x,nodes[ni].y,'255,220,160',9);clashFx.push({x:nodes[ni].x,y:nodes[ni].y,t:5});}shakeUntil=Math.max(shakeUntil,gameTime+8);try{explosion_sound.currentTime=0;explosion_sound.play();}catch(err){}}
-        drawFinalBoss(c,b.x,b.y,b.s,b.t,b);if(age<8){c.save();c.fillStyle='rgba(255,246,225,'+(1-age/8)+')';c.fillRect(0,0,W,H);c.restore();}
-        if(b.dying>78){e.enemyy=null;e.gdRect=null;finalBoss=null;if(b.blackTwins){window.__gdTwinsDown=gameTime;}else gdVictoryStart();return;}return;
+        if(!(b.blackTwins&&age>74))drawFinalBoss(c,b.x,b.y,b.s,b.t,b);if(age<8){c.save();c.fillStyle='rgba(255,246,225,'+(1-age/8)+')';c.fillRect(0,0,W,H);c.restore();}
+        if(b.blackTwins)gdTwinsBigBlast(c,b,age,W,H);   //(스테이지4 중간 보스 폭발이 약하던 문제) 검은 쌍둥이는 더 크고 길게 폭발
+        if(b.dying>(b.blackTwins?120:78)){e.enemyy=null;e.gdRect=null;finalBoss=null;if(b.blackTwins){window.__gdTwinsDown=gameTime;}else gdVictoryStart();return;}return;
     }
     if (b.dying){
         //(플레이어 격추처럼, 더 크게) 잠깐 떨다가 -> 거대한 불덩이 + 하얀 섬광 + 진홍 장갑 파편이 사방으로 + 연쇄 폭발 + 검은 연기
