@@ -1142,7 +1142,7 @@
         if(b.hit>0)b.hit--;if(b.guardT>0)b.guardT--;
         if(b.mode==='emerge'){var k=Math.min(1,b.t/220),ek=ease(k);if(b.t===50)roar(.34,2.8);b.u=lerp(b.u0,.5,ek);b.v=lerp(b.v0,.42,ek);b.sz=lerp(.04,.22,ek);b.wing=0;
             if(b.t%30===0){shakeUntil=Math.max(shakeUntil||0,gameTime+8);camKick=Math.max(camKick||0,.2+.5*ek);}
-            if(k>=1){b.mode='closed';b.mt=0;b.tu=b.u;b.tv=b.v;}drawBoss(c,b,Math.min(1,b.t/60));hideR(e);return;}
+            if(k>=1){b.mode='closed';b.mt=0;b.tu=b.u;b.tv=b.v;}drawBoss(c,b,Math.min(1,b.t/60));hideR(e);GQ=[b,'ABYSS KRAKEN','#7a1020','#ff5a3a'];return;}
         if(!b.rage&&b.life<b.maxLife*.5){b.rage=true;popText.push({x:b.u*w,y:b.v*h-b.sz*h*.6,text:'BERSERK',t:0,col:'#ff4a6a'});roar(.38,3);gdCaption(FEM?'더 빨라졌어! 팔을 펴는 시간이 짧아!':'놈이 격앙했다. 공격이 더 빠르다!');camKick=Math.max(camKick||0,1);}
         b.mt++;var R=b.rage?1.3:1;
         //거리: 평소엔 멀찍이(작게) 버티다가, 빔 사벨로 덤빌 때만 앞으로 확 다가와 거대해짐
@@ -1294,8 +1294,21 @@
     var baseFusionStart=gdFactoryFusionStart;gdFactoryFusionStart=function(){if(gdStage===6)return;return baseFusionStart.apply(this,arguments);};
     var baseBlast=gdFinalBlastUpdate;gdFinalBlastUpdate=function(){var r=baseBlast.apply(this,arguments);if(status==2&&gdStage===6){if(gameTime<s6LastTime-5&&!mid&&!boss)s6Reset();s6LastTime=gameTime;if(!AMB&&!gdVictory)ambStart();s6WinTick();}else if(AMB&&gdStage!==6)ambStop();return r;};
     //기체보다 앞에 그리는 단계: 물거품 효과 + 내 기체 뒤로 나오는 기포
-    var baseFront=eBulletsDrawFront;eBulletsDrawFront=function(){var r=baseFront.apply(this,arguments);if(gdStage===6&&status==2){if(gameTime%4===0&&!(typeof ghost!=="undefined"&&ghost)){var pc=playerCenter();bub(pc.x+rnd(-playerWidth*.2,playerWidth*.2),pc.y+playerHeight*.25,1,4);}if(Math.random()<.01)blub(.025);drawFXB();if(GQ){var gq=GQ;GQ=null;K.gauge(gq[0],gq[1],gq[2],gq[3]);}}return r;};
+    var baseFront=eBulletsDrawFront;eBulletsDrawFront=function(){var r=baseFront.apply(this,arguments);if(gdStage===6&&status==2){if(gameTime%4===0&&!(typeof ghost!=="undefined"&&ghost)){var pc=playerCenter();bub(pc.x+rnd(-playerWidth*.2,playerWidth*.2),pc.y+playerHeight*.25,1,4);}if(Math.random()<.01)blub(.025);drawFXB();if(GQ){var gq=GQ;GQ=null;s6Gauge(gq[0],gq[1],gq[2],gq[3]);}}return r;};
     var GQ=null;
+    //보스 체력 게이지 (잘 안 보이던 문제): 더 굵고 밝게, 어두운 판 + 빛나는 테두리 + 맞으면 흰 잔상이 따라 줄어듦 + 남은 % 표시. 등장할 때부터 보임
+    function s6Gauge(b,label,col0,col1){if(!b||b.t<10)return;var c=Context,w=W(),bw=Math.min(w*.7,620),bx=(w-bw)/2,by=(window.GDNet&&GDNet.active)?236:176,bh=22,k=Math.max(0,Math.min(1,b.life/b.maxLife));
+        if(b.gLag==null||b.gLag<k)b.gLag=k;b.gLag+=(k-b.gLag)*.04;
+        c.save();c.globalAlpha=b.dying?Math.max(0,1-b.dying/50):Math.min(1,(b.t-10)/25);
+        c.fillStyle='rgba(4,8,14,.82)';c.fillRect(bx-10,by-34,bw+20,bh+44);
+        c.font='900 20px Arial';c.textAlign='center';c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.9)';c.strokeText(label,w/2,by-11);c.fillStyle='#ffb09a';c.fillText(label,w/2,by-11);
+        c.textAlign='right';c.font='bold 15px Arial';var pct=Math.ceil(k*100)+'%';c.strokeText(pct,bx+bw,by-11);c.fillStyle='#fff';c.fillText(pct,bx+bw,by-11);
+        c.fillStyle='rgba(40,8,12,.95)';c.fillRect(bx,by,bw,bh);
+        c.fillStyle='rgba(255,245,235,.75)';c.fillRect(bx,by,bw*b.gLag,bh);   //맞은 만큼 흰 잔상
+        var g=c.createLinearGradient(bx,0,bx+bw,0);g.addColorStop(0,col0);g.addColorStop(1,col1);c.fillStyle=g;c.fillRect(bx,by,bw*k,bh);
+        var hl=c.createLinearGradient(0,by,0,by+bh);hl.addColorStop(0,'rgba(255,255,255,.35)');hl.addColorStop(.5,'rgba(255,255,255,0)');c.fillStyle=hl;c.fillRect(bx,by,bw*k,bh);
+        c.fillStyle='rgba(0,0,0,.45)';for(var i=1;i<10;i++)c.fillRect(bx+bw*i/10-1,by,2,bh);
+        var pulse=b.hit>0?1:.55+.25*Math.sin(gameTime*.12);c.shadowColor=col1;c.shadowBlur=12*pulse;c.strokeStyle='rgba(255,170,140,'+(.7+.3*pulse)+')';c.lineWidth=2.5;c.strokeRect(bx-3,by-3,bw+6,bh+6);c.restore();}
     //---- 분대장 드론(스테이지 1의 분대장 보스, 물속 색): 스테이지 초반에 한 번 나옴. 중간 보스 등장과는 상관없음
     var s6Squad=0,SQ6_AT=800,sq6Imgs=null;
     function sq6Tint(img){try{if(!img||!img.naturalWidth)return img;var cv2=document.createElement('canvas');cv2.width=img.naturalWidth;cv2.height=img.naturalHeight;var x=cv2.getContext('2d');x.filter='hue-rotate(185deg) saturate(1.4) brightness(.95)';x.drawImage(img,0,0);var im=new Image();im.src=cv2.toDataURL();return im;}catch(e){return img;}}
