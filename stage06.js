@@ -1082,7 +1082,7 @@
     //---- 가슴 괴물 아가리의 수중 음파: 부채꼴 파동이 퍼져 나옴 (칼로 베면 사라짐)
     function waveUpd(b,e,pc,w,h,c){if(!b.waves||!b.waves.length)return;var S=b.sz*h,maxR=Math.hypot(w,h);
         c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
-        for(var j=b.waves.length-1;j>=0;j--){var V=b.waves[j];V.r+=h*.0075*(b.rage?1.2:1);var band=S*.05+V.r*.04,al=Math.max(0,1-V.r/maxR);
+        for(var j=b.waves.length-1;j>=0;j--){var V=b.waves[j];V.r+=h*.0048*(b.rage?1.15:1);   //(더 느리게)var band=S*.05+V.r*.04,al=Math.max(0,1-V.r/maxR);
             for(var s=0;s<3;s++){var rr=V.r-s*band*.45;if(rr<=0)continue;c.strokeStyle='rgba('+(s?'120,220,255':'220,250,255')+','+(al*(.7-s*.18)).toFixed(3)+')';c.lineWidth=Math.max(1.5,band*(s?.5:.32));c.beginPath();
                 var pen=false;for(var q=0;q<=36;q++){var aa=V.a-V.span+2*V.span*q/36;if(V.gw&&Math.abs(aa-V.a-V.gc)<V.gw){pen=false;continue;}var wob=Math.sin(aa*9+V.r*.05)*band*.15;var px=V.x+Math.cos(aa)*(rr+wob),py=V.y+Math.sin(aa)*(rr+wob);if(pen)c.lineTo(px,py);else{c.moveTo(px,py);pen=true;}}c.stroke();}
             if(V.gw){c.fillStyle='rgba(150,255,170,'+(al*.8).toFixed(3)+')';[-1,1].forEach(function(sg){var ea=V.a+V.gc+sg*V.gw,ex=V.x+Math.cos(ea)*V.r,ey=V.y+Math.sin(ea)*V.r;c.beginPath();c.arc(ex,ey,Math.max(2.5,band*.22),0,6.2832);c.fill();});}   /*틈 양끝 초록 표시*/
