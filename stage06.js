@@ -396,7 +396,7 @@
     //거칠고 투박한 표면: 전체를 조금 밝게(누런 회색) + 덧댄 장갑판 + 용접 이음 + 녹·때 흘러내린 자국 + 긁힘·얼룩 알갱이 + 리벳 줄
     function rough(cnv,seed){var x=cnv.getContext('2d'),W0=cnv.width,H0=cnv.height,sd=seed||11,i;function r(){sd=(sd*16807)%2147483647;return sd/2147483647;}
         x.save();x.globalCompositeOperation='source-atop';
-        x.fillStyle='rgba(150,142,120,.2)';x.fillRect(0,0,W0,H0);   //덜 진하게
+        x.fillStyle='rgba(150,142,120,.08)';x.fillRect(0,0,W0,H0);x.fillStyle='rgba(10,12,14,.12)';x.fillRect(0,0,W0,H0);
         for(i=0;i<W0*H0/9000;i++){var pw=20+r()*90,ph=14+r()*60,px=r()*W0,py=r()*H0,dk=r()<.5;x.fillStyle=dk?'rgba(20,18,14,.18)':'rgba(190,180,150,.12)';x.fillRect(px,py,pw,ph);x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=1.2;x.strokeRect(px,py,pw,ph);
             if(r()<.6){x.fillStyle='rgba(210,200,170,.35)';for(var k=0;k<pw;k+=9){x.fillRect(px+k+2,py+2,1.6,1.6);x.fillRect(px+k+2,py+ph-3.6,1.6,1.6);}}}   //덧댄 판 + 리벳
         for(i=0;i<W0*H0/5000;i++){var sx=r()*W0,sy=r()*H0,sl=20+r()*90,g=x.createLinearGradient(0,sy,0,sy+sl),rust=r()<.55;g.addColorStop(0,rust?'rgba(120,70,30,.32)':'rgba(10,10,8,.3)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(sx,sy,2+r()*5,sl);}   //녹·때 흘러내림
@@ -644,20 +644,36 @@
     function underStrips(b){var out=[],x0=b.x,dy=b.uy||0,zF=b.zb+UL,zN=Math.max(.55,b.zb);if(zF<=.55)return out;var iF=1/zF,iN=1/zN;   /*화면 높이가 고르게 되도록 1/z 간격으로 나눔*/
         for(var i=0;i<UN;i++){var zf=1/lerp(iF,iN,i/UN),zn=1/lerp(iF,iN,(i+1)/UN),u0=1-(zf-b.zb)/UL,u1=1-(zn-b.zb)/UL;out.push({u0:u0,u1:u1,pf:at(zf,x0,YT+dy),pn:at(zn,x0,YT+dy),bn:at(zn,x0,YB+dy),z:zn,zf:zf});}return out;}
     function hullW(u){return u>.96?Math.sqrt(Math.max(0,(1-u)/.04))*.9+.1:u<.25?.35+.65*(u/.25):1;}   //뱃머리는 둥글게, 꼬리는 가늘게
-    function drawSail(c,b,a){   //조종탑 (갑판 위로 솟은 상자) + 잠항타
-        var u0=.64,u1=.8,zb0=b.zb+(1-u0)*UL,zb1=b.zb+(1-u1)*UL;if(zb1<.6)return;var dy=b.uy||0,SH=.62;
-        var bb=at(zb0,b.x,YT+dy),bt=at(zb0,b.x,YT+SH+dy),fb=at(zb1,b.x,YT+dy),ft=at(zb1,b.x,YT+SH+dy),hw0=bb.s*UW*.11,hw1=fb.s*UW*.11;
-        c.save();c.globalAlpha=a;
-        var g=c.createLinearGradient(0,bt.y,0,fb.y);g.addColorStop(0,'#6e6c64');g.addColorStop(1,'#46453f');c.fillStyle=g;c.beginPath();c.moveTo(bt.x-hw0,bt.y);c.lineTo(bt.x+hw0,bt.y);c.lineTo(ft.x+hw1,ft.y);c.lineTo(ft.x-hw1,ft.y);c.closePath();c.fill();   //윗면
-        g=c.createLinearGradient(ft.x-hw1,0,ft.x+hw1,0);g.addColorStop(0,'#45443e');g.addColorStop(.5,'#7c7a70');g.addColorStop(1,'#3b3a35');c.fillStyle=g;c.beginPath();c.moveTo(ft.x-hw1,ft.y);c.lineTo(ft.x+hw1,ft.y);c.lineTo(fb.x+hw1,fb.y);c.lineTo(fb.x-hw1,fb.y);c.closePath();c.fill();c.strokeStyle='#0a0b0c';c.lineWidth=Math.max(1,hw1*.06);c.stroke();   //앞면
-        c.fillStyle='rgba(120,220,255,.5)';c.fillRect(ft.x-hw1*.6,ft.y+(fb.y-ft.y)*.18,hw1*1.2,Math.max(1,(fb.y-ft.y)*.05));   //관측창 띠
-        var pm=at((zb0+zb1)/2,b.x,YT+SH*.55+dy),pw=pm.s*UW*.42;c.fillStyle='#1e2124';c.fillRect(pm.x-pw,pm.y-pm.s*.06,pw*2,pm.s*.12);c.fillStyle='rgba(200,200,190,.25)';c.fillRect(pm.x-pw,pm.y-pm.s*.06,pw*2,pm.s*.03);   //잠항타
-        c.fillStyle='#14161a';c.fillRect(bt.x-hw0*.1,bt.y-bt.s*.35,Math.max(1,hw0*.12),bt.s*.35);c.fillRect(bt.x+hw0*.3,bt.y-bt.s*.22,Math.max(1,hw0*.1),bt.s*.22);   //잠망경
+    function drawSail(c,b,a){   //관제탑: 앞이 비스듬히 깎인 장갑 탑 + 꼭대기 쌍열 함포 + 양옆 발칸 돔 + 레이더 마스트
+        b.sailG=null;var u0=.62,u1=.8,zb0=b.zb+(1-u0)*UL,zb1=b.zb+(1-u1)*UL;if(zb1<.6)return;var dy=b.uy||0,SH=.62;
+        var bb=at(zb0,b.x,YT+dy),bt=at(zb0,b.x,YT+SH+dy),fb=at(zb1,b.x,YT+dy),fm=at(zb1+.5,b.x,YT+SH*.85+dy),ft=at(zb1+.9,b.x,YT+SH+dy),hw0=bb.s*UW*.1,hw1=fb.s*UW*.13,hwt=ft.s*UW*.085,hb=bt.s*UW*.07;
+        c.save();c.globalAlpha=a;c.lineJoin='round';
+        function poly(pts,fill){c.fillStyle=fill;c.beginPath();c.moveTo(pts[0],pts[1]);for(var i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.closePath();c.fill();c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=Math.max(1,hw1*.03);c.stroke();}
+        var g=c.createLinearGradient(0,bt.y,0,ft.y);g.addColorStop(0,'#3e3d38');g.addColorStop(1,'#5a5850');
+        poly([bt.x-hb,bt.y,bt.x+hb,bt.y,ft.x+hwt,ft.y,ft.x-hwt,ft.y],g);   //윗면 (뒤로 갈수록 좁아짐)
+        g=c.createLinearGradient(0,ft.y,0,fm.y);g.addColorStop(0,'#6a675e');g.addColorStop(1,'#4a4842');
+        poly([ft.x-hwt,ft.y,ft.x+hwt,ft.y,fm.x+hw1*.92,fm.y,fm.x-hw1*.92,fm.y],g);   //비스듬히 깎인 앞 경사면
+        g=c.createLinearGradient(fb.x-hw1,0,fb.x+hw1,0);g.addColorStop(0,'#2c2b27');g.addColorStop(.45,'#55534b');g.addColorStop(.55,'#5e5c53');g.addColorStop(1,'#26251f');
+        poly([fm.x-hw1*.92,fm.y,fm.x+hw1*.92,fm.y,fb.x+hw1,fb.y,fb.x-hw1,fb.y],g);   //앞면
+        var fh=fb.y-fm.y;c.fillStyle='rgba(0,0,0,.35)';for(var k=1;k<4;k++)c.fillRect(fb.x-hw1*.95,fm.y+fh*k/4,hw1*1.9,Math.max(1,fh*.02));   //장갑판 이음
+        var sg=c.createLinearGradient(0,ft.y,0,fm.y);sg.addColorStop(0,'rgba(255,90,60,0)');sg.addColorStop(.5,'rgba(255,90,60,'+(.55+.35*Math.sin(b.t*.12))+')');sg.addColorStop(1,'rgba(255,90,60,0)');c.fillStyle=sg;c.fillRect(ft.x-hwt*.75,ft.y+(fm.y-ft.y)*.35,hwt*1.5,(fm.y-ft.y)*.3);   //붉게 빛나는 관측 슬릿
+        [-1,1].forEach(function(sd){c.fillStyle='rgba(120,220,255,'+(.5+.5*Math.sin(b.t*.2+sd))+')';c.beginPath();c.arc(fb.x+sd*hw1*.78,fm.y+fh*.15,Math.max(1.2,hw1*.045),0,6.2832);c.fill();});   //항해등
+        var pm=at((zb0+zb1)/2,b.x,YT+SH*.5+dy),pw=pm.s*UW*.4;poly([pm.x-pw,pm.y,pm.x-hw1*.8,pm.y-pm.s*.07,pm.x+hw1*.8,pm.y-pm.s*.07,pm.x+pw,pm.y,pm.x+hw1*.8,pm.y+pm.s*.05,pm.x-hw1*.8,pm.y+pm.s*.05],'#2e2d29');   //잠항타 (날개형)
+        //레이더 마스트
+        var mx=bt.x,my=bt.y;c.strokeStyle='#1c1b18';c.lineWidth=Math.max(1,hb*.12);c.beginPath();c.moveTo(mx,my);c.lineTo(mx,my-bt.s*.45);c.stroke();var ra=b.t*.06;c.strokeStyle='#4a4840';c.lineWidth=Math.max(1,hb*.1);c.beginPath();c.moveTo(mx-Math.cos(ra)*hb*.9,my-bt.s*.45);c.lineTo(mx+Math.cos(ra)*hb*.9,my-bt.s*.45);c.stroke();c.fillStyle='rgba(255,60,40,'+(b.t%30<15?1:.2)+')';c.beginPath();c.arc(mx,my-bt.s*.5,Math.max(1.2,hb*.08),0,6.2832);c.fill();
+        //꼭대기 쌍열 함포 (플레이어 쪽을 향함)
+        var tp=at(zb1+1.6,b.x,YT+SH+dy),tr=tp.s*UW*.06,pc=playerCenter(),ta=Math.atan2(pc.y-tp.y,pc.x-tp.x);
+        c.fillStyle='#24231f';c.beginPath();c.arc(tp.x,tp.y,tr,0,6.2832);c.fill();c.strokeStyle='#0a0a08';c.stroke();
+        c.save();c.translate(tp.x,tp.y);c.rotate(ta);c.fillStyle='#16150f';c.fillRect(0,-tr*.42,tr*2.1,tr*.24);c.fillRect(0,tr*.18,tr*2.1,tr*.24);c.restore();
+        c.fillStyle='#6a675e';c.beginPath();c.arc(tp.x,tp.y,tr*.6,0,6.2832);c.fill();
+        //양옆 발칸 돔 4기
+        var vg=[];[[-1,.35],[1,.35],[-1,.75],[1,.75]].forEach(function(q){var zq=zb1+.2+q[1]*(zb0-zb1-.2),pq=at(zq,b.x,YT+SH*.75+dy),ww=pq.s*UW*.115;var vx=pq.x+q[0]*ww,vy=pq.y,vr=Math.max(2,pq.s*UW*.025);c.fillStyle='#d8d4c8';c.beginPath();c.arc(vx,vy,vr,Math.PI,0);c.fill();c.fillStyle='#3a3934';c.fillRect(vx-vr,vy,vr*2,vr*.5);c.fillStyle='#111';c.fillRect(vx-vr*.15,vy,vr*.3,vr*1.4);vg.push([vx,vy+vr]);});
+        b.sailG={cx:tp.x,cy:tp.y,cr:tr,v:vg};
         c.restore();}
     function midUnder(b,e,c,w,h,pc,R){
         if(!MS.top)buildTop();
         var over=b.ph==='over',sp;
-        if(over)sp=.013+.009*Math.min(1,b.pt/220);else sp=(.026+.024*Math.min(1,b.pt/180))*(b.rage?1.15:1);
+        if(over)sp=.011+.007*Math.min(1,b.pt/220);else sp=(.016+.014*Math.min(1,b.pt/180))*(b.rage?1.1:1);
         b.zb+=over?sp:-sp;   //올라올 땐 내려갔던 길을 거꾸로, 더 느리게 서서히 물러남
         b.x+=((pc.x/w-.5)*.4-b.x)*.003+(Math.sin(b.t*.011)-Math.sin((b.t-1)*.011))*.12;b.uy=Math.sin(b.t*.017)*.05+Math.sin(b.t*.041)*.015;   //천천히 좌우·위아래로 흔들림
         if(b.pt===1&&!over){popText.push({x:w/2,y:h*.3,text:'PASSING BELOW!',t:0,col:'#ff7a5a'});sonar(.12);passBy(TOUCH?.55:.45,7);}if(b.pt===1&&over)passBy(.25,6);if(over&&b.zb+UL>2.5&&once(b,'storm'+b.cyc)){popText.push({x:w/2,y:h*.5,text:'MISSILE STORM!!',t:0,col:'#ffb04a'});sonar(.12);gdEnemySfx('lcharge');}
@@ -685,10 +701,14 @@
         ST.forEach(function(q,i){if(i%2)return;var y0=q.pf.y,y1=q.pn.y+.8,wd=(q.pf.s+q.pn.s)/2*UW,cx=(q.pf.x+q.pn.x)/2;if(y1<-20||y0>h+20)return;c.globalAlpha=fa*(.2+.5*hb);var q2=ST[i+1]||q;c.drawImage(MS.topG,0,q.u0*TOPV.h,TOPV.w,(q2.u1-q.u0)*TOPV.h+.5,cx-wd/2,y0,wd,q2.pn.y-y0+.8);});
         c.restore();
         drawSail(c,b,fa);
+        //관제탑 함포: 위에 있는 플레이어에게 쌍열 포탄 / 발칸 돔: 번갈아 연사
+        var SG=b.sailG;if(SG&&SG.cy>0&&SG.cy<h){if(b.pt>30&&b.pt%Math.round(70/R)===35){var a2=angTo(SG.cx,SG.cy,pc.x,pc.y);[-1,1].forEach(function(sd){var ox=Math.cos(a2+Math.PI/2)*SG.cr*.3*sd,oy=Math.sin(a2+Math.PI/2)*SG.cr*.3*sd,mx2=SG.cx+Math.cos(a2)*SG.cr*2.1+ox,my2=SG.cy+Math.sin(a2)*SG.cr*2.1+oy;eShoot(e,mx2,my2,a2,3.4,'aim');burst(mx2,my2,'255,200,120',5);});K.ring(SG.cx,SG.cy,SG.cr*2,3,'255,190,120',8);gdEnemySfx('aim');camKick=Math.max(camKick||0,.2);}
+            if(b.pt%Math.round(50/R)<15&&b.pt%3===0&&b.pt>40){var vq=SG.v[Math.floor(b.pt/Math.round(50/R))%SG.v.length];if(vq){eShoot(e,vq[0],vq[1],angTo(vq[0],vq[1],pc.x,pc.y)+rnd(-.08,.08),5,'aim');burst(vq[0],vq[1],'255,230,150',2);}}}
         //갑판에 올라탄 드론 로봇들: 차례로 추진기를 켜고 날아올라 공격하러 옴
         if(b.pt===1)b.bl={};var BOTS=[[.2,-.2],[.36,.22],[.5,-.24],[.7,.25],[.84,-.16],[.28,.05]];
-        BOTS.forEach(function(q,i){if(b.bl&&b.bl[i])return;var zq=b.zb+(1-q[0])*UL;if(zq<.6)return;var pq=at(zq,b.x+q[1]*UW*.75/1.3,YT+(b.uy||0));if(pq.y<-20||pq.y>h+20)return;var S2=pq.s*.42;
+        BOTS.forEach(function(q,i){if(b.bl&&b.bl[i])return;var zq=b.zb+(1-q[0])*UL;if(zq<.6)return;var pq=at(zq,b.x+q[1]*UW*.75/1.3,YT+(b.uy||0));if(pq.y<-20||pq.y>h+20)return;var S2=pq.s*.3;
             c.save();c.globalAlpha=fa;drawDeckBot(c,pq.x,pq.y,S2,b.t,i);c.restore();
+            if(b.pt>20&&(b.pt+i*23)%Math.round(75/R)===0&&pq.y>h*.05&&pq.y<h*.9){var gx=pq.x,gy=pq.y-S2*.55;eShoot(e,gx,gy,angTo(gx,gy,pc.x,pc.y)+rnd(-.12,.12),3.6,'aim');c.save();c.globalCompositeOperation='lighter';c.fillStyle='rgba(255,220,140,.9)';c.beginPath();c.arc(gx,gy,Math.max(2,S2*.3),0,6.2832);c.fill();c.restore();}   //갑판 위에서 로봇이 직접 사격
             if(b.bl&&b.pt>30&&b.pt%Math.round(46/R)===0&&!b.blT&&pq.y>h*.12&&pq.y<h*.85&&!guest()){b.bl[i]=1;b.blT=1;botLaunch(pq.x,pq.y-S2*.4);K.ring(pq.x,pq.y,S2*1.2,4,'120,200,255',12);bub(pq.x,pq.y,6,S2*.5);blub(.08);}});
         b.blT=0;
         if(b.t%6===0){var qb=ST[Math.floor(Math.random()*ST.length)];bub(qb.pn.x+rnd(-.5,.5)*qb.pn.s*UW,qb.pn.y,2,8);}
