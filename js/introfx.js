@@ -251,7 +251,7 @@ window.GDIntro = (function () {
     // 양자 파문: 주기적으로 번쩍이는 원
     var ph = (t * 0.7) % 1;
     ctx.strokeStyle = 'rgba(255,255,255,' + (1 - ph).toFixed(3) + ')'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(cx, H * 0.4, ph * W * 0.9, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, H * 0.4, Math.max(0, ph * W * 0.9), 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
     // 기체: 가운데 아래, 양자 잔상(시안/마젠타로 어긋난 복제) + 빛
     //(멀티) 함께 참여하는 두 기체를 나란히: 호스트(P1) 왼쪽, 게스트(P2) 오른쪽
@@ -280,8 +280,8 @@ window.GDIntro = (function () {
     for (var i = 0; i <= N; i++) {
       var u = i / N;
       //바람: 아래(뒤쪽)로 흐르면서 끝으로 갈수록 크게 물결, 갈래는 바깥쪽으로 벌어짐
-      var wave = Math.sin(t * 3.1 - u * 6.5) * s * 0.07 * u + Math.sin(t * 1.3 + u * 2) * s * 0.05 * u * u;
-      var spread = sd ? sd * s * (0.16 * u + 0.42 * u * u) : (0.6 + 0.4 * Math.sin(t * 0.9)) * s * (0.12 * u + 0.4 * u * u);   //몸 밖으로 보이게 옆으로 크게 휘날림
+      var wave = Math.sin(t * 1.6 - u * 4.5) * s * 0.035 * u + Math.sin(t * 0.7 + u * 2) * s * 0.025 * u * u;   //(덜 흔들리게) 느리고 작은 물결
+      var spread = sd ? sd * s * (0.16 * u + 0.42 * u * u) : (0.75 + 0.25 * Math.sin(t * 0.5)) * s * (0.12 * u + 0.4 * u * u);   //몸 밖으로 보이게 옆으로 크게 휘날림
       P.push({ x: x + wave + spread, y: y + u * L - Math.abs(wave) * 0.25 });
     }
     function nrm(i) { var a = P[Math.max(0, i - 1)], b = P[Math.min(N, i + 1)], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1; return { x: -dy / d, y: dx / d }; }
@@ -291,8 +291,8 @@ window.GDIntro = (function () {
     var Lf = [], Rf = [];
     for (var j = PIPE; j <= N; j++) {
       var u2 = (j - PIPE) / (N - PIPE), n = nrm(j);
-      var wd = s * 0.1 * (1 - 0.45 * u2) * (0.72 + 0.28 * Math.sin(t * 7 - j * 0.9)) * (j == PIPE ? 0.7 : 1);
-      var tw = Math.sin(t * 2.4 - j * 0.5);   //비틀림: 한쪽 가장자리가 접히듯 좁아짐
+      var wd = s * 0.1 * (1 - 0.45 * u2) * (0.9 + 0.1 * Math.sin(t * 3 - j * 0.6)) * (j == PIPE ? 0.7 : 1);
+      var tw = 0.5 + 0.5 * Math.sin(t * 1.2 - j * 0.35);   //비틀림: 한쪽 가장자리가 접히듯 좁아짐
       Lf.push({ x: P[j].x + n.x * wd * (0.6 + 0.4 * tw), y: P[j].y + n.y * wd * (0.6 + 0.4 * tw) });
       Rf.push({ x: P[j].x - n.x * wd, y: P[j].y - n.y * wd });
     }
@@ -306,60 +306,56 @@ window.GDIntro = (function () {
       for (var b = Rf.length - 1; b >= 0; b--) ctx.lineTo(Rf[b].x, Rf[b].y);
       ctx.closePath(); ctx.fill();
     }
-    var dk = ctx.createLinearGradient(P[PIPE].x, P[PIPE].y, tip.x, tip.y);
-    dk.addColorStop(0, 'rgba(14,18,28,0.92)'); dk.addColorStop(0.75, 'rgba(14,18,28,0.75)'); dk.addColorStop(1, 'rgba(14,18,28,0.1)');
-    strip(dk);
-    gr.addColorStop(0, 'rgba(' + col + ',0.55)'); gr.addColorStop(0.6, 'rgba(' + col + ',0.35)'); gr.addColorStop(1, 'rgba(' + col + ',0.05)');
-    strip(gr);
-    //--- 표면의 신경 회로: 천을 따라 세 줄의 배선 + 직각으로 꺾이는 연결선 + 연결점(노드), 사이사이 반도체 칩
+    gr.addColorStop(0, "rgba(8,14,32,0.95)"); gr.addColorStop(0.8, "rgba(8,14,32,0.85)"); gr.addColorStop(1, "rgba(8,14,32,0.2)");
+    strip(gr);   //바탕(전지판 뒷면)
+    //--- 태양광 전지 표면: 천을 따라 짙은 남색 전지 셀(2줄)이 촘촘히, 셀 사이는 은빛 전극선. 빛을 받아 에너지를 흡수함
     var M = Lf.length;
     function lane(f, j) { var l = Lf[j], r = Rf[j]; return { x: r.x + (l.x - r.x) * f, y: r.y + (l.y - r.y) * f }; }
-    var LANES = [0.22, 0.5, 0.78];
-    ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'miter'; ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(' + hi + ',0.32)'; ctx.lineWidth = Math.max(1, s * 0.0045);
-    for (var ln = 0; ln < LANES.length; ln++) {
-      ctx.beginPath();
-      for (var j1 = 0; j1 < M - 1; j1++) { var lp = lane(LANES[ln], j1); if (j1) ctx.lineTo(lp.x, lp.y); else ctx.moveTo(lp.x, lp.y); }
-      ctx.stroke();
+    var CELL = 2, COLS = [0, 0.5, 1];
+    var sheen = (t * 0.45) % 1.6 - 0.3;   //빛이 표면을 훑고 지나감(반사)
+    for (var cj = 0; cj + CELL < M; cj += CELL) {
+      var cu = cj / (M - 1), fade = cu > 0.8 ? Math.max(0, (1 - cu) / 0.2) : 1;
+      for (var cc = 0; cc < 2; cc++) {
+        var a0 = lane(COLS[cc] + 0.04, cj), a1 = lane(COLS[cc + 1] - 0.04, cj), b1 = lane(COLS[cc + 1] - 0.04, cj + CELL), b0 = lane(COLS[cc] + 0.04, cj + CELL);
+        var gl = Math.max(0, 1 - Math.abs(cu - sheen) * 6);   //반사 띠가 지나는 셀은 밝게
+        var pulse = 0.5 + 0.5 * Math.sin(t * 4 - cj * 0.6 + cc);   //흡수하며 은은하게 맥동
+        ctx.fillStyle = 'rgba(' + Math.round(12 + 50 * gl) + ',' + Math.round(22 + 60 * gl) + ',' + Math.round(58 + 90 * gl) + ',' + (0.95 * fade).toFixed(3) + ')';
+        ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.lineTo(a1.x, a1.y); ctx.lineTo(b1.x, b1.y); ctx.lineTo(b0.x, b0.y); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(' + col + ',' + ((0.12 + 0.18 * pulse) * fade).toFixed(3) + ')'; ctx.fill();   //흡수한 에너지 빛(기체 색)
+        //셀 안의 가는 집전선(핑거)
+        ctx.strokeStyle = 'rgba(200,215,235,' + (0.28 * fade).toFixed(3) + ')'; ctx.lineWidth = Math.max(0.5, s * 0.002);
+        ctx.beginPath();
+        for (var fg = 1; fg < 4; fg++) { var ff = fg / 4; ctx.moveTo(a0.x + (b0.x - a0.x) * ff, a0.y + (b0.y - a0.y) * ff); ctx.lineTo(a1.x + (b1.x - a1.x) * ff, a1.y + (b1.y - a1.y) * ff); }
+        ctx.stroke();
+        //반사 하이라이트
+        if (gl > 0) { ctx.fillStyle = 'rgba(235,245,255,' + (0.35 * gl * fade).toFixed(3) + ')'; ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.lineTo(a1.x, a1.y); ctx.lineTo(b1.x, b1.y); ctx.lineTo(b0.x, b0.y); ctx.closePath(); ctx.fill(); }
+      }
     }
-    //가로 연결선(시냅스) + 노드
-    ctx.fillStyle = 'rgba(' + hi + ',0.7)';
-    for (var j2 = 2; j2 < M - 2; j2 += 3) {
-      var l0 = (j2 * 7) % 2, A = lane(LANES[l0], j2), B = lane(LANES[l0 + 1], j2 + 1);
-      ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
-      ctx.beginPath(); ctx.arc(A.x, A.y, s * 0.006, 0, Math.PI * 2); ctx.arc(B.x, B.y, s * 0.006, 0, Math.PI * 2); ctx.fill();
-    }
-    //반도체 칩: 배선 위에 박힌 작은 검은 칩(금빛 핀), 가운데 상태 표시등이 깜빡임
-    ctx.globalCompositeOperation = 'source-over';
-    for (var cj = 3; cj < M - 4; cj += 5) {
-      var cp = lane(0.5, cj), cq = lane(0.5, cj + 1), ca = Math.atan2(cq.y - cp.y, cq.x - cp.x);
-      var cw = Math.hypot(Lf[cj].x - Rf[cj].x, Lf[cj].y - Rf[cj].y) * 0.42, ch = cw * 1.25;
-      if (cw < 2) continue;
-      ctx.save(); ctx.translate(cp.x, cp.y); ctx.rotate(ca);
-      ctx.strokeStyle = 'rgba(230,190,90,0.85)'; ctx.lineWidth = Math.max(0.8, cw * 0.06);
-      for (var pn = -2; pn <= 2; pn++) { var py = pn * ch * 0.17; ctx.beginPath(); ctx.moveTo(-ch * 0.5, py); ctx.lineTo(ch * 0.5, py); ctx.stroke(); }   //핀
-      ctx.fillStyle = '#0b0e14'; ctx.fillRect(-ch * 0.42, -cw * 0.5, ch * 0.84, cw);
-      ctx.strokeStyle = 'rgba(' + hi + ',0.55)'; ctx.lineWidth = Math.max(0.6, cw * 0.05); ctx.strokeRect(-ch * 0.42, -cw * 0.5, ch * 0.84, cw);
-      ctx.fillStyle = 'rgba(' + hi + ',0.25)'; ctx.fillRect(-ch * 0.3, -cw * 0.3, ch * 0.2, cw * 0.15);   //칩 표면 무늬
-      var on = Math.sin(t * 9 + cj * 1.7) > 0;
-      ctx.restore();
-      if (on) { ctx.globalCompositeOperation = 'lighter'; glow(cp.x, cp.y, cw * 0.9, col, 0.9); ctx.globalCompositeOperation = 'source-over'; }
-    }
-    //--- 전기 흐름: 배선을 따라 빛 펄스가 뿌리에서 끝으로 흐르고, 가끔 배선 사이로 작은 전기 불꽃이 튐
+    //은빛 전극선(버스바): 가운데 세로줄 + 셀 경계 가로줄
+    ctx.strokeStyle = 'rgba(205,215,228,0.75)'; ctx.lineWidth = Math.max(1, s * 0.005);
+    ctx.beginPath();
+    for (var bj = 0; bj < M - 1; bj++) { var bp = lane(0.5, bj); if (bj) ctx.lineTo(bp.x, bp.y); else ctx.moveTo(bp.x, bp.y); }
+    ctx.stroke();
+    ctx.lineWidth = Math.max(0.7, s * 0.003);
+    ctx.beginPath();
+    for (var hj = CELL; hj < M - 3; hj += CELL) { var h0 = lane(0.02, hj), h1 = lane(0.98, hj); ctx.moveTo(h0.x, h0.y); ctx.lineTo(h1.x, h1.y); }
+    ctx.stroke();
+    //--- 에너지 흡수: 주변의 빛 알갱이가 표면으로 빨려 들어오고, 모인 에너지는 가운데 전극을 따라 뿌리(파이프) 쪽으로 흘러감
     ctx.globalCompositeOperation = 'lighter';
-    for (var ln2 = 0; ln2 < LANES.length; ln2++) for (var pk = 0; pk < 2; pk++) {
-      var pu = (t * (0.9 + ln2 * 0.17) + pk * 0.5 + ln2 * 0.31) % 1, pj = Math.min(M - 3, Math.floor(pu * (M - 2)));
-      var P0 = lane(LANES[ln2], Math.max(0, pj - 1)), P1 = lane(LANES[ln2], pj), P2 = lane(LANES[ln2], pj + 1);
-      ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = Math.max(1.2, s * 0.008);
-      ctx.beginPath(); ctx.moveTo(P0.x, P0.y); ctx.lineTo(P1.x, P1.y); ctx.lineTo(P2.x, P2.y); ctx.stroke();
-      glow(P1.x, P1.y, s * 0.03, hi, 0.95);
+    for (var ab = 0; ab < 7; ab++) {
+      var ph = (t * 0.6 + ab / 7) % 1, aj = 1 + (ab * 5) % (M - 4), side = ab % 2 ? 1 : 0;
+      var tgt = lane(side ? 0.75 : 0.25, aj), ed = side ? Lf[aj] : Rf[aj], nx = ed.x - tgt.x, ny = ed.y - tgt.y, nd = Math.hypot(nx, ny) || 1;
+      var far = s * 0.28 * (1 - ph) * (1 - ph);
+      var px = tgt.x + nx / nd * far, py = tgt.y + ny / nd * far;
+      glow(px, py, s * (0.012 + 0.02 * ph), '255,240,200', 0.25 + 0.6 * ph);
+      if (ph > 0.9) glow(tgt.x, tgt.y, s * 0.04, col, 0.8);   //흡수되는 순간 셀이 번쩍
     }
-    if (Math.random() < 0.35) {
-      var zj = 1 + Math.floor(Math.random() * (M - 4)), Z0 = lane(LANES[0], zj), Z1 = lane(LANES[2], zj + 1);
-      ctx.strokeStyle = 'rgba(' + hi + ',0.9)'; ctx.lineWidth = Math.max(1, s * 0.004);
-      ctx.beginPath(); ctx.moveTo(Z0.x, Z0.y);
-      for (var zz = 1; zz <= 4; zz++) { var zf = zz / 4, jit = (Math.random() - 0.5) * s * 0.025; ctx.lineTo(Z0.x + (Z1.x - Z0.x) * zf + jit, Z0.y + (Z1.y - Z0.y) * zf + jit); }
-      ctx.stroke();
+    for (var fl = 0; fl < 3; fl++) {
+      var fu = 1 - ((t * 0.9 + fl / 3) % 1), fj = Math.min(M - 2, Math.floor(fu * (M - 2)));   //끝 -> 뿌리
+      var F0 = lane(0.5, fj), F1 = lane(0.5, Math.min(M - 1, fj + 1));
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = Math.max(1.2, s * 0.007);
+      ctx.beginPath(); ctx.moveTo(F0.x, F0.y); ctx.lineTo(F1.x, F1.y); ctx.stroke();
+      glow(F0.x, F0.y, s * 0.028, hi, 0.9);
     }
     //가장자리 빛
     ctx.strokeStyle = 'rgba(' + hi + ',0.5)'; ctx.lineWidth = Math.max(1, s * 0.005); ctx.lineJoin = 'round';
