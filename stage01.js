@@ -12500,7 +12500,7 @@ function drawScreen(){
             Context.globalAlpha = 1;
             Context.font  = "30px Arial";  
             Context.fillStyle = '#ffffff';
-            gdCaption(FEM ? "좋아, 간다!" : "자! 출발하자.");
+            if (Date.now() - (window.__goSaidAt || 0) > 8000) { window.__goSaidAt = Date.now(); gdCaption(FEM ? "좋아, 간다!" : "자! 출발하자."); }   //(한 번만: 다른 자막이 끼면 매 프레임 다시 불러 두 번 말하던 문제)
         }
     }   
 
