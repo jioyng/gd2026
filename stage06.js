@@ -65,11 +65,20 @@
         try{var ac=actx(),t0=ac.currentTime,g=ac.createGain();g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+.18);g.connect(AOUT);
             var f=1400+Math.random()*1600;[[f,'triangle',.6],[f*2.7,'sine',.3]].forEach(function(q){var o=ac.createOscillator(),og=ac.createGain();o.type=q[1];o.frequency.setValueAtTime(q[0],t0);o.frequency.exponentialRampToValueAtTime(q[0]*.8,t0+.15);og.gain.value=q[2];o.connect(og);og.connect(g);o.start(t0);o.stop(t0+.2);});
             var ns=ac.createBufferSource();ns.buffer=nBuf(ac,.1);var hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=2500;var ng=ac.createGain();ng.gain.value=.8;ns.connect(hp);hp.connect(ng);ng.connect(g);ns.start(t0);}catch(err){}}
-    function deckSpark(){   //갑판에 총알이 맞은 자리: 불꽃 튐 + 작은 섬광 + 금속음
+    var boomT=0;
+    function hitBoom(v,big){   //잠수함 피격음: 가벼운 "팅" 대신 물속에서 먹먹하게 터지는 "쿵/콰광" 폭발음
+        var n=performance.now();if(n-boomT<(big?70:110))return;boomT=n;v=v||.2;
+        try{var ac=actx(),t0=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(big?120:95,t0);o.frequency.exponentialRampToValueAtTime(35,t0+.28);g.gain.setValueAtTime(v*1.5,t0);g.gain.exponentialRampToValueAtTime(.001,t0+(big?.4:.3));o.connect(g);g.connect(AOUT);o.start(t0);o.stop(t0+.45);
+            var ns=ac.createBufferSource();ns.buffer=nBuf(ac,.6);var lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(big?1500:900,t0);lp.frequency.exponentialRampToValueAtTime(160,t0+.45);var ng=ac.createGain();ng.gain.setValueAtTime(v*(big?1.3:1),t0);ng.gain.exponentialRampToValueAtTime(.001,t0+(big?.55:.4));ns.connect(lp);lp.connect(ng);ng.connect(AOUT);ns.start(t0);ns.stop(t0+.6);
+            if(big)setTimeout(function(){try{var t1=ac.currentTime,n2=ac.createBufferSource();n2.buffer=nBuf(ac,.3);var bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=700;bp.Q.value=.9;var g2=ac.createGain();g2.gain.setValueAtTime(v*.6,t1);g2.gain.exponentialRampToValueAtTime(.001,t1+.25);n2.connect(bp);bp.connect(g2);g2.connect(AOUT);n2.start(t1);n2.stop(t1+.3);}catch(e){}},60);   //이어지는 파편 튀는 소리
+        }catch(err){}}
+    function deckSpark(big){   //잠수함에 총알이 맞은 자리: 작은 폭발(마크는 크게) + 불꽃·파편 + 기포 + 폭발음
         var b=mid;if(!b||!b.hz)return;var H2=b.hz,x=H2.x+rnd(-H2.w*.5,H2.w*.5),y=H2.y-rnd(0,H2.h);
         burst(x,y,'255,220,140',4);if(Math.random()<.5)K.embers(x,y,6,3,'255,190,90',1.2);
         var c=Context;c.save();c.globalCompositeOperation='lighter';c.fillStyle='rgba(255,240,190,.9)';c.beginPath();c.arc(x,y,4+Math.random()*4,0,6.2832);c.fill();c.restore();
-        if(Math.random()<.35)bub(x,y,1,6);clank(TOUCH?.1:.08);}
+        if(Math.random()<.35)bub(x,y,1,6);
+        if(Math.random()<(big?.6:.3)){K.pop(x,y,big?rnd(14,24):rnd(8,14),PAL,false);burst(x,y,'255,170,90',big?8:4);bub(x,y,big?4:2,big?14:8);if(big)K.embers(x,y,12,5,'255,150,70',1.3);}   //폭발 꽃
+        hitBoom(big?(TOUCH?.26:.22):(TOUCH?.18:.15),big);}
     function torpLaunch(v){   //어뢰 발사: 둔탁한 압축 공기 "쿵" + 물을 가르는 쉬익 + 기포
         if(gameTime-lastTorp<5)return;lastTorp=gameTime;v=v||.14;
         try{var ac=actx(),t0=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(130,t0);o.frequency.exponentialRampToValueAtTime(38,t0+.22);g.gain.setValueAtTime(v*1.6,t0);g.gain.exponentialRampToValueAtTime(.001,t0+.3);o.connect(g);g.connect(AOUT);o.start(t0);o.stop(t0+.32);
@@ -1251,7 +1260,7 @@
     damageEnemy=function(e,dmg){
         if(e&&((e.enemy_type>=30&&e.enemy_type<=33)||e.enemy_type==36||e.enemy_type==37)){minorDamage6(e,dmg);return;}
         if((e&&e.enemy_type==34&&mid&&mid.e===e)||(e&&e.enemy_type==35&&boss&&boss.e===e)){if(dmg<1)dmg*=5;}
-        if(e&&e.enemy_type==34&&mid&&mid.e===e){if(mid.dying||(mid.ph==='enter'&&mid.t<200))return;var mul=mid.zone==='sail'?2.6:.25;mid.life-=Math.max(.15,dmg*mul);mid.hit=4;deckSpark();/*관제탑은 크게, 두꺼운 갑판(몸통)은 조금만*/if(mid.life<=0){mid.life=0;mid.dying=1;mid.beam=null;mid.salvo=null;try{if(!guest())gdDropRevive(W()/2,H()*.4);}catch(err){}eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+6000;}return;}
+        if(e&&e.enemy_type==34&&mid&&mid.e===e){if(mid.dying||(mid.ph==='enter'&&mid.t<200))return;var mul=mid.zone==='sail'?2.6:.25;mid.life-=Math.max(.15,dmg*mul);mid.hit=4;deckSpark(mul>1);/*관제탑은 크게, 두꺼운 갑판(몸통)은 조금만*/if(mid.life<=0){mid.life=0;mid.dying=1;mid.beam=null;mid.salvo=null;try{if(!guest())gdDropRevive(W()/2,H()*.4);}catch(err){}eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+6000;}return;}
         if(e&&e.enemy_type==35&&boss&&boss.e===e){if(boss.dying||boss.mode==='emerge')return;
             if(boss.wing<.55){boss.hit=3;if(boss.guardT<=0){boss.guardT=26;var r=e.gdRect;if(r){popText.push({x:r.x+r.w/2,y:r.y,text:'GUARD',t:0,col:'#a0c8ff'});K.ring(r.x+r.w/2,r.y+r.h*.4,r.w*.5,5,'150,220,255',14);}try{if(GDAudio.clang)GDAudio.clang();}catch(err){}}return;}   //날개를 웅크린 동안은 공격이 안 통함
             boss.life-=Math.max(.5,dmg);boss.hit=4;if(boss.life<=0){boss.life=0;boss.dying=1;boss.atk=null;boss.sw=null;boss.eye=null;eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+15000;}return;}
