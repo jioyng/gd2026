@@ -75,6 +75,19 @@
         try{var ac=actx(),t0=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(130,t0);o.frequency.exponentialRampToValueAtTime(38,t0+.22);g.gain.setValueAtTime(v*1.6,t0);g.gain.exponentialRampToValueAtTime(.001,t0+.3);o.connect(g);g.connect(AOUT);o.start(t0);o.stop(t0+.32);
             var ns=ac.createBufferSource();ns.buffer=nBuf(ac,.7);var bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=1.4;bp.frequency.setValueAtTime(1600,t0);bp.frequency.exponentialRampToValueAtTime(260,t0+.6);var ng=ac.createGain();ng.gain.setValueAtTime(0,t0);ng.gain.linearRampToValueAtTime(v*.9,t0+.05);ng.gain.exponentialRampToValueAtTime(.001,t0+.65);ns.connect(bp);bp.connect(ng);ng.connect(AOUT);ns.start(t0);
             blub(v*.5);}catch(err){}}
+    var lastMsl=-99,lastHg=-99;
+    function missileSfx(v){   //갑판 유도 어뢰 발사: 묵직한 "쿠웅" 발사 충격 + 로켓 모터가 "콰아아" 하고 타오르며 멀어지는 굉음 + 물 끓는 소리
+        if(gameTime-lastMsl<7)return;lastMsl=gameTime;v=v||.3;
+        try{var ac=actx(),t0=ac.currentTime;
+            var o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(95,t0);o.frequency.exponentialRampToValueAtTime(30,t0+.35);g.gain.setValueAtTime(v*1.8,t0);g.gain.exponentialRampToValueAtTime(.001,t0+.45);o.connect(g);g.connect(AOUT);o.start(t0);o.stop(t0+.5);   //발사 충격
+            var o2=ac.createOscillator(),g2=ac.createGain();o2.type='sawtooth';o2.frequency.setValueAtTime(70,t0);o2.frequency.exponentialRampToValueAtTime(42,t0+.3);var lp2=ac.createBiquadFilter();lp2.type='lowpass';lp2.frequency.value=260;g2.gain.setValueAtTime(v*.7,t0);g2.gain.exponentialRampToValueAtTime(.001,t0+.35);o2.connect(lp2);lp2.connect(g2);g2.connect(AOUT);o2.start(t0);o2.stop(t0+.4);
+            var ns=ac.createBufferSource();ns.buffer=nBuf(ac,1.4);var lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=.8;lp.frequency.setValueAtTime(500,t0);lp.frequency.exponentialRampToValueAtTime(1300,t0+.18);lp.frequency.exponentialRampToValueAtTime(220,t0+1.3);
+            var ng=ac.createGain();ng.gain.setValueAtTime(0,t0);ng.gain.linearRampToValueAtTime(v*1.1,t0+.05);ng.gain.setValueAtTime(v*1.1,t0+.25);ng.gain.exponentialRampToValueAtTime(.001,t0+1.35);ns.connect(lp);lp.connect(ng);ng.connect(AOUT);ns.start(t0);ns.stop(t0+1.4);   //로켓 모터 굉음
+            blub(v*.8);setTimeout(function(){blub(v*.5);},120);}catch(err){}}   //(물속 유도 어뢰: 높은 소리는 먹먹하게, 기포는 크게)
+    function heavyGunSfx(v){   //갑판·관제탑 포: 가벼운 "틱" 대신 둔탁하고 무거운 "둥" 포성
+        if(gameTime-lastHg<4)return;lastHg=gameTime;v=v||.2;
+        try{var ac=actx(),t0=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(150,t0);o.frequency.exponentialRampToValueAtTime(45,t0+.12);g.gain.setValueAtTime(v*1.4,t0);g.gain.exponentialRampToValueAtTime(.001,t0+.18);o.connect(g);g.connect(AOUT);o.start(t0);o.stop(t0+.2);
+            var ns=ac.createBufferSource();ns.buffer=nBuf(ac,.25);var lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;var ng=ac.createGain();ng.gain.setValueAtTime(v,t0);ng.gain.exponentialRampToValueAtTime(.001,t0+.16);ns.connect(lp);lp.connect(ng);ng.connect(AOUT);ns.start(t0);ns.stop(t0+.2);}catch(err){}}
     var HUM=null;
     function humSet(lv){   //거대 잠수함 엔진: 낮게 웅웅대며 맥동하는 추진기 소리 (가까울수록 크게)
         try{if(!HUM){if(lv<=0)return;var ac=actx(),t0=ac.currentTime,g=ac.createGain();g.gain.value=0;g.connect(AOUT);
@@ -773,7 +786,7 @@
         var SR=b.sailR;if(SR&&SR.z<2.2&&SR.z>.6&&(b.sailHitT||0)<gameTime&&K.canHitPlayer()&&pc.x>SR.x&&pc.x<SR.x+SR.w&&pc.y>SR.y+SR.h*.15&&pc.y<SR.y+SR.h){b.sailHitT=gameTime+90;hurt(e,0);burst(pc.x,pc.y,'255,200,120',18);K.ring(pc.x,pc.y,60,5,'255,170,90',14);camKick=Math.max(camKick||0,1.2);clank(.25);popText.push({x:pc.x,y:pc.y-50,text:'CRASH!',t:0,col:'#ff5a4a'});}
         if(SR&&SR.z<4&&SR.z>2.2&&once(b,'sw'+b.cyc+(b.ph==='over'?'o':'u'))&&pc.x>SR.x-SR.w*.3&&pc.x<SR.x+SR.w*1.3)popText.push({x:w/2,y:h*.42,text:'PULL UP!',t:0,col:'#ffb04a'});   //정면에 있으면 경고
         //관제탑 함포: 위에 있는 플레이어에게 쌍열 포탄 / 발칸 돔: 번갈아 연사
-        var SG=b.sailG;if(SG&&SG.cy>0&&SG.cy<h){if(b.pt>30&&b.pt%Math.round(70/R)===35){var a2=angTo(SG.cx,SG.cy,pc.x,pc.y);[-1,1].forEach(function(sd){var ox=Math.cos(a2+Math.PI/2)*SG.cr*.3*sd,oy=Math.sin(a2+Math.PI/2)*SG.cr*.3*sd,mx2=SG.cx+Math.cos(a2)*SG.cr*2.1+ox,my2=SG.cy+Math.sin(a2)*SG.cr*2.1+oy;eShoot(e,mx2,my2,a2,3.4,'aim');burst(mx2,my2,'255,200,120',5);});K.ring(SG.cx,SG.cy,SG.cr*2,3,'255,190,120',8);gdEnemySfx('aim');camKick=Math.max(camKick||0,.2);}
+        var SG=b.sailG;if(SG&&SG.cy>0&&SG.cy<h){if(b.pt>30&&b.pt%Math.round(70/R)===35){var a2=angTo(SG.cx,SG.cy,pc.x,pc.y);[-1,1].forEach(function(sd){var ox=Math.cos(a2+Math.PI/2)*SG.cr*.3*sd,oy=Math.sin(a2+Math.PI/2)*SG.cr*.3*sd,mx2=SG.cx+Math.cos(a2)*SG.cr*2.1+ox,my2=SG.cy+Math.sin(a2)*SG.cr*2.1+oy;eShoot(e,mx2,my2,a2,3.4,'aim');burst(mx2,my2,'255,200,120',5);});K.ring(SG.cx,SG.cy,SG.cr*2,3,'255,190,120',8);heavyGunSfx(.3);camKick=Math.max(camKick||0,.2);}
             if(b.pt%Math.round(50/R)<15&&b.pt%3===0&&b.pt>40){var vq=SG.v[Math.floor(b.pt/Math.round(50/R))%SG.v.length];if(vq){eShoot(e,vq[0],vq[1],angTo(vq[0],vq[1],pc.x,pc.y)+rnd(-.08,.08),5,'aim');burst(vq[0],vq[1],'255,230,150',2);}}}
         //갑판 수직 미사일 발사관: 지나가는 동안 뚜껑(해치)이 차례로 열리며 경고등 -> 미사일 연속 발사 -> 다시 닫힘
         var VLS=[[.32,-1],[.32,1],[.38,-1],[.38,1],[.44,-1],[.44,1],[.5,-1],[.5,1],[.56,-1],[.56,1]];b.vls=b.vls||[];
@@ -787,7 +800,7 @@
                 if(st.t<12&&st.t%4<2){c.fillStyle='rgba(255,50,40,.95)';c.beginPath();c.arc(S*.6,0,Math.max(1.5,S*.1),0,6.2832);c.fill();}}   //경고등
             else{c.fillStyle='#3a3b3a';c.fillRect(-S/2,-S*.35,S,S*.7);c.strokeStyle='rgba(230,190,40,.55)';c.lineWidth=Math.max(1,S*.05);c.strokeRect(-S/2,-S*.35,S,S*.7);c.fillStyle='rgba(0,0,0,.5)';c.fillRect(-S*.04,-S*.35,S*.08,S*.7);}   //닫힌 뚜껑
             c.restore();
-            if(st&&(st.t===16||st.t===28||st.t===40)){eShoot(e,pq.x,pq.y,-Math.PI/2+rnd(-.5,.5),2.3+Math.random()*.6,'homing');burst(pq.x,pq.y,'255,200,120',8);K.ring(pq.x,pq.y,S*1.2,4,'255,190,120',10);bub(pq.x,pq.y,6,S*.5);if(st.t===16){gdEnemySfx('homing');torpLaunch(.12);}}});   //솟구쳤다 휘어 들어오는 유도 미사일
+            if(st&&(st.t===16||st.t===28||st.t===40)){eShoot(e,pq.x,pq.y,-Math.PI/2+rnd(-.5,.5),2.3+Math.random()*.6,'homing');burst(pq.x,pq.y,'255,200,120',8);K.ring(pq.x,pq.y,S*1.2,4,'255,190,120',10);bub(pq.x,pq.y,6,S*.5);missileSfx(st.t===16?.34:.26);}});   //솟구쳤다 휘어 들어오는 유도 미사일
         //갑판에 올라탄 드론 로봇들: 차례로 추진기를 켜고 날아올라 공격하러 옴
         if(b.pt===1)b.bl={};var BOTS=[[.2,-.2],[.36,.22],[.5,-.24],[.7,.25],[.84,-.16],[.28,.05]];
         BOTS.forEach(function(q,i){if(b.bl&&b.bl[i])return;var zq=b.zb+(1-q[0])*UL;if(zq<.6)return;var pq=at(zq,b.x+q[1]*UW*.75/1.3,YT+(b.uy||0));if(pq.y<-20||pq.y>h+20)return;var S2=pq.s*.3;
@@ -803,13 +816,13 @@
             else eShoot(e,hx,hy,angTo(hx,hy,pc.x,pc.y)+rnd(-.5,.5),3.2+Math.random()*.8,'rocket');
             bub(hx,hy,4,10);}
         if(vis.length){
-            if(over){if(b.pt>12&&b.pt%Math.round(6/R)===0){var rr=Math.random();deckShot(rr<.55?0:1);if(b.pt%12===0){gdEnemySfx('homing');torpLaunch(.1);}}}   //물러나며 갑판에서 마구잡이 미사일·유도 어뢰
-            else if(b.pt>20&&b.pt%Math.round(30/R)===0){deckShot(1);}}   //(미사일은 위 발사관 해치에서) 가끔 유도 어뢰
+            if(over){if(b.pt>12&&b.pt%Math.round(6/R)===0){var rr=Math.random();deckShot(rr<.55?0:1);if(b.pt%12===0)missileSfx(.28);}}   //물러나며 갑판에서 마구잡이 미사일·유도 어뢰
+            else if(b.pt>20&&b.pt%Math.round(30/R)===0){deckShot(1);missileSfx(.24);}}   //(미사일은 위 발사관 해치에서) 가끔 유도 어뢰
         //갑판 발칸(흰 돔 기관포)들이 번갈아 연발 사격 (붉은 점멸 예고 뒤 9발)
         if(!b.vb&&b.pt%Math.round(60/R)===30)b.vb={t:0,u:[.25,.33,.45,.64,.89,.94][b.fn++%6],sd:Math.random()<.5?-1:1};
         if(b.vb){var VB=b.vb;VB.t++;var qv=null;for(var iv=0;iv<ST.length;iv++)if(ST[iv].u0<=VB.u&&ST[iv].u1>=VB.u){qv=ST[iv];break;}
             if(qv&&qv.pn.y>0&&qv.pn.y<h){var vx=qv.pn.x+VB.sd*qv.pn.s*UW*.27,vy=qv.pn.y;if(VB.t<12){c.save();c.globalCompositeOperation='lighter';c.fillStyle='rgba(255,60,40,'+(VB.t%4<2?.9:.3)+')';c.beginPath();c.arc(vx,vy,4+VB.t*.4,0,6.2832);c.fill();c.restore();}
-                else if(VB.t%3===0){eShoot(e,vx,vy,angTo(vx,vy,pc.x,pc.y)+rnd(-.07,.07),5.2,'aim');burst(vx,vy,'255,230,150',2);if(VB.t%6===0)gdEnemySfx('aim');}}
+                else if(VB.t%3===0){eShoot(e,vx,vy,angTo(vx,vy,pc.x,pc.y)+rnd(-.07,.07),5.2,'aim');burst(vx,vy,'255,230,150',2);if(VB.t%6===0)heavyGunSfx(.16);}}
             if(VB.t>12+27)b.vb=null;}
         //맞는 범위는 플레이어보다 앞쪽 갑판까지만: 총알이 위로 날아가다 갑판(천장)에 부딪혀 맞음
         var SR2=b.sailR;if(SR2&&SR2.y+SR2.h<pc.y-20&&SR2.y+SR2.h>0&&SR2.w>8){var sw2=Math.max(44,SR2.w),sh2=Math.max(34,SR2.h),sx2=SR2.x+SR2.w/2-sw2/2,sy2=SR2.y+SR2.h-sh2;setR(e,sx2,sy2,sw2,sh2,b.life);b.zone='sail';b.hz={x:sx2+sw2/2,y:sy2+sh2,w:sw2,h:sh2};}   //관제탑이 플레이어 앞(위)에 보이면 그걸 노림
