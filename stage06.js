@@ -59,6 +59,17 @@
     //---- 스테이지 06 전용 효과음 (모두 Web Audio로 합성)
     function nBuf(ac,sec){var b=ac.createBuffer(1,Math.floor(ac.sampleRate*sec),ac.sampleRate),d=b.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b;}
     var lastTorp=0;
+    var clankT=0;
+    function clank(v){   //총알이 두꺼운 철판에 맞는 소리: 짧은 금속 "팅" + 긁히는 잡음
+        var n=performance.now();if(n-clankT<70)return;clankT=n;v=v||.12;
+        try{var ac=actx(),t0=ac.currentTime,g=ac.createGain();g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+.18);g.connect(AOUT);
+            var f=1400+Math.random()*1600;[[f,'triangle',.6],[f*2.7,'sine',.3]].forEach(function(q){var o=ac.createOscillator(),og=ac.createGain();o.type=q[1];o.frequency.setValueAtTime(q[0],t0);o.frequency.exponentialRampToValueAtTime(q[0]*.8,t0+.15);og.gain.value=q[2];o.connect(og);og.connect(g);o.start(t0);o.stop(t0+.2);});
+            var ns=ac.createBufferSource();ns.buffer=nBuf(ac,.1);var hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=2500;var ng=ac.createGain();ng.gain.value=.8;ns.connect(hp);hp.connect(ng);ng.connect(g);ns.start(t0);}catch(err){}}
+    function deckSpark(){   //갑판에 총알이 맞은 자리: 불꽃 튐 + 작은 섬광 + 금속음
+        var b=mid;if(!b||!b.hz)return;var H2=b.hz,x=H2.x+rnd(-H2.w*.5,H2.w*.5),y=H2.y-rnd(0,H2.h);
+        burst(x,y,'255,220,140',4);if(Math.random()<.5)K.embers(x,y,6,3,'255,190,90',1.2);
+        var c=Context;c.save();c.globalCompositeOperation='lighter';c.fillStyle='rgba(255,240,190,.9)';c.beginPath();c.arc(x,y,4+Math.random()*4,0,6.2832);c.fill();c.restore();
+        if(Math.random()<.35)bub(x,y,1,6);clank(TOUCH?.1:.08);}
     function torpLaunch(v){   //어뢰 발사: 둔탁한 압축 공기 "쿵" + 물을 가르는 쉬익 + 기포
         if(gameTime-lastTorp<5)return;lastTorp=gameTime;v=v||.14;
         try{var ac=actx(),t0=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(130,t0);o.frequency.exponentialRampToValueAtTime(38,t0+.22);g.gain.setValueAtTime(v*1.6,t0);g.gain.exponentialRampToValueAtTime(.001,t0+.3);o.connect(g);g.connect(AOUT);o.start(t0);o.stop(t0+.32);
@@ -496,6 +507,7 @@
     function gill(x,cx,cy,hh){x.fillStyle='#14060a';x.beginPath();x.ellipse(cx,cy,5,hh/2,0,0,6.2832);x.fill();x.fillStyle='#7a2232';x.beginPath();x.ellipse(cx+1,cy,2.5,hh/2-4,0,0,6.2832);x.fill();x.strokeStyle='rgba(170,110,110,.5)';x.lineWidth=2;x.beginPath();x.ellipse(cx-3,cy,4,hh/2,0,1.8,4.5);x.stroke();}
     function spine(x,x0,y0,n,dx,hh){for(var i=0;i<n;i++){var sx=x0+i*dx,sh=hh*(.6+.4*Math.sin(i/(n-1)*3.1416)),sg=x.createLinearGradient(0,y0-sh,0,y0);sg.addColorStop(0,'#9a8a72');sg.addColorStop(1,'#3a3028');x.fillStyle=sg;x.beginPath();x.moveTo(sx-dx*.35,y0);x.quadraticCurveTo(sx-dx*.1,y0-sh*.6,sx+dx*.25,y0-sh);x.quadraticCurveTo(sx+dx*.1,y0-sh*.4,sx+dx*.35,y0);x.closePath();x.fill();x.strokeStyle='rgba(20,14,10,.8)';x.lineWidth=1.5;x.stroke();}}   //뼈 돌기
     function nodule(x,cx,cy,r){var ng=x.createRadialGradient(cx-r*.3,cy-r*.3,0,cx,cy,r);ng.addColorStop(0,'#8a5a5a');ng.addColorStop(.6,'#4a2228');ng.addColorStop(1,'#1a080c');x.fillStyle=ng;x.beginPath();x.arc(cx,cy,r,0,6.2832);x.fill();}
+    function mkMip(vw){[['_h',2],['_q',4]].forEach(function(m){[vw,vw+'G'].forEach(function(k){var src=MS[k];if(!src||MS[k+m[0]])return;var d=cv(Math.ceil(src.width/m[1]),Math.ceil(src.height/m[1])),x=d.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,d.width,d.height);MS[k+m[0]]=d;});});}   //(최적화) 멀리서 작게 보일 때 쓸 1/2·1/4 크기 그림
     function bioMask(cnv,G){var gx=G.getContext('2d');gx.globalCompositeOperation='destination-in';gx.drawImage(cnv,0,0);return G;}
     function bioMid(){
         bseed=7;
@@ -688,7 +700,7 @@
         if(b.t%3===0&&ST.length){var qe=ST[Math.floor(Math.random()*ST.length)];if(qe.pn.y>0&&qe.pn.y<h){var sd2=Math.random()<.5?-1:1;bub(qe.pn.x+sd2*qe.pn.s*UW*.38,qe.bn.y-(qe.bn.y-qe.pn.y)*.3,1,qe.pn.s*.06);}}
         //먼 쪽부터: 옆구리·뱃머리 면(두툼한 어두운 띠) -> 그 위에 갑판 띠
         var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
-        c.save();if(b.hit>0)c.filter='brightness(1.5)';
+        c.save();   //(최적화) 맞을 때 밝기 필터는 띠 120장에 걸려 매우 무거워서 쓰지 않음 - 대신 불꽃 효과
         ST.forEach(function(q){var y0=q.pf.y,y1=q.pn.y+.8,hwn=hullW(q.u1),wd=(q.pf.s+q.pn.s)/2*UW,cx=(q.pf.x+q.pn.x)/2;if(y0>h+20)return;var al=fa*Math.max(.4,fA(q.z));c.globalAlpha=al;
             var bw=q.pn.s*UW*hwn*.8,by=q.bn.y;if(b.zb<.55)by=y1;if(by>y1+1){var sg=c.createLinearGradient(0,y1,0,by);sg.addColorStop(0,'#3e4244');sg.addColorStop(.35,'#25292b');sg.addColorStop(1,'#0e1011');c.fillStyle=sg;c.fillRect(q.pn.x-bw/2,y1-1,bw,by-y1+1);}   //옆구리
             if(y1>-20)c.drawImage(MS.top,0,q.u0*TOPV.h,TOPV.w,(q.u1-q.u0)*TOPV.h+.5,cx-wd/2,y0,wd,y1-y0);
@@ -727,16 +739,17 @@
             if(qv&&qv.pn.y>0&&qv.pn.y<h){var vx=qv.pn.x+VB.sd*qv.pn.s*UW*.27,vy=qv.pn.y;if(VB.t<12){c.save();c.globalCompositeOperation='lighter';c.fillStyle='rgba(255,60,40,'+(VB.t%4<2?.9:.3)+')';c.beginPath();c.arc(vx,vy,4+VB.t*.4,0,6.2832);c.fill();c.restore();}
                 else if(VB.t%3===0){eShoot(e,vx,vy,angTo(vx,vy,pc.x,pc.y)+rnd(-.07,.07),5.2,'aim');burst(vx,vy,'255,230,150',2);if(VB.t%6===0)gdEnemySfx('aim');}}
             if(VB.t>12+27)b.vb=null;}
-        minY=Math.max(0,minY);maxY=Math.min(h,maxY);if(maxY-minY>20&&maxX>minX)setR(e,minX,minY,maxX-minX,maxY-minY,b.life);else hideR(e);
+        //맞는 범위는 플레이어보다 앞쪽 갑판까지만: 총알이 위로 날아가다 갑판(천장)에 부딪혀 맞음
+        minY=Math.max(0,minY);maxY=Math.min(h,maxY,pc.y-h*.12);if(maxY-minY>20&&maxX>minX){setR(e,minX,minY,maxX-minX,maxY-minY,b.life);b.hz={x:pc.x,y:maxY,w:Math.min(90,maxX-minX),h:Math.min(70,maxY-minY)};}else{hideR(e);b.hz=null;}
     }
     function drawMid(c,b,al){
         var vw=midView(b),I=vInfo(vw),im=MS[vw],p=at(b.z,b.x,b.y),sc=p.s*I.L/I.w,sx=b.turn?Math.abs(Math.cos(b.turn.k*Math.PI)):1,fl=(vw==='side'&&b.dir<0)?-1:1;b.sx=sx;
         c.save();c.globalAlpha=(al==null?1:al)*Math.max(fA(b.z),b.z<34?.6:0);c.translate(p.x+(b.jx||0),p.y+(b.jy||0));c.rotate(p.rot*.5+Math.sin(b.t*.019)*.03+Math.sin(b.t*.047)*.01);c.scale(sc*sx*fl,sc);
-        if(b.hit>0)c.filter='brightness(1.6)';
         if(vw==='side')tendrils(c,60-I.w/2,244-I.h/2,3,300,-1,b.t);   //꼬리 쪽 촉수 (선체 뒤에)
-        c.drawImage(im,-I.w/2,-I.h/2);c.filter='none';
+        var mip=sc<.3?'_q':sc<.6?'_h':'';if(mip){if(!MS[vw+mip])mkMip(vw);im=MS[vw+mip];c.scale(mip==='_q'?4:2,mip==='_q'?4:2);}   //(최적화) 멀리 있을 땐 미리 줄여 둔 그림 사용
+        var MW=mip==='_q'?I.w/4:mip==='_h'?I.w/2:I.w,MH=mip==='_q'?I.h/4:mip==='_h'?I.h/2:I.h;c.drawImage(im,-MW/2,-MH/2);if(b.hit>0){var ga0=c.globalAlpha;c.globalCompositeOperation='lighter';c.globalAlpha=ga0*.35;c.drawImage(im,-MW/2,-MH/2);c.globalAlpha=ga0;c.globalCompositeOperation='source-over';}if(mip)c.scale(mip==='_q'?.25:.5,mip==='_q'?.25:.5);
         c.globalCompositeOperation='lighter';var pulse=.6+.4*Math.sin(b.t*.12);
-        var bgl=MS[vw+'G'];if(bgl){var ga=c.globalAlpha,hb=Math.pow(.5+.5*Math.sin(b.t*(b.rage?.16:.09)),2);c.globalAlpha=ga*(.25+.65*hb);c.drawImage(bgl,-I.w/2,-I.h/2);c.globalAlpha=ga;}   //맥박치듯 빛나는 핏줄
+        var bgl=mip?null:MS[vw+'G'];if(mip){var gm=MS[vw+'G'+mip];if(gm){var ga1=c.globalAlpha,hb1=Math.pow(.5+.5*Math.sin(b.t*(b.rage?.16:.09)),2),k2=mip==='_q'?4:2;c.globalAlpha=ga1*(.25+.65*hb1);c.save();c.scale(k2,k2);c.drawImage(gm,-I.w/2/k2,-I.h/2/k2);c.restore();c.globalAlpha=ga1;}}if(bgl){var ga=c.globalAlpha,hb=Math.pow(.5+.5*Math.sin(b.t*(b.rage?.16:.09)),2);c.globalAlpha=ga*(.25+.65*hb);c.drawImage(bgl,-I.w/2,-I.h/2);c.globalAlpha=ga;}   //맥박치듯 빛나는 핏줄
         if(vw==='back'){var tg=c.createRadialGradient(350-I.w/2,320-I.h/2,0,350-I.w/2,320-I.h/2,90);tg.addColorStop(0,'rgba(200,250,255,'+(.7*pulse+.3)+')');tg.addColorStop(.5,'rgba(60,170,255,.6)');tg.addColorStop(1,'rgba(0,80,200,0)');c.fillStyle=tg;c.beginPath();c.arc(350-I.w/2,320-I.h/2,90,0,6.2832);c.fill();
             c.strokeStyle='rgba(20,30,40,.9)';c.lineWidth=8;for(var bl=0;bl<6;bl++){var ba=b.t*.25+bl*1.047;c.beginPath();c.moveTo(350-I.w/2,320-I.h/2);c.lineTo(350-I.w/2+Math.cos(ba)*80,320-I.h/2+Math.sin(ba)*80);c.stroke();}}   //돌아가는 추진 날개 + 푸른 분사
         if(vw==='side'){var jx=(b.dir>0?40:40)-I.w/2,jg=c.createRadialGradient(jx,244-I.h/2,0,jx,244-I.h/2,70);jg.addColorStop(0,'rgba(150,230,255,.7)');jg.addColorStop(1,'rgba(60,160,255,0)');c.fillStyle=jg;c.fillRect(jx-70,244-I.h/2-70,140,140);
@@ -1103,7 +1116,7 @@
     }
     var baseMinor=gdMinorSpawner;    gdMinorSpawner=function(){
         if(gdStage===6&&status==2){
-            if(!s6Primed){s6Primed=true;nextFish=gameTime+110;nextMine=gameTime+280;nextSub=gameTime+420;nextShark=gameTime+520;nextPod=gameTime+360;}
+            if(!s6Primed){s6Primed=true;setTimeout(function(){try{if(!MS)buildMid();if(!MS.top)buildTop();}catch(err){}},1500);nextFish=gameTime+110;nextMine=gameTime+280;nextSub=gameTime+420;nextShark=gameTime+520;nextPod=gameTime+360;}
             nextTank=gameTime+1500;nextSentry=gameTime+1500;nextJetWave=gameTime+1500;nextMinor=gameTime+1500;   //(땅 위 탱크·감시 로봇·비행기 편대·작은 드론은 물속에 없음)
             if(enemy_boss_01_status==0)enemy_boss_01_status=2;if(enemy_boss_02_status==0)enemy_boss_02_status=2;   //옛 보스 대신 잠수함
             var two=window.gdMpTwoP&&gdMpTwoP(),calm=player_size<=140&&!gdFinalStage&&!mid&&!boss&&!s6Win&&!gdVictory;
@@ -1135,7 +1148,7 @@
     damageEnemy=function(e,dmg){
         if(e&&((e.enemy_type>=30&&e.enemy_type<=33)||e.enemy_type==36||e.enemy_type==37)){minorDamage6(e,dmg);return;}
         if((e&&e.enemy_type==34&&mid&&mid.e===e)||(e&&e.enemy_type==35&&boss&&boss.e===e)){if(dmg<1)dmg*=5;}
-        if(e&&e.enemy_type==34&&mid&&mid.e===e){if(mid.dying||(mid.ph==='enter'&&mid.t<200))return;mid.life-=Math.max(.5,dmg);mid.hit=4;if(mid.life<=0){mid.life=0;mid.dying=1;mid.beam=null;mid.salvo=null;try{if(!guest())gdDropRevive(W()/2,H()*.4);}catch(err){}eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+6000;}return;}
+        if(e&&e.enemy_type==34&&mid&&mid.e===e){if(mid.dying||(mid.ph==='enter'&&mid.t<200))return;mid.life-=Math.max(.5,dmg);mid.hit=4;if(mid.ph==='under'||mid.ph==='over')deckSpark();if(mid.life<=0){mid.life=0;mid.dying=1;mid.beam=null;mid.salvo=null;try{if(!guest())gdDropRevive(W()/2,H()*.4);}catch(err){}eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+6000;}return;}
         if(e&&e.enemy_type==35&&boss&&boss.e===e){if(boss.dying||boss.mode==='emerge')return;
             if(boss.wing<.55){boss.hit=3;if(boss.guardT<=0){boss.guardT=26;var r=e.gdRect;if(r){popText.push({x:r.x+r.w/2,y:r.y,text:'GUARD',t:0,col:'#a0c8ff'});K.ring(r.x+r.w/2,r.y+r.h*.4,r.w*.5,5,'150,220,255',14);}try{if(GDAudio.clang)GDAudio.clang();}catch(err){}}return;}   //날개를 웅크린 동안은 공격이 안 통함
             boss.life-=Math.max(.5,dmg);boss.hit=4;if(boss.life<=0){boss.life=0;boss.dying=1;boss.atk=null;boss.sw=null;boss.eye=null;eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+15000;}return;}
