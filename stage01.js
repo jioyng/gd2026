@@ -1228,6 +1228,7 @@ function eBulletsUpdate(){
             b.x + rr > hx0 && b.x - rr < hx1){
             eBullets.splice(i, 1);
             burst(b.x, dY, b._col, 10);
+            if (b.fish && window.gdFishHit) { try { gdFishHit(b, b.x, dY); } catch (e) {} }   //(스테이지 6) 물고기 어뢰는 맞으면 폭발
             if (!pendingHit) pendingHit = b.owner || true;   //피격 처리는 그리기를 마친 뒤에(캔버스 상태 꼬임 방지)
             continue;
         }
@@ -2025,7 +2026,7 @@ function hitEnemyMissiles(x, y, r){
     var n = 0;
     for (var i = eBullets.length - 1; i >= 0; i--){
         var b = eBullets[i]; if (b.kind != 'homing' && b.kind != 'rocket') continue;
-        var s =(b._size || 10), dx = b.x - x, dy = b.y - y;
+        var s =(b._size || 10) * (b.hk || 1), dx = b.x - x, dy = b.y - y;
         if (dx * dx + dy * dy < (r + s) * (r + s)){ shootDownMissile(b, i); n++; }
     }
     return n;
@@ -2033,7 +2034,7 @@ function hitEnemyMissiles(x, y, r){
 function hitEnemyMissilesLine(x0, y0, x1, y1, w){
     for (var i = eBullets.length - 1; i >= 0; i--){
         var b = eBullets[i]; if (b.kind != 'homing' && b.kind != 'rocket') continue;
-        if (segDist(b.x, b.y, x0, y0, x1, y1) < w + (b._size || 10)) shootDownMissile(b, i);
+        if (segDist(b.x, b.y, x0, y0, x1, y1) < w + (b._size || 10) * (b.hk || 1)) shootDownMissile(b, i);
     }
 }
 //선 위의 적에게 피해
@@ -7143,8 +7144,10 @@ function player_energe(){
 
     //게이지 칸은 최대 생명(ini_player_life)까지만: 생명이 많아져도 화면을 가로지르는 긴 줄이 되지 않게
     var shown = Math.min(player_life, ini_player_life);
+    if (player_life > (window.__hpPrev || 0) || player_life <= 0) window.gdHalfHit = 0;   //체력이 오르면(회복·부활) 반 칸 피해는 지움
+    window.__hpPrev = player_life;
     for(var i = 1;i<=shown;i++){
-        penerge_bar += '■';
+        penerge_bar += (window.gdHalfHit && i == shown) ? '◧' : '■';   //반 칸 깎인 칸
     }
     for(var i2 = shown + 1;i2<=ini_player_life;i2++){ penerge_bar += '□'; }   //빈 칸도 보여서 최대 체력(여성형 5칸, 남성형 6칸)이 한눈에 보이게
     if (player_life > ini_player_life) penerge_bar += '+' + (player_life - ini_player_life);
