@@ -1220,7 +1220,7 @@ function eBulletsUpdate(){
         b._col = EB_COLOR[b.kind] || EB_COLOR.aim;
         b._vx = vx; b._vy = vy; b._spd = spd;
         //맞았는지: 총알이 기체와 같은 거리까지 왔을 때만 (이번 프레임에 지나간 구간 포함)
-        var rr = b._size * 0.36;   //(쉽게) 총알 맞는 판정을 눈에 보이는 크기보다 작게 (예전 0.45) -> 스치듯 피할 수 있음
+        var rr = b._size * 0.36 * (b.hk || 1);   //(쉽게) 총알 맞는 판정을 눈에 보이는 크기보다 작게 (예전 0.45) -> 스치듯 피할 수 있음
         var yLo = Math.min(b.py, b.y) - rr, yHi = Math.max(b.py, b.y) + rr;
         if (gameTime >= playerInvulUntil && gameTime >= dashInvulUntil &&
             ready_time <= 0 &&   //시작/부활 방어막 중에는 맞지 않음
