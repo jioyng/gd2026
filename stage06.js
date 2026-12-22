@@ -1485,12 +1485,12 @@
     };
     //(조준 보조) 보스전 중엔 조준점·사거리·유도를 보스에 맞춤 (다른 스테이지와 같은 방식)
     function s6BossE(){return mid&&!mid.dying&&!(mid.ph==='enter'&&mid.t<200)?mid.e:(boss&&!boss.dying&&boss.mode!=='emerge'?boss.e:null);}
-    var baseAimHome=aimHome;aimHome=function(){try{var t=gdStage===6&&s6BossE();if(t){var ec=enemyCenter(t);if(ec)return{x:ec.x,y:ec.y};}}catch(err){}return baseAimHome();};
+    //(전 스테이지 공통) 손을 떼면 조준은 도로 끝으로 - 보스를 자동으로 따라가지 않음 (누른 채 잡으면 잠금: stage01 updateAim)
     var baseGunRange=gunRange;gunRange=function(){var r=baseGunRange();try{var t=gdStage===6&&s6BossE();if(t){var ec=enemyCenter(t),mx=playerX+playerWidth*.5,my=playerY+playerHeight*.55;if(ec){var d=Math.sqrt((ec.x-mx)*(ec.x-mx)+(ec.y-my)*(ec.y-my))+60;if(d>r)r=d;}}}catch(err){}return r;};
     var baseHitMis=hitEnemyMissiles;hitEnemyMissiles=function(){var r=baseHitMis.apply(this,arguments);return r&&!(gdStage===6&&s6BossE());};
     function s6Assist(){var t=s6BossE();if(!t)return;var ec=enemyCenter(t);if(!ec)return;
         if(typeof gunShots!=='undefined')for(var i=0;i<gunShots.length;i++){var s=gunShots[i],sp=Math.sqrt(s.vx*s.vx+s.vy*s.vy),dx=ec.x-s.x,dy=ec.y-s.y,d=Math.sqrt(dx*dx+dy*dy)||1;s.vx+=(dx/d*sp-s.vx)*.35;s.vy+=(dy/d*sp-s.vy)*.35;s.life=Math.max(s.life,Math.ceil(d/sp)+1);}
-        if(typeof railShots!=='undefined')for(var j=0;j<railShots.length;j++){railShots[j].tx=ec.x;railShots[j].ty=ec.y;}}
+        if(typeof railShots!=="undefined"&&aimTgt===t)for(var j=0;j<railShots.length;j++){railShots[j].tx=ec.x;railShots[j].ty=ec.y;}}   /*레일탄은 보스를 잠갔을 때만 보스로 휨*/
     //개발/테스트: ?boss=s6mid 는 중간 보스, ?boss=s6final 은 최종 보스부터
     try{var qp=new URLSearchParams(location.search),bp=qp.get('boss');if(bp==='s6mid'||bp==='s6final'){var wait=setInterval(function(){if(typeof status!=='undefined'&&status==2&&gameTime>60&&player_size<=140&&gdStage===6){clearInterval(wait);if(guest())return;s6MidDone=true;if(bp==='s6mid')midStart();else bossStart();}},300);}}catch(err){}
     window.__gdS6={pillars:function(){pillarRow();},hull:function(x,y,k){hullHit(x,y,k);return SCO.length;},set:function(m,b){mid=m;boss=b;},clearWin:function(){s6Win=null;},   /*(멀티) 게스트가 호스트의 보스 상태를 그대로 받음*/

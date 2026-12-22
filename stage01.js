@@ -1861,11 +1861,18 @@ function meleeUpdate(){
 }
 
 //////////////////조준점(관역): 기본은 도로 끝(소실점), 끄는 방향으로 이동, 손을 떼면 다시 가운데로
-var aimX = null, aimY = null, aimLock = false, aimSpin = 0, aimKick = 0;
+var aimX = null, aimY = null, aimLock = false, aimSpin = 0, aimKick = 0, aimTgt = null;   //aimTgt: 누른 채 잡은(잠근) 적
 function aimHome(){ return { x: theCanvas.clientWidth / 2 + cityEnd_x, y: theCanvas.clientHeight / 4 + cityEnd_y }; }
+function aimHeld(){ return (ONE_HAND || joy.mouse) ? !!joy.active : !!gdSpaceHeld; }   //손가락(마우스)을 누르고 있는지 / PC 키보드는 스페이스
+function aimTgtAlive(t){ if (!t || enemy_array.indexOf(t) < 0) return null; try { var ec = enemyCenter(t); return ec && isFinite(ec.x) && isFinite(ec.y) ? ec : null; } catch (err){ return null; } }
 function updateAim(){
     var home = aimHome();
     if (aimX == null){ aimX = home.x; aimY = home.y; }
+    //(전 스테이지 공통) 손을 떼면 조준은 도로 끝(먼 곳)으로. 누른 채로 조준점이 적에 한 번 잡히면(빨간 LOCK) 손을 뗄 때까지 그 적을 계속 따라감
+    var held = aimHeld();
+    if (!held) aimTgt = null;
+    var tc = held ? aimTgtAlive(aimTgt) : null;
+    if (held && aimTgt && !tc) aimTgt = null;   //잡은 적이 사라지면 잠금 풀림 (누르고 있으면 다시 잡을 수 있음)
     var vx = 0, vy = 0;
     if (ONE_HAND || joy.mouse){   //(PC 마우스도) 누르고 있는 동안만 끄는 방향으로, 떼면 먼 곳(가운데)으로
         if (joy.active){
@@ -1877,21 +1884,22 @@ function updateAim(){
         var moving = (pmovex != 0 || pmovey != 0) && isKeyCode != "81" && isKeyCode != null && gdSpaceHeld;
         if (moving && DIR_VEC[wayBefore]){ vx = DIR_VEC[wayBefore][0]; vy = DIR_VEC[wayBefore][1]; }
     }
-    if (vx != 0 || vy != 0){
+    if (tc){
+        aimX += (tc.x - aimX) * 0.45; aimY += (tc.y - aimY) * 0.45;   //잠긴 적을 따라감
+    } else if (vx != 0 || vy != 0){
         aimX += vx * 11; aimY += vy * 11;                   //끄는 방향으로 이동
     } else {
         aimX += (home.x - aimX) * 0.12; aimY += (home.y - aimY) * 0.12;   //손을 떼면 가운데로 복귀
     }
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight;
-    aimX = Math.max(30, Math.min(W - 30, aimX));
-    aimY = Math.max(40, Math.min(H * 0.78, aimY));
+    if (!tc){ aimX = Math.max(30, Math.min(W - 30, aimX)); aimY = Math.max(40, Math.min(H * 0.78, aimY)); }
     //예전 코드가 쓰는 조준 변수도 맞춰줌
     xxAim = aimX - W / 2; yyAim = aimY - H / 4;
-    //조준점 아래 적이 있으면 LOCK
-    aimLock = false;
-    for (var i = 0; i < enemy_array.length; i++){
+    //조준점 아래 적이 있으면 LOCK (누르고 있으면 그 적에 잠금)
+    aimLock = !!tc;
+    if (!tc) for (var i = 0; i < enemy_array.length; i++){
         var r = enemyRect(enemy_array[i]); if (!r) continue;
-        if (aimX > r.x - 20 && aimX < r.x + r.w + 20 && aimY > r.y - 20 && aimY < r.y + r.h + 20){ aimLock = true; break; }
+        if (aimX > r.x - 20 && aimX < r.x + r.w + 20 && aimY > r.y - 20 && aimY < r.y + r.h + 20){ aimLock = true; if (held && aimTgtAlive(enemy_array[i])) aimTgt = enemy_array[i]; break; }
     }
 }
 function drawReticle(){
@@ -2161,7 +2169,7 @@ var BOMB_FUSE = 80;   //약 2.7초 뒤 폭발
 function fireBomb(tx, ty){
     try { timmer_sound.currentTime = 0.8; timmer_sound.play(); } catch (e) {}
     var sx = playerX + playerWidth * 0.5, sy = playerY + playerHeight * 0.3;
-    bombs.push({ x: sx, y: sy, sx: sx, sy: sy, tx: tx, ty: ty, t: 0, stuck: null, ox: 0, oy: 0, fuse: -1 });
+    bombs.push({ x: sx, y: sy, sx: sx, sy: sy, tx: tx, ty: ty, t: 0, stuck: null, ox: 0, oy: 0, fuse: -1, tg: (aimLock && aimTgt) ? aimTgt : null });   //tg: 쏠 때 잠긴 적이 있으면 그 적을 끝까지 따라가 달라붙음
 }
 function bombExplode(b){
     var R = (200 + gdPL() * 30 + Math.max(0, gdPL() - 3) * 30) * depthScale(b.y) + 60;   //폭발 범위: 더 넓게, 4칸부터 더 넓어짐 (0칸 200 -> 5칸 410, 예전 5칸 300)
@@ -2186,11 +2194,13 @@ function bombUpdate(c){
         var b = bombs[i]; b.t++;
         if (b.fuse < 0){
             //날아가는 중: 살짝 위로 휘는 포물선으로 조준점까지
+            if (b.tg){ var gc = aimTgtAlive(b.tg); if (gc){ b.tx = gc.x; b.ty = gc.y; } else b.tg = null; }   //잠긴 적을 따라감
             var k = Math.min(1, b.t / 26);
             b.x = b.sx + (b.tx - b.sx) * k; b.y = b.sy + (b.ty - b.sy) * k - Math.sin(k * Math.PI) * 60;
             for (var q = 0; q < enemy_array.length; q++){
                 var e = enemy_array[q], r = enemyRect(e); if (!r) continue;
-                if (b.x > r.x && b.x < r.x + r.w && b.y > r.y && b.y < r.y + r.h){
+                if (!b.tg) { if (b.x > r.x && b.x < r.x + r.w && b.y > r.y && b.y < r.y + r.h){ b.fuse = 1; break; } continue; }   /*(잠금 없이 쏘면) 부딪힌 자리에서 바로 폭발*/
+                if (b.tg === e && b.x > r.x && b.x < r.x + r.w && b.y > r.y && b.y < r.y + r.h){
                     b.stuck = e; b.ox = (b.x - r.x) / r.w; b.oy = (b.y - r.y) / r.h; b.fuse = BOMB_FUSE;
                     burst(b.x, b.y, '255,90,60', 8);
                     popText.push({ x: b.x, y: b.y - 30, text: 'LOCK', t: 0, col: '#ff8a6a' });
@@ -2198,7 +2208,8 @@ function bombUpdate(c){
                     break;
                 }
             }
-            if (b.fuse < 0 && k >= 1) b.fuse = BOMB_FUSE;   //빗나가면 조준점에 떠 있다가 터짐
+            if (b.fuse < 0 && k >= 1 && b.tg){ var tr = enemyRect(b.tg); if (tr){ b.stuck = b.tg; b.ox = Math.max(0, Math.min(1, (b.x - tr.x) / tr.w)); b.oy = Math.max(0, Math.min(1, (b.y - tr.y) / tr.h)); b.fuse = BOMB_FUSE; burst(b.x, b.y, "255,90,60", 8); popText.push({ x: b.x, y: b.y - 30, text: "LOCK", t: 0, col: "#ff8a6a" }); } }   //잠긴 적에는 꼭 달라붙음
+            if (b.fuse < 0 && k >= 1) b.fuse = 1;   //(잠금 없이 쏘면) 조준점에 닿는 자리에서 바로 폭발
             if (hitEnemyMissiles(b.x, b.y, 8)) b.fuse = 1;
         } else {
             if (b.stuck){

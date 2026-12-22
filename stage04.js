@@ -911,7 +911,7 @@ for(var tj=1;tj<tp.length;tj++){if(segD(pc.x,pc.y,tp[tj-1].x,tp[tj-1].y,tp[tj].x
     //(조준 보조) 조준점은 손을 떼면 화면 가운데로 돌아가는데, 스테이지4 보스는 화면 여기저기를 빠르게 날아다녀서 거의 맞지 않았음
     // -> 보스전 중에는 손을 떼면 조준점이 보스를 따라가게 함 (직접 조준하면 그쪽으로)
     function s4BossE(){return mid&&!mid.dying&&mid.t>170?mid.e:(boss&&!boss.dying&&boss.phase==='fight'?boss.e:null);}
-    var baseAimHome=aimHome;aimHome=function(){try{var t=s4BossE();if(t){var ec=enemyCenter(t);if(ec)return{x:ec.x,y:ec.y};}}catch(err){}return baseAimHome();};
+    //(전 스테이지 공통) 손을 떼면 조준은 도로 끝으로 - 보스를 자동으로 따라가지 않음 (누른 채 잡으면 잠금: stage01 updateAim)
     //(사거리 보조) 특수무기가 없을 땐 자동 기관총만 쏘는데 사거리(약 330)가 짧아 멀리 있는 보스에 닿지 않았음 -> 보스전 중엔 보스까지 닿게
     var baseGunRange=gunRange;gunRange=function(){var r=baseGunRange();try{var t=s4BossE();if(t){var ec=enemyCenter(t),mx=playerX+playerWidth*.5,my=playerY+playerHeight*.55;if(ec){var d=Math.sqrt((ec.x-mx)*(ec.x-mx)+(ec.y-my)*(ec.y-my))+60;if(d>r)r=d;}}}catch(err){}return r;};
     //(유도 보조) 보스가 작고 빨라서 곧게 날아가는 총알은 도착할 즈음엔 빗나감 -> 보스전 중엔 플레이어 총알·레일탄이 보스 쪽으로 휘어 날아감
@@ -919,7 +919,7 @@ for(var tj=1;tj<tp.length;tj++){if(segD(pc.x,pc.y,tp[tj-1].x,tp[tj-1].y,tp[tj].x
     var baseHitMis=hitEnemyMissiles;hitEnemyMissiles=function(){var r=baseHitMis.apply(this,arguments);return r&&!s4BossE();};
     function s4Assist(){var t=s4BossE();if(!t)return;var ec=enemyCenter(t);if(!ec)return;
         if(typeof gunShots!=='undefined')for(var i=0;i<gunShots.length;i++){var s=gunShots[i],sp=Math.sqrt(s.vx*s.vx+s.vy*s.vy),dx=ec.x-s.x,dy=ec.y-s.y,d=Math.sqrt(dx*dx+dy*dy)||1;s.vx+=(dx/d*sp-s.vx)*.35;s.vy+=(dy/d*sp-s.vy)*.35;s.life=Math.max(s.life,Math.ceil(d/sp)+1);}
-        if(typeof railShots!=='undefined')for(var j=0;j<railShots.length;j++){railShots[j].tx=ec.x;railShots[j].ty=ec.y;}}
+        if(typeof railShots!=="undefined"&&aimTgt===t)for(var j=0;j<railShots.length;j++){railShots[j].tx=ec.x;railShots[j].ty=ec.y;}}   /*레일탄은 보스를 잠갔을 때만 보스로 휨*/
     //개발/테스트: ?boss=s4mid 는 중간 보스(티라노), ?boss=s4final 은 최종 보스(WILD RANGER)부터
     try{var bp=new URLSearchParams(location.search).get('boss');if(bp==='s4mid'||bp==='s4final'){var wait=setInterval(function(){if(typeof status!=='undefined'&&status==2&&gameTime>60&&player_size<=140){clearInterval(wait);if(bp==='s4mid')bossStart();else midStart();}},300);}}catch(err){}
     window.__gdS4={set:function(m,b){mid=m;boss=b;},clearWin:function(){s4Win=null;},   /*(멀티) 게스트가 호스트의 보스 상태를 그대로 받음*/
