@@ -12581,9 +12581,13 @@ function drawScreen(){
     sword_move();
 
     //무기: 1번 레일건 + 2~5번 새 무기(드론 레이저/폭열탄/이온포/미사일)
-    if (skill == 1){ laser_charge_total_time = Math.abs(gameTime - laser_charge_start_time); laser_move(); }
-    weaponsUpdate();
- 
+    //(스테이지 6) 큰 잠수함·크라켄이 무기 위를 덮어 레이저·맞은 불꽃이 안 보이던 문제: 무기를 적을 그린 뒤에 그림
+    var gdWpnLate = (gdStage == 6);
+    if (!gdWpnLate){
+        if (skill == 1){ laser_charge_total_time = Math.abs(gameTime - laser_charge_start_time); laser_move(); }
+        weaponsUpdate();
+    }
+
     //적 이동
     try{ 
         //for (var i=0;i<=enemy_array.length - 1;i++){
@@ -12599,6 +12603,10 @@ function drawScreen(){
  
     gdJetSpawner();   //뒤 비행기 편대 (동시 최대 5기, 무작위 출몰)
     gdMinorSpawner(); //잡몹: 작은 드론/도로 탱크(초반), 로봇형 드론(진행 후)
+    if (gdWpnLate){
+        if (skill == 1){ laser_charge_total_time = Math.abs(gameTime - laser_charge_start_time); laser_move(); }
+        weaponsUpdate();
+    }
     //출격 직후 시작 위치로 이동
     settleIntro();
     //이동 속도(파워에 따라 빨라짐) + 회피 대시

@@ -87,9 +87,13 @@
             var ns=ac.createBufferSource();ns.buffer=nBuf(ac,.25);var bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1300;bp.Q.value=.8;var ng=ac.createGain();ng.gain.setValueAtTime(v*1.2,t0);ng.gain.exponentialRampToValueAtTime(.001,t0+.18);ns.connect(bp);bp.connect(ng);ng.connect(AOUT);ns.start(t0);ns.stop(t0+.26);   //부딪치는 순간 "착"
             var o2=ac.createOscillator(),g2=ac.createGain();o2.type='sine';o2.frequency.setValueAtTime(90,t0);o2.frequency.exponentialRampToValueAtTime(28,t0+.7);g2.gain.setValueAtTime(.0001,t0);g2.gain.exponentialRampToValueAtTime(v*2,t0+.02);g2.gain.exponentialRampToValueAtTime(.001,t0+.8);o2.connect(g2);g2.connect(AOUT);o2.start(t0);o2.stop(t0+.85);   //깊은 쿠웅
         }catch(err){}}
-    var hullT=0;
+    var hullT=0,HIT=[];
+    function hullFx(c){if(!HIT.length)return;c.save();c.globalCompositeOperation='lighter';   //장갑에 맞은 자리: 하얗게 달아오른 섬광 + 퍼지는 고리 (10프레임쯤 남음)
+        for(var i=HIT.length-1;i>=0;i--){var q=HIT[i];q.t++;var f=1-q.t/(q.k?14:10);if(f<=0){HIT.splice(i,1);continue;}var rr=q.r*(1+.6*(1-f)),g=c.createRadialGradient(q.x,q.y,0,q.x,q.y,rr*2);g.addColorStop(0,'rgba(255,252,230,'+(.95*f).toFixed(3)+')');g.addColorStop(.3,'rgba(255,190,100,'+(.7*f).toFixed(3)+')');g.addColorStop(1,'rgba(255,110,30,0)');c.fillStyle=g;c.beginPath();c.arc(q.x,q.y,rr*2,0,6.2832);c.fill();
+            if(q.k){c.strokeStyle='rgba(255,220,160,'+(.6*f).toFixed(3)+')';c.lineWidth=2;c.beginPath();c.arc(q.x,q.y,rr*(2.2-f),0,6.2832);c.stroke();}}
+        c.restore();}
     function hullHit(x,y,k){   //잠수함 장갑에 맞음: 튀는 불꽃·파편 + 둔탁한 금속 "퉁/쿵" (k: 1 레이저·레일건, 2 이온포)
-        var c=Context;c.save();c.globalCompositeOperation='lighter';var rr=k?10+Math.random()*8:4+Math.random()*4,g=c.createRadialGradient(x,y,0,x,y,rr*2.2);g.addColorStop(0,'rgba(255,250,220,.95)');g.addColorStop(.35,'rgba(255,190,110,.6)');g.addColorStop(1,'rgba(255,120,40,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,rr*2.2,0,6.2832);c.fill();c.restore();
+        if(HIT.length<40)HIT.push({x:x,y:y,t:0,r:k?16+Math.random()*10:8+Math.random()*5,k:k||0});   /*맞은 자리 섬광은 잠시 남김 (그림은 hullFx)*/
         burst(x,y,'255,210,140',k?9:3);if(k||Math.random()<.35)try{K.embers(x,y,k?10:4,k?5:3,'255,170,90',1.2);}catch(err){}if(Math.random()<.3)bub(x,y,1,6);
         var n=performance.now();if(n-hullT<(k?90:130))return;hullT=n;var v=k?(TOUCH?.24:.2):(TOUCH?.13:.11);
         try{var ac=actx(),t0=ac.currentTime,o=ac.createOscillator(),og=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(150+Math.random()*30,t0);o.frequency.exponentialRampToValueAtTime(70,t0+.12);og.gain.setValueAtTime(v,t0);og.gain.exponentialRampToValueAtTime(.001,t0+.16);var lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;o.connect(lp);lp.connect(og);og.connect(AOUT);o.start(t0);o.stop(t0+.18);
@@ -727,7 +731,7 @@
             if(B.t>=1&&B.t<B.ch&&once(b,'bc'+B.n))beamSfx('charge',(B.ch-B.t)/60,TOUCH?.32:.26);if(B.t>=B.ch&&once(b,'bf'+B.n)){beamSfx('fire',(B.dur-(B.t-B.ch))/60+.2,TOUCH?.36:.3);camKick=Math.max(camKick||0,.6);}
             if(B.t>B.ch+B.dur||b.view!=='front'||b.turn)b.beam=null;}
         if(b.salvo){var S=b.salvo;S.t++;if(S.t%6===0&&S.t<=36){var ti=S.t/6-1,tq=midScr(b,'side',420+ti*78,244);for(var nn=0;nn<S.n;nn++){var aa=angTo(tq.x,tq.y,pc.x,pc.y)+rnd(-.35,.35);eShoot(e,tq.x,tq.y,aa,2.6+nn*.3,'homing');}bub(tq.x,tq.y,5,20);gdEnemySfx('homing');torpLaunch();}if(S.t>40||b.view!=='side')b.salvo=null;}
-        drawMid(c,b);
+        drawMid(c,b);hullFx(c);
         if(b.ciws&&b.ciws.t<16){var cw2=midScr(b,midView(b),b.ciws.p[0],b.ciws.p[1]);c.save();c.globalCompositeOperation='lighter';c.fillStyle='rgba(255,60,40,'+(b.ciws.t%4<2?.9:.3)+')';c.beginPath();c.arc(cw2.x,cw2.y,4+b.ciws.t*.3,0,6.2832);c.fill();c.restore();}   //연발포 예고 점멸
         if(b.beam)drawMidBeam(c,b,e,pc,w,h);
         //맞는 곳
