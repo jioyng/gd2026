@@ -1990,7 +1990,7 @@ function railUpdate(){
             var e = enemy_array[k], r = enemyRect(e); if (!r) continue;
             if (b.x > r.x && b.x < r.x + r.w && b.y > r.y && b.y < r.y + r.h){
                 //맞은 적에게 피해 (파워 Lv3부터 추가 피해, 뒤 비행기도 포함)
-                damageEnemy(e, 1 + (gdPL() >= 3 ? 0.5 * (gdPL() - 2) : 0));
+                damageEnemy(e, 1 + (gdPL() >= 3 ? 0.5 * (gdPL() - 2) : 0)); gdShieldEndFx(b.x, b.y, 1);
                 hit = true;
             }
         }
@@ -2048,6 +2048,7 @@ function gdShieldHit(x, y, vx, vy){
     for (var i = 0; i < S.length; i++){ var r = S[i]; if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h){ if (vx != null && gdShieldAimsHole(r, [x, y, x + vx * 90, y + vy * 90])) continue; if (r.fx) try { r.fx(x, y); } catch (e) {} return true; } }
     return false;
 }
+function gdShieldEndFx(x, y, k){ var S = gdShieldList(); if (!S) return; for (var i = 0; i < S.length; i++){ var r = S[i], h = r.hole, p = 24; var inR = x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h, inH = h && x > h.x - p && x < h.x + h.w + p && y > h.y - p && y < h.y + h.h + p; if ((inR || inH) && r.fx){ try { r.fx(x, y, k); } catch (e) {} return; } } }   //탄이 끝난 자리가 그 적(관제탑 포함) 위면 맞은 효과
 function gdShieldSeg(x0, y0, x1, y1, aim){   //선이 막는 면에 처음 닿는 곳 {x,y,t,r} (없으면 null)
     var S = gdShieldList(); if (!S) return null; var best = null;
     for (var i = 0; i < S.length; i++){ if (gdShieldAimsHole(S[i], aim || [x0, y0, x1, y1])) continue; var h = gdSegRectHit(x0, y0, x1, y1, S[i], 0); if (h && (!best || h.t0 < best.t)){ best = { x: x0 + (x1 - x0) * h.t0, y: y0 + (y1 - y0) * h.t0, t: h.t0, r: S[i] }; } }
@@ -2133,12 +2134,13 @@ function droneUpdate(c){
         if (bm.t == 1){
             var shL = gdShieldSeg(x0, y0, bm.x1, bm.y1);   //장갑 표면에서 빔이 멈춤 (뒤로 통과해 보이지 않게)
             if (shL){ var tgtH = null; for (var se2 = 0; se2 < enemy_array.length; se2++){ var sr2 = enemyRect(enemy_array[se2]); if (!sr2) continue; var hh2 = gdSegRectHit(x0, y0, bm.x1, bm.y1, sr2, bw); if (hh2 && (!tgtH || hh2.t < tgtH.t)) tgtH = hh2; }
-                if (!tgtH || shL.t < tgtH.t){ bm.x1 = shL.x; bm.y1 = shL.y; if (shL.r.fx) try { shL.r.fx(shL.x, shL.y, 1); } catch (e) {} } }
+                if (!tgtH || shL.t < tgtH.t){ bm.x1 = shL.x; bm.y1 = shL.y; if (shL.r.fx) try { shL.r.fx(shL.x, shL.y, 1); } catch (e) {} shL = 1; } else shL = null; }
+            if (shL !== 1) gdShieldEndFx(bm.x1, bm.y1, 1);   //관제탑 등 맞는 곳에 꽂힌 자리도 섬광·불꽃·소리
             damageEnemiesLine(x0, y0, bm.x1, bm.y1, bw, bm.dmg);
             hitEnemyMissilesLine(x0, y0, bm.x1, bm.y1, bw);
         }
         //파워(에너지 캡슐)에 따라 굵기/밝기: 처음엔 가는 선, 먹을수록 굵고 강하게 (Lv10 = 예전 최대보다 약 1.6배 굵게)
-        var pw = 0.22 + 0.156 * gdPL();
+        var pw = 0.5 + 0.1 * gdPL();   //(잘 보이게) 처음에도 너무 가늘지 않게 (예전 0.22 + 0.156 * 파워: 최대 굵기는 같음)
         var f = 1 - bm.t / bm.life, wd = (2 + 8 * depthScale(y0)) * (0.4 + f) * pw;
         c.strokeStyle = 'rgba(' + wcol('laserOut') + ',' + Math.min(0.6, 0.35 * f * pw) + ')'; c.lineWidth = wd * 2.4;
         c.beginPath(); c.moveTo(x0, y0); c.lineTo(bm.x1, bm.y1); c.stroke();
@@ -2520,7 +2522,7 @@ function gunUpdate(){
         for (var k = 0; k < enemy_array.length && !hit; k++){
             var e = enemy_array[k], r = enemyRect(e); if (!r) continue;
             if (s.x > r.x && s.x < r.x + r.w && s.y > r.y && s.y < r.y + r.h){
-                hit = true; burst(s.x, s.y, '255,210,120', 3);
+                hit = true; burst(s.x, s.y, '255,210,120', 3); gdShieldEndFx(s.x, s.y, 0);
                 if (e.enemy_type == 4 || e.enemy_type >= 9) damageEnemy(e, dmg);
                 else { mgAcc[k] = (mgAcc[k] || 0) + dmg; if (mgAcc[k] >= 1){ mgAcc[k] -= 1; damageEnemy(e, 1); } }   //원래 적은 1씩만 깎여서 모아서 줌
             }
