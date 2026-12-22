@@ -1994,6 +1994,7 @@ function railUpdate(){
                 hit = true;
             }
         }
+        if (!hit){ var shR = gdShieldSeg(px, py, b.x, b.y, [b.sx, b.sy, b.tx, b.ty]); if (shR){ b.x = shR.x; b.y = shR.y; if (shR.r.fx) try { shR.r.fx(shR.x, shR.y, 1); } catch (e) {} hit = true; } }   //장갑 표면에 부딪혀 멈춤 (뒤로 빠져나가지 않게)
         if (hit || (b.x == b.tx && b.y == b.ty) || b.life > 120){
             if (!hit && b.x == b.tx && b.y == b.ty){ c.drawImage(FEM ? bulletSprite(wcol('rail')) : laser01, b.x - size * 1.4, b.y - size * 1.4, size * 2.8, size * 2.8); }  //조준점 도착 섬광
             railShots.splice(i, 1);
@@ -2038,6 +2039,20 @@ function hitEnemyMissilesLine(x0, y0, x1, y1, w){
     }
 }
 //선 위의 적에게 피해
+//막는 면(장갑): 피해는 안 받지만 총알·빔이 표면에 부딪혀 멈추는 영역 (예: 스테이지 6 잠수함 몸통). 각 스테이지가 매 프레임 window.gdShields = [{x,y,w,h,t:gameTime,fx:function(x,y)}] 로 알려 줌
+function gdShieldList(){ var S = window.gdShields; if (!S || !S.length) return null; var out = S.filter(function(r){ return r && r.t >= gameTime - 2; }); return out.length ? out : null; }
+//hole: 맞는 곳(예: 관제탑). 탄이 그쪽을 향해 가면 막지 않음 (원근상 몸통 앞을 지나 관제탑에 닿으므로). aim = [x0,y0,x1,y1] 탄이 가는 전체 경로
+function gdShieldAimsHole(r, aim){ return r.hole && aim && gdSegRectHit(aim[0], aim[1], aim[2], aim[3], r.hole, 10); }
+function gdShieldHit(x, y, vx, vy){
+    var S = gdShieldList(); if (!S) return false;
+    for (var i = 0; i < S.length; i++){ var r = S[i]; if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h){ if (vx != null && gdShieldAimsHole(r, [x, y, x + vx * 90, y + vy * 90])) continue; if (r.fx) try { r.fx(x, y); } catch (e) {} return true; } }
+    return false;
+}
+function gdShieldSeg(x0, y0, x1, y1, aim){   //선이 막는 면에 처음 닿는 곳 {x,y,t,r} (없으면 null)
+    var S = gdShieldList(); if (!S) return null; var best = null;
+    for (var i = 0; i < S.length; i++){ if (gdShieldAimsHole(S[i], aim || [x0, y0, x1, y1])) continue; var h = gdSegRectHit(x0, y0, x1, y1, S[i], 0); if (h && (!best || h.t0 < best.t)){ best = { x: x0 + (x1 - x0) * h.t0, y: y0 + (y1 - y0) * h.t0, t: h.t0, r: S[i] }; } }
+    return best;
+}
 function damageEnemiesLine(x0, y0, x1, y1, w, dmg){
     var hit = 0;
     for (var k = 0; k < enemy_array.length; k++){
@@ -2116,6 +2131,9 @@ function droneUpdate(c){
         var dp = dronePos(bm.d), x0 = dp.x, y0 = dp.y;
         var bw = 10;
         if (bm.t == 1){
+            var shL = gdShieldSeg(x0, y0, bm.x1, bm.y1);   //장갑 표면에서 빔이 멈춤 (뒤로 통과해 보이지 않게)
+            if (shL){ var tgtH = null; for (var se2 = 0; se2 < enemy_array.length; se2++){ var sr2 = enemyRect(enemy_array[se2]); if (!sr2) continue; var hh2 = gdSegRectHit(x0, y0, bm.x1, bm.y1, sr2, bw); if (hh2 && (!tgtH || hh2.t < tgtH.t)) tgtH = hh2; }
+                if (!tgtH || shL.t < tgtH.t){ bm.x1 = shL.x; bm.y1 = shL.y; if (shL.r.fx) try { shL.r.fx(shL.x, shL.y, 1); } catch (e) {} } }
             damageEnemiesLine(x0, y0, bm.x1, bm.y1, bw, bm.dmg);
             hitEnemyMissilesLine(x0, y0, bm.x1, bm.y1, bw);
         }
@@ -2234,7 +2252,7 @@ function gdSegRectHit(x0, y0, x1, y1, r, pad){
         if (P[i] < 0){ if (t > t1) return null; if (t > t0) t0 = t; } else { if (t < t0) return null; if (t < t1) t1 = t; }
     }
     var tm = (t0 + t1) / 2;   //사각형 안에서 빔이 지나는 구간의 가운데
-    return { x: x0 + dx * tm, y: y0 + dy * tm, t: tm };
+    return { x: x0 + dx * tm, y: y0 + dy * tm, t: tm, t0: t0 };
 }
 //보스 몸에 이온 빔이 꽂힌 자리의 섬광 (작은 폭발 + 화면 흔들림)
 function K3IonBoom(x, y){ burst(x, y, '220,255,255', 14); burst(x, y, '120,240,255', 10); camKick = Math.max(camKick, 0.1); }
@@ -2277,6 +2295,7 @@ function ionUpdate(c){
                 if (!(sr.w * sr.h > 9000 || sen.enemy_type == 34 || sen.enemy_type == 35)) continue;
                 var sh = gdSegRectHit(mz.x, mz.y, x1, y1, sr, 0); if (sh && sh.t < stopT){ stopT = sh.t; stopE = sh; }
             }
+            var shI = gdShieldSeg(mz.x, mz.y, x1, y1); if (shI && shI.t < stopT){ stopT = shI.t; stopE = shI; if (s.t % 6 == 0 && shI.r.fx) try { shI.r.fx(shI.x, shI.y, 2); } catch (err) {} }   //장갑 표면에서 멈춤
             if (stopE){ x1 = mz.x + (x1 - mz.x) * stopT; y1 = mz.y + (y1 - mz.y) * stopT; }
             //파워를 먹을수록 굵어짐
             var w0 = (34 + gdPL() * 4 + Math.max(0, gdPL() - 3) * 9) * fade, w1 = w0 * 0.35;   //원근: 멀어질수록 가늘게
@@ -2379,6 +2398,7 @@ function missileUpdate(c){
             if (m.x > r.x && m.x < r.x + r.w && m.y > r.y && m.y < r.y + r.h){ damageEnemy(enemy_array[k], 2.5 + gdPL() * 0.4); hit = true; }
         }
         if (!hit && hitEnemyMissiles(m.x, m.y, size)) hit = true;
+        if (!hit && gdShieldHit(m.x, m.y, Math.cos(m.a) * 8, Math.sin(m.a) * 8)) hit = true;
         var arrived = !m.tgt && Math.abs(m.x - m.tx) < 14 && Math.abs(m.y - m.ty) < 14;
         //---- 그리기 ----
         //연기 궤적(회색, 퍼지며 사라짐) + 안쪽 뜨거운 빛줄기
@@ -2506,6 +2526,7 @@ function gunUpdate(){
             }
         }
         if (!hit && hitEnemyMissiles(s.x, s.y, 6)) hit = true;
+        if (!hit && gdShieldHit(s.x, s.y, s.vx, s.vy)) hit = true;   //장갑 표면에 부딪힘
         if (hit || s.life <= 0){ gunShots.splice(j, 1); continue; }
         //(잘 보이게) 굵은 주황 빛꼬리 + 밝은 노란 심 + 빛나는 탄두
         c.strokeStyle = 'rgba(255,150,40,0.55)'; c.lineWidth = 9;
