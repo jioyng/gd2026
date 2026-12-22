@@ -3148,10 +3148,14 @@ var GD_OPS = {
     mission: '미션 성공! 정말 훌륭합니다!',
     wrail: '레일건 장착! 관통탄 사격 가능합니다!', wlaser: '레이저 장착! 드론 레이저 지원합니다!', wbomb: '폭열탄 장착! 강력한 폭발 공격입니다!',
     wion: '이온포 장착! 충전 후 발사하세요!', wmissile: '미사일 장착! 유도 미사일 발사 가능!',
-    tip_aim: '손을 떼면! 타겟이 중앙 원거리로 수렴합니다!',   //처음 무기 아이템을 먹었을 때 한 번
+    tip_aim: '손을 떼면! 타겟이 도로 끝 원거리로 돌아갑니다!',   //처음 무기 아이템을 먹었을 때 한 번 (초반 안내에도 나옴)
+    tip_lock: '누른 채로 적을 조준하면! 손을 뗄 때까지 그 적을 계속 공격합니다!',
+    tip_lock_pc: '스페이스를 누른 채 적을 조준하면! 뗄 때까지 그 적을 계속 공격합니다!',
+    tip_retarget: '타겟을 바꾸려면! 손을 뗐다가 다시 조준하세요!',
     revive: '부활 아이템 확보! 예비 기체가 추가됩니다!'
 };
-var GD_TIPS = [IS_PC_CONTROL ? 'tip_move_pc' : 'tip_move', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_clash', 'tip_weapon', 'tip_capsule', 'tip_missile'];   //윈도우 PC 는 스페이스 키 발사 안내
+var GD_TIPS_FIRST = [IS_PC_CONTROL ? 'tip_move_pc' : 'tip_move', 'tip_aim', IS_PC_CONTROL ? 'tip_lock_pc' : 'tip_lock', 'tip_retarget'];   //(조준 조작) 처음 순서대로 먼저 안내
+var GD_TIPS = ['tip_dodge', 'tip_sword', 'tip_parry', 'tip_clash', 'tip_weapon', 'tip_capsule', 'tip_missile'];   //윈도우 PC 는 스페이스 키 발사 안내
 function gdSay(key, maleText, femText, cool){
     if (ls_VColor != 'yellow' || status != 2) return;
     var now = Date.now(), base = key.replace(/[0-9]+$/, '');
@@ -3181,7 +3185,7 @@ function gdSay(key, maleText, femText, cool){
     }
 }
 var GD_SAY_KEYS = ['pup', 'pmax', 'sword', 'melee', 'jet', 'intercept', 'clash', 'clashheal', 'parry', 'lock', 'dash', 'lv', 'boss1', 'boss2', 'crit', 'score',
-    'tip_move', 'tip_move_pc', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_clash', 'tip_weapon', 'tip_capsule', 'tip_missile', 'mission', 'wrail', 'wlaser', 'wbomb', 'wion', 'wmissile', 'tip_aim', 'revive'];
+    'tip_move', 'tip_move_pc', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_clash', 'tip_weapon', 'tip_capsule', 'tip_missile', 'mission', 'wrail', 'wlaser', 'wbomb', 'wion', 'wmissile', 'tip_aim', 'tip_lock', 'tip_lock_pc', 'tip_retarget', 'revive'];
 //무기 아이템을 먹으면 관제가 장착한 무기를 알려줌 (다른 대사 대기/쿨타임과 상관없이 바로)
 var WEAPON_SAY = { 1: 'wrail', 2: 'wlaser', 3: 'wbomb', 4: 'wion', 5: 'wmissile' };
 function gdSayWeapon(w){
@@ -3231,7 +3235,7 @@ var gdStory = { lv: 0, melee: false, jets: false, b1: 0, b2: 0, life: 99, score:
 function gdStoryTick(){
     if (status != 2 || player_size > 140) return;
     //초반 조작 안내: 출격 후 3초부터 약 10초마다 하나씩, 섞인 순서로 (다른 대사 중이면 다음 기회에)
-    if (!gdStory.tipStart) { gdStory.tipStart = Date.now(); gdStory.tips = GD_TIPS.slice().sort(function(){ return Math.random() - 0.5; }); gdStory.tipNext = gdStory.tipStart + 3000; }
+    if (!gdStory.tipStart) { gdStory.tipStart = Date.now(); gdStory.tips = GD_TIPS_FIRST.concat(GD_TIPS.slice().sort(function(){ return Math.random() - 0.5; })); gdStory.tipNext = gdStory.tipStart + 3000; }
     if (gdStory.tips.length && Date.now() >= gdStory.tipNext && Date.now() - gdStory.tipStart < 100000) {
         var tk = gdStory.tips[0];
         gdSay(tk, '', '', 1);
