@@ -87,13 +87,27 @@
             var ns=ac.createBufferSource();ns.buffer=nBuf(ac,.25);var bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1300;bp.Q.value=.8;var ng=ac.createGain();ng.gain.setValueAtTime(v*1.2,t0);ng.gain.exponentialRampToValueAtTime(.001,t0+.18);ns.connect(bp);bp.connect(ng);ng.connect(AOUT);ns.start(t0);ns.stop(t0+.26);   //부딪치는 순간 "착"
             var o2=ac.createOscillator(),g2=ac.createGain();o2.type='sine';o2.frequency.setValueAtTime(90,t0);o2.frequency.exponentialRampToValueAtTime(28,t0+.7);g2.gain.setValueAtTime(.0001,t0);g2.gain.exponentialRampToValueAtTime(v*2,t0+.02);g2.gain.exponentialRampToValueAtTime(.001,t0+.8);o2.connect(g2);g2.connect(AOUT);o2.start(t0);o2.stop(t0+.85);   //깊은 쿠웅
         }catch(err){}}
-    var hullT=0,HIT=[];
-    function hullFx(c){if(!HIT.length)return;c.save();c.globalCompositeOperation='lighter';   //장갑에 맞은 자리: 하얗게 달아오른 섬광 + 퍼지는 고리 (10프레임쯤 남음)
+    var hullT=0,HIT=[],SCO=[];
+    function hullRect(){var R=window.gdShields&&window.gdShields[0];return R&&R.t>=gameTime-2?R:null;}
+    function hullFx(c){var R=hullRect(),vw=mid?midView(mid):'';
+        if(SCO.length&&R){c.save();   //그을림 자국: 장갑에 붙어 함께 움직임. 처음엔 빨갛게 달아오른 쇠 -> 식으면서 검게 그을린 자국 -> 서서히 옅어짐
+            for(var i=SCO.length-1;i>=0;i--){var s=SCO[i];s.t++;if(s.t>420||s.vw!==vw){SCO.splice(i,1);continue;}var x=R.x+s.u*R.w,y=R.y+s.v*R.h,rr=Math.max(7,s.s*R.w),fo=s.t<330?1:1-(s.t-330)/90;
+                c.globalCompositeOperation='source-over';for(var j=0;j<3;j++){var ox=s.o[j*2]*rr,oy=s.o[j*2+1]*rr*.7,g=c.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,rr*(1-j*.18));g.addColorStop(0,'rgba(12,8,6,'+(.62*fo).toFixed(3)+')');g.addColorStop(.6,'rgba(30,20,14,'+(.3*fo).toFixed(3)+')');g.addColorStop(1,'rgba(30,20,14,0)');c.fillStyle=g;c.beginPath();c.ellipse(x+ox,y+oy,rr*(1-j*.18),rr*.7*(1-j*.18),0,0,6.2832);c.fill();}
+                c.globalCompositeOperation='lighter';c.strokeStyle='rgba(150,120,200,'+(.32*fo).toFixed(3)+')';c.lineWidth=Math.max(1,rr*.12);c.beginPath();c.ellipse(x,y,rr*.95,rr*.66,0,0,6.2832);c.stroke();   //가장자리 열 변색(푸르스름한 보랏빛 테)
+                var emb=s.t<330?.22+.08*Math.sin(s.t*.15+s.o[0]*9):0;if(emb>0){var eg2=c.createRadialGradient(x,y,0,x,y,rr*.4);eg2.addColorStop(0,'rgba(255,110,40,'+(emb*fo).toFixed(3)+')');eg2.addColorStop(1,'rgba(255,60,10,0)');c.fillStyle=eg2;c.beginPath();c.arc(x,y,rr*.4,0,6.2832);c.fill();}   //오래 남는 깜빡이는 불씨
+                var hot=Math.max(0,1-s.t/90);if(hot>0){c.globalCompositeOperation='lighter';var hg=c.createRadialGradient(x,y,0,x,y,rr*.6);hg.addColorStop(0,'rgba(255,'+(140+Math.round(110*hot*hot))+','+Math.round(80*hot*hot)+','+(.9*hot).toFixed(3)+')');hg.addColorStop(.5,'rgba(255,70,20,'+(.5*hot).toFixed(3)+')');hg.addColorStop(1,'rgba(160,20,0,0)');c.fillStyle=hg;c.beginPath();c.arc(x,y,rr*.6,0,6.2832);c.fill();}   //달아오른 쇠
+                if(s.t<160&&s.t%9===0&&Math.random()<.6)bub(x,y-rr*.3,1,4);}   //식으며 피어오르는 기포
+            c.restore();}
+        if(!HIT.length)return;c.save();c.globalCompositeOperation='lighter';c.lineCap='round';   //맞은 자리: 하얗게 달아오른 섬광 + 퍼지는 고리 + 사방으로 튀는 불꽃 줄기
         for(var i=HIT.length-1;i>=0;i--){var q=HIT[i];q.t++;var f=1-q.t/(q.k?14:10);if(f<=0){HIT.splice(i,1);continue;}var rr=q.r*(1+.6*(1-f)),g=c.createRadialGradient(q.x,q.y,0,q.x,q.y,rr*2);g.addColorStop(0,'rgba(255,252,230,'+(.95*f).toFixed(3)+')');g.addColorStop(.3,'rgba(255,190,100,'+(.7*f).toFixed(3)+')');g.addColorStop(1,'rgba(255,110,30,0)');c.fillStyle=g;c.beginPath();c.arc(q.x,q.y,rr*2,0,6.2832);c.fill();
-            if(q.k){c.strokeStyle='rgba(255,220,160,'+(.6*f).toFixed(3)+')';c.lineWidth=2;c.beginPath();c.arc(q.x,q.y,rr*(2.2-f),0,6.2832);c.stroke();}}
+            if(q.k){c.strokeStyle='rgba(255,220,160,'+(.6*f).toFixed(3)+')';c.lineWidth=2;c.beginPath();c.arc(q.x,q.y,rr*(2.2-f),0,6.2832);c.stroke();}
+            for(var j=0;j<q.sp.length;j++){var a=q.sp[j],d0=q.t*q.v[j],d1=d0+q.v[j]*2.4,gy=q.t*q.t*.12;c.strokeStyle='rgba(255,'+(200+j*8)+',120,'+(f*.95).toFixed(3)+')';c.lineWidth=j%2?1.5:2.4;c.beginPath();c.moveTo(q.x+Math.cos(a)*d0,q.y+Math.sin(a)*d0+gy);c.lineTo(q.x+Math.cos(a)*d1,q.y+Math.sin(a)*d1+gy*1.1);c.stroke();}}   //튀는 불꽃 줄기 (아래로 살짝 떨어짐)
         c.restore();}
     function hullHit(x,y,k){   //잠수함 장갑에 맞음: 튀는 불꽃·파편 + 둔탁한 금속 "퉁/쿵" (k: 1 레이저·레일건, 2 이온포)
-        if(HIT.length<40)HIT.push({x:x,y:y,t:0,r:k?16+Math.random()*10:8+Math.random()*5,k:k||0});   /*맞은 자리 섬광은 잠시 남김 (그림은 hullFx)*/
+        if(HIT.length<40){var sp=[],sv=[],ns=k?7:4;for(var j=0;j<ns;j++){sp.push(-Math.PI/2+rnd(-1.6,1.6)+(Math.random()<.3?Math.PI:0));sv.push(k?rnd(4,9):rnd(3,6));}HIT.push({x:x,y:y,t:0,r:k?16+Math.random()*10:8+Math.random()*5,k:k||0,sp:sp,v:sv});}   /*맞은 자리 섬광·불꽃 줄기는 잠시 남김 (그림은 hullFx)*/
+        var R=hullRect();if(R&&(k||Math.random()<.25)){var su=(x-R.x)/R.w,sv2=(y-R.y)/R.h,near=null;for(var i=0;i<SCO.length;i++){var s0=SCO[i];if(Math.abs(s0.u-su)<.025&&Math.abs(s0.v-sv2)<.04){near=s0;break;}}
+            if(near){near.t=Math.min(near.t,20);near.s=Math.min(near.s*1.05,.13);}   /*같은 자리를 계속 맞으면 자국이 커지고 다시 달아오름*/
+            else{if(SCO.length>=36)SCO.shift();SCO.push({u:su,v:sv2,t:0,s:(k?rnd(.05,.07):rnd(.028,.038)),vw:mid?midView(mid):'',o:[rnd(-.3,.3),rnd(-.3,.3),rnd(-.3,.3),rnd(-.3,.3),rnd(-.3,.3),rnd(-.3,.3)]});}}   /*그을림 자국*/
         burst(x,y,'255,210,140',k?9:3);if(k||Math.random()<.35)try{K.embers(x,y,k?10:4,k?5:3,'255,170,90',1.2);}catch(err){}if(Math.random()<.3)bub(x,y,1,6);
         var n=performance.now();if(n-hullT<(k?90:130))return;hullT=n;var v=k?(TOUCH?.24:.2):(TOUCH?.13:.11);
         try{var ac=actx(),t0=ac.currentTime,o=ac.createOscillator(),og=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(150+Math.random()*30,t0);o.frequency.exponentialRampToValueAtTime(70,t0+.12);og.gain.setValueAtTime(v,t0);og.gain.exponentialRampToValueAtTime(.001,t0+.16);var lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;o.connect(lp);lp.connect(og);og.connect(AOUT);o.start(t0);o.stop(t0+.18);
@@ -165,7 +179,7 @@
 
     // ---------- 흐름 ----------
     var mid=null,boss=null,s6Win=null,s6After=0,s6MidDone=false,s6Primed=false,s6LastTime=-1,nextFish=0,nextSub=0,nextMine=0,nextShark=0,nextPod=0,MID_AT=4100;   //(중간보스까지 약 68초 - 더 길게)
-    function s6Reset(){humSet(0);s6Squad=0;SQ6_AT=800;s6Pil=0;nextPod=0;GQ=null;mid=null;boss=null;s6Win=null;s6After=0;s6MidDone=false;s6Primed=false;nextFish=0;nextSub=0;nextMine=0;nextShark=0;FXB.length=0;}
+    function s6Reset(){humSet(0);s6Squad=0;SQ6_AT=800;s6Pil=0;nextPod=0;GQ=null;mid=null;boss=null;s6Win=null;s6After=0;s6MidDone=false;s6Primed=false;nextFish=0;nextSub=0;nextMine=0;nextShark=0;FXB.length=0;SCO.length=0;HIT.length=0;}
     var baseNextStage=gdNextStage;
     gdNextStage=function(){var r=baseNextStage.apply(this,arguments);if(gdStage===6){s6Reset();gdCaption(FEM?'콜로니 물탱크 안이야… 물이 무거워서 빨리 못 움직여! 기뢰에 부딪히지 마!':'콜로니 수조 구역이다. 물의 저항으로 기동이 둔해진다… 기뢰를 조심해라.');}else{ambStop();}return r;};
     //물의 저항: 최대 속도 2/3
@@ -1479,7 +1493,7 @@
         if(typeof railShots!=='undefined')for(var j=0;j<railShots.length;j++){railShots[j].tx=ec.x;railShots[j].ty=ec.y;}}
     //개발/테스트: ?boss=s6mid 는 중간 보스, ?boss=s6final 은 최종 보스부터
     try{var qp=new URLSearchParams(location.search),bp=qp.get('boss');if(bp==='s6mid'||bp==='s6final'){var wait=setInterval(function(){if(typeof status!=='undefined'&&status==2&&gameTime>60&&player_size<=140&&gdStage===6){clearInterval(wait);if(guest())return;s6MidDone=true;if(bp==='s6mid')midStart();else bossStart();}},300);}}catch(err){}
-    window.__gdS6={pillars:function(){pillarRow();},set:function(m,b){mid=m;boss=b;},clearWin:function(){s6Win=null;},   /*(멀티) 게스트가 호스트의 보스 상태를 그대로 받음*/
+    window.__gdS6={pillars:function(){pillarRow();},hull:function(x,y,k){hullHit(x,y,k);return SCO.length;},set:function(m,b){mid=m;boss=b;},clearWin:function(){s6Win=null;},   /*(멀티) 게스트가 호스트의 보스 상태를 그대로 받음*/
         mid:function(){midStart();},boss:function(){bossStart();},sub:subStart,mine:mineField,shark:sharkStart,pack:sharkPack,fish:fishSchool,pod:podStart,squad:function(){return squad6Spawn();},state:function(){return{mid:mid,boss:boss,win:s6Win};}};   //(개발용)
 })();
 //(stage06.js 로 옮김: 맨 마지막 파일에서 곱해야 함)
