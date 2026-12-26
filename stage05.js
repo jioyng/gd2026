@@ -38,7 +38,7 @@
     function mk(type,d){var e=foeMakeEnemy(type);if(!e)return null;e.gdNat=d;e.gdSentry=d;e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=d.life;return e;}
     function droneStart(){mk(27,{kind:'drone',t:0,wz:TR()+17,x:rnd(-.8,.8),y:rnd(.25,.85),sx:rnd(-.0035,.0035),life:3,ph:Math.random()*6});}
     function turretStart(){var sd=Math.random()<.5?-1:1;if(Math.random()<.55){mk(28,{kind:'trooper',t:0,wz:TR()+17,x:sd*.95,sd:sd,y:rnd(.3,.62),vy:rnd(-.0025,.0025),tl:rnd(.15,1.1),life:4,ph:Math.random()*6});popText.push({x:W()/2+sd*W()*.3,y:H()*.3,text:sd<0?'◀ 벽면 병사!':'벽면 병사! ▶',t:0,col:'#ffb04a'});return;}mk(28,{kind:'turret',t:0,wz:TR()+15,x:sd*.97,sd:sd,y:rnd(.35,.7),life:5});}
-    function turbineStart(){var sh=Math.random()<.4,d={kind:sh?'shutter':'turbine',shut:sh,t:0,wz:TR()+20,ang:Math.random()*6.28,w:(Math.random()<.5?-1:1)*(.017+Math.random()*.008),n:Math.random()<.35?5:4,hit:0,life:99999};var e=mk(29,d);if(e){e.enemy_life=99999;popText.push({x:W()/2,y:H()*.24,text:sh?'SHUTTER!!  아래로 빠져나가!':'TURBINE!!  틈으로 빠져나가!',t:0,col:'#ffb04a'});snd(window.alam_sound);setTimeout(function(){try{alam_sound.pause();}catch(err){}},900);}}
+    function turbineStart(force){var sh=force===true||Math.random()<.4,d={kind:sh?'shutter':'turbine',shut:sh,t:0,wz:TR()+20,ang:Math.random()*6.28,w:(Math.random()<.5?-1:1)*(.017+Math.random()*.008),n:Math.random()<.35?5:4,hit:0,life:99999};if(sh){d.hp=d.hpMax=SHUT_HP;}var e=mk(29,d);if(e){e.enemy_life=sh?SHUT_HP:99999;popText.push({x:W()/2,y:H()*.24,text:sh?'SHUTTER!!  쏴서 부수거나 아래로!':'TURBINE!!  틈으로 빠져나가!',t:0,col:'#ffb04a'});snd(window.alam_sound);setTimeout(function(){try{alam_sound.pause();}catch(err){}},900);}}
     function droneUpdate(e){
         var d=e.gdNat,c=Context,z=d.wz-TR();d.t++;d.x+=Math.sin(d.t*.03+d.ph)*.006+d.sx;d.x=Math.max(-.92,Math.min(.92,d.x));
         if(z<.9){kill(e);return;}
@@ -129,8 +129,16 @@
     }
     //거대 회전 터빈: 통로 단면을 가득 채운 틀 + 도는 날개. 날개에 닿으면 큰 피해 (틈으로 지나가야 함)
     var TURB_ZC=.8;
+    //(차단문 부수기) 셔터는 총알·무기로 일정량 맞히면 부서져 폭발 -> 그냥 지나갈 수 있음. 못 부수고 부딪히면 예전처럼 체력 감소
+    var SHUT_HP=12;
+    function shutterBreak(e,d){if(d.broken)return;d.broken=1;d.bt=0;d.hp=0;e.enemy_life=0;var r=e.gdRect||{x:W()*.2,y:H()*.2,w:W()*.6,h:H()*.3};hideR(e);
+        var cx=r.x+r.w/2,cy=r.y+r.h/2;d.deb=[];for(var i=0;i<14;i++)d.deb.push({x:r.x+Math.random()*r.w,y:r.y+Math.random()*r.h,vx:(Math.random()-.5)*14,vy:-Math.random()*8-2,a:Math.random()*6,va:(Math.random()-.5)*.4,s:6+Math.random()*16});
+        for(var k=0;k<6;k++)burst(r.x+r.w*(k+.5)/6,cy+(Math.random()-.5)*r.h*.6,'255,150,70',20);burst(cx,cy,'255,235,190',26);if(fx())fx().boom(cx,cy,Math.max(r.w,120)*.7,true);K.ring(cx,cy,Math.max(r.w,r.h)*.45,8,'255,170,90',22);
+        snd(window.explosion_sound);snd(window.crash01_sound);camKick=Math.max(camKick||0,1.2);shakeUntil=Math.max(shakeUntil||0,gameTime+24);try{gdVibrate([60,30,90]);}catch(err){}
+        gameScore=parseInt(gameScore)+800;popText.push({x:cx,y:cy-40,text:'SHUTTER DESTROYED!  +800',t:0,col:'#ffcf5a'});gdCaption(FEM?'문을 날려버렸어! 그대로 통과!':'차단문 파괴. 그대로 돌파한다.');}
     /* 터널 출구 셔터: 위에서부터 서서히 내려와 닫힘 -> 아래로 빠져나가야 함. 정면으로 막히면 -4, 윗부분만 스치면 -2 */
     function shutterUpdate(e,d,z){
+        if(d.broken){d.bt++;if(d.deb&&d.bt<70){var cd=Context;cd.save();cd.globalAlpha=Math.max(0,1-d.bt/70);d.deb.forEach(function(q){q.x+=q.vx;q.y+=q.vy;q.vy+=.5;q.a+=q.va;cd.save();cd.translate(q.x,q.y);cd.rotate(q.a);cd.fillStyle='#2a2d38';cd.fillRect(-q.s/2,-q.s/3,q.s,q.s*.66);cd.strokeStyle='#d8c24a';cd.lineWidth=1.5;cd.strokeRect(-q.s/2,-q.s/3,q.s,q.s*.66);cd.restore();});cd.restore();}return;}   //부서진 문: 파편만 흩어지고 통과
         var c=Context,f=Math.max(0,Math.min(1,(17-z)/14))*.9,al=Math.max(.25,1-Math.max(0,z-3)/22),i,top=[],bot=[];
         for(i=0;i<=8;i++){var xx=-1+i/4;top.push(at(z,xx,1));bot.push(at(z,xx,1-f));}
         if(f>.01){c.save();c.globalAlpha=al;c.beginPath();c.moveTo(top[0].x,top[0].y);for(i=1;i<top.length;i++)c.lineTo(top[i].x,top[i].y);for(i=bot.length-1;i>=0;i--)c.lineTo(bot[i].x,bot[i].y);c.closePath();
@@ -139,6 +147,14 @@
             c.restore();
             var th=Math.max(5,Math.abs(gy1-gy0)*.07);c.beginPath();c.moveTo(bot[0].x,bot[0].y);for(i=1;i<bot.length;i++)c.lineTo(bot[i].x,bot[i].y);c.lineWidth=th;c.strokeStyle='#d8c24a';c.stroke();c.setLineDash([th*1.6,th*1.6]);c.strokeStyle='#14151a';c.stroke();c.setLineDash([]);   /*아래 끝 경고 줄무늬*/
             c.restore();}
+        if(f>.05&&z>TURB_ZC-.1&&z<17){var xs=top.concat(bot),x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;xs.forEach(function(p){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y);});
+            var rx0=Math.max(0,x0),rx1=Math.min(W(),x1),ry0=Math.max(0,y0),ry1=Math.min(H(),y1);
+            if(rx1-rx0>4&&ry1-ry0>4){e.gdRect={x:rx0,y:ry0,w:rx1-rx0,h:ry1-ry0};e.enemyx=rx0;e.enemyy=ry0;e.enemyw=rx1-rx0;e.enemyh=ry1-ry0;}
+            //맞은 만큼 균열·달아오름 + 아래 끝에 남은 내구도 막대
+            var dmgK=1-d.hp/d.hpMax,cx2=(bot[0].x+bot[8].x)/2,cy2=(top[4].y+bot[4].y)/2,ww=Math.abs(bot[8].x-bot[0].x);
+            c.save();c.globalAlpha=al;if(dmgK>0){c.globalCompositeOperation='lighter';c.strokeStyle='rgba(255,'+(120+Math.round(80*(1-dmgK)))+',60,'+(.35+.5*dmgK).toFixed(2)+')';c.lineWidth=Math.max(1.5,ww*.006);var nC=Math.ceil(dmgK*7);for(var ci=0;ci<nC;ci++){var sx=cx2+(((ci*37)%11)/11-.5)*ww*.8,sy=cy2;c.beginPath();c.moveTo(sx,sy);for(var cj=1;cj<5;cj++)c.lineTo(sx+(((ci+cj)*53%13)/13-.5)*ww*.12,sy+(cj-2.5)*Math.abs(bot[4].y-top[4].y)*.12);c.stroke();}}
+            if(d.fl>0){d.fl--;c.globalCompositeOperation='lighter';c.fillStyle='rgba(255,220,150,.18)';c.fillRect(rx0,ry0,rx1-rx0,ry1-ry0);}
+            c.globalCompositeOperation='source-over';var hbW=Math.min(ww*.5,W()*.5),hbX=cx2-hbW/2,hbY=Math.min(H()-20,bot[4].y+10);c.fillStyle='rgba(0,0,0,.6)';c.fillRect(hbX-2,hbY-2,hbW+4,9);c.fillStyle=dmgK>.66?'#ff5a3a':'#ffcf5a';c.fillRect(hbX,hbY,hbW*(1-dmgK),5);c.restore();}
         if(z<12&&d.t%8===0){shakeUntil=Math.max(shakeUntil||0,gameTime+5);camKick=Math.max(camKick||0,.1);}
         if(!d.hit&&z<=TURB_ZC+.12&&z>TURB_ZC-.42&&K.canHitPlayer()){
             var pc=playerCenter(),edge=at(z,0,1-f).y,top0=pc.y-playerHeight*.3,over=edge-top0;   /*플레이어 윗부분이 문 아래 끝보다 위에 있으면 걸림*/
@@ -633,7 +649,7 @@
     var baseDamage=damageEnemy;
     damageEnemy=function(e,dmg){
         if(e&&(e.enemy_type==27||e.enemy_type==28)){var r=e.gdRect;minorDamage(e,dmg);if(!e.gdSentry&&e.gdNat){var kind=e.gdNat.kind;e.gdNat=null;if(r){gameScore=parseInt(gameScore)+(kind==="turret"?200:(kind==="trooper"?170:130));if(fx())fx().boom(r.x+r.w/2,r.y+r.h/2,r.w*.8,false);if(Math.random()<.18&&fx())fx().dropCapsule(r.x+r.w/2,r.y+r.h/2);}}return;}
-        if(e&&e.enemy_type==29)return;   //터빈은 부술 수 없음
+        if(e&&e.enemy_type==29){var sd=e.gdNat;if(sd&&sd.shut&&!sd.broken&&e.gdRect){sd.hp-=Math.max(.35,dmg<1?dmg*2:dmg);sd.fl=4;e.enemy_life=Math.max(0,sd.hp);if(sd.hp<=0)shutterBreak(e,sd);}return;}   //터빈은 부술 수 없음 / 차단문은 일정량 맞으면 부서짐
         if((e&&e.enemy_type==25&&mid&&mid.e===e)||(e&&e.enemy_type==26&&boss&&boss.e===e)){if(dmg<1)dmg*=5;}
         if(e&&e.enemy_type==25&&mid&&mid.e===e){if(mid.dying||mid.t<270)return;mid.life-=Math.max(.5,dmg);mid.hit=4;if(mid.life<=0){mid.life=0;mid.dying=1;mid.atk=null;mid.chain=null;try{gdDropRevive(mid.x,mid.y-mid.s*.4);}catch(err){}eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+9000;}return;}
         if(e&&e.enemy_type==26&&boss&&boss.e===e){if(boss.dying||boss.phase!=='fight')return;boss.life-=Math.max(.5,dmg);boss.hit=4;if(boss.life<=0){boss.life=0;boss.dying=1;boss.atk=null;boss.sweep=null;eBullets=[];eLasers=[];gameScore=parseInt(gameScore)+14000;}return;}
@@ -643,6 +659,8 @@
     function s5BossE(){return mid&&!mid.dying&&mid.t>260?mid.e:(boss&&!boss.dying&&boss.phase==='fight'?boss.e:null);}
     //(전 스테이지 공통) 손을 떼면 조준은 도로 끝으로 - 보스를 자동으로 따라가지 않음 (누른 채 잡으면 잠금: stage01 updateAim)
     var baseGunRange=gunRange;gunRange=function(){var r=baseGunRange();try{var t=s5BossE();if(t){var ec=enemyCenter(t),mx=playerX+playerWidth*.5,my=playerY+playerHeight*.55;if(ec){var d=Math.sqrt((ec.x-mx)*(ec.x-mx)+(ec.y-my)*(ec.y-my))+60;if(d>r)r=d;}}}catch(err){}return r;};
+    //(차단문 부수기) 차단문이 다가오는 동안엔 기관총 사거리를 문까지 늘림 -> 계속 쏘면 문에 맞음
+    var baseGunRangeS=gunRange;gunRange=function(){var r=baseGunRangeS();try{if(gdStage===4)for(var i=0;i<enemy_array.length;i++){var q=enemy_array[i],sd=q&&q.gdNat;if(q&&q.enemy_type==29&&sd&&sd.shut&&!sd.broken&&q.gdRect){var R=q.gdRect,mx=playerX+playerWidth*.5,my=playerY+playerHeight*.55,dd=Math.hypot(R.x+R.w/2-mx,R.y+R.h*.85-my)+80;if(dd>r)r=dd;}}}catch(err){}return r;};
     var baseHitMis=hitEnemyMissiles;hitEnemyMissiles=function(){var r=baseHitMis.apply(this,arguments);return r&&!s5BossE();};
     function s5Assist(){var t=s5BossE();if(!t)return;var ec=enemyCenter(t);if(!ec)return;
         if(typeof gunShots!=='undefined')for(var i=0;i<gunShots.length;i++){var s=gunShots[i],sp=Math.sqrt(s.vx*s.vx+s.vy*s.vy),dx=ec.x-s.x,dy=ec.y-s.y,d=Math.sqrt(dx*dx+dy*dy)||1;s.vx+=(dx/d*sp-s.vx)*.35;s.vy+=(dy/d*sp-s.vy)*.35;s.life=Math.max(s.life,Math.ceil(d/sp)+1);}
@@ -651,5 +669,5 @@
     try{var qp=new URLSearchParams(location.search),bp=qp.get('boss');if(bp==='s5mid'||bp==='s5final'||bp==='s5twins'){var wait=setInterval(function(){if(typeof status!=='undefined'&&status==2&&gameTime>60&&player_size<=140){clearInterval(wait);if(bp==='s5mid')midStart();else if(bp==='s5twins')twinsStart();else bossStart();}},300);}
         if(qp.get('turbine')==='1'){var tw=setInterval(function(){if(typeof status!=='undefined'&&status==2&&gameTime>60&&gdStage===4){clearInterval(tw);nextTurbine=gameTime+30;}},300);}}catch(err){}
     window.__gdS5={set:function(m,b){mid=m;boss=b;},clearWin:function(){s5Win=null;},   /*(멀티) 게스트가 호스트의 보스 상태를 그대로 받음*/
-        twins:function(){twinsStart();},mid:function(){midStart();},boss:function(){bossStart();},drone:droneStart,turret:turretStart,turbine:turbineStart,state:function(){return{mid:mid,boss:boss,win:s5Win};}};   //(개발용)
+        twins:function(){twinsStart();},mid:function(){midStart();},boss:function(){bossStart();},drone:droneStart,turret:turretStart,turbine:turbineStart,shutter:function(){turbineStart(true);},state:function(){return{mid:mid,boss:boss,win:s5Win};}};   //(개발용)
 })();
