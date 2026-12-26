@@ -1412,7 +1412,7 @@ function mechaBasePower(){ return 0; }
 function mechaSpeedMul(){ return (mNum == 2) ? 1.5 : 1; }   //(차이 더 크게) 기체 02 속도 1.25 -> 1.5배
 var PLAYER_DMG_MUL = 1;   //플레이어 무기 전체 위력 (처음 5단계 시절 그대로)
 function mechaAttackMul(){ return ((mNum == 2) ? 1 : 1.5) * PLAYER_DMG_MUL; }   //(차이 더 크게) 기체 01 공격력 1.3 -> 1.5배   //남성형 공격력 1.3배 (1.2 -> 1.3, 조금 더 강하게) x 전체 위력
-var MALE_START_SPEED_BONUS = 0;   //(차이 더 크게) 기체 01 초기 속도 보너스 없앰 (속도는 기체 02 몫)   //남성형 초기 속도 조금 올림 (파워 0: 3.2 -> 3.5), 파워가 오를수록 보너스는 줄어 최대 속도는 그대로
+var MALE_START_SPEED_BONUS = 0.32;   //(초기 속도 +10%) 기체 01 파워 0: 3.2 -> 3.52, 파워가 오를수록 보너스 줄어 최대 속도는 그대로   //(차이 더 크게) 기체 01 초기 속도 보너스 없앰 (속도는 기체 02 몫)   //남성형 초기 속도 조금 올림 (파워 0: 3.2 -> 3.5), 파워가 오를수록 보너스는 줄어 최대 속도는 그대로
 function gdPlayerSpeed(){ return (PLAYER_BASE_SPEED + powerLevel * PLAYER_SPEED_PER_POWER + (mNum == 2 ? 0 : MALE_START_SPEED_BONUS * (1 - powerLevel / POWER_MAX))) * mechaSpeedMul(); }
 
 //////////////////회피(대시): 같은 방향을 빠르게 두 번 -> 그 방향으로 순간 회피(잠깐 무적 + 잔상)
