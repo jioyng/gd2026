@@ -265,11 +265,11 @@
     gdCaption=function(){var args=Array.prototype.slice.call(arguments);if(finalBoss&&finalBoss.__gdStage02Solo&&args[0]&&args[0].indexOf('두 기체')>=0)args[0]='방어막이 꺼졌을 때 공격해! 팔을 펼치면 양쪽 탄막이 온다!';return baseCaption.apply(this,args);};
     gdVictoryStart=function(){
         if(window.__gdStage02FinalPending&&gdStage>=2&&!finalBoss){window.__gdStage02FinalPending=false;window.__gdStage02SoloNext=true;baseFinalBossStart();window.__gdStage02SoloNext=false;
-            if(finalBoss){finalBoss.__gdStage02Solo=true;finalBoss.twin=null;finalBoss.maxLife=S2_FINAL_LIFE;finalBoss.life=S2_FINAL_LIFE;finalBoss.__gdShieldOn=false;finalBoss.__gdShieldTimer=150+Math.floor(Math.random()*100);finalBoss.__gdFanCooldown=90;if(popText.length)popText[popText.length-1].text='WARNING!!  THE WARLORD';}
+            if(finalBoss){finalBoss.__gdStage02Solo=true;finalBoss.twin=null;finalBoss.hpA=null;if(finalBoss.e2){finalBoss.e2.enemyy=null;finalBoss.e2.gdRect=null;finalBoss.e2=null;}finalBoss.maxLife=S2_FINAL_LIFE;finalBoss.life=S2_FINAL_LIFE;finalBoss.__gdShieldOn=false;finalBoss.__gdShieldTimer=150+Math.floor(Math.random()*100);finalBoss.__gdFanCooldown=90;if(popText.length)popText[popText.length-1].text='WARNING!!  THE WARLORD';}
             try{audio=window.__finalTrack||GDMusic.track('final',{volume:.88});audio.volume=.88;audio.currentTime=0;audio.play();}catch(e){}return;}
         return baseVictoryStart();
     };
-    finalBossStart=function(){baseFinalBossStart();clearStage02Minions();if(window.__gdStage02SoloNext&&finalBoss){finalBoss.__gdStage02Solo=true;finalBoss.twin=null;finalBoss.maxLife=S2_FINAL_LIFE;finalBoss.life=S2_FINAL_LIFE;finalBoss.__gdShieldOn=false;finalBoss.__gdShieldTimer=150+Math.floor(Math.random()*100);finalBoss.__gdFanCooldown=90;}};
+    finalBossStart=function(){baseFinalBossStart();clearStage02Minions();if(window.__gdStage02SoloNext&&finalBoss){finalBoss.__gdStage02Solo=true;finalBoss.twin=null;finalBoss.hpA=null;if(finalBoss.e2){finalBoss.e2.enemyy=null;finalBoss.e2.gdRect=null;finalBoss.e2=null;}finalBoss.maxLife=S2_FINAL_LIFE;finalBoss.life=S2_FINAL_LIFE;finalBoss.__gdShieldOn=false;finalBoss.__gdShieldTimer=150+Math.floor(Math.random()*100);finalBoss.__gdFanCooldown=90;}};
     var darkBossSprites=[];
     // 원래 색은 살리고 얼굴/가슴에만 검은 기운을 섞음 (포즈별 얼굴·가슴 위치: 이미지 비율)
     var DARK_SPOTS=[{face:[.49,.13],chest:[.47,.28]},{face:[.53,.43],chest:[.53,.56]},{face:[.37,.09],chest:[.30,.26]}];
@@ -295,7 +295,7 @@
         c.restore();if(b.__gdShieldHit>0)b.__gdShieldHit--;
     }
     enemySlashHit=function(e){var b=finalBoss;if(b&&b.__gdStage02Solo&&b.atk==='melee'&&b.mState==='slash'){var old=b.s;b.s*=1.75;try{return baseEnemySlashHit(e);}finally{b.s=old;}}return baseEnemySlashHit(e);};
-    finalBossDamage=function(dmg){var fb=finalBoss;if(fb&&fb.__gdStage02Solo&&fb.__gdShieldOn){fb.__gdShieldHit=10;if(gameTime-(fb.__gdBlockedAt||-99)>24){fb.__gdBlockedAt=gameTime;var a=Math.random()*Math.PI*2;burst(fb.x+Math.cos(a)*fb.s*.8,fb.y-fb.s*.32+Math.sin(a)*fb.s*.9,'150,230,255',14);popText.push({x:fb.x,y:fb.y-fb.s*1.5,text:'BLOCKED',t:0,col:'#9beeff'});}return;}return baseFinalBossDamage(dmg);};
+    finalBossDamage=function(dmg){var fb=finalBoss;if(fb&&fb.__gdStage02Solo&&fb.__gdShieldOn){fb.__gdShieldHit=10;if(gameTime-(fb.__gdBlockedAt||-99)>24){fb.__gdBlockedAt=gameTime;var a=Math.random()*Math.PI*2;burst(fb.x+Math.cos(a)*fb.s*.8,fb.y-fb.s*.32+Math.sin(a)*fb.s*.9,'150,230,255',14);popText.push({x:fb.x,y:fb.y-fb.s*1.5,text:'BLOCKED',t:0,col:'#9beeff'});}return;}return baseFinalBossDamage.apply(this,arguments);};
     finalBossUpdate=function(){
         var b=finalBoss,laserStart=eLasers?eLasers.length:0,prevAtk=b?b.atk:null;if(b&&b.__gdStage02Solo&&b.t%120===0)clearStage02Minions();
         if(b&&b.__gdStage02Solo&&!b.dying){if(--b.__gdShieldTimer<=0){b.__gdShieldOn=!b.__gdShieldOn;b.__gdShieldTimer=b.__gdShieldOn?45+Math.floor(Math.random()*35):300+Math.floor(Math.random()*180);popText.push({x:b.x,y:b.y-b.s*.95,text:b.__gdShieldOn?'FINAL SHIELD · ACTIVE':'SHIELD DOWN · ATTACK!',t:0,col:b.__gdShieldOn?'#9beeff':'#ffe19b'});}

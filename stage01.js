@@ -1487,7 +1487,7 @@ function damageEnemy(e, dmg){
     if (e && e.enemy_type == 9){ foeShipDamage(dmg); return; }      //적 전함
     if (e && e.enemy_type == 10){ foeDroneDamage(e, dmg); return; } //전함 로봇/로봇형 드론
     if (e && (e.enemy_type == 11 || e.enemy_type == 12 || e.enemy_type == 14)){ minorDamage(e, dmg); return; }   //탱크/작은 드론/공장 경비기
-    if (e && e.enemy_type == 13){ finalBossDamage(dmg); return; }   //최종 보스
+    if (e && e.enemy_type == 13){ finalBossDamage(dmg, e.gdTwinSide); return; }   //최종 보스 (쌍둥이는 맞은 쪽만)
     if (!e || e.enemy_life == null) return;
     if (dmg > 1) e.enemy_life -= (dmg - 1);
     var keep = [lmovex, lmovey, l_width, l_height, laser_yn, skill];
@@ -1897,9 +1897,16 @@ function updateAim(){
     xxAim = aimX - W / 2; yyAim = aimY - H / 4;
     //조준점 아래 적이 있으면 LOCK (누르고 있으면 그 적에 잠금)
     aimLock = !!tc;
-    if (!tc) for (var i = 0; i < enemy_array.length; i++){
-        var r = enemyRect(enemy_array[i]); if (!r) continue;
-        if (aimX > r.x - 20 && aimX < r.x + r.w + 20 && aimY > r.y - 20 && aimY < r.y + r.h + 20){ aimLock = true; if (held && aimTgtAlive(enemy_array[i])){ aimTgt = enemy_array[i]; if (typeof gdStory !== 'undefined' && !gdStory.lockTip) gdStory.lockTip = 1; } break; }   //처음 잠그면 안내 한 번
+    //조준점 근처 적 중에서 고름: 보스(체력 많은 적)를 먼저, 그다음 조준점 가운데에 가까운 적 (작은 잡몹·탄 같은 것에 먼저 잡히던 문제)
+    if (!tc){ var pick = null, ps = 1e9;
+        for (var i = 0; i < enemy_array.length; i++){
+            var q = enemy_array[i], r = enemyRect(q); if (!r || q.enemy_collision_yn == 'Y') continue;
+            if (aimX > r.x - 20 && aimX < r.x + r.w + 20 && aimY > r.y - 20 && aimY < r.y + r.h + 20){
+                var dx = r.x + r.w / 2 - aimX, dy = r.y + r.h / 2 - aimY, sc = Math.sqrt(dx * dx + dy * dy) - ((q.enemy_type == 3 || (q.ini_enemy_life || q.enemy_life || 0) >= 40) ? 2000 : 0) - Math.min(r.w * r.h, 20000) * 0.01;
+                if (sc < ps){ ps = sc; pick = q; }
+            }
+        }
+        if (pick){ aimLock = true; if (held && aimTgtAlive(pick)){ aimTgt = pick; if (typeof gdStory !== 'undefined' && !gdStory.lockTip) gdStory.lockTip = 1; } }   //처음 잠그면 안내 한 번
     }
 }
 function drawReticle(){
@@ -9754,6 +9761,10 @@ function finalBossStart(){
     var factory = gdStage >= 2, maxLife = window.__gdBlackTwins ? 4320 : (factory ? 2300 : FINAL_LIFE);   //(스테이지 05) 검은 쌍둥이 보스는 체력을 더 크게
     finalBoss = { e:e,t:0,life:maxLife,maxLife:maxLife,factory:factory,x:home.x,y:home.y,s:20,face:1,phase:'rise',atk:null,atkT:0,cool:60,last:null,hitFlash:0,dying:0,tx:W/2,ty:H*.38,trail:[],pose:0,twin:factory?{x:W*.74,y:home.y,t:0,atk:null,atkT:0,cool:95,pattern:0,face:1,pose:0}:null,_blastNodes:[] };
     if (window.__gdBlackTwins && factory){ finalBoss.blackTwins = true; window.__gdBlackTwins = false; }   //스테이지 05: 스테이지 01 최종 보스 2마리(검은색)가 동시에
+    if (factory){   //(쌍둥이 따로) 두 대가 각자 체력·맞는 영역을 가짐: e = 왼쪽(A), e2 = 오른쪽(B). 둘 다 쓰러뜨려야 끝
+        finalBoss.hpA = finalBoss.hpB = finalBoss.maxA = finalBoss.maxB = maxLife / 2; e.gdTwinSide = 'A';
+        var e2 = foeMakeEnemy(13); if (e2){ e2.gdTwinSide = 'B'; e2.enemyx = home.x; e2.enemyy = home.y; e2.enemyw = 10; e2.enemyh = 10; e2.enemy_life = maxLife / 2; finalBoss.e2 = e2; }
+    }
     fbBlades = [];
     e.enemyx = home.x; e.enemyy = home.y; e.enemyw = 10; e.enemyh = 10; e.enemy_life = maxLife;
     popText.push({ x: W / 2, y: H * 0.2, text: factory ? (finalBoss.blackTwins ? 'WARNING!!  BLACK TWINS' : 'WARNING!!  FOUNDRY TWINS') : 'WARNING!!  FINAL BOSS', t: 0, col: '#ff4a4a' });
@@ -9768,8 +9779,34 @@ function finalBossStart(){
         if (ls_VColor == 'yellow'){ try { vboss_sound.currentTime = 0; vboss_sound.play(); } catch (e3) {} }
     }, 1800);
 }
-function finalBossDamage(dmg){
+//(쌍둥이) 한 대가 쓰러짐: 그 자리에서 폭발하고 사라짐, 남은 한 대와 계속 싸움
+function gdTwinPos(b, side){ if (side == 'A') return { x: b.x - scrW() * 0.24, y: b.y }; return { x: b.twin ? b.twin.x : b.x + scrW() * 0.24, y: b.twin ? b.twin.y : b.y }; }
+function gdTwinDown(b, side){
+    if (side == 'A'){ b.deadA = true; b.atk = null; fbLanes = null; if (b.e){ b.e.gdState = null; b.e.gdRect = null; } }
+    else { b.deadB = true; if (b.twin){ b.twin.atk = null; b.twin.dash = false; } if (b.e2) b.e2.gdRect = null; }
+    var p = gdTwinPos(b, side), s = b.s || 120;
+    for (var i = 0; i < 5; i++){ (function(k){ setTimeout(function(){ if (status != 2) return; burst(p.x + (Math.random() - 0.5) * s * 0.5, p.y - s * (0.1 + k * 0.12), '255,105,55', 22); burst(p.x, p.y - s * 0.3, '255,220,160', 9); }, k * 120); })(i); }
+    try { explosion_sound.currentTime = 0; explosion_sound.play(); } catch (err) {}
+    shakeUntil = Math.max(shakeUntil, gameTime + 18); camKick = Math.max(camKick, 0.12);
+    popText.push({ x: p.x, y: p.y - s * 0.8, text: 'TWIN DOWN!', t: 0, col: '#ffb04a' });
+    gameScore = parseInt(gameScore) + 3000;
+    if (!(b.hpA <= 0 && b.hpB <= 0)) gdCaption(FEM ? '한 대 쓰러뜨렸어! 남은 한 대만 남았어!' : '한 놈 격파. 남은 한 놈을 끝내자!');
+}
+function finalBossDamage(dmg, side){
     var b = finalBoss; if (!b || b.dying || b.phase == 'rise') return;
+    if (b.hpA != null && side){   //(쌍둥이) 맞은 쪽 체력만 깎임
+        if (side == 'A' && gameTime < (b.dodgeInvulUntil || 0)) return;   //(왼쪽) 회피 중에는 안 맞음
+        var k = side == 'A' ? 'hpA' : 'hpB'; if (b[k] <= 0) return;
+        b[k] -= Math.max(0.5, dmg); if (side == 'B') b.hitFlashB = 4; else b.hitFlash = 4;
+        if (b[k] <= 0){ b[k] = 0; gdTwinDown(b, side); }
+        b.life = b.hpA + b.hpB;
+        if (b.hpA <= 0 && b.hpB <= 0){
+            b.life = 0; b.dying = 1; b.atk = null; eLasers = []; fbLanes = null; fbBlades = []; b.e.gdState = null;
+            gameScore = parseInt(gameScore) + 10000;
+            gdCaption(FEM ? '쓰러뜨렸어...! 우리가 이겼어!' : '끝났다. 우리가 이겼다.');
+        }
+        return;
+    }
     if (gameTime < (b.dodgeInvulUntil || 0)) return;   //회피 중에는 안 맞음 (플레이어 회피처럼)
     b.life -= Math.max(0.5, dmg); b.hitFlash = 4;
     if (b.life <= 0){
@@ -9846,12 +9883,12 @@ function drawFinalBoss(c, x, y, s, t, b){
     if(b&&b.factory&&b.blackTwins){   /*(스테이지 05) 스테이지 01 최종 보스 그림 2개를 동시에: 둘 다 검은색*/
         var gapB=scrW()*.24,ownB=b;ownB._blastNodes=[];var x2=b.twin?b.twin.x:x+gapB,y2=b.twin?b.twin.y:y;
         var ldB=Object.assign({},b,{factory:false,blackTwins:false,black:true,dying:0,face:-1,_owner:ownB}),ecB=Object.assign({},b,{factory:false,blackTwins:false,black:true,dying:0,face:1,_owner:ownB,pose:b.twin&&b.twin.pose!=null?b.twin.pose:b.pose,atk:b.twin&&b.twin.atk,atkT:b.twin&&b.twin.atkT,t:b.twin?b.twin.t:b.t});
-        drawFinalBoss(c,x-gapB,y,s*.78,ldB.t,ldB);drawFinalBoss(c,x2,y2,s*.78,ecB.t,ecB);
+        ecB.hitFlash=b.hitFlashB||0;if(!b.deadA)drawFinalBoss(c,x-gapB,y,s*.78,ldB.t,ldB);if(!b.deadB)drawFinalBoss(c,x2,y2,s*.78,ecB.t,ecB);   /*(쌍둥이) 쓰러진 쪽은 안 그림*/
         for(var bi=0;bi<5;bi++){ownB._blastNodes.push({x:x-gapB+Math.sin(bi*2.1)*s*.25,y:y-s*(.1+bi*.12),order:bi});ownB._blastNodes.push({x:x2+Math.sin(bi*1.7)*s*.25,y:y2-s*(.1+bi*.12),order:bi});}
         return;}
     var face = b ? b.face : 1, pose = b ? b.pose : 0, pulse = 0.5 + 0.5 * Math.sin(t * 0.12);
     var rage = b && b.life < (b.maxLife || FINAL_LIFE) / 2;
-    if(b&&b.factory){var gap=scrW()*.24,owner=b;owner._blastNodes=[];var lead=Object.assign({},b,{face:-1,_owner:owner}),echo=Object.assign({},b,{face:1,_owner:owner,pose:b.twin&&b.twin.pose!=null?b.twin.pose:b.pose,atk:b.twin&&b.twin.atk,atkT:b.twin&&b.twin.atkT,t:b.twin?b.twin.t:b.t});drawFactoryBossArt(c,x-gap,y,s*.78,lead);drawFactoryBossArt(c,b.twin?b.twin.x:x+gap,b.twin?b.twin.y:y,s*.78,echo);return;}
+    if(b&&b.factory){var gap=scrW()*.24,owner=b;owner._blastNodes=[];var lead=Object.assign({},b,{face:-1,_owner:owner}),echo=Object.assign({},b,{face:1,_owner:owner,pose:b.twin&&b.twin.pose!=null?b.twin.pose:b.pose,atk:b.twin&&b.twin.atk,atkT:b.twin&&b.twin.atkT,t:b.twin?b.twin.t:b.t});echo.hitFlash=b.hitFlashB||0;if(!b.deadA)drawFactoryBossArt(c,x-gap,y,s*.78,lead);if(!b.deadB)drawFactoryBossArt(c,b.twin?b.twin.x:x+gap,b.twin?b.twin.y:y,s*.78,echo);return;}
     c.save(); c.translate(x, y); c.scale(s * face, s);
     c.lineJoin = 'round'; c.lineCap = 'round';
     //곡면 장갑: pts = [시작점, [제어점, 끝점], [제어점, 끝점] ...] (quadratic) -> 광택 진홍 + 윤곽 + 흰 반사광
@@ -9971,12 +10008,12 @@ function drawFinalBoss(c, x, y, s, t, b){
 }
 // 두 번째 기체가 독립된 주기로 레이저, 왕복 낫, 근접 대시를 섞어 협공
 function gdTwinBossUpdate(b,W,H,pc,e,rage){
-    var q=b.twin;if(!q)return;q.t++;q.face=1;
+    var q=b.twin;if(!q)return;if(b.deadB){q.atk=null;q.dash=false;return;}q.t++;q.face=1;   /*(쌍둥이) 오른쪽이 쓰러지면 공격 안 함*/
     var restX=W*.74+Math.sin(q.t*.012)*W*.035,restY=b.y+Math.sin(q.t*.028)*H*.035;
     if(b.phase!=='fight'){q.x=restX;q.y=b.y;q.atk=null;q.pose=0;return;}
     if(!q.atk){q.x+=(restX-q.x)*.07;q.y+=(restY-q.y)*.08;q.pose=0;if(--q.cool>0)return;q.pattern=(q.pattern+1)%3;q.atk=['laser','throw','dash'][q.pattern];q.atkT=0;q.hit=false;}
     q.atkT++;
-    if(q.atk==='laser'){q.pose=1;if(q.atkT===8){(function(twin){eLasers.push({owner:null,big:true,posFn:function(){return finalBoss&&finalBoss.twin===twin&&!finalBoss.dying?{x:twin.x,y:twin.y-twin.s*.45}:null;},t:0,ang:null,hit:false,w:34,ch:52,fire:34,rgb:'255,45,130'});})(q);gdEnemySfx('lcharge');}if(q.atkT>92){q.atk=null;q.cool=rage?48:78;}}
+    if(q.atk==='laser'){q.pose=1;if(q.atkT===8){(function(twin){eLasers.push({owner:null,big:true,posFn:function(){return finalBoss&&finalBoss.twin===twin&&!finalBoss.dying&&!finalBoss.deadB?{x:twin.x,y:twin.y-twin.s*.45}:null;},t:0,ang:null,hit:false,w:34,ch:52,fire:34,rgb:'255,45,130'});})(q);gdEnemySfx('lcharge');}if(q.atkT>92){q.atk=null;q.cool=rage?48:78;}}
     else if(q.atk==='throw'){q.pose=2;if(q.atkT===8||q.atkT===29){for(var k=-1;k<=1;k+=2){var a=angTo(q.x,q.y,pc.x,pc.y)+k*.28;fbBlades.push({x:q.x+k*q.s*.24,y:q.y-q.s*.2,vx:Math.cos(a)*10.5,vy:Math.sin(a)*10.5,t:0,spin:0,back:false,hit:false,originX:q.x,originY:q.y});}try{sword_sound.currentTime=0;sword_sound.play();}catch(err){}}if(q.atkT>78){q.atk=null;q.cool=rage?40:68;}}
     else if(q.atk==='dash'){if(q.atkT<10){q.pose=1;q.x+=(restX-q.x)*.12;q.y+=(H*.32-q.y)*.12;}else if(q.atkT<27){q.pose=3;q.dash=true;q.x+=(pc.x-q.x)*.34;q.y+=(pc.y-H*.14-q.y)*.3;if(!q.hit&&Math.hypot(q.x-pc.x,q.y-pc.y)<playerWidth*.4+q.s*.72){q.hit=true;hitPlayerBy(e);burst(pc.x,pc.y,'255,90,70',18);}}else{q.dash=false;q.x+=(restX-q.x)*.18;q.y+=(restY-q.y)*.18;if(q.atkT>39){q.atk=null;q.cool=rage?42:72;}}}
 }
@@ -10022,7 +10059,7 @@ function finalBossUpdate(){
         if(age>=0&&age<45&&age%9===0){for(var ni=0;ni<nodes.length;ni++)if(nodes[ni].order===order){burst(nodes[ni].x,nodes[ni].y,'255,105,55',22);burst(nodes[ni].x,nodes[ni].y,'255,220,160',9);clashFx.push({x:nodes[ni].x,y:nodes[ni].y,t:5});}shakeUntil=Math.max(shakeUntil,gameTime+8);try{explosion_sound.currentTime=0;explosion_sound.play();}catch(err){}}
         if(!(b.blackTwins&&age>74))drawFinalBoss(c,b.x,b.y,b.s,b.t,b);if(age<8){c.save();c.fillStyle='rgba(255,246,225,'+(1-age/8)+')';c.fillRect(0,0,W,H);c.restore();}
         if(b.blackTwins)gdTwinsBigBlast(c,b,age,W,H);   //(스테이지4 중간 보스 폭발이 약하던 문제) 검은 쌍둥이는 더 크고 길게 폭발
-        if(b.dying>(b.blackTwins?120:78)){e.enemyy=null;e.gdRect=null;finalBoss=null;if(b.blackTwins){window.__gdTwinsDown=gameTime;}else gdVictoryStart();return;}return;
+        if(b.dying>(b.blackTwins?120:78)){e.enemyy=null;e.gdRect=null;if(b.e2){b.e2.enemyy=null;b.e2.gdRect=null;}finalBoss=null;if(b.blackTwins){window.__gdTwinsDown=gameTime;}else gdVictoryStart();return;}return;
     }
     if (b.dying){
         //(플레이어 격추처럼, 더 크게) 잠깐 떨다가 -> 거대한 불덩이 + 하얀 섬광 + 진홍 장갑 파편이 사방으로 + 연쇄 폭발 + 검은 연기
@@ -10082,11 +10119,19 @@ function finalBossUpdate(){
     c.save(); c.globalAlpha = alpha;
     drawFinalBoss(c, b.x, b.y, b.s, b.t, b);
     c.restore();
-    if (b.hitFlash > 0) b.hitFlash--;
+    if (b.hitFlash > 0) b.hitFlash--; if (b.hitFlashB > 0) b.hitFlashB--;
     //맞는 영역 (스테이지 02 일러스트 크기에 맞춰 보스 몸통 판정도 확장)
     var hitW=b.factory?W*.72:b.s*.64,hitH=b.factory?b.s*1.9:b.s*1.25,leftEdge=b.factory?Math.min(b.x-W*.24,b.twin?b.twin.x:b.x+W*.24)-b.s*.42:b.x-hitW/2,rightEdge=b.factory?Math.max(b.x-W*.24,b.twin?b.twin.x:b.x+W*.24)+b.s*.42:b.x+hitW/2;
     e.gdRect=(b.dying||b.phase=='rise')?null:{x:leftEdge,y:b.y-hitH*.76,w:rightEdge-leftEdge,h:hitH};e.enemyx=leftEdge;e.enemyy=b.y-hitH*.76;e.enemyw=rightEdge-leftEdge;e.enemyh=hitH;e.enemy_life=b.life;
+    if (b.hpA != null){   //(쌍둥이 따로) 한 대마다 맞는 영역 (조준도 한 대씩 잠김). 쓰러진 쪽은 영역 없음
+        gdEnsureListed(b.e2, b.dying);
+        var pa = gdTwinPos(b, 'A'), pb = gdTwinPos(b, 'B'), hwT = b.s * 0.42, off = (b.dying || b.phase == 'rise');
+        var ra = (off || b.deadA) ? null : { x: pa.x - hwT, y: pa.y - hitH * 0.76, w: hwT * 2, h: hitH }, rb = (off || b.deadB) ? null : { x: pb.x - hwT, y: pb.y - hitH * 0.76, w: hwT * 2, h: hitH };
+        e.gdRect = ra; e.enemy_life = b.hpA; if (ra){ e.enemyx = ra.x; e.enemyy = ra.y; e.enemyw = ra.w; e.enemyh = ra.h; }
+        var e2 = b.e2; if (e2){ e2.gdRect = rb; e2.enemy_life = b.hpB; if (rb){ e2.enemyx = rb.x; e2.enemyy = rb.y; e2.enemyw = rb.w; e2.enemyh = rb.h; } else if (b.deadB || b.dying) e2.enemy_life = 0; }
+    }
     if (b.dying || b.phase != 'fight') return;
+    if (b.deadA){ b.atk = null; b.pose = 0; e.gdState = null; return; }   //(쌍둥이) 왼쪽이 쓰러지면 오른쪽만 싸움
     //플레이어가 PARRY/CLASH 로 받아치면(기존 근접전 처리가 gdState 를 retreat 로 바꿈) -> 뒤로 튕겨남
     if (e.gdState == 'retreat' && b.atk == 'melee' && b.mState != 'retreat'){ b.mState = 'retreat'; b.mT = 0; b.pose = 3; }
     //회피: 플레이어처럼 옆으로 순식간에 미끄러짐(잔상 + 잠깐 무적). 날아오는 탄을 보면 자주 피함
@@ -10517,6 +10562,20 @@ function drawFoeShipGauge(){
     var c = Context, W = scrW(), bw = W * 0.62, bx = (W - bw) / 2 + W * 0.06, by = 182, bh = 16, k = Math.max(0, f.life / maxL);
     c.save();
     c.globalAlpha = f.dying ? Math.max(0, 1 - f.dying / 60) : Math.min(1, (f.t - 60) / 30);
+    if (fb && fb.hpA != null){   //(쌍둥이 따로) 한 대마다 체력 게이지
+        var n2 = fb.blackTwins ? 'BLACK TWIN' : 'FOUNDRY TWIN', gp = 14, bw2 = (bw - gp) / 2;
+        c.font = 'bold 15px Arial';
+        [['A', fb.hpA, fb.maxA, fb.deadA], ['B', fb.hpB, fb.maxB, fb.deadB]].forEach(function(T, j){
+            var x2 = bx + j * (bw2 + gp), k2 = Math.max(0, T[1] / (T[2] || 1));
+            c.globalAlpha = (f.dying ? Math.max(0, 1 - f.dying / 60) : Math.min(1, (f.t - 60) / 30)) * (T[3] ? 0.45 : 1);
+            c.fillStyle = T[3] ? '#9a8a8a' : '#ff8a7a'; c.fillText(n2 + ' ' + (j ? 'R' : 'L') + (T[3] ? '  DOWN' : ''), x2 + bw2 / 2, by - 8);
+            c.fillStyle = 'rgba(20,10,12,0.75)'; c.fillRect(x2 - 3, by - 3, bw2 + 6, bh + 6);
+            var g2 = c.createLinearGradient(x2, 0, x2 + bw2, 0); g2.addColorStop(0, '#b02a3a'); g2.addColorStop(1, '#c58cff'); c.fillStyle = g2; c.fillRect(x2, by, bw2 * k2, bh);
+            c.strokeStyle = 'rgba(255,200,180,0.8)'; c.lineWidth = 1.5; c.strokeRect(x2 - 3, by - 3, bw2 + 6, bh + 6);
+            c.fillStyle = 'rgba(0,0,0,0.35)'; for (var i2 = 1; i2 < 5; i2++) c.fillRect(x2 + bw2 * i2 / 5, by, 1.5, bh);
+        });
+        c.restore(); return;
+    }
     c.font = 'bold 18px Arial'; c.textAlign = 'center'; c.fillStyle = '#ff8a7a'; c.fillText(label, W / 2, by - 8);
     c.fillStyle = 'rgba(20,10,12,0.75)'; c.fillRect(bx - 3, by - 3, bw + 6, bh + 6);
     var g = c.createLinearGradient(bx, 0, bx + bw, 0); if (fb){ g.addColorStop(0, '#b02a3a'); g.addColorStop(1, '#c58cff'); } else { g.addColorStop(0, '#ff3b2f'); g.addColorStop(1, '#ffb347'); }

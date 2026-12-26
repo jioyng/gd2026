@@ -498,6 +498,14 @@
     //두 번째 옛 보스를 쓰러뜨리면 원래는 수송함/합체 보스가 나옴 -> 스테이지 03 에선 중간 보스
     var baseFoeShipStart=foeShipStart;foeShipStart=function(){if(gdStage===3){if(!mid&&!boss)midStart();return;}return baseFoeShipStart.apply(this,arguments);};
     var baseFusionStart=gdFactoryFusionStart;gdFactoryFusionStart=function(){if(gdStage===3){if(!mid&&!boss)midStart();return;}return baseFusionStart.apply(this,arguments);};
+    //(검으로 막기가 안 되던 문제) 중간 보스가 빔 블레이드를 들고 다가오면 플레이어 검(근접 모드)이 켜지게 -> 밀거나 방향키로 베어 칼끼리 맞부딪칠 수 있음
+    // (예전엔 근접 모드가 일반 적의 돌격 상태에서만 켜져서, 보스 칼 공격 중엔 플레이어가 검을 휘두를 수 없었음)
+    var baseMelee3=meleeUpdate;meleeUpdate=function(){baseMelee3.apply(this,arguments);if(gdStage!==3||status!=2)return;
+        var b=mid;if(!b||b.dying||b.atk!=='blades'||!b.blade||b.at<6)return;
+        var pc=playerCenter(),reach=b.s*BL_LEN+MELEE_ALERT,best=null,bd=1e9;
+        for(var i=0;i<2;i++){var hd=midHand(i),dd=Math.hypot(hd.x-pc.x,hd.y-pc.y);if(dd<bd){bd=dd;best=hd;}}
+        if(!best||bd>reach)return;meleeActive=true;if(gameTime-lastSlash>30)lastSwipeDir=best.x<pc.x?-1:1;   //검이 보스 쪽을 향함
+        var c=Context,pr=26+6*Math.sin(gameTime*.5);c.save();c.globalCompositeOperation='lighter';c.strokeStyle='rgba(120,230,255,.85)';c.lineWidth=3;c.beginPath();c.arc(best.x,best.y,pr,0,6.2832);c.stroke();c.restore();};   //막을 곳 표시
     var baseMinor=gdMinorSpawner;
     gdMinorSpawner=function(){
         if(gdStage===3&&status==2){
