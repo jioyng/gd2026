@@ -1899,7 +1899,7 @@ function updateAim(){
     aimLock = !!tc;
     if (!tc) for (var i = 0; i < enemy_array.length; i++){
         var r = enemyRect(enemy_array[i]); if (!r) continue;
-        if (aimX > r.x - 20 && aimX < r.x + r.w + 20 && aimY > r.y - 20 && aimY < r.y + r.h + 20){ aimLock = true; if (held && aimTgtAlive(enemy_array[i])) aimTgt = enemy_array[i]; break; }
+        if (aimX > r.x - 20 && aimX < r.x + r.w + 20 && aimY > r.y - 20 && aimY < r.y + r.h + 20){ aimLock = true; if (held && aimTgtAlive(enemy_array[i])){ aimTgt = enemy_array[i]; if (typeof gdStory !== 'undefined' && !gdStory.lockTip) gdStory.lockTip = 1; } break; }   //처음 잠그면 안내 한 번
     }
 }
 function drawReticle(){
@@ -3152,6 +3152,7 @@ var GD_OPS = {
     tip_lock: '누른 채로 적을 조준하면! 손을 뗄 때까지 그 적을 계속 공격합니다!',
     tip_lock_pc: '스페이스를 누른 채 적을 조준하면! 뗄 때까지 그 적을 계속 공격합니다!',
     tip_retarget: '타겟을 바꾸려면! 손을 뗐다가 다시 조준하세요!',
+    tip_lockon: '타겟 포착! 손을 떼기 전까지 자동으로 계속 추적합니다!',   //처음 적을 잠갔을 때 한 번
     revive: '부활 아이템 확보! 예비 기체가 추가됩니다!'
 };
 var GD_TIPS_FIRST = [IS_PC_CONTROL ? 'tip_move_pc' : 'tip_move', 'tip_aim', IS_PC_CONTROL ? 'tip_lock_pc' : 'tip_lock', 'tip_retarget'];   //(조준 조작) 처음 순서대로 먼저 안내
@@ -3185,7 +3186,7 @@ function gdSay(key, maleText, femText, cool){
     }
 }
 var GD_SAY_KEYS = ['pup', 'pmax', 'sword', 'melee', 'jet', 'intercept', 'clash', 'clashheal', 'parry', 'lock', 'dash', 'lv', 'boss1', 'boss2', 'crit', 'score',
-    'tip_move', 'tip_move_pc', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_clash', 'tip_weapon', 'tip_capsule', 'tip_missile', 'mission', 'wrail', 'wlaser', 'wbomb', 'wion', 'wmissile', 'tip_aim', 'tip_lock', 'tip_lock_pc', 'tip_retarget', 'revive'];
+    'tip_move', 'tip_move_pc', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_clash', 'tip_weapon', 'tip_capsule', 'tip_missile', 'mission', 'wrail', 'wlaser', 'wbomb', 'wion', 'wmissile', 'tip_aim', 'tip_lock', 'tip_lock_pc', 'tip_retarget', 'tip_lockon', 'revive'];
 //무기 아이템을 먹으면 관제가 장착한 무기를 알려줌 (다른 대사 대기/쿨타임과 상관없이 바로)
 var WEAPON_SAY = { 1: 'wrail', 2: 'wlaser', 3: 'wbomb', 4: 'wion', 5: 'wmissile' };
 function gdSayWeapon(w){
@@ -3242,6 +3243,7 @@ function gdStoryTick(){
         if (gdSayLast[tk]) { gdStory.tips.shift(); gdStory.tipNext = Date.now() + 10000; }   //말했으면 다음 안내는 10초 뒤
         else gdStory.tipNext = Date.now() + 1500;                                          //못 말했으면 잠시 뒤 다시
     }
+    if (gdStory.lockTip === 1){ gdSay('tip_lockon', '', '', 1); if (gdSayLast['tip_lockon']) gdStory.lockTip = 2; }   //처음 타겟을 잡았을 때: 자동 추적 안내 (다른 대사 중이면 다음 기회에)
     var lv = gdLevel();
     if (lv > gdStory.lv){ gdStory.lv = lv; gdSay('lv' + lv, '적이 점점 강해지고 있다... 집중하자.', '점점 더 강해지고 있어... 조심해야 돼!', 1); }
     if (meleeActive && !gdStory.melee) gdSay('melee', '근접전이다! 검을 뽑아라!', '가까이 왔어! 검으로 베자!', 30000);

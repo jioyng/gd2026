@@ -1188,7 +1188,7 @@
     function bossStart(){
         var e=foeMakeEnemy(35);if(!e)return;K.clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
         var v=V(),gx=v?v.gx/W():.5,gy=v?v.gy/H():.3;
-        boss={e:e,t:0,life:16000,maxLife:16000,u:gx,v:gy,u0:gx,v0:gy,sz:.05,tu:.5,tv:.42,wing:0,mode:'emerge',mt:0,atk:null,at:0,hit:0,dying:0,rage:false,eye:null,en:0,sw:null,swn:0,nAtk:0,guardT:0};
+        boss={e:e,t:0,life:14400,maxLife:14400,/*(난이도 -10%) 16000 -> 14400*/u:gx,v:gy,u0:gx,v0:gy,sz:.05,tu:.5,tv:.42,wing:0,mode:'emerge',mt:0,atk:null,at:0,hit:0,dying:0,rage:false,eye:null,en:0,sw:null,swn:0,nAtk:0,guardT:0};
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=boss.life;
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!!  ABYSS KRAKEN',t:0,col:'#9fd8ff'});
         gdCaption(FEM?'거대한 크라켄이야…! 갑각 팔로 몸을 감쌀 땐 공격이 안 통해! 팔을 펼 때를 노려! 칼은 막으면 돼!':'최종 보스, 거대 크라켄이다. 갑각 팔로 몸을 감싼 동안은 공격이 통하지 않는다. 팔을 펼칠 때 노려라. 빔 사벨은 검으로 막아라.');
