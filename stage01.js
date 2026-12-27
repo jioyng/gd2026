@@ -9758,7 +9758,7 @@ function finalBossStart(){
     var e = foeMakeEnemy(13); if (!e) return;
     var W = theCanvas.clientWidth, H = theCanvas.clientHeight;
     var home = aimHome();
-    var factory = gdStage >= 2, maxLife = window.__gdBlackTwins ? 4320 : (factory ? 2300 : FINAL_LIFE);   //(스테이지 05) 검은 쌍둥이 보스는 체력을 더 크게
+    var factory = gdStage >= 2, maxLife = window.__gdBlackTwins ? 3888 : (factory ? 2300 : FINAL_LIFE);   //(검은 쌍둥이 -10%) 4320 -> 3888 (한 대당 2160 -> 1944)   //(스테이지 05) 검은 쌍둥이 보스는 체력을 더 크게
     finalBoss = { e:e,t:0,life:maxLife,maxLife:maxLife,factory:factory,x:home.x,y:home.y,s:20,face:1,phase:'rise',atk:null,atkT:0,cool:60,last:null,hitFlash:0,dying:0,tx:W/2,ty:H*.38,trail:[],pose:0,twin:factory?{x:W*.74,y:home.y,t:0,atk:null,atkT:0,cool:95,pattern:0,face:1,pose:0}:null,_blastNodes:[] };
     if (window.__gdBlackTwins && factory){ finalBoss.blackTwins = true; window.__gdBlackTwins = false; }   //스테이지 05: 스테이지 01 최종 보스 2마리(검은색)가 동시에
     if (factory){   //(쌍둥이 따로) 두 대가 각자 체력·맞는 영역을 가짐: e = 왼쪽(A), e2 = 오른쪽(B). 둘 다 쓰러뜨려야 끝
