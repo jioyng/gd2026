@@ -9779,11 +9779,27 @@ function finalBossStart(){
         if (ls_VColor == 'yellow'){ try { vboss_sound.currentTime = 0; vboss_sound.play(); } catch (e3) {} }
     }, 1800);
 }
+//(쌍둥이) 탄·칼날·레이저에 누가 쐈는지 표시 -> 한 대가 쓰러지면 그 녀석이 쏜 것만 화면에서 지움
+function gdTwinShotTag(b, side){
+    if (!b || b.hpA == null) return;
+    for (var i = 0; i < eBullets.length; i++){ var q = eBullets[i]; if (q && !q.tw && q.owner === b.e) q.tw = side; }
+    for (var j = 0; j < fbBlades.length; j++){ if (fbBlades[j] && !fbBlades[j].tw) fbBlades[j].tw = side; }
+    for (var k = 0; k < eLasers.length; k++){ var L = eLasers[k]; if (L && !L.tw && (L.owner === b.e || L.owner == null)) L.tw = side; }
+}
+function gdTwinShotClear(side){
+    var n = 0;
+    function gone(q){ if (q && q.tw === side){ if (n++ < 24 && q.x != null) burst(q.x, q.y, '255,200,140', 4); return true; } return false; }
+    eBullets = eBullets.filter(function(q){ return !gone(q); });
+    fbBlades = fbBlades.filter(function(q){ return !gone(q); });
+    eLasers = eLasers.filter(function(q){ return !(q && q.tw === side); });
+    if (side == 'A') fbLanes = null;
+}
 //(쌍둥이) 한 대가 쓰러짐: 그 자리에서 폭발하고 사라짐, 남은 한 대와 계속 싸움
 function gdTwinPos(b, side){ if (side == 'A') return { x: b.x - scrW() * 0.24, y: b.y }; return { x: b.twin ? b.twin.x : b.x + scrW() * 0.24, y: b.twin ? b.twin.y : b.y }; }
 function gdTwinDown(b, side){
     if (side == 'A'){ b.deadA = true; b.atk = null; fbLanes = null; if (b.e){ b.e.gdState = null; b.e.gdRect = null; } }
     else { b.deadB = true; if (b.twin){ b.twin.atk = null; b.twin.dash = false; } if (b.e2) b.e2.gdRect = null; }
+    gdTwinShotTag(b, "A"); gdTwinShotClear(side);   //쓰러진 녀석이 쏜 탄·칼날·레이저는 화면에서 사라짐
     var p = gdTwinPos(b, side), s = b.s || 120;
     for (var i = 0; i < 5; i++){ (function(k){ setTimeout(function(){ if (status != 2) return; burst(p.x + (Math.random() - 0.5) * s * 0.5, p.y - s * (0.1 + k * 0.12), '255,105,55', 22); burst(p.x, p.y - s * 0.3, '255,220,160', 9); }, k * 120); })(i); }
     try { explosion_sound.currentTime = 0; explosion_sound.play(); } catch (err) {}
@@ -10052,7 +10068,7 @@ function finalBossUpdate(){
         if (k >= 1){ b.phase = 'fight'; b.pose = 0; b.cool = 40; shakeUntil = Math.max(shakeUntil, gameTime + 12); try { crash01_sound.currentTime = 0; crash01_sound.play(); } catch (err) {} }
     }
     b.s = sizeAt(b.y);
-    if(b.factory&&b.twin&&!b.dying){b.twin.s=b.s*.78;gdTwinBossUpdate(b,W,H,pc,e,rage);}
+    if(b.factory&&b.twin&&!b.dying){b.twin.s=b.s*.78;gdTwinShotTag(b,"A");gdTwinBossUpdate(b,W,H,pc,e,rage);gdTwinShotTag(b,"B");}   /*(쌍둥이) 이번에 새로 쏜 탄은 오른쪽(B) 것, 그 전에 쏜 건 왼쪽(A) 것으로 표시*/
     var alpha = 1;
     if(b.dying&&b.factory){
         b.dying++;var age=b.dying-2,order=Math.floor(age/9),nodes=b._blastNodes||[];
