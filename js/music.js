@@ -320,6 +320,29 @@ window.GDMusic = (function () {
         if (sec == 7 && pos == 8) I.riser(c, o, t, sd * 4, 0.1, rv, 130);
       }
     },
+    //스테이지 07 생산 공장: D단조 152bpm. 쇠망치가 모루를 두드리는 듯한 금속 타격 + 컨베이어처럼 끊임없이 도는 16분 저음,
+    //반음 부딪히는 경보 선율, 후반엔 금관과 합창이 겹쳐 거대한 기계가 깨어나는 압박감
+    forge: {
+      bpm: 152, vol: 0.5, tone: 5600,
+      chords: [[38, 'm'], [38, 'm'], [34, 'M'], [36, 'M'], [38, 'm'], [41, 'M'], [39, 'M'], [37, 'M']],   // Dm Dm Bb C Dm F Eb C#
+      step: function (c, o, rv, t, s, sd) {
+        var bar = Math.floor(s / 16), pos = s % 16, sec = bar % 8, ch = this.chords[sec], root = ch[0], late = sec >= 4;
+        if (pos % 4 == 0) I.kick(c, o, t, 0.86);
+        if (pos == 7 || pos == 15) I.kick(c, o, t, 0.45);
+        if (pos == 4 || pos == 12) I.snare(c, o, t, 0.38, rv);
+        if (pos == 0 || pos == 6 || pos == 10) I.tom(c, o, t, 0.28, rv, pos == 0 ? 70 : 88);
+        I.cbass(c, o, t, midi(root - 12 + (pos % 4 == 3 ? 12 : 0)), sd * 0.9, pos % 4 == 0 ? 0.22 : 0.13);   //컨베이어처럼 쉬지 않고 도는 저음
+        var anvil = [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0];
+        if (anvil[pos]) I.bell(c, o, t, midi(root + 24 + (pos % 3 == 0 ? 1 : 0)), 0.03, rv);   //모루 두드리는 쇳소리
+        var siren = [0, 1, 0, -1, 0, 1, 3, 1];
+        if (pos % 2 == 0) I.spic(c, o, t, midi(root + 12 + siren[pos / 2]), sd * 1.3, pos % 4 == 0 ? 0.09 : 0.06, null);
+        if (pos == 0) I.drone(c, o, t, midi(root - 24), sd * 16, 0.045);
+        if (late && pos == 0) I.choir(c, o, t, F(tones(ch, 12)), sd * 16, 0.045, rv);
+        if (sec >= 2 && (pos == 0 || pos == 8)) I.brass(c, o, t, F(tones(ch, -12)), sd * 3, 0.05, rv);
+        if (sec >= 6 && pos % 2 == 1) I.tom(c, o, t, 0.18, rv, 100 + pos * 3);
+        if (sec == 7 && pos == 8) I.riser(c, o, t, sd * 8, 0.12, rv);
+      }
+    },
     //스테이지 03 코어 통제 구역: C#단조 132bpm, 어둡고 무겁게. 낮은 드론 + 느린 타이코,
     //멀리서 울리는 경보 종소리, 반음으로 내려가는 불길한 현악, 후반엔 합창과 금관이 겹쳐 긴장 고조
     core: {
@@ -421,7 +444,7 @@ window.GDMusic = (function () {
   // ---------- 재생기 (Audio 요소와 같은 사용법) ----------
   //(음 끊김 수정) 예전엔 악기 수십 개를 실시간으로 계산해 휴대폰이 따라가지 못해 소리가 깨졌음.
   //이제는 곡 한 바퀴를 처음에 한 번만 조용히 "녹음"(미리 연주)해 두고, 그 녹음을 반복 재생 -> 재생 부담 거의 없음.
-  var LOOP_BARS = { battle: 16, menu: 16, intro: 16, end: 8, final: 8, factory: 8, core: 8, nature: 8, tunnel: 8, abyss: 8 };
+  var LOOP_BARS = { battle: 16, menu: 16, intro: 16, end: 8, final: 8, factory: 8, core: 8, nature: 8, tunnel: 8, abyss: 8, forge: 8 };
   var RENDER_RATE = 24000;   //음악 고음은 7kHz 아래로 정리하므로 충분
   //곡 출력 체인: 악기 -> 곡 음량 -> 전용 압축기(겹쳐도 안 찢어지게) -> 고음 정리 -> 출구
   function buildChain(c, song, out, rev) {

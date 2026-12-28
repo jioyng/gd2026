@@ -1533,11 +1533,3 @@
     window.__gdS6={pillars:function(){pillarRow();},hull:function(x,y,k){hullHit(x,y,k);return SCO.length;},set:function(m,b){mid=m;boss=b;},clearWin:function(){s6Win=null;},   /*(멀티) 게스트가 호스트의 보스 상태를 그대로 받음*/
         mid:function(){midStart();},boss:function(){bossStart();},sub:subStart,mine:mineField,shark:sharkStart,pack:sharkPack,fish:fishSchool,pod:podStart,squad:function(){return squad6Spawn();},state:function(){return{mid:mid,boss:boss,win:s6Win};},tubes:function(){if(!mid)return[];var vw=midView(mid);return (TUBES[vw]||[]).map(function(q){var m=midScr(mid,vw,q[1],q[2]);return{k:q[0],x:m.x,y:m.y,dead:tubeDead(mid,q[0])};});}};   //(개발용)
 })();
-//(stage06.js 로 옮김: 맨 마지막 파일에서 곱해야 함)
-//기체별 공격력: 모든 스테이지의 피해 처리(damageEnemy)가 다 덮어쓴 뒤 맨 바깥에서 한 번만 곱함 (기체 01 = 1.3배, 전체 위력 PLAYER_DMG_MUL)
-//(버그 수정) 예전엔 stage04.js 끝에 있어서, 뒤에 불러오는 stage05.js(반중력 터널)의 적·보스에는 기체 01 공격력 1.3배가 안 들어갔음 -> 마지막 파일로 옮김
-(function(){
-    if (typeof damageEnemy !== 'function' || typeof mechaAttackMul !== 'function') return;
-    var baseDamage = damageEnemy;
-    damageEnemy = function(e, dmg){ return baseDamage(e, (typeof dmg === 'number') ? dmg * mechaAttackMul() : dmg); };
-})();
