@@ -183,7 +183,7 @@
 
     // =================== 중간 보스 ASSEMBLER ===================
     function midStart(){
-        var e=foeMakeEnemy(45);if(!e)return;K.clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
+        s7MidDone=true;var e=foeMakeEnemy(45);if(!e)return;K.clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
         mid={e:e,t:0,life:10000,maxLife:10000,z:30,x:0,y:.5,ph:'enter',pt:0,atk:null,at:0,hit:0,dying:0,rage:false,beam:null,claw:null,stun:0,fn:0,cyc:0};
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=mid.life;
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!!  ASSEMBLER',t:0,col:'#ffb04a'});

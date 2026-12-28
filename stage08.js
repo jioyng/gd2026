@@ -197,7 +197,7 @@
 
     // =================== 중간 보스 GRAVITON ===================
     function midStart(){
-        var e=foeMakeEnemy(55);if(!e)return;K.clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
+        s8MidDone=true;var e=foeMakeEnemy(55);if(!e)return;K.clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
         mid={e:e,t:0,life:11000,maxLife:11000,z:28,x:0,y:.62,ph:'enter',pt:0,atk:null,at:0,hit:0,dying:0,rage:false,stun:0,cyc:0,ch:[],well:null,spin:0};
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=mid.life;
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!!  GRAVITON',t:0,col:'#b9a0ff'});
