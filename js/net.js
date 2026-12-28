@@ -57,7 +57,7 @@ window.GDNet = (function () {
   }
   function msg(t) { var m = ui && ui.querySelector('#gdNetMsg'); if (m) m.textContent = t; }
   function showCode(c) { if (!ui) return; ui.querySelector('#gdNetCodeWrap').style.display = ''; ui.querySelector('#gdNetCode').textContent = c; bannerPaint(); }
-  function leave() { leaving = true; try { if (conn) conn.close(); if (peer) peer.destroy(); } catch (e) {} location.replace('index.html'); }
+  function leave() { leaving = true; roomForget(); try { if (conn) conn.close(); if (peer) peer.destroy(); } catch (e) {} location.replace('index.html'); }
 
   // ---------- 시나리오(미션 브리핑): 방을 먼저 만든 뒤 그 위에 띄움. 위쪽 띠에 방 코드·연결 상태 ----------
   function introSrc() { return 'intro.html?embed=1&player=' + api.me + '&side=' + (api.isHost ? 'L' : 'R') + (api.other ? '&ally=' + api.other : ''); }
@@ -117,15 +117,20 @@ window.GDNet = (function () {
   //호스트: 방 코드로 PeerJS 서버에 등록. 링크를 보내러 메신저로 잠깐 나가면(휴대폰) 서버 연결이 끊겨 방이 사라지던 문제
   // -> 끊기면 같은 코드로 다시 연결(reconnect), 완전히 없어졌으면 같은 코드로 방을 다시 만듦 (보낸 링크가 계속 통하게)
   var keepTries = 0, leaving = false;
+  //(링크 공유 후 돌아오기) 휴대폰은 카톡 등으로 나갔다 오면 게임 화면을 새로 불러오는 일이 많음 -> 방 코드를 이 탭에 기억해 두고, 다시 불러와도 같은 방(같은 코드)으로 바로 돌아옴
+  var ROOM_KEY = 'gdHostRoom';
+  function roomSave() { try { sessionStorage.setItem(ROOM_KEY, JSON.stringify({ code: api.code, t: Date.now(), player: api.me })); var u = new URL(location.href); if (u.searchParams.get('room') !== api.code) { u.searchParams.set('room', api.code); history.replaceState(null, '', u.toString()); } } catch (e) {} }
+  function roomForget() { try { sessionStorage.removeItem(ROOM_KEY); } catch (e) {} }
+  document.addEventListener('visibilitychange', function () { if (api.isHost && !started && !leaving && peer && peer.open) roomSave(); });
   function startHost(keep) {
     api.code = keep || newCode();
     var me = peer = new Peer(PREFIX + api.code, peerOpts());
-    peer.on('open', function () { keepTries = 0; showCode(api.code); if (!api.connected) msg('상대를 기다리는 중…'); bannerPaint(); });
+    peer.on('open', function () { keepTries = 0; if (!started) roomSave(); showCode(api.code); if (!api.connected) msg('상대를 기다리는 중…'); bannerPaint(); });
     peer.on('disconnected', function () { if (me !== peer || me.destroyed) return; bannerPaint(); setTimeout(hostRevive, 600); });
     peer.on('error', function (err) {
       if (me !== peer) return; var ty = err && err.type;
       if (ty === 'unavailable-id') {
-        if (keep) { if (keepTries++ < 12) { try { peer.destroy(); } catch (e) {} setTimeout(function () { startHost(api.code); }, 2500); return; } }   //(같은 코드로 다시 만들 때) 서버가 예전 방을 아직 쥐고 있으면 잠깐 뒤 다시
+        if (keep) { try { peer.destroy(); } catch (e) {} if (keepTries++ < 12) { msg('방 ' + api.code + ' 을(를) 다시 여는 중…'); setTimeout(function () { startHost(api.code); }, 2500); } else { keepTries = 0; startHost(); } return; }   //(같은 코드로 다시 만들 때) 서버가 예전 방을 아직 쥐고 있으면 잠깐 뒤 다시
         else if (tries++ < 5) { try { peer.destroy(); } catch (e) {} startHost(); return; }   //같은 코드의 방이 이미 있으면 새 코드로
       }
       if (ty === 'network' || ty === 'server-error' || ty === 'socket-error' || ty === 'socket-closed' || ty === 'disconnected') { setTimeout(hostRevive, 1500); return; }
@@ -213,6 +218,7 @@ window.GDNet = (function () {
     bannerPaint(); introAlly(); maybeGo();   //호스트: 둘 다 브리핑을 보면 시작 신호
   }
   function countdown() {
+    roomForget();   //게임이 시작되면 방 기억은 지움
     var n = 3, el = ui.querySelector('#gdNetCount'); ui.querySelector('#gdNetCancel').style.display = 'none';
     (function tick() {
       if (n > 0) { el.textContent = n; n--; setTimeout(tick, 800); return; }
@@ -242,7 +248,7 @@ window.GDNet = (function () {
   api._peer = function () { return peer; };   //(테스트용)
   api.on = function (type, fn) { (handlers[type] || (handlers[type] = [])).push(fn); };
 
-  function init() { ui = makeUI(); msg('준비 중…'); showIntro(); loadPeer(function () { if (api.isHost) startHost(); else startGuest(); }); }
+  function init() { ui = makeUI(); msg('준비 중…'); showIntro(); loadPeer(function () { if (api.isHost) startHost(/^\d{4,6}$/.test(api.code) ? api.code : undefined); else startGuest(); }); }
   if (document.body) init(); else document.addEventListener('DOMContentLoaded', init);
   return api;
 })();

@@ -55,7 +55,11 @@
     });
   });
 
-  f.src = 'main.html' + location.search;
+  //(링크 공유 후 돌아오기) 방을 만들고 링크를 보내러 카톡 등으로 나갔다 오면 휴대폰 브라우저가 이 페이지를 새로 불러오는 일이 많음
+  // -> 이 탭에서 10분 안에 만든 방이 있으면 메인 화면 대신 그 방(같은 코드)으로 바로 돌아감
+  var resume = null;
+  try { var hr = JSON.parse(sessionStorage.getItem('gdHostRoom') || 'null'); if (hr && /^\d{4,6}$/.test(hr.code) && Date.now() - hr.t < 600000 && !/[?&]join=/.test(location.search)) resume = 'play.html?player=' + (hr.player == 2 ? 2 : 1) + '&mp=host&room=' + hr.code; } catch (e) {}
+  f.src = resume || ('main.html' + location.search);
 
   if ('serviceWorker' in navigator) {
     try { navigator.serviceWorker.register('serviceWorker.js').catch(function(){}); } catch (e) {}
