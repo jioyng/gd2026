@@ -1500,7 +1500,7 @@ function damageEnemy(e, dmg){
 function gdSlash(dir){
     dir = (dir < 0) ? -1 : 1;   //방향 값이 비어 있어도 안전하게
     if (status != 2 || gameTime - lastSlash < 10) return;
-    lastSlash = gameTime;
+    lastSlash = gameTime; lastSlashDir = dir;
     lastSwipeDir = dir;
     var pc = playerCenter();
     var R = 190 + gdSL() * 35;
@@ -1557,6 +1557,20 @@ function gdClash(e){
     playerKnock = { vx: (pc.x < ec.x ? -1 : 1) * 12 };
 }
 
+
+//(검 막기 판정) 적 공격이 닿는 순간을 기준으로: 최근 PARRY_WIN 프레임(약 0.3초) 안에, 공격이 오는 쪽(적·칼날 쪽)으로 밀어서 벤 경우에만 칼끼리 부딪혀 막힘(체력 +1)
+// 가만히 있거나, 반대쪽으로 벴거나, 너무 일찍 벤 것은 막히지 않음. win: 그 공격에서 인정하는 최대 시간(PARRY_WIN 보다 길게는 안 됨), e: 공격하는 적, x: 공격이 오는 곳(칼날 끝 등)
+var PARRY_WIN = 16, lastSlashDir = 0;
+function gdParryOK(win, e, x){
+    if (typeof lastSlash === 'undefined' || lastSlash < 0 || !lastSlashDir) return false;
+    var w = Math.min(win || PARRY_WIN, PARRY_WIN), dt = gameTime - lastSlash;
+    if (dt < 0 || dt >= w) return false;
+    if (x == null && e){ var ec = enemyCenter(e); if (ec) x = ec.x; }
+    if (x == null) return true;
+    var pc = playerCenter(), d = x - pc.x;
+    if (Math.abs(d) < playerWidth * 0.35) return true;   //바로 앞(위)에서 오는 공격은 어느 쪽으로 베어도 막힘
+    return (d > 0 ? 1 : -1) === lastSlashDir;
+}
 var SPARK_MAX = 320;   //불꽃 입자 상한 (보스전 연쇄 폭발 때 너무 쌓여 느려지지 않게)
 function burst(x, y, rgb, n){
     if (sparks.length + n > SPARK_MAX) n = Math.max(Math.min(n, 4), SPARK_MAX - sparks.length);
@@ -1622,7 +1636,7 @@ function gdEnemyPosition(e){
         //칼을 휘두르며 플레이어에게 돌진, ENEMY_HIT_FRAME 째에 칼이 닿음
         var ecs = enemyCenter(e);
         if (ecs && e.gdStateT <= ENEMY_HIT_FRAME){ e.enemyx += (pc.x - ecs.x) * 0.1; e.enemyy += (pc.y - 70 - ecs.y) * 0.07; }
-        if (e.gdStateT <= ENEMY_HIT_FRAME && gameTime - lastSlash < 14){ gdClash(e); return; }   //(잘 맞부딪치게) 적 칼이 닿기 전까지 내가 조금 전(약 0.25초 안)에 휘둘렀으면 방향·거리와 상관없이 칼끼리 부딪힘 -> 피해 없음 + 체력 1칸 회복
+        if (e.gdStateT <= ENEMY_HIT_FRAME && gdParryOK(14, e)){ gdClash(e); return; }   //(잘 맞부딪치게) 적 칼이 닿기 전까지 내가 조금 전(약 0.25초 안)에 휘둘렀으면 방향·거리와 상관없이 칼끼리 부딪힘 -> 피해 없음 + 체력 1칸 회복
         if (e.gdStateT == ENEMY_HIT_FRAME) enemySlashHit(e);
         if (e.gdStateT > 18){ e.gdState = 'retreat'; e.gdStateT = 0; }
     } else if (e.gdState == 'retreat'){
@@ -9260,7 +9274,7 @@ function gdFactoryFusionUpdate(){
         if(f.activeUnits<GD_FUSION_UNITS&&f.pt>=f.nextUnitDeploy){var arriving=f.activeUnits++,ap=gdFactoryFormationPoint(arriving,f.t,W,H),spawnX=W*.5+(arriving%2?1:-1)*W*.03;f.nextUnitDeploy=f.pt+95;f.robots[arriving]={x:spawnX,y:H*.035,tx:ap.x,ty:ap.y,move:45,entering:1,enterT:0,enterX:spawnX};gdFactoryTransformSfx(false);burst(spawnX,H*.05,'116,232,255',14);popText.push({x:W*.5,y:H*.15,text:'REINFORCEMENT  '+f.activeUnits+' / '+GD_FUSION_UNITS,t:0,col:'#ffc674'});}var allShielded=true;for(var si0=0;si0<f.activeUnits;si0++){var pat=f.shieldPatterns[si0],was=f.shields[si0];f.shields[si0]=!f.destroyed[si0]&&((f.pt+pat.offset)%pat.period)<pat.on;if(!f.destroyed[si0]&&!f.shields[si0])allShielded=false;if(f.shieldHitByUnit[si0]>0)f.shieldHitByUnit[si0]--;if(!was&&f.shields[si0]&&Math.random()<.12){try{raygun_sound.currentTime=0;raygun_sound.play();}catch(e){}}}if(allShielded&&!f.shielded)popText.push({x:W*.5,y:H*.14,text:'ALL SHIELDS ACTIVE',t:0,col:'#8defff'});if(!allShielded&&f.shielded)popText.push({x:W*.5,y:H*.14,text:'SHIELD WINDOWS OPEN',t:0,col:'#ffe29c'});f.shielded=allShielded;
         for(var ri=0;ri<f.activeUnits;ri++){if(f.destroyed[ri])continue;var roam=f.robots[ri];if(f.dash&&f.dash.i===ri)continue;if(roam.entering){var ek=Math.min(1,++roam.enterT/78),ease=ek*ek*(3-2*ek);roam.x=roam.enterX+(roam.tx-roam.enterX)*ease;roam.y=H*.035+(roam.ty-H*.035)*ease;if(ek>=1)roam.entering=0;continue;}if(--roam.move<=0){roam.tx=W*(.1+Math.random()*.8);roam.ty=H*(.12+Math.random()*.31);roam.move=24+Math.random()*58;}roam.x+=(roam.tx-roam.x)*.035;roam.y+=(roam.ty-roam.y)*.035;}
         gdDrawFactoryUnits(f,null,null,0);
-        if(f.dash){f.dash.t++;var cdp=f.robotPoses[f.dash.i];if(f.dash.t>=10&&f.dash.t<=27&&cdp&&gameTime-lastSlash<26&&Math.hypot(cdp.x-pc.x,cdp.y-pc.y)<playerWidth*1.7+cdp.h*.6){gdClash(f.e);f.dash=null;}/*(잘 막히게) 낫 돌진이 닿기 전 검을 휘두르며 가까이 있으면 칼끼리 부딪힘 -> 피해 없음 + 체력 1칸 회복*/else if(f.dash.t>=43)f.dash=null;else if(f.dash.t===22){var dp=f.robotPoses[f.dash.i];if(dp&&Math.hypot(dp.x-pc.x,dp.y-pc.y)<playerWidth*.62+dp.h*.38){hitPlayerBy(f.e);burst(pc.x,pc.y,'255,125,75',16);}}}
+        if(f.dash){f.dash.t++;var cdp=f.robotPoses[f.dash.i];if(f.dash.t>=10&&f.dash.t<=27&&cdp&&gdParryOK(26,f.e,cdp.x)&&Math.hypot(cdp.x-pc.x,cdp.y-pc.y)<playerWidth*1.7+cdp.h*.6){gdClash(f.e);f.dash=null;}/*(잘 막히게) 낫 돌진이 닿기 전 검을 휘두르며 가까이 있으면 칼끼리 부딪힘 -> 피해 없음 + 체력 1칸 회복*/else if(f.dash.t>=43)f.dash=null;else if(f.dash.t===22){var dp=f.robotPoses[f.dash.i];if(dp&&Math.hypot(dp.x-pc.x,dp.y-pc.y)<playerWidth*.62+dp.h*.38){hitPlayerBy(f.e);burst(pc.x,pc.y,'255,125,75',16);}}}
         if(f.pt>=f.nextRobotShot){f.nextRobotShot=f.pt+(f.life<f.maxLife*.45?62:86);var ri=gdFactoryLiveUnit(f,(Math.floor(f.pt/70)+f.cycle*2)%GD_FUSION_UNITS),rp=ri>=0&&f.robotPoses[ri];if(rp){var aim=angTo(rp.x,rp.y+rp.h*.22,pc.x,pc.y);for(var b=-1;b<=1;b++)eShoot(f.e,rp.x,rp.y+rp.h*.22,aim+b*.16,4.5+f.cycle*.2,'spread');gdEnemySfx('spread');}}
         if(f.pt>=f.nextRobotDash){f.nextRobotDash=f.pt+(f.life<f.maxLife*.45?175:235);var di=gdFactoryLiveUnit(f,(f.cycle+Math.floor(f.pt/235))%GD_FUSION_UNITS),dp0=di>=0&&f.robotPoses[di];if(dp0){f.dash={i:di,t:0,x0:dp0.x,y0:dp0.y,tx:pc.x,ty:pc.y-H*.15};gdEnemySfx('jet');}}
         if(f.pt>=f.nextRobotLaser){f.nextRobotLaser=f.pt+(f.life<f.maxLife*.45?290:360);var li=gdFactoryLiveUnit(f,(f.cycle+Math.floor(f.pt/360)+2)%GD_FUSION_UNITS);if(li>=0)(function(index){eLasers.push({owner:null,big:true,posFn:function(){var q=foeShip,p=q&&q.factoryFusion&&q.mode==='robots'&&q.robotPoses[index];return p?{x:p.x,y:p.y+p.h*.18}:null;},t:0,ang:null,hit:false,w:30,ch:64,fire:32,rgb:'255,55,90'});})(li);gdEnemySfx('lcharge');}
@@ -10228,7 +10242,7 @@ function finalBossUpdate(){
         } else if (b.mState == 'slash'){
             b.pose = 2; e.gdState = 'slash'; e.gdStateT = b.mT;
             if (b.mT <= ENEMY_HIT_FRAME){ b.x += (pc.x - b.x) * 0.2; b.y += (pc.y - 60 - b.y) * 0.15; }
-            if (b.mT == 1 && gameTime - lastSlash < 12){ gdClash(e); b.mState = 'retreat'; b.mT = 0; }
+            if (b.mT == 1 && gdParryOK(12, e)){ gdClash(e); b.mState = 'retreat'; b.mT = 0; }
             else if (b.mT == ENEMY_HIT_FRAME){
                 enemySlashHit(e);
                 slashes.push({ x: b.x, y: b.y - b.s * 0.3, dir: -b.face, R: b.s * 0.9, t: 0, life: 12, cross: true, foe: true });   //X자 칼자국

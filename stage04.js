@@ -653,7 +653,7 @@
                 if(b.at===46){popText.push({x:b.x,y:b.y-b.s*.6,text:'TAIL SWIPE!!',t:0,col:'#ff5a3a'});snd(window.crash02_sound);try{gdVibrate(200);}catch(err){}}
                 if(es2>0&&es2<1){var tp=rexTail(b);camKick=Math.max(camKick||0,.3);
                     //꼬리를 검으로 막기: 꼬리가 다가오는 동안 검을 휘두르면(최근 약 0.25초 안에 베기) 서로 맞부딪쳐 깡! -> 피해 없음 + 체력 1칸 회복
-                    if(!b.hit3&&typeof lastSlash!=="undefined"&&gameTime-lastSlash<Math.max(20,b.at-8)){   //(막기가 잘 안 되던 문제) '!!' 경고가 뜬 뒤에 벤 것은 모두 막기로 인정 (예전엔 꼬리가 닿기 직전 약 0.35초 안만)
+                    if(!b.hit3&&gdParryOK(20,e,b.x)){   //(막기가 잘 안 되던 문제) '!!' 경고가 뜬 뒤에 벤 것은 모두 막기로 인정 (예전엔 꼬리가 닿기 직전 약 0.35초 안만)
 for(var tj=1;tj<tp.length;tj++){if(segD(pc.x,pc.y,tp[tj-1].x,tp[tj-1].y,tp[tj].x,tp[tj].y)<tp[tj].r+playerWidth*1.3){b.hit3=1;gdClash(e);break;}}}   //(막기가 잘 안 되던 문제) 반응 시간·판정 범위 넉넉하게
                     if(!b.hit3&&K.canHitPlayer()){for(var ti=1;ti<tp.length;ti++){if(segD(pc.x,pc.y,tp[ti-1].x,tp[ti-1].y,tp[ti].x,tp[ti].y)<tp[ti].r+playerWidth*.22){b.hit3=1;tailSmash(b,e,pc);break;}}}
                     if(b.at%3===0){var tip=tp[tp.length-1];K.embers(tip.x,tip.y,b.s*.1,2,'255,200,150');if(b.at%6===0)K.ring(tip.x,tip.y,b.s*.5,Math.max(3,b.s*.03),'255,220,190',14);}}

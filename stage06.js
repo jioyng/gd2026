@@ -393,7 +393,7 @@
         if(d.ph==='circle'){d.oa+=.035;var R=h*.26;tx=pc.x+Math.cos(d.oa)*R;ty=pc.y+Math.sin(d.oa)*R*.7;spd=.07;if(d.pk?gameTime>=d.pk.go:d.pt>70+(d.n%2)*30){if(d.pk&&once(d.pk,'say')){popText.push({x:w/2,y:h*.3,text:'PACK ATTACK!!',t:0,col:'#ff5a4a'});try{sonar(.1);}catch(err){}}d.ph=d.pk?'bite':Math.random()<.6?'bite':'tail';d.pk=null;d.pt=0;d.n++;d.lx=pc.x/w;d.ly=pc.y/h;}}
         else if(d.ph==='bite'){mouth=1;if(d.pt<14){tx=x;ty=y;spd=0;d.a=angTo(x,y,pc.x,pc.y);mouth=d.pt/14;}else{tx=d.lx*w+(pc.x-d.lx*w)*.5;ty=d.ly*h+(pc.y-d.ly*h)*.5;spd=.16;}
             if(d.pt>=14&&touching(x+Math.cos(d.a)*S*.8,y+Math.sin(d.a)*S*.8,S*.4)){
-                if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<16&&lhit(d,'par'+d.n)){popText.push({x:x,y:y-50,text:'PARRY!',t:0,col:'#9fe8ff'});burst(x,y,'200,240,255',24);damageEnemy(e,6);d.ph='flee';d.pt=0;}
+                if(gdParryOK(16,e,x)&&lhit(d,'par'+d.n)){popText.push({x:x,y:y-50,text:'PARRY!',t:0,col:'#9fe8ff'});burst(x,y,'200,240,255',24);damageEnemy(e,6);d.ph='flee';d.pt=0;}
                 else if(K.canHitPlayer()&&lhit(d,'bite'+d.n)){hurt(e,0);popText.push({x:pc.x,y:pc.y-80,text:'BITE!!',t:0,col:'#ff5a4a'});burst(pc.x,pc.y,'255,140,120',22);camKick=Math.max(camKick||0,1.1);shakeUntil=Math.max(shakeUntil||0,gameTime+22);snd(window.crash01_sound);d.ph='flee';d.pt=0;}}
             if(d.pt>44){d.ph='flee';d.pt=0;}}
         else if(d.ph==='tail'){   //옆으로 붙은 뒤 몸을 휙 돌려 꼬리로 후려침
@@ -1200,7 +1200,7 @@
             if(L.t===L_CH)torpLaunch(.1);
             if(L.t>=L_CH+L_ST&&lhit(b,'imp'+LK(L))){K.ring(tx,ty,S*.3,5,'255,120,90',18);bub(tx,ty,14,S*.12,true);burst(tx,ty,'255,140,110',18);camKick=Math.max(camKick||0,.8);shakeUntil=Math.max(shakeUntil||0,gameTime+14);snd(window.crash02_sound);
                 if(Math.hypot(pc.x-tx,pc.y-ty)<S*.14+playerWidth*.3&&K.canHitPlayer()){
-                    if(PL(L)){}else if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<16){LOC[LK(L)]=1;L.par=1;lashParry(b,e,L,pc,tx,ty);}
+                    if(PL(L)){}else if(gdParryOK(16,e,tx)){LOC[LK(L)]=1;L.par=1;lashParry(b,e,L,pc,tx,ty);}
                     else if(lhit(b,'ls'+L.n)){hurt(e,1);popText.push({x:pc.x,y:pc.y-80,text:'TENTACLE SLAM!!  -2',t:0,col:'#ff5a4a'});camKick=Math.max(camKick||0,1.3);try{gdVibrate([90,30,140]);}catch(err){}}}}
             if(L.t>L_CH+L_ST+L_HD+L_RT)b.lash.splice(j,1);}}
     //---- 가슴 괴물 아가리의 수중 음파: 부채꼴 파동이 퍼져 나옴 (칼로 베면 사라짐)
@@ -1215,7 +1215,7 @@
             var d=Math.hypot(pc.x-V.x,pc.y-V.y),da=Math.abs(wrapA(Math.atan2(pc.y-V.y,pc.x-V.x)-V.a));
             var inGap=V.gw&&Math.abs(wrapA(Math.atan2(pc.y-V.y,pc.x-V.x)-V.a-V.gc))<V.gw*.92;
             if(da<V.span&&!inGap&&Math.abs(d-V.r)<band*.6+playerWidth*.15&&!V.cut&&!LOC['W'+V.n]){
-                if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<12){V.cut=1;LOC['W'+V.n]=1;popText.push({x:pc.x,y:pc.y-90,text:'CUT!',t:0,col:'#9fe8ff'});}
+                if(gdParryOK(12,e)){V.cut=1;LOC['W'+V.n]=1;popText.push({x:pc.x,y:pc.y-90,text:'CUT!',t:0,col:'#9fe8ff'});}
                 else if(K.canHitPlayer()&&lhit(b,'wv'+V.n)){hurt(e,0);popText.push({x:pc.x,y:pc.y-80,text:'SONIC WAVE!',t:0,col:'#7ae8ff'});camKick=Math.max(camKick||0,.9);}}
             if(V.r>maxR||V.cut||LOC['W'+V.n])b.waves.splice(j,1);}
         c.restore();}
@@ -1389,7 +1389,7 @@
                 if(b.dt>=55){b.dash=2;b.swn++;b.sw={t:0,dur:18,n:b.swn};snd(window.crash01_sound);}}
             if(b.dash===2&&b.sw){var SW=b.sw;SW.t++;var AA=axeAngs(b);
                 if(SW.t>=4&&SW.t<=SW.dur-2){var hitA=false,tipA=null;HANDS.forEach(function(hp,j){var hd=bossPt(b,hp[0],hp[1]),tp={x:hd.x+Math.cos(AA[j])*S*.72,y:hd.y+Math.sin(AA[j])*S*.72};if(segD(pc.x,pc.y,hd.x,hd.y,tp.x,tp.y)<S*.08+playerWidth*.3){hitA=true;tipA=tp;}});
-                    if(hitA){if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<18&&!b.parT&&!CP(b)){b.parT=1;LOC['C'+(b.an||0)]=1;clawParry(b,e,pc,S,w,h,tipA);}
+                    if(hitA){if(gdParryOK(18,e,tipA&&tipA.x)&&!b.parT&&!CP(b)){b.parT=1;LOC['C'+(b.an||0)]=1;clawParry(b,e,pc,S,w,h,tipA);}
                         else if(!CP(b)&&K.canHitPlayer()&&lhit(b,'sw'+SW.n)){hurt(e,1);popText.push({x:pc.x,y:pc.y-80,text:'CLAW SLASH!!  -2',t:0,col:'#ff7a5a'});burst(pc.x,pc.y,'150,220,255',30);camKick=Math.max(camKick||0,1.4);shakeUntil=Math.max(shakeUntil||0,gameTime+34);snd(window.crash02_sound);try{gdVibrate([100,30,160]);}catch(err){}}}}
                 if(SW.t===Math.round(SW.dur*.6)){skSpawn(b,S);gdEnemySfx('laser');}   /*X자 베기 순간 집게에서 검기 발사*/
                 if(SW.t===Math.round(SW.dur*.75)){K.ring(b.u*w,b.v*h+S*.4,S*.5,5,'140,220,255',16);camKick=Math.max(camKick||0,.9);}
@@ -1405,7 +1405,7 @@
             for(var k=1;k<4;k++){c.strokeStyle='rgba(120,210,255,'+(.25*al/k)+')';c.lineWidth=Math.max(1,q.r*.05/k);c.beginPath();c.arc(cx-Math.cos(q.a)*k*q.v*1.6,cy-Math.sin(q.a)*k*q.v*1.6,q.r,q.a-.9,q.a+.9);c.stroke();}   //잔상
             var d=Math.hypot(pc.x-cx,pc.y-cy),da=Math.abs(wrapA(Math.atan2(pc.y-cy,pc.x-cx)-q.a));
             if(q.t>5&&da<1.05&&Math.abs(d-q.r)<q.r*.12+playerWidth*.2&&!LOC['S'+q.n]){
-                if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<10){LOC['S'+q.n]=1;popText.push({x:pc.x,y:pc.y-90,text:'CUT!',t:0,col:'#9fe8ff'});burst(q.x,q.y,'170,235,255',16);try{if(GDAudio.clang)GDAudio.clang();}catch(err){}}
+                if(gdParryOK(10,e,q.x)){LOC['S'+q.n]=1;popText.push({x:pc.x,y:pc.y-90,text:'CUT!',t:0,col:'#9fe8ff'});burst(q.x,q.y,'170,235,255',16);try{if(GDAudio.clang)GDAudio.clang();}catch(err){}}
                 else if(K.canHitPlayer()&&lhit(b,'sk'+q.n)){hurt(e,0);popText.push({x:pc.x,y:pc.y-80,text:'CLAW WAVE!',t:0,col:'#7ad0ff'});burst(pc.x,pc.y,'150,220,255',20);camKick=Math.max(camKick||0,.9);}}
             if(q.t>110||LOC['S'+q.n]||q.x<-200||q.x>w+200||q.y>h+200)b.sk.splice(i,1);}
         c.restore();}

@@ -232,14 +232,14 @@
         B.zone=(b.at>=26&&b.at<BL_S1)||(lv&&b.at>BL_S1+12&&b.at<s2);
         //검으로 막기: 칼날이 휘둘러 오는 순간 플레이어도 검을 휘둘렀으면(최근 약 0.25초) 서로 맞부딪쳐 깡! -> 이번 베기는 피해 없음 + 체력 1칸 회복
         var pzs=B.dir>0?26:BL_S1+12,pwin=Math.max(20,b.at-pzs);   //(막기가 잘 안 되던 문제) 붉은 경고가 뜬 뒤에 벤 것은 모두 막기로 인정 (예전엔 휘두르기 직전 약 0.35초 안만)
-        if(B.sl&&!B.parried&&typeof lastSlash!=='undefined'&&gameTime-lastSlash<pwin){var pcP=playerCenter(),LP=b.s*BL_LEN,prP=Math.max(playerWidth,playerHeight)*1.2;   //(막기가 잘 안 되던 문제) 반응 시간·판정 범위 넉넉하게
+        if(B.sl&&!B.parried&&gdParryOK(pwin,null,playerCenter().x)){var pcP=playerCenter(),LP=b.s*BL_LEN,prP=Math.max(playerWidth,playerHeight)*1.2;   //(막기가 잘 안 되던 문제) 반응 시간·판정 범위 넉넉하게
             for(var iP=0;iP<2;iP++){var hdP=midHand(iP),dxP=pcP.x-hdP.x,dyP=pcP.y-hdP.y,dP=Math.sqrt(dxP*dxP+dyP*dyP);if(dP>LP+prP)continue;
                 var a0P=bladeAng(b,iP,B.pp),spanP=angNorm(bladeAng(b,iP,B.p)-a0P),offP=angNorm(Math.atan2(dyP,dxP)-a0P),tolP=prP/Math.max(dP,1);if(spanP<0){spanP=-spanP;offP=-offP;}
-                if((offP>=-tolP*2&&offP<=spanP+tolP*2)||dP<LP*.7+prP){B.parried=true;gdClash(e);break;}}}   //(잘 부딪치게) 칼 궤적 판정 2배 넓게 + 보스 가까이(칼 길이 70% 안)면 방향 상관없이 부딪힘
+                if(offP>=-tolP*2&&offP<=spanP+tolP*2&&gdParryOK(pwin,e,hdP.x)){B.parried=true;gdClash(e);break;}}}   //(잘 부딪치게) 칼 궤적 판정 2배 넓게 + 보스 가까이(칼 길이 70% 안)면 방향 상관없이 부딪힘
         if(B.sl&&!B.parried&&canHitPlayer()){var pc=playerCenter(),L=b.s*BL_LEN,pr=Math.min(playerWidth,playerHeight)*.3;
             for(var i=0;i<2;i++){var hd=midHand(i),dx=pc.x-hd.x,dy=pc.y-hd.y,d=Math.sqrt(dx*dx+dy*dy);if(d>L+pr)continue;
                 var a0=bladeAng(b,i,B.pp),span=angNorm(bladeAng(b,i,B.p)-a0),off=angNorm(Math.atan2(dy,dx)-a0),tol=pr/Math.max(d,1);if(span<0){span=-span;off=-off;}
-                if(off>=-tol&&off<=span+tol){if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<24){B.parried=true;gdClash(e);}else{hitPlayerBy(e);burst(pc.x,pc.y,'150,210,255',16);}break;}}}   //맞는 순간이라도 방금 검을 휘둘렀으면 부딪힘(체력 +1)
+                if(off>=-tol&&off<=span+tol){if(gdParryOK(24,e,hd.x)){B.parried=true;gdClash(e);}else{hitPlayerBy(e);burst(pc.x,pc.y,'150,210,255',16);}break;}}}   //맞는 순간이라도 방금 검을 휘둘렀으면 부딪힘(체력 +1)
         if(b.at>(lv?s2+22:BL_S1+24)){b.atk=null;b.blade=null;b.lungeY=null;b.tz=.62;b.mvT=80;b.tx=w*(.3+Math.random()*.4);}   //베고 나면 멀리 물러남
     }
     function drawBlades(c,b,ih){

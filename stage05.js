@@ -308,7 +308,7 @@
         if(!b.orbs||!b.orbs.length)return;var c=Context,keep=[];
         for(var i=0;i<b.orbs.length;i++){var o=b.orbs[i];o.t++;var a=Math.atan2(o.vy,o.vx),dd0=Math.hypot(pc.x-o.x,pc.y-o.y),ofk=Math.min(1,dd0/320),gx=pc.x+(o.ox||0)*ofk+Math.cos(o.t*.07+(o.wp||0))*40*ofk,gy=pc.y+(o.oy||0)*ofk+Math.sin(o.t*.09+(o.wp||0))*30*ofk,ta=angTo(o.x,o.y,gx,gy),da=Math.atan2(Math.sin(ta-a),Math.cos(ta-a)),trn=o.t<(o.fr||0)?.012:(o.tr||.08),sp=Math.min((b.rage?11:9)*(o.ms||1),Math.hypot(o.vx,o.vy)+.1);a+=Math.max(-trn,Math.min(trn,da));   /*흩어져서 공격: 처음엔 부채꼴로 바깥쪽으로 퍼져 날아가다가(fr) 저마다 다른 꺾임·속도·조준 오프셋으로 사방에서 파고듦*/ o.vx=Math.cos(a)*sp;o.vy=Math.sin(a)*sp;o.x+=o.vx;o.y+=o.vy;
             var R=Math.max(10,o.r)*(1+.15*Math.sin(o.t*.6)),near=Math.hypot(pc.x-o.x,pc.y-o.y)<R*1.6+playerWidth*.3,boom=o.t>240;
-            if(near&&typeof lastSlash!=='undefined'&&gameTime-lastSlash<16){gdClash(e);popText.push({x:o.x,y:o.y-40,text:'DEFLECT!  +1',t:0,col:'#9fe8ff'});K.ring(o.x,o.y,R*3,5,'255,255,220',16);burst(o.x,o.y,'255,200,150',20);continue;}
+            if(near&&gdParryOK(16,e)){gdClash(e);popText.push({x:o.x,y:o.y-40,text:'DEFLECT!  +1',t:0,col:'#9fe8ff'});K.ring(o.x,o.y,R*3,5,'255,255,220',16);burst(o.x,o.y,'255,200,150',20);continue;}
             if((near&&K.canHitPlayer())||boom){b.mblast={x:o.x,y:o.y,t:0,r:b.s*.3};burst(o.x,o.y,'255,150,70',36);K.ring(o.x,o.y,b.s*.3,7,'255,140,80',20);snd(window.crash02_sound);camKick=Math.max(camKick||0,1.2);shakeUntil=Math.max(shakeUntil||0,gameTime+22);
                 if(near&&K.canHitPlayer()){hurt(e,1);popText.push({x:pc.x,y:pc.y-80,text:'CORE HIT!  -2',t:0,col:'#ff6a4a'});}continue;}
             c.save();c.globalCompositeOperation='lighter';for(var tr=1;tr<=5;tr++){var tx=o.x-o.vx*tr*2.2,ty=o.y-o.vy*tr*2.2;c.fillStyle='rgba(255,'+(90-tr*12)+',40,'+(.35-tr*.06)+')';c.beginPath();c.arc(tx,ty,R*(1-tr*.13),0,6.2832);c.fill();}
@@ -400,7 +400,7 @@
             for(var L=0;L<3;L++){c.beginPath();c.arc(-r*(.35+L*.07),0,r*(1-L*.08),-1.15,1.15);c.arc(-r*(.1+L*.04),0,r*(.9-L*.08),1.1,-1.1,true);c.closePath();c.fillStyle=L===0?'rgba(255,120,70,.28)':(L===1?'rgba(255,190,130,.5)':'rgba(255,245,225,.85)');c.fill();}
             c.restore();
             var dd=Math.hypot(pc.x-q.x,pc.y-q.y),near=dd<r*.6+playerWidth*.3;
-            if(!q.hit&&near&&K.canHitPlayer()){q.hit=1;if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<18){gdClash(e);popText.push({x:q.x,y:q.y-40,text:'DEFLECT!  +1',t:0,col:'#9fe8ff'});K.ring(q.x,q.y,r,5,'255,255,220',16);}else{hurt(e,1);popText.push({x:pc.x,y:pc.y-80,text:'SWORD WAVE!',t:0,col:'#ffb04a'});burst(pc.x,pc.y,'255,170,110',22);camKick=Math.max(camKick||0,1);snd(window.crash02_sound);}continue;}
+            if(!q.hit&&near&&K.canHitPlayer()){q.hit=1;if(gdParryOK(18,e)){gdClash(e);popText.push({x:q.x,y:q.y-40,text:'DEFLECT!  +1',t:0,col:'#9fe8ff'});K.ring(q.x,q.y,r,5,'255,255,220',16);}else{hurt(e,1);popText.push({x:pc.x,y:pc.y-80,text:'SWORD WAVE!',t:0,col:'#ffb04a'});burst(pc.x,pc.y,'255,170,110',22);camKick=Math.max(camKick||0,1);snd(window.crash02_sound);}continue;}
             if(q.t<260&&q.x>-r*2&&q.x<w+r*2&&q.y>-r*2&&q.y<h+r*2)keep.push(q);}
         b.waves=keep;
     }
@@ -433,9 +433,9 @@
             if(b.life<b.maxLife/3&&b.at===T2){var XR=b.s*.38;b.mblast={x:mx,y:my,t:0,r:XR};burst(mx,my,'255,150,70',40);burst(mx,my,'255,240,200',18);K.ring(mx,my,XR,7,'255,140,80',22);
                 popText.push({x:mx,y:my-50,text:'BLAST!',t:0,col:'#ff7a4a'});camKick=Math.max(camKick||0,1.3);shakeUntil=Math.max(shakeUntil||0,gameTime+26);snd(window.crash02_sound);try{gdVibrate(160);}catch(err){}
                 if(K.canHitPlayer()&&Math.hypot(pc.x-mx,pc.y-my)<XR+playerWidth*.3){hurt(e,1);popText.push({x:pc.x,y:pc.y-80,text:'MACE BLAST!',t:0,col:'#ff6a4a'});burst(pc.x,pc.y,'255,170,90',24);}}
-            if(b.at>T1&&b.at<=T3&&!M.hit&&typeof lastSlash!=='undefined'&&gameTime-lastSlash<24&&Math.hypot(pc.x-mx,pc.y-my)<R*2.8+playerWidth*1.1){M.hit=1;gdClash(e);b.at=Math.max(b.at,T3);popText.push({x:mx,y:my-40,text:'DEFLECT!  +1',t:0,col:'#9fe8ff'});K.ring(mx,my,b.s*.35,5,'255,255,220',16);camKick=Math.max(camKick||0,.8);}   /*검으로 쳐내면 튕겨나가고 체력 1칸 회복*/
+            if(b.at>T1&&b.at<=T3&&!M.hit&&gdParryOK(24,e)&&Math.hypot(pc.x-mx,pc.y-my)<R*2.8+playerWidth*1.1){M.hit=1;gdClash(e);b.at=Math.max(b.at,T3);popText.push({x:mx,y:my-40,text:'DEFLECT!  +1',t:0,col:'#9fe8ff'});K.ring(mx,my,b.s*.35,5,'255,255,220',16);camKick=Math.max(camKick||0,.8);}   /*검으로 쳐내면 튕겨나가고 체력 1칸 회복*/
             if(b.at>T1&&b.at<=T3&&!M.hit&&K.canHitPlayer()){var tipHit=Math.hypot(pc.x-mx,pc.y-my)<R*1.6+playerWidth*.22;if(tipHit||segD(pc.x,pc.y,sh.x,sh.y,mx,my)<6+playerWidth*.12){   /*철퇴 끝(붉은 빛)에 스치면 체력 2칸, 사슬에 맞으면 1칸*/
-                if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<24){M.hit=1;gdClash(e);b.at=Math.max(b.at,T3);popText.push({x:mx,y:my-40,text:'DEFLECT!  +1',t:0,col:'#9fe8ff'});K.ring(mx,my,b.s*.35,5,'255,255,220',16);}   /*검으로 쳐내면 튕겨 돌아가고 체력 +1*/
+                if(gdParryOK(24,e)){M.hit=1;gdClash(e);b.at=Math.max(b.at,T3);popText.push({x:mx,y:my-40,text:'DEFLECT!  +1',t:0,col:'#9fe8ff'});K.ring(mx,my,b.s*.35,5,'255,255,220',16);}   /*검으로 쳐내면 튕겨 돌아가고 체력 +1*/
                 else{M.hit=1;hurt(e,tipHit?1:0);popText.push({x:pc.x,y:pc.y-80,text:tipHit?'CRUSH!  -2':'CHAIN HIT!',t:0,col:'#ffb04a'});burst(pc.x,pc.y,'255,180,90',26);K.ring(pc.x,pc.y,b.s*.5,6,'255,200,140',18);camKick=Math.max(camKick||0,1.1);shakeUntil=Math.max(shakeUntil||0,gameTime+26);snd(window.crash02_sound);}}}
             if(b.at>T4){b.chain=null;done=true;}}
         else if(b.atk==='blade'){   /*오른팔(그림 왼쪽)의 큰 칼 베기: 칼을 머리 위로 치켜들었다가 앞으로 크게 내리그음. 베는 순간 초승달 모양 참격이 플레이어 쪽으로 날아감. 광폭화하면 연속 두 번*/
@@ -450,7 +450,7 @@
             if(ph===1){c.save();c.globalCompositeOperation='lighter';c.strokeStyle='rgba(255,170,120,.8)';c.lineWidth=Math.max(4,b.s*.035);c.beginPath();c.moveTo(BS.x+Math.cos(ang3)*BL*.4,BS.y+Math.sin(ang3)*BL*.4);c.lineTo(tipx,tipy);c.stroke();c.strokeStyle='rgba(255,230,200,.9)';c.lineWidth=Math.max(2,b.s*.012);c.stroke();
                 c.strokeStyle='rgba(255,120,80,.4)';c.lineWidth=Math.max(6,b.s*.06);c.beginPath();c.arc(BS.x,BS.y,BL*.9,Math.PI/2+r1+.1,ang3);c.stroke();c.restore();   /*휘두른 궤적*/
                 if(lt===W1+3){var pa=angTo(BS.x,BS.y,pc.x,pc.y),wo=b.rage?(Math.random()<.5?[-.22,.22]:[-.3,0,.3]):[0];b.waves=b.waves||[];for(var wv=0;wv<wo.length;wv++)b.waves.push({x:BS.x+Math.cos(ang3)*BL*.5,y:BS.y+Math.sin(ang3)*BL*.5,a:pa+wo[wv],s:b.s*.5,v:b.rage?8.5:6.5,t:0,hit:0});   /*검기: 휘두를 때 초승달 모양 기운이 날아감*/gdEnemySfx('aalaser');camKick=Math.max(camKick||0,1.2);shakeUntil=Math.max(shakeUntil||0,gameTime+24);}
-                if(!bl.hit&&K.canHitPlayer()){var dd=segD(pc.x,pc.y,BS.x,BS.y,tipx,tipy);if(dd<16+playerWidth*.3){bl.hit=1;if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<16){gdClash(e);popText.push({x:pc.x,y:pc.y-80,text:'DEFLECT!  +1',t:0,col:'#9fe8ff'});K.ring(pc.x,pc.y,b.s*.35,5,'255,255,220',16);}else{hurt(e,1);popText.push({x:pc.x,y:pc.y-80,text:'SLASH!',t:0,col:'#ff9a6a'});burst(pc.x,pc.y,'255,160,110',24);camKick=Math.max(camKick||0,1.2);snd(window.crash02_sound);}}}}
+                if(!bl.hit&&K.canHitPlayer()){var dd=segD(pc.x,pc.y,BS.x,BS.y,tipx,tipy);if(dd<16+playerWidth*.3){bl.hit=1;if(gdParryOK(16,e)){gdClash(e);popText.push({x:pc.x,y:pc.y-80,text:'DEFLECT!  +1',t:0,col:'#9fe8ff'});K.ring(pc.x,pc.y,b.s*.35,5,'255,255,220',16);}else{hurt(e,1);popText.push({x:pc.x,y:pc.y-80,text:'SLASH!',t:0,col:'#ff9a6a'});burst(pc.x,pc.y,'255,160,110',24);camKick=Math.max(camKick||0,1.2);snd(window.crash02_sound);}}}}
             if(lt>W3+8){if(bl.n+1<Wn){bl.n++;bl.hit=0;bl.t0=b.at+1;}else{b.armL=0;b.tz=Math.max(2.2,bl.tz);done=true;}}}
         else if(b.atk==='storm'){   /*회오리 휘두르기: 철퇴 팔을 머리 위에서 빙글빙글 돌리다가 점점 크게 휘몰아침 -> 주위 전체를 쓸어버림(반지름이 커졌다 작아졌다 하니 가까이 붙거나 멀리 피해야 함)*/
             var S2=midPt(b,MP.sh),U1=34,U2=U1+(b.rage?210:140),U3=U2+34,tp2=midPt(b,MP.tip),R0=b.s*.12,spd=(b.rage?.4:.24),ang2;
@@ -467,7 +467,7 @@
             if(b.at%10===0){shakeUntil=Math.max(shakeUntil||0,gameTime+6);}
             if(b.at>U1&&b.at<=U2+10){var R5=b.s*.09,tip5=!b.coreOut&&Math.hypot(pc.x-mx,pc.y-my)<R5*1.6+playerWidth*.22,hitNow=tip5||segD(pc.x,pc.y,S2.x,S2.y-b.s*.1,mx,my)<6+playerWidth*.12;
                 if(hitNow&&K.canHitPlayer()&&gameTime>=(b.stormHit||0)){
-                    if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<16){b.stormHit=gameTime+40;gdClash(e);popText.push({x:mx,y:my-40,text:'DEFLECT!  +1',t:0,col:'#9fe8ff'});K.ring(mx,my,b.s*.35,5,'255,255,220',16);camKick=Math.max(camKick||0,.8);}
+                    if(gdParryOK(16,e)){b.stormHit=gameTime+40;gdClash(e);popText.push({x:mx,y:my-40,text:'DEFLECT!  +1',t:0,col:'#9fe8ff'});K.ring(mx,my,b.s*.35,5,'255,255,220',16);camKick=Math.max(camKick||0,.8);}
                     else{b.stormHit=gameTime+46;hurt(e,tip5?1:0);popText.push({x:pc.x,y:pc.y-80,text:tip5?'WHIRL HIT!  -2':'WHIRL HIT!',t:0,col:'#ffb04a'});burst(pc.x,pc.y,'255,180,90',22);camKick=Math.max(camKick||0,1);shakeUntil=Math.max(shakeUntil||0,gameTime+20);snd(window.crash02_sound);}}}
             if(b.at>U3){b.chain=null;done=true;b.coreOut=0;if(b.life>=b.maxLife*.3)b.nextAtk='mace';}}
         else{   //눈 사격: 두 어깨와 가슴에서 조준탄
@@ -574,7 +574,7 @@
                 var swk=S.t/S.dur,reach=b.s*.95;
                 if(!S.hit&&S.t>=2&&S.t<=S.dur-3&&K.canHitPlayer()){var dxp=pc.x-S.cx,dyp=pc.y-S.cy,dist=Math.hypot(dxp,dyp);
                     if(dist<reach+playerWidth*.25&&dist>reach*.18){
-                        if(typeof lastSlash!=='undefined'&&gameTime-lastSlash<18){S.hit=1;gdClash(e);}
+                        if(gdParryOK(18,e)){S.hit=1;gdClash(e);}
                         else{S.hit=1;hurt(e,1);popText.push({x:pc.x,y:pc.y-80,text:'SLASH!!',t:0,col:'#ff4a3a'});burst(pc.x,pc.y,'255,160,120',30);K.ring(pc.x,pc.y,b.s*.5,6,'255,200,160',18);camKick=Math.max(camKick||0,1.4);shakeUntil=Math.max(shakeUntil||0,gameTime+34);snd(window.crash02_sound);try{gdVibrate([100,30,160]);}catch(err){}}}}
                 if(S.t>=S.dur){b.sweep=null;b.slashN++;if(b.rage&&b.slashN<2&&Math.random()<.8){b.dashing=0;b.at=b.tele;b.dashT=0;}else{b.dashing=3;b.retT=0;}}}}
             if(b.dashing===3){b.retT++;b.tx=rnd(w*.15,w*.85);b.ty=rnd(h*.28,h*.5);b.vx=(b.tx-b.x)*.12;b.vy=(b.ty-b.y)*.12;b.x+=b.vx;b.y+=b.vy;b.tilt=0;if(b.retT>14){done=true;b.dashing=0;}}}
