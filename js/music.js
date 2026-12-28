@@ -320,6 +320,25 @@ window.GDMusic = (function () {
         if (sec == 7 && pos == 8) I.riser(c, o, t, sd * 4, 0.1, rv, 130);
       }
     },
+    //스테이지 08 궤도 낙하 구역: E단조 128bpm 반 박자 느낌. 텅 빈 우주의 넓은 패드와 종소리 같은 고음 아르페지오,
+    //심장처럼 무겁게 뛰는 저음 + 점점 쌓이는 금관 - 지구로 떨어지는 콜로니의 장엄함과 긴박함
+    orbit: {
+      bpm: 128, vol: 0.5, tone: 6200,
+      chords: [[40, 'm'], [36, 'M'], [43, 'M'], [38, 'M'], [40, 'm'], [45, 'm'], [36, 'M'], [42, 'M']],   // Em C G D Em Am C F#
+      step: function (c, o, rv, t, s, sd) {
+        var bar = Math.floor(s / 16), pos = s % 16, sec = bar % 8, ch = this.chords[sec], root = ch[0], late = sec >= 4;
+        if (pos == 0 || pos == 10) I.kick(c, o, t, 0.8);
+        if (pos == 8) I.snare(c, o, t, 0.42, rv);
+        if (late && pos % 4 == 2) I.tom(c, o, t, 0.16, rv, 120);
+        if (pos == 0) I.drone(c, o, t, midi(root - 24), sd * 16, 0.05);
+        if (pos == 0) I.choir(c, o, t, F(tones(ch, 12)), sd * 16, late ? 0.055 : 0.04, rv);
+        if (pos % 4 == 0 || pos == 6 || pos == 14) I.cbass(c, o, t, midi(root - 12), sd * 2, pos == 0 ? 0.24 : 0.15);
+        var arp = [0, 7, 12, 15, 19, 15, 12, 7];
+        if (pos % 2 == 0) I.bell(c, o, t, midi(root + 24 + arp[(pos / 2) % 8] - (ch[1] == 'M' && arp[(pos / 2) % 8] == 15 ? -1 : 0)), 0.022, rv);
+        if (sec >= 2 && pos == 0) I.brass(c, o, t, F(tones(ch, -12)), sd * 8, late ? 0.06 : 0.04, rv);
+        if (sec == 7 && pos == 8) I.riser(c, o, t, sd * 8, 0.12, rv);
+      }
+    },
     //스테이지 07 생산 공장: D단조 152bpm. 쇠망치가 모루를 두드리는 듯한 금속 타격 + 컨베이어처럼 끊임없이 도는 16분 저음,
     //반음 부딪히는 경보 선율, 후반엔 금관과 합창이 겹쳐 거대한 기계가 깨어나는 압박감
     forge: {
@@ -444,7 +463,7 @@ window.GDMusic = (function () {
   // ---------- 재생기 (Audio 요소와 같은 사용법) ----------
   //(음 끊김 수정) 예전엔 악기 수십 개를 실시간으로 계산해 휴대폰이 따라가지 못해 소리가 깨졌음.
   //이제는 곡 한 바퀴를 처음에 한 번만 조용히 "녹음"(미리 연주)해 두고, 그 녹음을 반복 재생 -> 재생 부담 거의 없음.
-  var LOOP_BARS = { battle: 16, menu: 16, intro: 16, end: 8, final: 8, factory: 8, core: 8, nature: 8, tunnel: 8, abyss: 8, forge: 8 };
+  var LOOP_BARS = { battle: 16, menu: 16, intro: 16, end: 8, final: 8, factory: 8, core: 8, nature: 8, tunnel: 8, abyss: 8, forge: 8, orbit: 8 };
   var RENDER_RATE = 24000;   //음악 고음은 7kHz 아래로 정리하므로 충분
   //곡 출력 체인: 악기 -> 곡 음량 -> 전용 압축기(겹쳐도 안 찢어지게) -> 고음 정리 -> 출구
   function buildChain(c, song, out, rev) {

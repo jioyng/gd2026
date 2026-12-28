@@ -482,7 +482,7 @@ try {
     (function(){ var sn = parseInt(gdInitialParams.get('stage'), 10), bm = /^s([7-9])(mid|final)$/.exec(gdInitialParams.get('boss') || ''); if (sn >= 7 && sn <= 9) gdInitialStage = sn; if (bm) gdInitialStage = +bm[1]; })();   //스테이지 07~09 바로 시작 (테스트: ?stage=7, ?boss=s7mid, ?boss=s7final)
 } catch (e) {}
 var gdRetryStage = 0;   //Retry 때 이어서 시작할 스테이지 (0 = 처음부터)
-var gdStage = gdInitialStage, GD_STAGES = ['R-13 도시구역', 'R-14 공업 지구', 'R-15 코어 통제 구역', 'R-16 반중력 터널', 'R-17 원시 지구', 'R-18 수중 탱크', 'R-19 생산 공장'];
+var gdStage = gdInitialStage, GD_STAGES = ['R-13 도시구역', 'R-14 공업 지구', 'R-15 코어 통제 구역', 'R-16 반중력 터널', 'R-17 원시 지구', 'R-18 수중 탱크', 'R-19 생산 공장', 'R-20 궤도 낙하 구역'];
 function gdLevel(){ return Math.min(6, Math.floor(gameTime / 2400) + Math.min(2, gdStage - 1)); }   //약 48초마다 1단계 (초반을 길고 쉽게), 스테이지 04는 총알이 너무 많아 스테이지 03과 같은 레벨로
 //적 한 마리가 한 번에 쏘는 총알 수: 처음 2발에서 레벨마다 1발씩, 원래 최대치까지
 function gdBulletCap(max){ return Math.max(1, Math.min(max, 2 + gdLevel())); }
