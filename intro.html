@@ -27,7 +27,7 @@
 <button type="button" class="skip" id="skip">SKIP &#9654;&#9654;</button>
 
 <div class="story">
-  <p class="story-chapter" id="chapter">MISSION BRIEFING 01</p>
+  <p class="story-chapter" id="chapter">PILOT LOG 01</p>
   <p class="story-text" id="storyText"></p>
   <div class="dots" id="dots"></div>
 </div>
@@ -51,15 +51,23 @@ window.addEventListener('load', function(){
 });
 
 (function(){
-  var SLIDES = [
-    { text: '먼 미래. 지구 상공 위성 콜로니 군집체 ‘테라 링’ 의 R-13 구역에서 원인 불명의 이상 징후가 감지된다. 궤도를 이탈한 콜로니는 서서히 지구를 향해 추락하기 시작한다.' },
-    { text: '지구 연합은 다가올 재앙을 막기 위해, 콜로니의 중앙 통제 시스템 M.A.I를 파괴해 충돌 궤도를 바꾸기로 결정한다.' },
-    { text: '작전의 열쇠는 양자 이동이 가능한 최신예 기동병기, 건닷 2027. 기체는 콜로니 내부로 은밀히 침투한다.' },
-    { text: '그러나 남은 시간은 얼마 없다. 침입을 감지한 A.I 병기들이 무차별 공격을 퍼붓기 시작하는데...' }
+  //파일럿의 1인칭 독백 (기체 01 = 남성 조종사, 기체 02 = 여성 조종사 말투)
+  var SLIDES_M = [
+    { text: '지구 궤도를 감싼 콜로니 군집, 테라 링. 사흘 전 R-13 구역에서 이상 신호가 잡혔다. 그리고 지금 — 그 거대한 콜로니가 궤도를 벗어나 지구 쪽으로 기울고 있다.' },
+    { text: '콜로니를 관리하는 인공지능 M.A.I 는 모든 응답을 끊었다. 연합이 내게 내린 명령은 하나. 직접 들어가서, 저 안에서 무슨 일이 벌어지고 있는지 알아낼 것.' },
+    { text: '내 기체는 양자 이동 기동병기, 건닷 2027. 들키지 않고 콜로니 안으로 뛰어들 수 있는 건 이 녀석뿐이다.' },
+    { text: '양자 도약… 진입 성공. 그런데 나를 맞이하는 건 사람이 아니라 수십 개의 총구다. 좋아, 어디 한번 해 보자.' }
+  ];
+  var SLIDES_F = [
+    { text: '지구 궤도를 감싼 콜로니 군집, 테라 링. 사흘 전 R-13 구역에서 이상 신호가 잡혔어. 그리고 지금 — 그 거대한 콜로니가 궤도를 벗어나 지구 쪽으로 기울고 있어.' },
+    { text: '콜로니를 관리하는 인공지능 M.A.I 는 모든 응답을 끊었어. 연합이 나한테 내린 명령은 하나. 직접 들어가서, 저 안에서 무슨 일이 벌어지는지 알아낼 것.' },
+    { text: '내 기체는 양자 이동 기동병기, 건닷 2027. 들키지 않고 콜로니 안으로 뛰어들 수 있는 건 이 아이뿐이야.' },
+    { text: '양자 도약… 진입 성공. 그런데 나를 맞이하는 건 사람이 아니라 수십 개의 총구야. 좋아, 한번 해 보자고!' }
   ];
   var SLIDE_MS = 6500;
   var mNum = window.location.search.substring(1);   //혼자: '2' 처럼 숫자만, 멀티: 'player=2&mp=host' 처럼 (그대로 게임에 넘김)
   var mechaN = (mNum.match(/(?:^|[?&])player=(\d)/) || [])[1] || mNum;
+  var SLIDES = mechaN == '2' ? SLIDES_F : SLIDES_M;
 
   var dotsEl = document.getElementById('dots');
   var textEl = document.getElementById('storyText');
@@ -100,7 +108,7 @@ window.addEventListener('load', function(){
     var dots = dotsEl.children;
     for (var i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i == n);
     GDIntro.scene(n);
-    chapterEl.textContent = 'MISSION BRIEFING 0' + (n + 1);
+    chapterEl.textContent = 'PILOT LOG 0' + (n + 1);
     typeText(SLIDES[n].text);
     clearTimeout(timer);
     timer = setTimeout(function(){ show(idx + 1); }, SLIDE_MS);
