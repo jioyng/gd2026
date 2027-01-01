@@ -336,6 +336,16 @@ window.GDAudio = (function () {
     //자체 작곡 배경음악(js/music.js)이 쓰는 소리 출구
     _engine: function () { ensure(); return ctx ? { ctx: ctx, out: musicIn, rev: reverbIn } : null; },
     //다른 코드가 만든 효과음(스테이지 04 공룡 울음 등)이 쓰는 소리 출구 (같은 장치 + 리미터를 거치게)
-    _sfx: function () { ensure(); return ctx ? { ctx: ctx, out: sfxIn, rev: reverbIn } : null; }
+    _sfx: function () { ensure(); return ctx ? { ctx: ctx, out: sfxIn, rev: reverbIn } : null; },
+    //자막 타이핑 소리: 옛 컴퓨터 단말 같은 클래식 비프 (한 음높이, 짧고 단단한 사각파) - 인트로·스토리 데모 공통
+    typeBeep: function () {
+      ensure(); if (!ctx || ctx.state !== "running") return;
+      try {
+        var t0 = ctx.currentTime + 0.003, o = ctx.createOscillator(), g = ctx.createGain(), lpf = ctx.createBiquadFilter();
+        o.type = "square"; o.frequency.value = 880; lpf.type = "lowpass"; lpf.frequency.value = 2600; lpf.Q.value = 0.4;
+        g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.045, t0 + 0.002); g.gain.setValueAtTime(0.045, t0 + 0.022); g.gain.linearRampToValueAtTime(0.0001, t0 + 0.03);
+        o.connect(lpf); lpf.connect(g); g.connect(sfxIn); o.start(t0); o.stop(t0 + 0.035);
+      } catch (e) {}
+    }
   };
 })();

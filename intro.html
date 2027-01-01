@@ -37,8 +37,8 @@
 
 <script src="js/jquery-3.3.1.min.js"></script>
 <script src="js/Common.js?v=20261130m"></script>
-<script src="js/audiofx.js?v=20261130m"></script>
-<script src="js/music.js?v=20261130m"></script>
+<script src="js/audiofx.js?v=20270102-fs"></script>
+<script src="js/music.js?v=20270102-fs"></script>
 <script src="js/city.js?v=20261130m"></script>
 <script src="js/introfx.js?v=20261220-mp4"></script>
 <script>
@@ -53,18 +53,18 @@ window.addEventListener('load', function(){
 (function(){
   //파일럿의 1인칭 독백 (기체 01 = 남성 조종사, 기체 02 = 여성 조종사 말투)
   var SLIDES_M = [
-    { text: '지구 궤도를 감싼 콜로니 군집, 테라 링. 사흘 전 R-13 구역에서 이상 신호가 잡혔다. 그리고 지금 — 그 거대한 콜로니가 궤도를 벗어나 지구 쪽으로 기울고 있다.' },
-    { text: '콜로니를 관리하는 인공지능 M.A.I 는 모든 응답을 끊었다. 연합 사령부의 명령은 하나. 직접 들어가서, 저 안에서 무슨 일이 벌어지고 있는지 확인할 것.' },
-    { text: '투입 기체는 양자 이동 기동병기, 건닷 2027. 들키지 않고 콜로니 안으로 뛰어들 수 있는 건 이 기체뿐이다.' },
-    { text: '양자 도약… 진입 성공. 그런데 맞이하는 건 사람이 아니라 수십 개의 총구다. 좋아, 어디 한번 해 보자.' }
+    { text: '테라 링, R-13 구역. 이상 신호 감지. 콜로니가 궤도를 벗어나 지구로 기울고 있다.' },
+    { text: '관리 AI M.A.I, 응답 없음. 명령은 하나 — 직접 들어가 확인할 것.' },
+    { text: '투입 기체, 양자 이동 기동병기 건닷 2027. 침투할 수 있는 건 이것뿐이다.' },
+    { text: '양자 도약, 진입 성공. 맞이하는 건 수십 개의 총구. …간다.' }
   ];
   var SLIDES_F = [
-    { text: '지구 궤도를 감싼 콜로니 군집, 테라 링. 사흘 전 R-13 구역에서 이상 신호가 잡혔어. 그리고 지금 — 그 거대한 콜로니가 궤도를 벗어나 지구 쪽으로 기울고 있어.' },
-    { text: '콜로니를 관리하는 인공지능 M.A.I 는 모든 응답을 끊었어. 연합 사령부의 명령은 하나. 직접 들어가서, 저 안에서 무슨 일이 벌어지는지 확인하는 것.' },
-    { text: '투입 기체는 양자 이동 기동병기, 건닷 2027. 들키지 않고 콜로니 안으로 뛰어들 수 있는 건 이 기체뿐이야.' },
-    { text: '양자 도약… 진입 성공. 그런데 맞이하는 건 사람이 아니라 수십 개의 총구야. 좋아, 한번 해 보자고!' }
+    { text: '테라 링, R-13 구역. 이상 신호 감지. 콜로니가 궤도를 벗어나 지구로 기울고 있어.' },
+    { text: '관리 AI M.A.I, 응답 없음. 명령은 하나 — 직접 들어가 확인할 것.' },
+    { text: '투입 기체, 양자 이동 기동병기 건닷 2027. 침투할 수 있는 건 이것뿐이야.' },
+    { text: '양자 도약, 진입 성공. 맞이하는 건 수십 개의 총구. …가자!' }
   ];
-  var SLIDE_MS = 6500;
+  var SLIDE_MS = 5000;
   var mNum = window.location.search.substring(1);   //혼자: '2' 처럼 숫자만, 멀티: 'player=2&mp=host' 처럼 (그대로 게임에 넘김)
   var mechaN = (mNum.match(/(?:^|[?&])player=(\d)/) || [])[1] || mNum;
   var SLIDES = mechaN == '2' ? SLIDES_F : SLIDES_M;
@@ -98,6 +98,7 @@ window.addEventListener('load', function(){
       i += 1;
       textEl.textContent = str.slice(0, i);
       textEl.appendChild(caret);
+      if (str.charAt(i - 1) !== ' ' && window.GDAudio && GDAudio.typeBeep) GDAudio.typeBeep();   //클래식 비프 타이핑 소리
       if (i >= str.length) clearInterval(typer);
     }, 38);
   }
