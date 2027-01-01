@@ -551,6 +551,24 @@
     //데모 곡 미리 준비: 승리 화면이 뜨면(데모 약 6초 전) 그 데모의 곡을 미리 연주·녹음해 둠
     var prepDone={};
     setInterval(function(){try{if(typeof gdVictory!=='undefined'&&gdVictory&&typeof gdStage!=='undefined'&&STORY[gdStage]&&!prepDone[gdStage]&&window.GDMusic&&GDMusic.prepare){prepDone[gdStage]=1;GDMusic.prepare('d'+gdStage);}}catch(e){}},500);
+    //데모 이어 보기: play.html?story=all -> START 를 누르면 데모 1 ~ 9(에필로그)를 쉬지 않고 이어서 재생, 끝나면 메인화면
+    // (SKIP 은 지금 데모만 건너뛰고 다음 데모로). 인트로부터 보려면 intro.html?player=1&reel=1
+    try{var rp=new URLSearchParams(location.search),rov=document.getElementById('startOverlay');
+        if(rp.get('story')==='all'&&rov){try{if(window.GDMusic&&GDMusic.prepare)GDMusic.prepare('d1');}catch(e){}
+            var reelN=1,reelNext=function(){
+                reelN++;
+                if(!STORY[reelN]){var dev=false;try{dev=sessionStorage.getItem('gd_dev')=='1';}catch(e){}location.replace(dev?'main.html?dev':'main.html');return;}
+                reelPlay();
+            },reelPlay=function(){
+                try{if(STORY[reelN+1]&&window.GDMusic&&GDMusic.prepare)GDMusic.prepare('d'+(reelN+1));}catch(e){}   //다음 데모 곡 미리 준비
+                GDStory.play(reelN,reelNext,{preview:true});
+            };
+            var rpre=function(e){
+                e.stopImmediatePropagation();e.preventDefault();rov.removeEventListener('pointerdown',rpre,true);
+                rov.style.display='none';reelPlay();
+            };
+            rov.addEventListener('pointerdown',rpre,true);
+        }}catch(e){}
     //바로 보기: play.html?story=N -> START 를 누르면 게임 대신 데모부터 (스테이지 N 을 깬 뒤의 장면)
     // -> 데모가 끝나거나 SKIP 하면 그 데모가 이어 주는 다음 스테이지(N+1)가 시작됨. 9(에필로그)는 끝나면 메인화면
     try{var qp=new URLSearchParams(location.search),qn=parseInt(qp.get('story'),10),ov=document.getElementById('startOverlay');

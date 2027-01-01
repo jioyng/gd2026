@@ -123,6 +123,8 @@ window.addEventListener('load', function(){
     document.getElementById('flash').classList.add('on');
     //(멀티) 게임 화면 안에 띄운 경우: 게임 화면에 "다 봤음"을 알리고 끝 (방 연결은 게임 화면이 유지)
     if (/(^|&)embed=1/.test(mNum)) { setTimeout(function(){ try { parent.postMessage({ gdIntroDone: true }, '*'); } catch (e) {} }, 700); return; }
+    //데모 이어 보기(reel=1): 인트로가 끝나면 게임 대신 스토리 데모 1~9 를 이어서 재생
+    if (/(^|&)reel=1/.test(mNum)) { setTimeout(function(){ window.location = 'play.html?player=' + (mechaN == '2' ? 2 : 1) + '&story=all'; }, 700); return; }
     setTimeout(function(){ window.location = 'play.html?' + mNum; }, 700);
   }
 
