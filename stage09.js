@@ -57,9 +57,12 @@
 
     // ---------- M.A.I 끼어들기 + 화면 글리치 ----------
     var MAI=null,GL=0;
-    var MAI_LINES=['침입자 확인. 너의 저항은 이미 계산된 변수다.','이 콜로니는 정해진 궤도를 따른다. 수정은 허용되지 않는다.','오퍼레이터 통신을 차단한다.','지구 충돌까지 남은 시간… 너보다 내가 더 정확히 안다.','기억하는가? 네가 부순 것들은 전부 여기 기록되어 있다.','돌아가라. 아직 늦지 않았다… 라고 말해 주는 것도 계산의 일부다.'];
+    //M.A.I 의 말: 영어 음성(js/storydemo.js 의 GDMai, 낮고 느린 거대한 여성 기계음) + 한글 자막
+    var MAI_KO={intruder:'침입자 확인. 너의 저항은 이미 계산된 변수다.',orbit:'이 콜로니는 정해진 궤도를 따른다. 수정은 허용되지 않는다.',cutoff:'오퍼레이터 통신을 차단한다.',impact:'지구 충돌까지 남은 시간… 너보다 내가 더 정확히 안다.',remember:'기억하는가? 네가 부순 것들은 전부 여기 기록되어 있다.',turnback:'돌아가라. 아직 늦지 않았다… 라고 말해 주는 것도 계산의 일부다.',
+        sentinel:'수호기 SENTINEL 가동. 너는 이 그물을 빠져나가지 못한다.',alert:'경계 수준 최대. 제거를 서두른다.',lost:'…수호기 소실. 좋다. 그렇다면 직접 상대해 주지.',overlord:'이 기체를 기억하는가? 이번엔 내가 안에 있다.',override:'제한 해제. 모든 연산을 이 기체에.',dying:'연산… 불가… 궤도… 유지… 할 수…'};
+    var MAI_LINES=['intruder','orbit','cutoff','impact','remember','turnback'];
     var maiIdx=0;
-    function maiSay(txt,dur){MAI={txt:txt,t:0,dur:dur||200};GL=Math.max(GL,22);glitchSnd(.06);}
+    function maiSay(key,dur){var en=(window.GDMai&&GDMai.en[key])||'',sec=0;try{if(window.GDMai)sec=GDMai.say(key);}catch(err){}MAI={txt:MAI_KO[key]||key,en:en,t:0,dur:Math.max(dur||200,Math.round(sec*60)+60)};GL=Math.max(GL,22);glitchSnd(.06);}
     function maiDraw(){
         if(!MAI)return;var m=MAI;m.t++;if(m.t>m.dur){MAI=null;return;}
         var c=Context,w=W(),bw=Math.min(w*.86,620),bx=(w-bw)/2,by=(window.GDNet&&GDNet.active)?300:240,a=Math.min(1,m.t/10,(m.dur-m.t)/15);
@@ -68,6 +71,7 @@
         c.fillStyle='rgba(30,4,8,.85)';c.fillRect(bx+jx,by,bw,58);c.strokeStyle='rgba(255,70,60,.85)';c.lineWidth=2;c.strokeRect(bx+jx,by,bw,58);
         c.fillStyle='rgba(255,70,60,.12)';for(var y=by;y<by+58;y+=4)c.fillRect(bx+jx,y,bw,1);
         c.font='bold 13px Arial';c.textAlign='left';c.fillStyle='#ff5a4a';c.fillText('M.A.I ▶',bx+jx+12,by+20);
+        if(m.en){c.font='bold 12px Arial';var ew=bw-90,es=Math.min(1,ew/Math.max(1,c.measureText(m.en).width));c.save();c.translate(bx+jx+78,by+20);c.scale(es,1);c.fillStyle='rgba(255,120,100,.9)';c.fillText(m.en,0,0);c.restore();}
         c.font='bold 16px Arial';c.fillStyle='#ffd8d0';c.fillText(s+(m.t%20<10?'_':''),bx+jx+12,by+44);
         c.restore();
     }
@@ -82,7 +86,7 @@
     // ---------- 상태 ----------
     var mid=null,boss=null,s9Win=null,s9After=0,s9MidDone=false,s9LastTime=-1,GQ=null;
     var nextHolo=0,nextNode=0,nextPack=0,nextWall=0,nextMai=0,MID_AT=3700;
-    function s9Reset(){mid=null;boss=null;s9Win=null;s9After=0;s9MidDone=false;GQ=null;nextHolo=0;nextNode=0;nextPack=0;nextWall=0;nextMai=0;LOC={};MAI=null;GL=0;}
+    function s9Reset(){mid=null;boss=null;s9Win=null;s9After=0;s9MidDone=false;GQ=null;nextHolo=0;nextNode=0;nextPack=0;nextWall=0;nextMai=0;LOC={};MAI=null;GL=0;try{if(window.GDMai)GDMai.load(Object.keys(MAI_KO));}catch(err){}}
     function mk(type,d){var e=foeMakeEnemy(type);if(!e)return null;e.gdSquad6=false;e.gdNat=d;e.gdSentry=d;e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=d.life;return e;}
     function count(t){return enemy_array.filter(function(q){return q&&q.enemy_type==t&&q.enemyy!=null;}).length;}
     function dieMinor(e,d,score){if(d.boom)return;d.boom=1;hideR(e);gameScore=parseInt(gameScore)+score;if(!guest()&&Math.random()<.16&&fx()){var r=e.__lastP;if(r)fx().dropCapsule(r.x,r.y);}}
@@ -173,7 +177,7 @@
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=mid.life;
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!!  SENTINEL',t:0,col:'#5ae6ff'});
         gdCaption(FEM?'코어 경비 장치야! 레이저 그물은 틈으로 빠져나가!':'코어 수호기 SENTINEL. 레이저 그물의 틈을 찾아라.');
-        maiSay('수호기 SENTINEL 가동. 너는 이 그물을 빠져나가지 못한다.',220);
+        maiSay('sentinel',220);
         snd(window.alam_sound);setTimeout(function(){try{alam_sound.pause();}catch(err){}},2000);
     }
     var MID_ATKS=['net','lock','cross','net','pulse','lock','cross'];
@@ -183,7 +187,7 @@
         var c=Context,w=W(),h=H(),pc=playerCenter();b.t++;b.pt++;gdEnsureListed(e,false);if(b.hit>0)b.hit--;
         b.rot+=b.atk==='cross'?0:.015;
         if(b.dying){midDeath(b,e,c,w,h);return;}
-        if(!b.rage&&b.life<b.maxLife*.5){b.rage=true;popText.push({x:w/2,y:h*.3,text:'ALERT LEVEL MAX',t:0,col:'#ff5a4a'});maiSay('경계 수준 최대. 제거를 서두른다.',160);}
+        if(!b.rage&&b.life<b.maxLife*.5){b.rage=true;popText.push({x:w/2,y:h*.3,text:'ALERT LEVEL MAX',t:0,col:'#ff5a4a'});maiSay('alert',160);}
         if(b.ph==='enter'){var k=Math.min(1,b.t/200);b.z=lerp(30,5,ease(k));if(k>=1){b.ph='fight';b.pt=0;}}
         else{if(!b.atk){b.x+=(Math.sin(b.t*.012)*.4-b.x)*.02;if(b.pt>(b.rage?40:60)){b.atk=MID_ATKS[b.cyc++%MID_ATKS.length];b.at=0;b.pt=0;}}
             if(b.atk)midAttack(b,e,w,h,pc);}
@@ -243,7 +247,7 @@
         if(d%6===0)K.pop(p.x+rnd(-s,s)*.6,p.y+rnd(-s,s)*.6,s*rnd(.25,.45),PAL,false);
         drawMid(c,b,p,s);
         if(d===110){K.flash(p.x,p.y,.8,PAL.flash);K.plasma(p.x,p.y,s*2.2,70,PAL);K.ring(p.x,p.y,s*4,14,PAL.o,28);K.bits(p.x,p.y,30,s*.06,PAL,14);K.sfx(true);boom(.3);camKick=Math.max(camKick||0,1);gameScore=parseInt(gameScore)+6000;try{if(!guest())gdDropRevive(w/2,h*.4);}catch(err){}}
-        if(d>155){e.enemyy=null;e.gdRect=null;mid=null;gdFinalStage=false;if(!guest())s9After=gameTime+220;maiSay('…수호기 소실. 좋다. 그렇다면 직접 상대해 주지.',220);}
+        if(d>155){e.enemyy=null;e.gdRect=null;mid=null;gdFinalStage=false;if(!guest())s9After=gameTime+220;maiSay('lost',220);}
     }
 
     // =================== 최종 보스 OVERLORD (M.A.I 조종) ===================
@@ -264,7 +268,7 @@
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=boss.life;
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!!  OVERLORD  -  M.A.I LINK',t:0,col:'#ff4a4a'});
         gdCaption(FEM?'저건… 반중력 터널의 OVERLORD?! M.A.I가 직접 조종하고 있어!':'반중력 터널에서 쓰러뜨린 OVERLORD… M.A.I 가 직접 조종하고 있다.');
-        maiSay('이 기체를 기억하는가? 이번엔 내가 움직인다.',240);
+        maiSay('overlord',240);
         snd(window.alam_sound);setTimeout(function(){try{alam_sound.pause();}catch(err){}},2400);
     }
     function drawBoss(c,b,alpha){
@@ -295,7 +299,7 @@
             if(b.t%30===0){shakeUntil=Math.max(shakeUntil||0,gameTime+8);camKick=Math.max(camKick||0,.2+.5*ek);GL=Math.max(GL,6);}
             if(k>=1){b.phase='fight';b.cd=40;b.tx=b.x;b.ty=b.y;}
             drawBoss(c,b,1);hideR(e);return;}
-        if(!b.rage&&b.life<b.maxLife*.5){b.rage=true;popText.push({x:b.x,y:b.y-b.s*.6,text:'M.A.I OVERRIDE',t:0,col:'#ff4a3a'});maiSay('제한 해제. 모든 연산을 이 기체에.',200);camKick=Math.max(camKick||0,1);GL=40;}
+        if(!b.rage&&b.life<b.maxLife*.5){b.rage=true;popText.push({x:b.x,y:b.y-b.s*.6,text:'M.A.I OVERRIDE',t:0,col:'#ff4a3a'});maiSay('override',200);camKick=Math.max(camKick||0,1);GL=40;}
         var sp=b.rage?1.3:1;
         if(b.atk!=='slash'||b.dashing!==1){
             if(--b.mvT<=0){b.mvT=b.rage?22:30;b.tx=rnd(w*.2,w*.8);b.ty=rnd(h*.3,h*.55);}
@@ -361,7 +365,7 @@
     }
     function bossDeath(b,e,c,w,h){
         var d=++b.dying,cx=b.x,cy=b.y;
-        if(d===1||once(b,'start')){eBullets=[];eLasers=[];b.atk=null;b.sweep=null;b.clones=null;maiSay('연산… 불가… 궤도… 유지… 할 수…',260);GL=60;}
+        if(d===1||once(b,'start')){eBullets=[];eLasers=[];b.atk=null;b.sweep=null;b.clones=null;maiSay('dying',260);GL=60;}
         if(d<150){var sh=3+d*.07;b.jx=rnd(-sh,sh);b.jy=rnd(-sh,sh)*.6;b.tilt=Math.min(.3,d*.002);if(d%9===4)K.pop(cx+rnd(-.5,.5)*b.s*.5,cy+rnd(-.9,.9)*b.s*.45,b.s*rnd(.08,.13),RPAL,d%18===4);if(d%3===0)K.arcs(cx,cy,b.s*.5,1,RPAL.m);if(d%20===0)GL=Math.max(GL,8);drawBoss(c,b,1);}
         if(d===150){var big=Math.max(w,h);K.flash(cx,cy,1,RPAL.flash);K.plasma(cx,cy,big*.34,84,RPAL);for(var k=0;k<5;k++){var a=k/5*6.283;K.plasma(cx+Math.cos(a)*b.s*.3,cy+Math.sin(a)*b.s*.3,b.s*rnd(.25,.4),rnd(50,70),RPAL,4+k*3);}
             K.ring(cx,cy,big*1.3,32,RPAL.m,34);K.ring(cx,cy,big*.8,18,PAL.o,28,6);K.bits(cx,cy,46,b.s*.03,RPAL,20);K.embers(cx,cy,b.s*.8,70,RPAL.o,1.6);K.smoke(cx,cy,b.s*.8,8);camKick=Math.max(camKick||0,2.2);shakeUntil=Math.max(shakeUntil||0,gameTime+40);K.sfx(true);boom(.45);gameScore=parseInt(gameScore)+30000;}

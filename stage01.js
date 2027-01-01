@@ -482,7 +482,7 @@ try {
     (function(){ var sn = parseInt(gdInitialParams.get('stage'), 10), bm = /^s([7-9])(mid|final)$/.exec(gdInitialParams.get('boss') || ''); if (sn >= 7 && sn <= 9) gdInitialStage = sn; if (bm) gdInitialStage = +bm[1]; })();   //스테이지 07~09 바로 시작 (테스트: ?stage=7, ?boss=s7mid, ?boss=s7final)
 } catch (e) {}
 var gdRetryStage = 0;   //Retry 때 이어서 시작할 스테이지 (0 = 처음부터)
-var gdStage = gdInitialStage, GD_STAGES = ['R-13 도시구역', 'R-14 공업 지구', 'R-15 코어 통제 구역', 'R-16 반중력 터널', 'R-17 원시 지구', 'R-18 수중 탱크', 'R-19 생산 공장', 'R-20 궤도 낙하 구역', 'R-21 M.A.I 코어'];
+var gdStage = gdInitialStage, GD_STAGES = ['R-13 도시구역', 'R-14 공업 지구', 'R-15 중앙 관제 구역', 'R-16 반중력 터널', 'R-17 생태 보존 돔', 'R-18 수중 탱크', 'R-19 생산 공장', 'R-20 궤도 낙하 구역', 'R-21 M.A.I 코어'];
 function gdLevel(){ return Math.min(6, Math.floor(gameTime / 2400) + Math.min(2, gdStage - 1)); }   //약 48초마다 1단계 (초반을 길고 쉽게), 스테이지 04는 총알이 너무 많아 스테이지 03과 같은 레벨로
 //적 한 마리가 한 번에 쏘는 총알 수: 처음 2발에서 레벨마다 1발씩, 원래 최대치까지
 function gdBulletCap(max){ return Math.max(1, Math.min(max, 2 + gdLevel())); }
@@ -9651,6 +9651,8 @@ function gdVictoryUpdate(){
         if (v.t == 251){ try { if (audio && audio.fadeOut) audio.fadeOut(1.6); else audio.pause(); } catch (e) {} }
     }
     if (v.t == 345){
+        //(스토리 데모) 스테이지 사이마다 이야기 장면 -> 끝나거나 SKIP 하면 다음 스테이지 / 마지막은 에필로그 뒤 메인화면
+        if (!v.storyDone && window.GDStory && GDStory.has(gdStage) && GDStory.play(gdStage, function(){ v.storyDone = true; v.t = 344; })) return;
         if (gdStage < GD_STAGES.length){ gdNextStage(); return; }   //1·2단계 보스 격파 후 같은 기체·무기로 다음 구역에 바로 진입 (마지막 스테이지만 메인화면으로)
         //최고 점수 저장 (메인화면에 표시)
         try { var bs = parseInt(localStorage.getItem('best_score') || '0'); localStorage.setItem('current_score', gameScore); localStorage.setItem('current_time', gameTime); if (parseInt(gameScore) > bs){ localStorage.setItem('best_score', gameScore); localStorage.setItem('best_time', gameTime); localStorage.setItem('before_score', gameScore); localStorage.setItem('before_time', gameTime); } } catch (e) {}
