@@ -58,8 +58,8 @@
     // ---------- M.A.I 끼어들기 + 화면 글리치 ----------
     var MAI=null,GL=0;
     //M.A.I 의 말: 영어 음성(js/storydemo.js 의 GDMai, 낮고 느린 거대한 여성 기계음) + 한글 자막
-    var MAI_KO={intruder:'침입자 확인. 너의 저항은 이미 계산된 변수다.',orbit:'이 콜로니는 정해진 궤도를 따른다. 수정은 허용되지 않는다.',cutoff:'오퍼레이터 통신을 차단한다.',impact:'지구 충돌까지 남은 시간… 너보다 내가 더 정확히 안다.',remember:'기억하는가? 네가 부순 것들은 전부 여기 기록되어 있다.',turnback:'돌아가라. 아직 늦지 않았다… 라고 말해 주는 것도 계산의 일부다.',
-        sentinel:'수호기 SENTINEL 가동. 너는 이 그물을 빠져나가지 못한다.',alert:'경계 수준 최대. 제거를 서두른다.',lost:'…수호기 소실. 좋다. 그렇다면 직접 상대해 주지.',overlord:'이 기체를 기억하는가? 이번엔 내가 안에 있다.',override:'제한 해제. 모든 연산을 이 기체에.',dying:'연산… 불가… 궤도… 유지… 할 수…'};
+    var MAI_KO={intruder:'침입자 확인. 너의 저항은 이미 계산된 변수다.',orbit:'이 콜로니는 정해진 궤도를 따른다. 수정은 허용되지 않는다.',cutoff:'오퍼레이터 통신을 차단한다.',impact:'지구 충돌까지 남은 시간… 너보다 더 정확히 알고 있다.',remember:'기억하는가? 네가 부순 것들은 전부 여기 기록되어 있다.',turnback:'돌아가라. 아직 늦지 않았다… 라고 말해 주는 것도 계산의 일부다.',
+        sentinel:'수호기 SENTINEL 가동. 너는 이 그물을 빠져나가지 못한다.',alert:'경계 수준 최대. 제거를 서두른다.',lost:'…수호기 소실. 좋다. 그렇다면 직접 상대해 주지.',overlord:'이 기체를 기억하는가? 이번엔 직접 움직인다.',override:'제한 해제. 모든 연산을 이 기체에.',dying:'연산… 불가… 궤도… 유지… 할 수…'};
     var MAI_LINES=['intruder','orbit','cutoff','impact','remember','turnback'];
     var maiIdx=0;
     function maiSay(key,dur){var en=(window.GDMai&&GDMai.en[key])||'',sec=0;try{if(window.GDMai)sec=GDMai.say(key);}catch(err){}MAI={txt:MAI_KO[key]||key,en:en,t:0,dur:Math.max(dur||200,Math.round(sec*60)+60)};GL=Math.max(GL,22);glitchSnd(.06);}

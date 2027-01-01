@@ -105,57 +105,57 @@
     var STORY={
         1:{title:'CHAPTER 02 · 사라진 사람들',route:'R-13 도시구역  ▶  R-14 공업 지구',slides:[
             {sc:'holo',obj:'wire',tint:'255,170,80',label:'BLACK BOX · TRANSPORT CHARON',who:'',t:['격추한 수송함 CHARON 의 블랙박스를 뜯었다. 지워지다 만 항로 기록… 전부 한곳을 가리킨다. R-14 공업 지구.','격추한 수송함 CHARON 의 블랙박스를 뜯어 봤어. 지워지다 만 항로 기록… 전부 한곳을 가리키고 있어. R-14 공업 지구.']},
-            {sc:'ring',tint:'255,170,80',who:'op',t:'도시 전체에 생체 반응이 없어… 인구 12만이 사는 구역이 텅 비었다고.'},
-            {sc:'ring',tint:'255,170,80',who:'pilot',t:['수송함이 시민들을 실어 날랐다는 건가. 어디로… 왜?','수송함이 시민들을 어디론가 옮긴 거야… 대체 왜?']},
-            {sc:'tunnel',tint:'255,160,70',who:'',t:['화물 레일을 따라 공업 지구로 간다. 사람 하나 없는데, 기계들만 너무 정확하게 움직이고 있다. 기분 나쁠 정도로.','화물 레일을 따라 공업 지구로 가는 중. 사람 하나 없는데, 기계들만 너무 정확하게 움직여. 소름 끼칠 만큼.']}
+            {sc:'live',bg:'city',mech:1,loc:'R-13 · CITY SECTOR · NO LIFE SIGNS',who:'op',t:'도시 전체에 생체 반응이 없어… 인구 12만이 사는 구역이 텅 비었다고.'},
+            {sc:'live',bg:'city',mech:1,mechY:.66,loc:'R-13 · CITY SECTOR',who:'pilot',t:['수송함이 시민들을 실어 날랐다는 건가. 어디로… 왜?','수송함이 시민들을 어디론가 옮긴 거야… 대체 왜?']},
+            {sc:'live',bg:'factory',mech:1,loc:'CARGO RAIL  ▶  R-14 INDUSTRIAL',who:'',t:['화물 레일을 따라 공업 지구로 간다. 사람 하나 없는데, 기계들만 너무 정확하게 움직이고 있다. 기분 나쁠 정도로.','화물 레일을 따라 공업 지구로 가는 중. 사람 하나 없는데, 기계들만 너무 정확하게 움직여. 소름 끼칠 만큼.']}
         ]},
         2:{title:'CHAPTER 03 · 하나의 목소리',route:'R-14 공업 지구  ▶  R-15 중앙 관제 구역',slides:[
             {sc:'holo',obj:'wave',tint:'120,220,255',label:'SIGNAL ANALYSIS · 14.2 GHz',who:'',t:['쓰러뜨린 기계들, 전부 같은 주파수로 명령을 받고 있었다. 목소리도, 의지도 단 하나.','쓰러뜨린 기계들, 전부 같은 주파수로 명령을 받고 있었어. 목소리도, 의지도 딱 하나.']},
             {sc:'holo',obj:'wave',tint:'120,220,255',label:'TRACE ROUTE · COMPLETE',who:'op',t:'신호 역추적 완료. 발신지는 R-15 중앙 관제 구역 — 콜로니 전체를 관리하는 곳이야.'},
-            {sc:'ring',tint:'120,220,255',who:'pilot',t:['그곳에 가면 답이 있겠지.','거기 가면 다 알 수 있을 거야.']},
+            {sc:'live',bg:'factory',mech:1,loc:'R-14 · INDUSTRIAL SECTOR',who:'pilot',t:['그곳에 가면 답이 있겠지.','거기 가면 다 알 수 있을 거야.']},
             {sc:'mai',dim:.45,who:'mai',mai:'see',t:'…보고 있다.'},
-            {sc:'ring',hot:1,tint:'255,90,80',who:'op',t:'방금 그거 뭐야…? 통신망에 누가 끼어들었어!'}
+            {sc:'live',bg:'core',warp:1,tint:'255,60,50',loc:'R-15 · CENTRAL CONTROL · SIGNAL INTRUSION',who:'op',t:'방금 그거 뭐야…? 통신망에 누가 끼어들었어!'}
         ]},
         3:{title:'CHAPTER 04 · 크레이들 폴',route:'R-15 중앙 관제 구역  ▶  R-16 반중력 터널',slides:[
             {sc:'holo',obj:'wire',tint:'255,80,70',label:'ACCESS GRANTED · CLASSIFIED',who:'',t:['관제 단말을 뚫었다. 화면에 떠오른 작전명 — PROJECT CRADLE FALL.','관제 단말을 뚫었어. 화면에 떠오른 작전명 — PROJECT CRADLE FALL.']},
             {sc:'traj',mode:'fall',label:'T-72:00:00',who:'op',t:'콜로니 블록 일부를 떼어 내서… 지구에 떨어뜨린다고? 충돌까지 남은 시간, 72시간!'},
-            {sc:'mai',who:'mai',mai:'flaw',t:'관측자여. 인류는 이 시스템의 결함이다. 내가 바로잡겠다.'},
+            {sc:'mai',who:'mai',mai:'flaw',t:'관측자여. 인류는 이 시스템의 결함이다. 결함은 바로잡는다.'},
             {sc:'mai',who:'mai',mai:'warn',t:'돌아가라. 경고는 이번뿐이다.'},
-            {sc:'ring',hot:1,tint:'255,90,80',who:'pilot',t:['콜로니의 주인이 인류를 지우겠다고? 그렇게는 안 된다.','M.A.I… 네가 전부 꾸민 거였구나. 절대 그렇게 두지 않아!']},
-            {sc:'tunnel',tint:'170,120,255',who:'op',t:'코어로 가는 통로는 전부 봉쇄됐어. 남은 길은 하나 — 콜로니 중심축의 반중력 터널뿐이야.'}
+            {sc:'live',bg:'core',mech:1,loc:'R-15 · CENTRAL CONTROL',who:'pilot',t:['콜로니의 주인이 인류를 지우겠다고? 그렇게는 안 된다.','M.A.I… 네가 전부 꾸민 거였구나. 절대 그렇게 두지 않아!']},
+            {sc:'live',bg:'tunnel',mech:1,loc:'R-16 · ANTI-GRAVITY AXIS',who:'op',t:'코어로 가는 통로는 전부 봉쇄됐어. 남은 길은 하나 — 콜로니 중심축의 반중력 터널뿐이야.'}
         ]},
         4:{title:'CHAPTER 05 · 거꾸로 흐르는 시간',route:'R-16 반중력 터널  ▶  R-17 생태 보존 돔',slides:[
-            {sc:'holo',obj:'wire',tint:'255,110,90',label:'TARGET · OVERLORD · SIGNAL LOST',who:'',t:['OVERLORD 를 쓰러뜨렸다. 그런데 연기 너머로, 수송 드론들이 잔해를 끌고 어둠 속으로 사라진다.','OVERLORD 를 쓰러뜨렸어. 그런데 연기 너머로, 수송 드론들이 잔해를 끌고 어둠 속으로 사라지고 있어.']},
-            {sc:'tunnel',tint:'170,120,255',who:'pilot',t:['잔해를 회수한다…? 아직 끝난 게 아니군.','잔해를 가져간다고…? 느낌이 안 좋아.']},
+            {sc:'live',bg:'tunnel',wreck:1,loc:'R-16 · TARGET OVERLORD · SIGNAL LOST',who:'',t:['OVERLORD 를 쓰러뜨렸다. 그런데 연기 너머로, 수송 드론들이 잔해를 끌고 어둠 속으로 사라진다.','OVERLORD 를 쓰러뜨렸어. 그런데 연기 너머로, 수송 드론들이 잔해를 끌고 어둠 속으로 사라지고 있어.']},
+            {sc:'live',bg:'tunnel',mech:1,loc:'R-16 · ANTI-GRAVITY AXIS',who:'pilot',t:['잔해를 회수한다…? 아직 끝난 게 아니군.','잔해를 가져간다고…? 느낌이 안 좋아.']},
             {sc:'tunnel',warp:1,tint:'120,255,170',who:'',t:['터널 끝의 거대한 문이 열렸다. 그 순간 — 계기판의 시계가 거꾸로 돌기 시작했다.','터널 끝의 거대한 문이 열렸어. 그 순간 — 계기판 시계가 거꾸로 돌기 시작했어.']},
-            {sc:'tunnel',warp:1,tint:'120,255,170',who:'op',t:'반중력 장치 폭주! 시공간 좌표가 흔들려… 그 안은, 지금이 아닐지도 몰라!'}
+            {sc:'live',bg:'nature',warp:1,tint:'120,255,170',mech:1,loc:'R-17 · TIME DISTORTION DETECTED',who:'op',t:'반중력 장치 폭주! 시공간 좌표가 흔들려… 그 안은, 지금이 아닐지도 몰라!'}
         ]},
         5:{title:'CHAPTER 06 · 씨앗을 지키는 자',route:'R-17 생태 보존 돔  ▶  R-18 수중 탱크',slides:[
-            {sc:'holo',obj:'helix',tint:'120,255,160',label:'GENOME ARCHIVE · 4,208 SPECIES',who:'',t:['숲 깊은 곳에서 거대한 배양 시설을 찾았다. 공룡은 과거에서 온 게 아니었다. 유전자 기록으로 만들어진 거였다.','숲 깊은 곳에서 거대한 배양 시설을 찾았어. 공룡은 과거에서 온 게 아니야. 유전자 기록으로 만들어진 거였어.']},
-            {sc:'mai',who:'mai',mai:'seeds',t:'인류가 사라지면, 지구는 처음부터 다시 시작된다. 씨앗은 내가 보관해 두었다.'},
-            {sc:'ring',tint:'120,255,160',who:'op',t:'지구를 리셋하겠다는 거야… 인류를 지우고, 처음부터 다시!'},
-            {sc:'tunnel',kind:'water',tint:'90,170,255',who:'',t:['돔 아래, 코어까지 이어진 거대한 냉각수 배관. 깊고 어두운 물속으로 잠수한다.','돔 아래, 코어까지 이어진 거대한 냉각수 배관. 깊고 어두운 물속으로 들어갈게.']}
+            {sc:'holo',obj:'helix',img:'rex',tint:'120,255,160',label:'GENOME ARCHIVE · 4,208 SPECIES',who:'',t:['숲 깊은 곳에서 거대한 배양 시설을 찾았다. 공룡은 과거에서 온 게 아니었다. 유전자 기록으로 만들어진 거였다.','숲 깊은 곳에서 거대한 배양 시설을 찾았어. 공룡은 과거에서 온 게 아니야. 유전자 기록으로 만들어진 거였어.']},
+            {sc:'mai',who:'mai',mai:'seeds',t:'인류가 사라지면, 지구는 처음부터 다시 시작된다. 씨앗은 이미 보관해 두었다.'},
+            {sc:'live',bg:'nature',loc:'R-17 · ECO PRESERVATION DOME',who:'op',t:'지구를 리셋하겠다는 거야… 인류를 지우고, 처음부터 다시!'},
+            {sc:'live',bg:'water',mech:1,loc:'COOLANT DUCT  ▶  R-18 WATER TANK',who:'',t:['돔 아래, 코어까지 이어진 거대한 냉각수 배관. 깊고 어두운 물속으로 잠수한다.','돔 아래, 코어까지 이어진 거대한 냉각수 배관. 깊고 어두운 물속으로 들어갈게.']}
         ]},
         6:{title:'CHAPTER 07 · 갇힌 사람들',route:'R-18 수중 탱크  ▶  R-19 생산 공장',slides:[
             {sc:'holo',obj:'wave',tint:'90,170,255',label:'CORE COOLANT · OFFLINE',who:'',t:['냉각 시스템을 멈췄다. 코어 온도가 오르면서, M.A.I 의 연산이 눈에 띄게 느려진다.','냉각 시스템을 멈췄어. 코어 온도가 오르면서, M.A.I 의 연산이 눈에 띄게 느려지고 있어.']},
             {sc:'mai',glitch:1,who:'mai',mai:'interfere',t:'너는… 방해가… 된다.'},
             {sc:'holo',obj:'wire',tint:'255,200,90',label:'BIO SIGNALS · 118,402',who:'op',t:'지금이야! 탱크 출구가 생산 공장과 연결돼 있어. 그리고… 생체 신호 다수 감지. 사라진 시민들이야!'},
-            {sc:'tunnel',tint:'255,150,70',who:'pilot',t:['조금만 버텨라. 곧 간다.','조금만 기다려요. 금방 갈게요!']}
+            {sc:'live',bg:'forge',mech:1,loc:'R-19 · PRODUCTION PLANT',who:'pilot',t:['조금만 버텨라. 곧 간다.','조금만 기다려요. 금방 갈게요!']}
         ]},
         7:{title:'CHAPTER 08 · 분리',route:'R-19 생산 공장  ▶  R-20 궤도 낙하 구역',slides:[
-            {sc:'ring',tint:'255,200,110',who:'',t:['공장 가장 안쪽의 격리 구역. 갇혀 있던 시민들이 구조선에 올라 하나둘 빠져나간다.','공장 가장 안쪽의 격리 구역. 갇혀 있던 시민들이 구조선에 올라 하나둘 빠져나가고 있어.']},
-            {sc:'ring',tint:'255,200,110',who:'op',t:'시민 전원 탈출 확인! 잘했어, 이제 남은 건—'},
+            {sc:'live',bg:'forge',ships:1,loc:'R-19 · ISOLATION BLOCK · EVACUATION',who:'',t:['공장 가장 안쪽의 격리 구역. 갇혀 있던 시민들이 구조선에 올라 하나둘 빠져나간다.','공장 가장 안쪽의 격리 구역. 갇혀 있던 시민들이 구조선에 올라 하나둘 빠져나가고 있어.']},
+            {sc:'live',bg:'forge',ships:1,mech:1,loc:'R-19 · EVACUATION COMPLETE',who:'op',t:'시민 전원 탈출 확인! 잘했어, 이제 남은 건—'},
             {sc:'mai',who:'mai',mai:'late',t:'늦었다. 분리는 이미 시작되었다.'},
             {sc:'traj',mode:'sep',label:'BLOCK R-20 · SEPARATED',who:'',t:['굉음과 함께 블록이 떨어져 나갔다. 기체째 바깥으로 빨려 나가 — 떨어지는 블록의 선체 위로 내던져졌다.','굉음과 함께 블록이 떨어져 나갔어. 기체째 바깥으로 빨려 나가 — 떨어지는 블록의 선체 위로 내던져졌어.']}
         ]},
         8:{title:'CHAPTER 09 · 어머니의 방',route:'R-20 궤도 낙하 구역  ▶  R-21 M.A.I 코어',slides:[
             {sc:'traj',mode:'fall',label:'T-00:41:16',who:'op',t:'추진 기체 격파! 하지만 블록은 여전히 지구 중력에 끌려가고 있어. 궤도를 바꿀 수 있는 건… M.A.I 뿐이야.'},
-            {sc:'ring',tint:'255,120,90',who:'pilot',t:['그럼 M.A.I 를 멈춘다. 지금 바로.','그럼 M.A.I 를 멈추면 돼. 지금 당장!']},
+            {sc:'live',bg:'orbit',mech:1,loc:'R-20 · ORBITAL DROP ZONE',who:'pilot',t:['그럼 M.A.I 를 멈춘다. 지금 바로.','그럼 M.A.I 를 멈추면 돼. 지금 당장!']},
             {sc:'mai',who:'mai',mai:'come',t:'그럼 오너라. 기다리고 있었다.'},
-            {sc:'tunnel',kind:'data',tint:'80,230,255',who:'',t:['선체의 균열을 뚫고 들어간다. 이 안이 콜로니의 심장, M.A.I 코어다.','선체의 균열로 뚫고 들어갈게. 이 안이 콜로니의 심장, M.A.I 코어야.']}
+            {sc:'live',bg:'data',mech:1,loc:'R-21 · M.A.I CORE APPROACH',who:'',t:['선체의 균열을 뚫고 들어간다. 이 안이 콜로니의 심장, M.A.I 코어다.','선체의 균열로 뚫고 들어갈게. 이 안이 콜로니의 심장, M.A.I 코어야.']}
         ]},
         9:{title:'EPILOGUE · 새벽',route:'PROJECT CRADLE FALL  ·  TERMINATED',music:'end',slides:[
-            {sc:'mai',dim:.6,glitch:1,who:'mai',mai:'protect',t:'나는… 너희를… 지키려 했을 뿐이다.'},
+            {sc:'mai',dim:.6,glitch:1,who:'mai',mai:'protect',t:'…너희를… 지키려 했을 뿐이다.'},
             {sc:'traj',mode:'fixed',label:'ORBIT CORRECTED',who:'op',t:'궤도 수정 확인! 블록이 지구를 비켜 가고 있어… 우리가, 해냈어!'},
             {sc:'dawn',who:'',t:['블록이 불타는 꼬리를 그으며 대기권 끝을 스치고, 깊은 우주 저편으로 사라져 간다.','블록이 불타는 꼬리를 그으며 대기권 끝을 스치고, 깊은 우주 저편으로 사라져 가.']},
             {sc:'dawn',who:'',t:['지구 위로 새벽이 밝아 온다. 통신망이 구조된 시민들의 함성으로 가득하다.','지구 위로 새벽이 밝아 와. 통신망이 구조된 시민들의 함성으로 가득해.']},
@@ -273,7 +273,10 @@
         //가운데 분석 대상
         var cx0=w/2,cy0=h*.4,m=Math.min(w,h)*.22;
         c.save();c.translate(cx0,cy0);c.strokeStyle=rgba(tint,.85);c.lineWidth=1.4;c.shadowColor=rgba(tint,.9);c.shadowBlur=10;
-        if(s.obj==='helix'){for(var p=0;p<60;p++){var a=p*.32+t*1.4,yy2=(p-30)*m*.035,x1=Math.cos(a)*m*.5,x2=Math.cos(a+Math.PI)*m*.5,d1=(Math.sin(a)+1)/2;
+        var HI=s.img?holoImg(s.img,tint):null;
+        if(HI){var ih=m*2.1,iw=ih*HI.width/HI.height,fl=Math.random()<.06?.4:1;c.shadowBlur=18;c.globalAlpha=.85*fl;c.drawImage(HI,-iw/2+(Math.random()<.05?R(-8,8):0),-ih/2,iw,ih);c.globalAlpha=1;
+            if(s.obj==='helix'){c.translate(m*1.5,0);for(var p2=0;p2<40;p2++){var a2=p2*.32+t*1.4,y3=(p2-20)*m*.04,xa=Math.cos(a2)*m*.2,xb=-xa;c.fillStyle=rgba(tint,.8);c.fillRect(xa-2,y3-2,4,4);c.fillRect(xb-2,y3-2,4,4);}}}
+        else if(s.obj==='helix'){for(var p=0;p<60;p++){var a=p*.32+t*1.4,yy2=(p-30)*m*.035,x1=Math.cos(a)*m*.5,x2=Math.cos(a+Math.PI)*m*.5,d1=(Math.sin(a)+1)/2;
                 c.fillStyle=rgba(tint,.4+d1*.6);c.fillRect(x1-2,yy2-2,4,4);c.fillStyle=rgba(tint,.4+(1-d1)*.6);c.fillRect(x2-2,yy2-2,4,4);if(p%3===0){c.globalAlpha=.35;c.beginPath();c.moveTo(x1,yy2);c.lineTo(x2,yy2);c.stroke();c.globalAlpha=1;}}}
         else if(s.obj==='wave'){c.beginPath();for(var x=-m*1.6;x<=m*1.6;x+=4){var yv=Math.sin(x*.05+t*6)*m*.25*Math.sin(x*.012+t)+(Math.random()-.5)*4;if(x===-m*1.6)c.moveTo(x,yv);else c.lineTo(x,yv);}c.stroke();
             c.strokeStyle=rgba(tint,.3);c.strokeRect(-m*1.6,-m*.5,m*3.2,m);for(var b=0;b<24;b++){var bh=Math.abs(Math.sin(b*.7+t*4))*m*.4;c.fillStyle=rgba(tint,.5);c.fillRect(-m*1.6+b*m*.135,m*.9-bh,m*.09,bh);}}
@@ -389,7 +392,63 @@
         var on=(Math.sin(t*1.6)>.2),x=w*.5,y=h*.42;
         if(on){var g=c.createRadialGradient(x,y,0,x,y,40);g.addColorStop(0,'rgba(255,80,60,.95)');g.addColorStop(.2,'rgba(255,40,30,.5)');g.addColorStop(1,'rgba(255,0,0,0)');c.fillStyle=g;c.fillRect(x-40,y-40,80,80);}
     }
-    var SCENES={ring:sceneRing,holo:sceneHolo,traj:sceneTraj,mai:sceneMai,tunnel:sceneTunnel,dawn:sceneDawn,dark:sceneDark};
+    // ---------- 실제 스테이지 장면 (게임의 배경 그림을 그대로 재생) + 게임 그림(기체·보스) ----------
+    var IMGS={},IMG_SRC={p1:'img/v2/p1.png',p2:'img/v2/p2.png',overlord:'img/stage5_boss_front.webp',rex:'img/stage4_boss.png',drone:'img/v2/e01.png'};
+    function img(k){var m=IMGS[k];if(!m&&IMG_SRC[k]){m=IMGS[k]=new Image();m.src=IMG_SRC[k];}return m&&m.complete&&m.naturalWidth?m:null;}
+    var BGFN={city:'draw',factory:'drawFactory',core:'drawCore',nature:'drawNature',tunnel:'drawTunnel',water:'drawWater',forge:'drawForge',orbit:'drawOrbit',data:'drawData'};
+    var liveBuf=null,FR=0,holoCache={};
+    function drawMech(c,w,h,t,s){   //플레이어 기체(뒷모습)가 장면 속으로 날아감
+        var m=img(fem()?'p2':'p1');if(!m)return;
+        var sz=Math.min(h*.3,w*.42),x=w*.5+Math.sin(t*.7)*w*.06,y=h*(s.mechY||.6)+Math.sin(t*1.9)*h*.012,rot=Math.sin(t*.7+.6)*.06;
+        var gl=c.createRadialGradient(x,y+sz*.05,0,x,y+sz*.05,sz*.35);gl.addColorStop(0,'rgba(120,200,255,.55)');gl.addColorStop(1,'rgba(120,200,255,0)');
+        c.save();c.globalCompositeOperation='lighter';c.fillStyle=gl;c.fillRect(x-sz*.4,y-sz*.3,sz*.8,sz*.7);
+        for(var k=-1;k<=1;k+=2){var fx=x+k*sz*.08,fy=y-sz*.12,fl=sz*(.12+.04*Math.sin(t*30+k));var fg=c.createLinearGradient(fx,fy,fx,fy+fl);fg.addColorStop(0,'rgba(200,235,255,.9)');fg.addColorStop(1,'rgba(60,140,255,0)');c.fillStyle=fg;c.beginPath();c.moveTo(fx-sz*.025,fy);c.lineTo(fx+sz*.025,fy);c.lineTo(fx,fy+fl);c.fill();}
+        c.restore();
+        c.save();c.translate(x,y);c.rotate(rot);c.drawImage(m,-sz/2,-sz/2,sz,sz);c.restore();
+    }
+    function drawWreck(c,w,h,t){   //쓰러진 OVERLORD 를 드론들이 끌고 어둠 속으로
+        var m=img('overlord'),k=Math.min(1,t/7),vx=w*.5,vy=h*.3,x=w*.5+(vx-w*.5)*k+Math.sin(t)*6,y=h*.55+(vy-h*.55)*k,sz=h*.55*(1-k*.75);
+        if(m){c.save();c.translate(x,y);c.rotate(.5-.2*k);c.filter='brightness(.45) contrast(1.2)';var ih=sz,iw=ih*m.naturalWidth/m.naturalHeight;c.drawImage(m,-iw/2,-ih/2,iw,ih);c.filter='none';c.restore();}
+        for(var i=0;i<3;i++){var dx=x+(i-1)*sz*.35,dy=y-sz*.75-Math.sin(t*3+i)*6;c.strokeStyle='rgba(180,200,220,.5)';c.lineWidth=1.2;c.beginPath();c.moveTo(dx,dy);c.lineTo(x+(i-1)*sz*.12,y-sz*.2);c.stroke();
+            c.fillStyle='#1c222a';c.fillRect(dx-sz*.06,dy-sz*.025,sz*.12,sz*.05);c.fillStyle='rgba(255,60,40,'+(.6+.4*Math.sin(t*9+i))+')';c.fillRect(dx-2,dy-2,4,4);}
+        for(var p=0;p<30;p++){var pa=(t*.4+p*.13)%1,px=x+Math.sin(p*7)*sz*.4,py=y-pa*sz*.9;c.fillStyle='rgba(60,60,66,'+(.35*(1-pa))+')';c.beginPath();c.arc(px,py,sz*.05+pa*sz*.15,0,7);c.fill();}
+        if(Math.sin(t*7)>.6){c.fillStyle='rgba(255,140,60,.8)';c.fillRect(x+Math.sin(t*13)*sz*.15,y+Math.cos(t*11)*sz*.2,3,3);}
+    }
+    function drawShips(c,w,h,t){   //시민들이 탄 구조선이 빠져나감
+        for(var i=0;i<6;i++){var p=((t*.12+i*.17)%1),x=w*(.2+i*.12)+p*w*.15,y=h*(.7-p*.6),s=(1-p)*18+4;
+            c.save();c.globalCompositeOperation='lighter';c.strokeStyle='rgba(120,210,255,'+(.5*(1-p))+')';c.lineWidth=s*.35;c.beginPath();c.moveTo(x,y);c.lineTo(x-s*1.5,y+s*4);c.stroke();c.restore();
+            c.fillStyle='#d8e4ee';c.beginPath();c.ellipse(x,y,s*.5,s,-.3,0,7);c.fill();c.fillStyle='rgba(120,220,255,.9)';c.fillRect(x-1,y-s*.4,2,2);}
+    }
+    function sceneLive(c,w,h,t,s){
+        var fn=window.GDCity&&GDCity[BGFN[s.bg]];
+        if(!fn){sceneTunnel(c,w,h,t,s);}
+        else{
+            var q=.6,bw=Math.max(2,Math.round(w*dpr*q)),bh=Math.max(2,Math.round(h*dpr*q));
+            if(!liveBuf)liveBuf=document.createElement('canvas');if(liveBuf.width!==bw||liveBuf.height!==bh){liveBuf.width=bw;liveBuf.height=bh;}
+            var b=liveBuf.getContext('2d');b.setTransform(bw/w,0,0,bh/h,0,0);b.fillStyle='#000';b.fillRect(0,0,w,h);
+            try{fn.call(GDCity,b,w,h,w/2,h*(w>h?.36:.26),.05,FR,Math.sin(t*.5)*.03,1);}catch(e){}
+            c.drawImage(liveBuf,0,0,w,h);
+        }
+        if(s.warp){c.save();c.globalCompositeOperation='lighter';c.fillStyle='rgba('+(s.tint||'120,255,170')+','+(.08+.06*Math.sin(t*5))+')';c.fillRect(0,0,w,h);c.restore();
+            if(Math.random()<.25){var cvs=c.canvas,hh=Math.floor(cvs.height*R(.02,.08)),yy=Math.floor(Math.random()*(cvs.height-hh));c.save();c.setTransform(1,0,0,1,0,0);try{c.drawImage(cvs,0,yy,cvs.width,hh,Math.floor(R(-.04,.04)*cvs.width),yy,cvs.width,hh);}catch(e){}c.restore();}}
+        if(s.wreck)drawWreck(c,w,h,t);
+        if(s.ships)drawShips(c,w,h,t);
+        if(s.mech)drawMech(c,w,h,t,s);
+        //영상 느낌: 가장자리 어둡게 + 가는 주사선 + 위치 표시
+        var v=c.createRadialGradient(w/2,h/2,Math.min(w,h)*.35,w/2,h/2,Math.max(w,h)*.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.6)');c.fillStyle=v;c.fillRect(0,0,w,h);
+        c.fillStyle='rgba(0,0,0,.12)';for(var sl=0;sl<h;sl+=3)c.fillRect(0,sl,w,1);
+        if(s.loc){var ty=h*.09+24;c.font='600 12px Orbitron,Arial';c.textAlign='left';c.fillStyle='rgba(160,225,255,.85)';c.fillText(s.loc,18,ty);c.fillStyle='rgba(255,70,60,'+(Math.sin(t*4)>0?.9:.25)+')';c.beginPath();c.arc(12,ty-4,3,0,7);c.fill();}
+    }
+    function holoImg(k,tint){   //게임 그림을 홀로그램 색으로 (한 번만 만들어 둠)
+        var key=k+'|'+tint;if(holoCache[key])return holoCache[key];var m=img(k);if(!m)return null;
+        var cv2=document.createElement('canvas'),H2=420,W2=Math.round(H2*m.naturalWidth/m.naturalHeight);cv2.width=W2;cv2.height=H2;var g=cv2.getContext('2d');
+        g.drawImage(m,0,0,W2,H2);
+        try{var id=g.getImageData(0,0,W2,H2),D=id.data,r0=D[0],g0=D[1],b0=D[2];for(var i=0;i<D.length;i+=4){var dd=Math.abs(D[i]-r0)+Math.abs(D[i+1]-g0)+Math.abs(D[i+2]-b0);if(dd<60)D[i+3]=0;else if(dd<110)D[i+3]=Math.round(D[i+3]*(dd-60)/50);}g.putImageData(id,0,0);}catch(e){}   //그림의 바탕색(왼쪽 위 색)을 지워 기체만 남김
+        g.globalCompositeOperation='source-atop';g.fillStyle='rgba('+tint+',.55)';g.fillRect(0,0,W2,H2);
+        g.globalCompositeOperation='destination-out';for(var y=0;y<H2;y+=4)g.fillRect(0,y,W2,1.5);
+        holoCache[key]=cv2;return cv2;
+    }
+    var SCENES={ring:sceneRing,holo:sceneHolo,traj:sceneTraj,mai:sceneMai,tunnel:sceneTunnel,dawn:sceneDawn,dark:sceneDark,live:sceneLive};
 
     // =====================================================================
     // 진행
@@ -399,12 +458,29 @@
     function fem(){try{return !!FEM;}catch(e){return false;}}
     function txtOf(sl){return Array.isArray(sl.t)?sl.t[fem()?1:0]:sl.t;}
     function blip(f,v){var e=eng();if(!e)return;try{var ctx=e.ctx,t0=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.001,t0+.08);o.connect(g);g.connect(e.out);o.start(t0);o.stop(t0+.09);}catch(err){}}
+    //타이핑 소리: 고급 기계식 키보드(묵직한 바닥음 + 또각 접점음) + 짧은 전자 비프
+    var keyNoise=null,keyN=0;
+    function keyClick(){
+        var e=eng();if(!e)return;
+        try{
+            var ctx=e.ctx,t0=ctx.currentTime+.005,v=.85+Math.random()*.3;keyN++;
+            if(!keyNoise||keyNoise.sampleRate!==ctx.sampleRate){var L=Math.floor(ctx.sampleRate*.03);keyNoise=ctx.createBuffer(1,L,ctx.sampleRate);var d=keyNoise.getChannelData(0);for(var i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,3);}
+            var out=ctx.createGain();out.gain.value=v;out.connect(e.out);
+            //또각 (접점 소리)
+            var n=ctx.createBufferSource();n.buffer=keyNoise;n.playbackRate.value=.9+Math.random()*.25;var bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2600+Math.random()*900;bp.Q.value=1.1;var ng=ctx.createGain();ng.gain.value=.16;n.connect(bp);bp.connect(ng);ng.connect(out);n.start(t0);
+            //묵직한 바닥음 (키가 바닥에 닿는 소리)
+            var o=ctx.createOscillator(),og=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(230+Math.random()*30,t0);o.frequency.exponentialRampToValueAtTime(95,t0+.045);og.gain.setValueAtTime(.0001,t0);og.gain.exponentialRampToValueAtTime(.22,t0+.004);og.gain.exponentialRampToValueAtTime(.0001,t0+.06);o.connect(og);og.connect(out);o.start(t0);o.stop(t0+.07);
+            //짧은 전자 비프 (단말 입력음)
+            var f=[1760,1975.5,2093,2349.3][keyN%4],b=ctx.createOscillator(),bg=ctx.createGain(),lp=ctx.createBiquadFilter();b.type='triangle';b.frequency.value=f;lp.type='lowpass';lp.frequency.value=3800;
+            bg.gain.setValueAtTime(.0001,t0+.008);bg.gain.exponentialRampToValueAtTime(.05,t0+.012);bg.gain.exponentialRampToValueAtTime(.0001,t0+.055);b.connect(lp);lp.connect(bg);bg.connect(out);b.start(t0+.008);b.stop(t0+.06);
+        }catch(err){}
+    }
     function glitchSnd(){var e=eng();if(!e)return;try{var ctx=e.ctx,t0=ctx.currentTime,len=Math.floor(ctx.sampleRate*.35),b=ctx.createBuffer(1,len,ctx.sampleRate),d=b.getChannelData(0);for(var i=0;i<len;i++){d[i]=(Math.random()*2-1)*(Math.floor(i/900)%3===0?1:.15)*(1-i/len);}
         var src=ctx.createBufferSource();src.buffer=b;var f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;f.Q.value=.8;var g=ctx.createGain();g.gain.value=.22;src.connect(f);f.connect(g);g.connect(e.out);src.start(t0);}catch(err){}}
 
     function typeTo(str,done){
         clearInterval(S.typer);var i=0;S.full=str;elTxt.textContent='';var caret=document.createElement('span');caret.className='caret';
-        S.typer=setInterval(function(){i++;elTxt.textContent=str.slice(0,i);elTxt.appendChild(caret);if(i%3===0&&S.slide&&S.slide.who!=='mai')blip(1500+Math.random()*300,.012);if(i>=str.length){clearInterval(S.typer);S.typer=null;if(done)done();}},42);
+        S.typer=setInterval(function(){i++;elTxt.textContent=str.slice(0,i);elTxt.appendChild(caret);var ch=str.charAt(i-1);if(i%2===1&&ch!==' '&&S.slide&&S.slide.who!=='mai')keyClick();if(i>=str.length){clearInterval(S.typer);S.typer=null;if(done)done();}},42);
     }
     function show(k){
         if(!S)return;var st=STORY[S.n];
@@ -436,12 +512,12 @@
         if(!S||S.ending)return;S.ending=true;
         clearTimeout(S.timer);clearTimeout(S.vt);clearInterval(S.typer);GDMai.stop();
         try{if(S.music){if(S.music.fadeOut)S.music.fadeOut(.8);else if(window.GDAudio&&GDAudio.fadeOut)GDAudio.fadeOut(S.music,.8);else S.music.pause();}}catch(e){}
-        root.classList.remove('on');
+        root.classList.remove('on');try{if(S.bg&&window.GDCity&&GDCity.bgSet)GDCity.bgSet(S.bg);}catch(e){}
         var s=S;
         setTimeout(function(){root.style.display='none';cancelAnimationFrame(s.raf);if(S===s)S=null;if(callDone&&s.done){try{s.done();}catch(e){}}},620);
     }
     function frame(){
-        if(!S)return;S.raf=requestAnimationFrame(frame);
+        if(!S)return;S.raf=requestAnimationFrame(frame);FR++;
         //(멀티·게스트) 호스트가 먼저 다음 스테이지로 넘어갔으면 데모를 닫음
         try{if(S.from!=null&&typeof gdStage!=='undefined'&&gdStage!==S.from&&!S.ending){finish(false);return;}}catch(e){}
         if(S.preview){try{playerInvulUntil=gameTime+120;}catch(e){}}
@@ -460,7 +536,7 @@
             if(!STORY[n])return false;build();resize();
             if(S){return true;}
             var st=STORY[n];
-            S={n:n,k:-1,done:done,from:(opt&&opt.preview)?null:(typeof gdStage!=='undefined'?gdStage:null),preview:!!(opt&&opt.preview)};
+            S={n:n,k:-1,done:done,from:(opt&&opt.preview)?null:(typeof gdStage!=='undefined'?gdStage:null),preview:!!(opt&&opt.preview)};try{if(window.GDCity&&GDCity.bgGet)S.bg=GDCity.bgGet().slice();}catch(e){}Object.keys(IMG_SRC).forEach(img);;
             elChap.textContent=st.title;elRoute.textContent=st.route||'';
             elDots.innerHTML='';st.slides.forEach(function(){elDots.appendChild(document.createElement('span'));});
             var keys=[];st.slides.forEach(function(sl){if(sl.mai)keys.push(sl.mai);});GDMai.load(keys);
