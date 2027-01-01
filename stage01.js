@@ -13205,7 +13205,7 @@ var gdGameCount = 0;   //이번 접속에서 시작한 판 수 (첫 판은 READY
     }
     ov.addEventListener('pointerdown', begin);
     //(다시 하기 - 기체를 바꿔서) 새로 열린 페이지는 START 를 누르지 않아도 READY 뒤 바로 시작
-    try { if (new URLSearchParams(window.location.search).get('retry') === '1') { tx.style.visibility = 'hidden'; setTimeout(function(){ if (status != 2) begin(); }, 250); } } catch (e) {}   //READY 없이 곧바로
+    try { if (new URLSearchParams(window.location.search).get('retry') === '1' || new URLSearchParams(window.location.search).get('go') === '1') { tx.style.visibility = 'hidden'; setTimeout(function(){ if (status != 2) begin(); }, 250); } } catch (e) {}   //READY 없이 곧바로
     //키보드(엔터) 등 다른 방법으로 시작해도 글자는 사라지게
     var watch = setInterval(function(){ if (status == 2){ hide(); clearInterval(watch); } }, 300);
 })();

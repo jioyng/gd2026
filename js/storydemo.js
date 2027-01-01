@@ -172,48 +172,43 @@
     function css(){
         var s=document.createElement('style');
         s.textContent=
-        '#gdStory{position:fixed;inset:0;z-index:9500;background:#000;display:none;opacity:0;transition:opacity .6s;user-select:none;-webkit-user-select:none;touch-action:none;font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#e8f2ff}'+
+        '#gdStory{--ink:#e8f1ff;--cyan:#3fd3ff;--display:"Orbitron","Noto Sans KR","Arial Black",Arial,sans-serif;--body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;position:fixed;inset:0;z-index:9500;background:#000;display:none;opacity:0;transition:opacity .6s;user-select:none;-webkit-user-select:none;touch-action:none;font-family:var(--body);color:var(--ink);text-transform:none}'+
         '#gdStory.on{opacity:1}'+
         '#gdStory canvas{position:absolute;inset:0;width:100%;height:100%;display:block}'+
-        '#gdStory .lb{position:absolute;left:0;right:0;height:7%;background:#000;z-index:2}'+
+        '#gdStory .grade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(5,7,13,0) 0%,rgba(5,7,13,0) 48%,rgba(5,7,13,.55) 62%,rgba(5,7,13,.92) 88%)}'+
+        '#gdStory .lb{position:absolute;left:0;right:0;height:9vh;background:#000;z-index:3}'+
         '#gdStory .lb.t{top:0}#gdStory .lb.b{bottom:0}'+
-        '#gdStory .hd{position:absolute;left:50%;top:9%;transform:translateX(-50%);width:min(92vw,680px);text-align:center;z-index:3}'+
-        '#gdStory .chap{font:700 clamp(13px,min(2.4vh,3.9vw),22px) Orbitron,Arial,sans-serif;letter-spacing:.12em;white-space:nowrap;color:#9fdcff;text-shadow:0 0 14px rgba(80,180,255,.8)}'+
-        '#gdStory .route{margin-top:6px;font:500 clamp(11px,1.6vh,14px) Orbitron,Arial,sans-serif;letter-spacing:.12em;color:rgba(170,210,240,.75)}'+
-        '#gdStory .box{position:absolute;left:50%;bottom:10%;transform:translateX(-50%);width:min(92vw,680px);z-index:3;padding:16px 20px 14px;background:linear-gradient(180deg,rgba(4,12,24,.55),rgba(2,6,14,.85));border:1px solid rgba(120,190,255,.35);border-radius:6px;box-shadow:0 0 30px rgba(0,0,0,.6)}'+
-        '#gdStory .box.mai{border-color:rgba(255,70,60,.7);background:linear-gradient(180deg,rgba(30,4,8,.6),rgba(18,2,4,.9));box-shadow:0 0 34px rgba(255,40,30,.25)}'+
-        '#gdStory .who{font:700 clamp(12px,1.8vh,15px) Orbitron,Arial,sans-serif;letter-spacing:.14em;margin-bottom:8px;min-height:1em}'+
-        '#gdStory .en{font:700 clamp(14px,2.2vh,19px) Orbitron,Arial,sans-serif;letter-spacing:.04em;color:#ff5a48;text-shadow:0 0 12px rgba(255,50,40,.7);margin-bottom:8px;line-height:1.4}'+
-        '#gdStory .txt{font-size:clamp(16px,2.5vh,21px);line-height:1.65;min-height:3.3em;word-break:keep-all;text-shadow:0 1px 3px #000}'+
-        '#gdStory .txt.nar{color:#d6e4f2;font-style:italic}'+
-        '#gdStory .caret{display:inline-block;width:.5em;height:1.05em;margin-left:2px;vertical-align:-.15em;background:currentColor;animation:gdsBlink .8s steps(1) infinite}'+
+        '#gdStory .story{position:absolute;left:0;right:0;bottom:calc(9vh + env(safe-area-inset-bottom,0px));z-index:4;padding:0 22px 22px}'+
+        '#gdStory .chap{font-family:var(--display);font-size:11px;letter-spacing:.35em;color:var(--cyan);margin:0 0 10px}'+
+        '#gdStory .who{font-family:var(--display);font-size:11px;letter-spacing:.25em;margin:0 0 8px;min-height:1em}'+
+        '#gdStory .en{margin:0 0 6px;max-width:34em;font-size:clamp(15px,4.3vw,19px);line-height:1.6;font-weight:700;color:#ff5a48;text-shadow:0 2px 10px rgba(0,0,0,.9),0 0 12px rgba(255,50,40,.5)}'+
+        '#gdStory .txt{margin:0;max-width:34em;font-size:clamp(15px,4.3vw,19px);line-height:1.75;font-weight:700;color:var(--ink);text-shadow:0 2px 10px rgba(0,0,0,.9);min-height:5.25em;word-break:keep-all}'+
+        '#gdStory .caret{display:inline-block;width:.5em;height:1em;vertical-align:-.12em;background:var(--cyan);margin-left:2px;animation:gdsBlink .9s steps(1) infinite}'+
+        '#gdStory .story.mai .caret{background:#ff4a3a}'+
         '@keyframes gdsBlink{50%{opacity:0}}'+
-        '#gdStory .dots{margin-top:10px;display:flex;gap:7px;justify-content:center}'+
-        '#gdStory .dots span{width:7px;height:7px;border-radius:50%;background:rgba(160,200,240,.3)}'+
-        '#gdStory .dots span.on{background:#8fd4ff;box-shadow:0 0 8px #5ab8ff}'+
-        '#gdStory .skip{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(6px,calc(3.5% - 17px));z-index:4;padding:9px 16px;font:700 14px Orbitron,Arial,sans-serif;letter-spacing:.12em;color:#dff0ff;background:rgba(10,20,34,.7);border:1px solid rgba(140,200,255,.55);border-radius:20px;cursor:pointer}'+
-        '#gdStory .skip:active{transform:scale(.96)}'+
-        '#gdStory .hint{position:absolute;left:0;right:0;bottom:calc(7% + 8px);text-align:center;z-index:3;font-size:12px;color:rgba(180,210,240,.55)}'+
-        '#gdStory .wait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;font:700 15px Orbitron,Arial,sans-serif;letter-spacing:.12em;color:#9fdcff;display:none}';
+        '#gdStory .dots{display:flex;gap:6px;margin-top:14px}'+
+        '#gdStory .dots span{height:3px;width:18px;border-radius:2px;background:rgba(142,163,189,.35);transition:width .3s,background .3s}'+
+        '#gdStory .dots span.on{width:34px;background:var(--cyan)}'+
+        '#gdStory .skip{position:absolute;z-index:5;top:calc(9vh + env(safe-area-inset-top,0px) + 10px);right:14px;padding:8px 14px;border-radius:999px;background:rgba(5,7,13,.55);border:1px solid rgba(142,163,189,.4);font-family:var(--display);font-size:11px;letter-spacing:.25em;color:var(--ink);cursor:pointer}'+
+        '#gdStory .hint{position:absolute;z-index:4;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 3vh);text-align:center;font-size:11px;letter-spacing:.2em;color:rgba(142,163,189,.8)}';
         document.head.appendChild(s);
     }
     function build(){
         if(root)return;css();
         root=document.createElement('div');root.id='gdStory';
-        root.innerHTML='<canvas></canvas><div class="lb t"></div><div class="lb b"></div>'+
-            '<div class="hd"><div class="chap"></div><div class="route"></div></div>'+
+        root.innerHTML='<canvas></canvas><div class="grade"></div><div class="lb t"></div><div class="lb b"></div>'+
             '<button type="button" class="skip">SKIP &#9654;&#9654;</button>'+
-            '<div class="box"><div class="who"></div><div class="en"></div><div class="txt"></div><div class="dots"></div></div>'+
-            '<div class="hint">화면을 누르면 다음으로</div><div class="wait">WAITING FOR PARTNER…</div>';
+            '<div class="story"><p class="chap"></p><p class="who"></p><p class="en"></p><p class="txt"></p><div class="dots"></div></div>'+
+            '<p class="hint">화면을 누르면 다음으로</p>';
         document.body.appendChild(root);
         cv=root.querySelector('canvas');cx=cv.getContext('2d');
-        elChap=root.querySelector('.chap');elRoute=root.querySelector('.route');elWho=root.querySelector('.who');elEn=root.querySelector('.en');
+        elChap=root.querySelector('.chap');elRoute={};elWho=root.querySelector('.who');elEn=root.querySelector('.en');
         elTxt=root.querySelector('.txt');elDots=root.querySelector('.dots');elSkip=root.querySelector('.skip');elHint=root.querySelector('.hint');
         function stop(e){e.stopPropagation();}
         ['touchstart','touchmove','touchend','mousedown','mouseup','pointerdown','pointerup','wheel'].forEach(function(ev){root.addEventListener(ev,stop,{passive:true});});
         elSkip.addEventListener('click',function(e){e.stopPropagation();skip(true);});
         root.addEventListener('click',function(e){e.stopPropagation();tap();});
-        window.addEventListener('keydown',function(e){if(!S)return;var k=e.keyCode;if(k===27){skip(true);}else if(k===13||k===32){tap();}},true);
+        window.addEventListener('keydown',function(e){if(!S)return;var k=e.keyCode;if(k===27||k===13||k===32){e.stopImmediatePropagation();e.preventDefault();}if(k===27){skip(true);}else if(k===13||k===32){tap();}},true);
         window.addEventListener('resize',resize);
         try{if(window.GDNet&&GDNet.on)GDNet.on('stsk',function(m){if(S&&m&&m.n===S.n)skip(false);});}catch(e){}
     }
@@ -417,7 +412,7 @@
         S.k=k;var sl=st.slides[k];S.slide=sl;S.sceneT0=performance.now();S.fade=0;
         var dots=elDots.children;for(var i=0;i<dots.length;i++)dots[i].classList.toggle('on',i===k);
         var who=WHO[sl.who||'']||WHO[''];elWho.textContent=who[0];elWho.style.color=who[1];
-        root.querySelector('.box').classList.toggle('mai',sl.who==='mai');
+        root.querySelector('.story').classList.toggle('mai',sl.who==='mai');
         elTxt.classList.toggle('nar',!sl.who);
         var txt=txtOf(sl),vd=0;
         if(sl.mai){elEn.style.display='';elEn.textContent=MAI_EN[sl.mai]||'';glitchSnd();var key=sl.mai;clearTimeout(S.vt);S.vt=setTimeout(function(){if(S&&S.slide===sl)GDMai.say(key,{vol:sl.tiny?.6:1});},350);vd=GDMai.dur(key)*1000+350;}
@@ -477,7 +472,19 @@
         skip:function(){skip(true);}
     };
 
-    //테스트: play.html?story=N -> 게임이 시작되면 바로 그 데모를 보여 줌
-    try{var qn=parseInt(new URLSearchParams(location.search).get('story'),10);
-        if(qn>=1&&STORY[qn]){var iv=setInterval(function(){try{if(typeof status!=='undefined'&&status==2&&gameTime>40){clearInterval(iv);GDStory.play(qn,function(){},{preview:true});}}catch(e){}},300);}}catch(e){}
+    //바로 보기: play.html?story=N -> START 를 누르면 게임 대신 데모부터 (스테이지 N 을 깬 뒤의 장면)
+    // -> 데모가 끝나거나 SKIP 하면 그 데모가 이어 주는 다음 스테이지(N+1)가 시작됨. 9(에필로그)는 끝나면 메인화면
+    try{var qp=new URLSearchParams(location.search),qn=parseInt(qp.get('story'),10),ov=document.getElementById('startOverlay');
+        if(qn>=1&&STORY[qn]&&ov){
+            var goNext=function(){
+                if(qn>=9){var dev=false;try{dev=sessionStorage.getItem('gd_dev')=='1';}catch(e){}location.replace(dev?'main.html?dev':'main.html');return;}
+                qp.delete('story');qp.delete('boss');qp.set('stage',String(qn+1));qp.set('go','1');   //go=1: START 없이 바로 출격
+                location.replace('play.html?'+qp.toString());
+            };
+            var pre=function(e){
+                e.stopImmediatePropagation();e.preventDefault();ov.removeEventListener('pointerdown',pre,true);
+                ov.style.display='none';GDStory.play(qn,goNext,{preview:true});
+            };
+            ov.addEventListener('pointerdown',pre,true);
+        }}catch(e){}
 })();
