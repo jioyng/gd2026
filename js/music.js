@@ -320,6 +320,138 @@ window.GDMusic = (function () {
         if (sec == 7 && pos == 8) I.riser(c, o, t, sd * 4, 0.1, rv, 130);
       }
     },
+    // ===== 스토리 데모 곡 (스테이지 사이 이야기 장면마다 다른 곡) =====
+    //데모 1 사라진 사람들: A단조 80bpm. 텅 빈 도시 - 낮은 드론 위로 오르골 같은 종소리, 느린 현악, 북 없이 조용한 맥박
+    d1: {
+      bpm: 80, vol: 0.5, tone: 5200,
+      chords: [[45, 'm'], [45, 'm'], [41, 'M'], [43, 'M'], [45, 'm'], [40, 'm'], [41, 'M'], [40, 'M']],
+      step: function (c, o, rv, t, s, sd) {
+        var bar = Math.floor(s / 16), pos = s % 16, sec = bar % 8, ch = this.chords[sec], r = ch[0];
+        if (pos == 0) { I.drone(c, o, t, midi(r - 24), sd * 16, 0.05); I.strings(c, o, t, F(tones(ch, 0)), sd * 16, 0.03, rv, 1300); }
+        if (pos == 0 || pos == 8) I.cbass(c, o, t, midi(r - 12), sd * 6, 0.1);
+        var mel = [12, 19, 15, 24, 19, 15, 12, 7];
+        if (pos % 4 == 2) I.bell(c, o, t, midi(r + 12 + mel[(bar * 4 + pos / 4 | 0) % 8] + (ch[1] == 'M' && mel[(bar * 4 + pos / 4 | 0) % 8] % 12 == 3 ? 1 : 0)), 0.03, rv);
+        if (sec >= 4 && pos % 2 == 0) I.spic(c, o, t, midi(r + (pos % 8 == 4 ? 7 : 0)), sd * 1.2, 0.035, null);
+        if (sec == 7 && pos == 8) I.riser(c, o, t, sd * 8, 0.05, rv);
+      }
+    },
+    //데모 2 하나의 목소리: F#단조 100bpm. 신호를 쫓는 긴장 - 8분음표로 뛰는 저음, 차가운 종 아르페지오, 심장 같은 톰, 끝에 끼어드는 불길한 상승음
+    d2: {
+      bpm: 100, vol: 0.5, tone: 5800,
+      chords: [[42, 'm'], [42, 'm'], [38, 'M'], [38, 'M'], [40, 'M'], [40, 'M'], [37, 'M'], [37, 'M']],
+      step: function (c, o, rv, t, s, sd) {
+        var bar = Math.floor(s / 16), pos = s % 16, sec = bar % 8, ch = this.chords[sec], r = ch[0];
+        if (pos % 2 == 0) I.cbass(c, o, t, midi(r - 12), sd * 1.6, pos % 8 == 0 ? 0.16 : 0.09);
+        if (pos == 0) I.drone(c, o, t, midi(r - 24), sd * 16, 0.045);
+        if (pos == 0 || pos == 3) I.tom(c, o, t, pos == 0 ? 0.35 : 0.22, rv, 70);
+        var arp = [0, 7, 12, 15, 19, 15, 12, 7];
+        if (pos % 2 == 1) I.bell(c, o, t, midi(r + 24 + arp[(pos >> 1) % 8] + (ch[1] == 'M' && arp[(pos >> 1) % 8] % 12 == 3 ? 1 : 0)), 0.014, rv);
+        if (pos == 0 && sec % 2 == 0) I.strings(c, o, t, F(tones(ch, 12)), sd * 32, 0.025, rv, 2200);
+        if (sec >= 6 && pos % 4 == 0) I.kick(c, o, t, 0.5);
+        if (sec == 7 && pos == 0) I.riser(c, o, t, sd * 16, 0.09, rv);
+      }
+    },
+    //데모 3 크레이들 폴: C단조 66bpm. 진실을 알게 된 순간 - 거대한 합창과 금관이 천천히 부풀고, 한 마디마다 깊은 타이코
+    d3: {
+      bpm: 66, vol: 0.5, tone: 5000,
+      chords: [[36, 'm'], [36, 'm'], [32, 'M'], [32, 'M'], [29, 'm'], [31, 'M'], [36, 'm'], [31, 'M']],
+      step: function (c, o, rv, t, s, sd) {
+        var bar = Math.floor(s / 16), pos = s % 16, sec = bar % 8, ch = this.chords[sec], r = ch[0];
+        if (pos == 0) { I.drone(c, o, t, midi(r - 12), sd * 16, 0.06); I.choir(c, o, t, F(tones(ch, 24)), sd * 16, 0.05, rv); I.taiko(c, o, t, 0.55, rv, 60); I.cbass(c, o, t, midi(r), sd * 14, 0.15); }
+        if (pos == 8) I.taiko(c, o, t, 0.28, rv, 75);
+        if (pos == 0 && sec >= 2) I.brass(c, o, t, F(tones(ch, 12)), sd * 14, sec >= 4 ? 0.05 : 0.035, rv);
+        if (pos == 0) I.strings(c, o, t, F(tones(ch, 24)), sd * 16, 0.028, rv, 1600);
+        if (sec >= 4 && pos % 4 == 0) I.spic(c, o, t, midi(r + 12 + (pos == 12 ? 3 : 0)), sd * 2, 0.05, null);
+        if (sec == 7 && pos == 4) I.riser(c, o, t, sd * 12, 0.1, rv);
+      }
+    },
+    //데모 4 거꾸로 흐르는 시간: D단조 76bpm. 시간이 뒤틀림 - 내려오는 종소리(거꾸로 감기는 느낌), 어긋나는 화음, 길게 빨려 드는 상승음
+    d4: {
+      bpm: 76, vol: 0.5, tone: 5600,
+      chords: [[38, 'm'], [40, 'M'], [42, 'M'], [44, 'M'], [38, 'm'], [36, 'M'], [34, 'M'], [37, 'M']],
+      step: function (c, o, rv, t, s, sd) {
+        var bar = Math.floor(s / 16), pos = s % 16, sec = bar % 8, ch = this.chords[sec], r = ch[0];
+        if (pos == 0) { I.drone(c, o, t, midi(38 - 24), sd * 16, 0.05); I.strings(c, o, t, F(tones(ch, 12)), sd * 16, 0.03, rv, 2000); I.cbass(c, o, t, midi(r - 12), sd * 12, 0.11); }
+        if (pos % 2 == 0) I.bell(c, o, t, midi(r + 36 - pos), 0.016, rv);   //한 칸씩 내려오는 종
+        if (pos == 6 || pos == 14) I.tom(c, o, t, 0.22, rv, 95);
+        if (sec % 4 == 3 && pos == 0) I.riser(c, o, t, sd * 16, 0.08, rv);
+        if (sec >= 4 && pos == 0) I.choir(c, o, t, F(tones(ch, 12)), sd * 16, 0.035, rv);
+      }
+    },
+    //데모 5 씨앗을 지키는 자: E단조(프리지안) 66bpm. 고대의 숲과 섬뜩한 계획 - 낮은 합창, 느린 부족 북 장단, 어둡게 울리는 종
+    d5: {
+      bpm: 66, vol: 0.5, tone: 5000,
+      chords: [[40, 'm'], [41, 'M'], [40, 'm'], [38, 'M'], [40, 'm'], [41, 'M'], [36, 'M'], [35, 'M']],
+      step: function (c, o, rv, t, s, sd) {
+        var bar = Math.floor(s / 16), pos = s % 16, sec = bar % 8, ch = this.chords[sec], r = ch[0];
+        if (pos == 0) { I.drone(c, o, t, midi(28), sd * 16, 0.055); I.choir(c, o, t, F(tones(ch, 0)), sd * 16, 0.045, rv); }
+        if (pos == 0 || pos == 6 || pos == 10) I.taiko(c, o, t, pos == 0 ? 0.45 : 0.25, rv, pos == 0 ? 65 : 90);
+        if (pos == 0 || pos == 8) I.cbass(c, o, t, midi(r - 12), sd * 7, 0.12);
+        if (pos == 4 && sec % 2 == 0) I.bell(c, o, t, midi(r + 19), 0.03, rv);
+        if (sec >= 4 && pos == 0) I.brass(c, o, t, F(tones(ch, 0)), sd * 14, 0.035, rv);
+        if (sec == 7 && pos == 8) I.riser(c, o, t, sd * 8, 0.07, rv);
+      }
+    },
+    //데모 6 갇힌 사람들: G단조 112bpm. 깊은 물 아래에서 구조를 향해 - 쉬지 않는 스피카토, 점점 단단해지는 킥, 희망이 비치는 금관
+    d6: {
+      bpm: 112, vol: 0.5, tone: 6000,
+      chords: [[43, 'm'], [43, 'm'], [39, 'M'], [39, 'M'], [46, 'M'], [46, 'M'], [41, 'M'], [41, 'M']],
+      step: function (c, o, rv, t, s, sd) {
+        var bar = Math.floor(s / 16), pos = s % 16, sec = bar % 8, ch = this.chords[sec], r = ch[0];
+        var pat = [0, 0, 12, 0, 7, 0, 12, 7];
+        if (pos % 2 == 0) I.spic(c, o, t, midi(r + pat[(pos >> 1) % 8] - (r > 44 ? 12 : 0)), sd * 1.3, 0.075, null);
+        if (pos == 0) { I.cbass(c, o, t, midi(r - 12 - (r > 44 ? 12 : 0)), sd * 14, 0.14); I.strings(c, o, t, F(tones(ch, 12)), sd * 16, 0.03, rv, 2400); }
+        if (sec >= 2 && pos % 4 == 0) I.kick(c, o, t, 0.6);
+        if (sec >= 4 && (pos == 4 || pos == 12)) I.snare(c, o, t, 0.25, rv);
+        if (sec >= 4 && pos == 0) I.brass(c, o, t, F(tones(ch, 0)), sd * 12, 0.045, rv);
+        if (pos == 8 && sec % 2 == 1) I.bell(c, o, t, midi(r + 31), 0.02, rv);
+        if (sec == 7 && pos == 8) I.riser(c, o, t, sd * 8, 0.09, rv);
+      }
+    },
+    //데모 7 분리: B♭단조 128bpm 반 박자. 콜로니가 찢겨 나가는 재앙 - 무거운 타이코, 금관 찌르기, 합창, 스네어 연타
+    d7: {
+      bpm: 128, vol: 0.5, tone: 5800,
+      chords: [[34, 'm'], [34, 'm'], [30, 'M'], [32, 'M'], [34, 'm'], [37, 'M'], [29, 'm'], [29, 'M']],
+      step: function (c, o, rv, t, s, sd) {
+        var bar = Math.floor(s / 16), pos = s % 16, sec = bar % 8, ch = this.chords[sec], r = ch[0];
+        if (pos == 0) { I.taiko(c, o, t, 0.6, rv, 55); I.drone(c, o, t, midi(r - 12), sd * 16, 0.06); I.choir(c, o, t, F(tones(ch, 24)), sd * 16, 0.045, rv); I.cbass(c, o, t, midi(r), sd * 14, 0.16); }
+        if (pos == 8) I.snare(c, o, t, 0.4, rv);
+        if (pos == 11 || pos == 14) I.taiko(c, o, t, 0.3, rv, 80);
+        if (pos == 0 || pos == 3) I.brass(c, o, t, F(tones(ch, 12)), sd * (pos == 0 ? 2 : 1.5), 0.06, rv);
+        if (pos % 2 == 0) I.spic(c, o, t, midi(r + 12 + (pos % 8 == 6 ? 7 : 0)), sd * 1.2, 0.06, null);
+        if (sec % 4 == 3 && pos >= 12) I.snare(c, o, t, 0.2 + (pos - 12) * 0.06, rv);
+        if (sec == 7 && pos == 0) I.riser(c, o, t, sd * 16, 0.12, rv);
+      }
+    },
+    //데모 8 어머니의 방: D단조 92bpm. 마지막 결전을 향한 결의 - 또렷한 현악 선율과 금관, 점점 쌓이는 북, 영웅적으로
+    d8: {
+      bpm: 92, vol: 0.5, tone: 6200,
+      chords: [[38, 'm'], [34, 'M'], [41, 'M'], [36, 'M'], [38, 'm'], [34, 'M'], [36, 'M'], [33, 'M']],
+      step: function (c, o, rv, t, s, sd) {
+        var bar = Math.floor(s / 16), pos = s % 16, sec = bar % 8, ch = this.chords[sec], r = ch[0];
+        if (pos == 0) { I.cbass(c, o, t, midi(r - 12), sd * 14, 0.15); I.strings(c, o, t, F(tones(ch, 12)), sd * 16, 0.032, rv, 2600); }
+        var mel = [[14, 8], [10, 8], [12, 8], [16, 8], [14, 4], [17, 4], [21, 8], [19, 6], [16, 2], [12, 8], [14, 16]];
+        if (pos == 0 || pos == 8) { var m = mel[(bar * 2 + (pos >> 3)) % mel.length]; I.brass(c, o, t, [midi(38 + m[0])], sd * m[1] * .9, sec >= 4 ? 0.055 : 0.04, rv); }
+        if (pos % 4 == 0) I.kick(c, o, t, sec >= 2 ? 0.7 : 0.45);
+        if (sec >= 2 && (pos == 4 || pos == 12)) I.snare(c, o, t, 0.3, rv);
+        if (sec >= 4 && pos == 0) { I.choir(c, o, t, F(tones(ch, 12)), sd * 16, 0.045, rv); I.taiko(c, o, t, 0.45, rv, 70); }
+        if (sec == 7 && pos == 8) I.riser(c, o, t, sd * 8, 0.1, rv);
+      }
+    },
+    //데모 9 에필로그 · 새벽: D장조 60bpm. 지구 위로 밝아 오는 새벽 - 따뜻한 현악, 반짝이는 종, 멀리서 들리는 합창 (마지막은 조금 쓸쓸하게)
+    d9: {
+      bpm: 60, vol: 0.5, tone: 6800,
+      chords: [[38, 'M'], [45, 'M'], [47, 'm'], [43, 'M'], [38, 'M'], [42, 'm'], [43, 'M'], [45, 'M']],
+      step: function (c, o, rv, t, s, sd) {
+        var bar = Math.floor(s / 16), pos = s % 16, sec = bar % 8, ch = this.chords[sec], r = ch[0];
+        if (pos == 0) { I.strings(c, o, t, F(tones(ch, 12)), sd * 16, 0.035, rv, 3000); I.cbass(c, o, t, midi(r - 12), sd * 14, 0.11); }
+        var arp = [0, 4, 7, 12, 16, 12, 7, 4];
+        if (pos % 2 == 0) { var a = arp[(pos >> 1) % 8]; I.bell(c, o, t, midi(r + 24 + a - (ch[1] == 'm' && a % 12 == 4 ? 1 : 0)), 0.013, rv); }
+        if (sec >= 2 && pos == 0) I.choir(c, o, t, F(tones(ch, 12)), sd * 16, 0.035, rv);
+        if (sec >= 4 && pos == 0) I.brass(c, o, t, F(tones(ch, 0)), sd * 14, 0.03, rv);
+        if (pos == 0 && sec % 2 == 0) I.taiko(c, o, t, 0.2, rv, 70);
+      }
+    },
     //스테이지 09 M.A.I 코어: C#단조 140bpm. 차갑게 반복되는 16분 기계 아르페지오(가끔 음이 튀는 글리치),
     //쉬지 않는 4박 킥과 낮게 깔린 드론, 후반엔 합창과 금관이 겹쳐 마지막 결전의 무게
     mai: {
@@ -482,7 +614,7 @@ window.GDMusic = (function () {
   // ---------- 재생기 (Audio 요소와 같은 사용법) ----------
   //(음 끊김 수정) 예전엔 악기 수십 개를 실시간으로 계산해 휴대폰이 따라가지 못해 소리가 깨졌음.
   //이제는 곡 한 바퀴를 처음에 한 번만 조용히 "녹음"(미리 연주)해 두고, 그 녹음을 반복 재생 -> 재생 부담 거의 없음.
-  var LOOP_BARS = { battle: 16, menu: 16, intro: 16, end: 8, final: 8, factory: 8, core: 8, nature: 8, tunnel: 8, abyss: 8, forge: 8, orbit: 8, mai: 8 };
+  var LOOP_BARS = { battle: 16, menu: 16, intro: 16, end: 8, final: 8, factory: 8, core: 8, nature: 8, tunnel: 8, abyss: 8, forge: 8, orbit: 8, mai: 8, d1: 8, d2: 8, d3: 8, d4: 8, d5: 8, d6: 8, d7: 8, d8: 8, d9: 8 };
   var RENDER_RATE = 24000;   //음악 고음은 7kHz 아래로 정리하므로 충분
   //곡 출력 체인: 악기 -> 곡 음량 -> 전용 압축기(겹쳐도 안 찢어지게) -> 고음 정리 -> 출구
   function buildChain(c, song, out, rev) {
@@ -660,6 +792,8 @@ window.GDMusic = (function () {
   var api = {
     current: null,   //지금 화면의 배경음악 (확인용)
     track: function (name, opts) { return (api.current = new Track(name, opts)); },
+    //곡을 미리 연주·녹음해 둠 (처음 틀 때 기다리지 않게)
+    prepare: function (name) { try { if (SONGS[name]) renderSong(name); } catch (e) {} },
     // 화면 배경음악 시작: 소리가 막혀 있으면 첫 터치 때 시작
     start: function (name, opts) {
       var tr = (api.current = new Track(name, opts));

@@ -154,7 +154,7 @@
             {sc:'mai',who:'mai',mai:'come',t:'그럼 오너라. 기다리고 있었다.'},
             {sc:'live',bg:'data',mech:1,loc:'R-21 · M.A.I CORE APPROACH',who:'',t:['선체의 균열을 뚫고 들어간다. 이 안이 콜로니의 심장, M.A.I 코어다.','선체의 균열로 뚫고 들어갈게. 이 안이 콜로니의 심장, M.A.I 코어야.']}
         ]},
-        9:{title:'EPILOGUE · 새벽',route:'PROJECT CRADLE FALL  ·  TERMINATED',music:'end',slides:[
+        9:{title:'EPILOGUE · 새벽',route:'PROJECT CRADLE FALL  ·  TERMINATED',slides:[
             {sc:'mai',dim:.6,glitch:1,who:'mai',mai:'protect',t:'…너희를… 지키려 했을 뿐이다.'},
             {sc:'traj',mode:'fixed',label:'ORBIT CORRECTED',who:'op',t:'궤도 수정 확인! 블록이 지구를 비켜 가고 있어… 우리가, 해냈어!'},
             {sc:'dawn',who:'',t:['블록이 불타는 꼬리를 그으며 대기권 끝을 스치고, 깊은 우주 저편으로 사라져 간다.','블록이 불타는 꼬리를 그으며 대기권 끝을 스치고, 깊은 우주 저편으로 사라져 가.']},
@@ -540,7 +540,7 @@
             elChap.textContent=st.title;elRoute.textContent=st.route||'';
             elDots.innerHTML='';st.slides.forEach(function(){elDots.appendChild(document.createElement('span'));});
             var keys=[];st.slides.forEach(function(sl){if(sl.mai)keys.push(sl.mai);});GDMai.load(keys);
-            try{if(window.GDMusic){S.music=GDMusic.track(st.music||'intro',{volume:.5});S.music.play();}}catch(e){}
+            try{if(window.GDMusic){S.music=GDMusic.track('d'+n,{volume:.55});S.music.play();}}catch(e){}
             root.style.display='block';void root.offsetWidth;root.classList.add('on');
             show(0);S.raf=requestAnimationFrame(frame);
             return true;
@@ -548,10 +548,13 @@
         skip:function(){skip(true);}
     };
 
+    //데모 곡 미리 준비: 승리 화면이 뜨면(데모 약 6초 전) 그 데모의 곡을 미리 연주·녹음해 둠
+    var prepDone={};
+    setInterval(function(){try{if(typeof gdVictory!=='undefined'&&gdVictory&&typeof gdStage!=='undefined'&&STORY[gdStage]&&!prepDone[gdStage]&&window.GDMusic&&GDMusic.prepare){prepDone[gdStage]=1;GDMusic.prepare('d'+gdStage);}}catch(e){}},500);
     //바로 보기: play.html?story=N -> START 를 누르면 게임 대신 데모부터 (스테이지 N 을 깬 뒤의 장면)
     // -> 데모가 끝나거나 SKIP 하면 그 데모가 이어 주는 다음 스테이지(N+1)가 시작됨. 9(에필로그)는 끝나면 메인화면
     try{var qp=new URLSearchParams(location.search),qn=parseInt(qp.get('story'),10),ov=document.getElementById('startOverlay');
-        if(qn>=1&&STORY[qn]&&ov){
+        if(qn>=1&&STORY[qn]&&ov){try{if(window.GDMusic&&GDMusic.prepare)GDMusic.prepare('d'+qn);}catch(e){}
             var goNext=function(){
                 if(qn>=9){var dev=false;try{dev=sessionStorage.getItem('gd_dev')=='1';}catch(e){}location.replace(dev?'main.html?dev':'main.html');return;}
                 qp.delete('story');qp.delete('boss');qp.set('stage',String(qn+1));qp.set('go','1');   //go=1: START 없이 바로 출격
