@@ -1,4 +1,4 @@
-// ===== 건닷지 2026 : 멀티 플레이 연결 (WebRTC, PeerJS) =====
+// ===== 건닷지 2027 : 멀티 플레이 연결 (WebRTC, PeerJS) =====
 // play.html?mp=host            -> 방 만들기: 4자리 코드를 받고 상대를 기다림 (호스트 = P1, 게임 계산 담당)
 // play.html?mp=guest&room=1234 -> 게임방 참가: 그 코드의 방에 연결 (게스트 = P2)
 // 연결되면 서로 기체 번호를 알리고 3·2·1 뒤 함께 시작.
@@ -44,9 +44,9 @@ window.GDNet = (function () {
   function joinUrl() { return location.href.split('?')[0].split('/').slice(0, -1).join('/') + '/index.html?join=' + api.code; }
   //링크 공유: 휴대폰은 공유 창(카톡·문자·SNS 등)을 바로 띄움. 공유 창이 없는 곳(PC 등)은 링크 칸을 보여 줘 복사·붙여넣기
   function shareLink() {
-    var url = joinUrl(), txt = '건닷지 2026 같이 하자! 방 코드 ' + api.code + ' · 링크를 눌러 참가해 줘';
+    var url = joinUrl(), txt = '건닷지 2027 같이 하자! 방 코드 ' + api.code + ' · 링크를 눌러 참가해 줘';
     showShare();
-    if (navigator.share) { navigator.share({ title: '건닷지 2026 멀티 플레이', text: txt, url: url }).then(null, function () {}); return; }
+    if (navigator.share) { navigator.share({ title: '건닷지 2027 멀티 플레이', text: txt, url: url }).then(null, function () {}); return; }
     var inp = ui && ui.querySelector('#gdNetLink'); if (inp) { try { inp.focus(); inp.select(); } catch (e) {} }
     try { navigator.clipboard.writeText(txt + '\n' + url); } catch (e) {}
     msg('링크를 복사했어요. 카톡이나 SNS 대화창에 붙여넣어 보내 주세요!');

@@ -1,4 +1,4 @@
-# ===== 건닷지 2026 : M.A.I (콜로니 통제 인공지능) 영어 음성 만들기 =====
+# ===== 건닷지 2027 : M.A.I (콜로니 통제 인공지능) 영어 음성 만들기 =====
 # 사용법 (PowerShell):  .\tools\make_voice_mai.ps1          (일부만: .\tools\make_voice_mai.ps1 flaw warn)
 #   - 윈도우 영어 여성 음성(Microsoft Zira)으로 또박또박 느린 대사를 만들어 sound\say\mai_<이름>.wav 에 저장합니다.
 #   - 게임(js/storydemo.js 의 GDMai.say)에서 더 낮고 느리게 재생하고, 금속 울림(콤 필터)·겹목소리·거대한 잔향을 더해
