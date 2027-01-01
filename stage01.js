@@ -474,7 +474,7 @@ function settleIntro(){
 var gdInitialStage = 1;
 try {
     var gdInitialParams = new URLSearchParams(window.location.search);
-    if (gdInitialParams.get('stage') === '2' || gdInitialParams.get('boss') === 'centipede' || gdInitialParams.get('boss') === 'final' || gdInitialParams.get('boss') === 'fusion') gdInitialStage = 2;
+    if (gdInitialParams.get('stage') === '2' || gdInitialParams.get('boss') === 'centipede' || gdInitialParams.get('boss') === 'final' || gdInitialParams.get('boss') === 'fusion' || gdInitialParams.get('boss') === 's2final') gdInitialStage = 2;
     if (gdInitialParams.get('stage') === '3' || gdInitialParams.get('boss') === 's3mid' || gdInitialParams.get('boss') === 's3final') gdInitialStage = 3;   //스테이지 03 바로 시작 (테스트: ?stage=3, ?boss=s3mid, ?boss=s3final)
     if (gdInitialParams.get('stage') === '4' || gdInitialParams.get('boss') === 's5mid' || gdInitialParams.get('boss') === 's5final' || gdInitialParams.get('boss') === 's5twins') gdInitialStage = 4;   //스테이지 04(반중력 터널) 바로 시작 (테스트: ?stage=4, ?boss=s5mid, ?boss=s5final, ?boss=s5twins)
     if (gdInitialParams.get('stage') === '5' || gdInitialParams.get('boss') === 's4mid' || gdInitialParams.get('boss') === 's4final') gdInitialStage = 5;   //스테이지 05(원시 지구) 바로 시작 (테스트: ?stage=5, ?boss=s4mid, ?boss=s4final)
@@ -4587,6 +4587,14 @@ function gameStart(as_keycode) {
         if (gdStage < 2 && new URLSearchParams(window.location.search).get('boss') === 's1mid'){
             enemy_boss_01_status = 2; enemy_boss_02_status = 2; warshipDone.b1 = true; warshipDone.b2 = true;
             foeShipAt = gameTime + 90; foeSoundPrewarm();
+        }
+    } catch (e) {}
+    //(테스트 바로 진입) ?boss=s1final / ?stage=2&boss=s2final : 앞 보스들을 다 쓰러뜨린 것처럼 하고 격침 폭발 -> 최종 보스 등장
+    try {
+        var fbq = new URLSearchParams(window.location.search).get('boss');
+        if ((fbq === 's1final' && gdStage < 2) || (fbq === 's2final' && gdStage === 2)){
+            enemy_boss_01_status = 2; enemy_boss_02_status = 2; warshipDone.b1 = true; warshipDone.b2 = true;
+            var fbWait = setInterval(function(){ if (status == 2 && gameTime > 90 && !gdFinalBlast && !finalBoss){ clearInterval(fbWait); if (gdStage === 2){ window.__gdStage02FinalPending = true; gdVictoryStart(); } else gdFinalBlastStart(theCanvas.clientWidth / 2, theCanvas.clientHeight * 0.3); } }, 200);   //스테이지 02 최종 보스는 합체 로봇을 쓰러뜨린 뒤(승리 직전) 나옴
         }
     } catch (e) {}
 
@@ -9141,7 +9149,7 @@ function foeShipStart(){
     e.enemyx = W / 2; e.enemyy = H / 4; e.enemyw = 10; e.enemyh = 10; e.enemy_life = FOE_SHIP_LIFE;
     foeLoadRobots();
     gdCaption(FEM ? '저건... 적 수송함이야! 로봇들이 타고 있어!' : '적 수송함이다... 로봇들을 싣고 온다!');
-    popText.push({ x: W / 2, y: H * 0.2, text: 'WARNING!  ENEMY WARSHIP', t: 0, col: '#ff6a5a' });
+    popText.push({ x: W / 2, y: H * 0.2, text: 'WARNING!  TRANSPORT CHARON', t: 0, col: '#ff6a5a' });
     try { alam_sound.currentTime = 0; alam_sound.play(); setTimeout(function(){ try { alam_sound.pause(); } catch (e2) {} }, 1600); } catch (err) {}
     try { appear_sound.currentTime = 0; appear_sound.play(); } catch (err) {}
 }
@@ -9436,7 +9444,7 @@ function foeShipUpdate(){
         else if (f.phase == 'out' && f.pt >= FOE_OUT){ f.phase = 'away'; f.pt = 0; }
         else if (f.phase == 'away' && f.pt >= FOE_AWAY){
             f.phase = 'in'; f.pt = 0; f.cycle++; foeLoadRobots();
-            popText.push({ x: W / 2, y: H * 0.2, text: 'ENEMY WARSHIP RETURNING', t: 0, col: '#ff6a5a' });
+            popText.push({ x: W / 2, y: H * 0.2, text: 'CHARON RETURNING', t: 0, col: '#ff6a5a' });
             try { alam_sound.currentTime = 0; alam_sound.play(); setTimeout(function(){ try { alam_sound.pause(); } catch (e2) {} }, 900); } catch (err) {}
         }
     }
@@ -9782,7 +9790,7 @@ function finalBossStart(){
     }
     fbBlades = [];
     e.enemyx = home.x; e.enemyy = home.y; e.enemyw = 10; e.enemyh = 10; e.enemy_life = maxLife;
-    popText.push({ x: W / 2, y: H * 0.2, text: factory ? (finalBoss.blackTwins ? 'WARNING!!  BLACK TWINS' : 'WARNING!!  FOUNDRY TWINS') : 'WARNING!!  FINAL BOSS', t: 0, col: '#ff4a4a' });
+    popText.push({ x: W / 2, y: H * 0.2, text: factory ? (finalBoss.blackTwins ? 'WARNING!!  BLACK GEMINI' : (window.__gdStage02SoloNext ? 'WARNING!!  SILVER REAPER' : 'WARNING!!  FOUNDRY TWINS')) : 'WARNING!!  NIGHTHAWK', t: 0, col: '#ff4a4a' });
     if (factory) gdCaption(FEM ? '쌍둥이 기체다! 양쪽에서 오는 레이저와 쌍검을 조심해!' : '쌍둥이 기체가 나타났다! 양쪽의 레이저와 낫 공격에 대비해!');
     try { alam_sound.currentTime = 0; alam_sound.play(); setTimeout(function(){ try { alam_sound.pause(); } catch (e2) {} }, 2000); } catch (err) {}
     if (!factory) setTimeout(function(){ if (finalBoss && !finalBoss.factory && status == 2) gdSyn.mech("appear"); }, 700);
@@ -10589,7 +10597,7 @@ function foeDroneDamage(e, dmg){
 //적 전함 체력 게이지 (화면 위쪽 가운데, 큰 막대)
 function drawFoeShipGauge(){
     var fb = finalBoss, f = fb || foeShip; if (!f || status != 2 || f.t < 60) return;
-    var maxL = f.maxLife || (fb ? FINAL_LIFE : FOE_SHIP_LIFE), label = fb ? (fb.factory ? (fb.blackTwins ? 'BLACK TWINS' : 'FOUNDRY TWINS') : 'FINAL BOSS') : (f.factoryFusion ? (f.mode==='centipede'?'FUSION CENTIPEDE':'FUSION LEGION') : (f.centipede ? 'FUSION CENTIPEDE' : 'ENEMY WARSHIP'));
+    var maxL = f.maxLife || (fb ? FINAL_LIFE : FOE_SHIP_LIFE), label = fb ? (fb.factory ? (fb.blackTwins ? 'BLACK GEMINI' : (fb.__gdStage02Solo ? 'SILVER REAPER' : 'FOUNDRY TWINS')) : 'NIGHTHAWK') : (f.factoryFusion ? (f.mode==='centipede'?'FUSION CENTIPEDE':'FUSION LEGION') : (f.centipede ? 'FUSION CENTIPEDE' : 'TRANSPORT CHARON'));
     var c = Context, W = scrW(), bw = W * 0.62, bx = (W - bw) / 2 + W * 0.06, by = 182, bh = 16, k = Math.max(0, f.life / maxL);
     c.save();
     c.globalAlpha = f.dying ? Math.max(0, 1 - f.dying / 60) : Math.min(1, (f.t - 60) / 30);
