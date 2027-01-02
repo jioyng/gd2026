@@ -18,7 +18,7 @@ window.gdAlien = function (s) {
 };
 window.GDAudio = (function () {
   var AC = window.AudioContext || window.webkitAudioContext;
-  var ctx = null, bus = null, reverbIn = null, musicIn = null, sfxIn = null, storyIn = null, gameMuted = false;   //storyIn: 스토리 데모 전용 효과음 출구 (데모 중엔 게임 효과음·환경음 sfxIn 을 잠가도 데모 소리는 나옴)
+  var ctx = null, master = null, bus = null, reverbIn = null, musicIn = null, sfxIn = null, storyIn = null, gameMuted = false;   //storyIn: 스토리 데모 전용 효과음 출구 (데모 중엔 게임 효과음·환경음 sfxIn 을 잠가도 데모 소리는 나옴)
   var voiceIn = {};   //목소리 음색 (male / female)
   var pending = [];
 
@@ -42,8 +42,9 @@ window.GDAudio = (function () {
     try {
       //소리 버퍼를 조금 넉넉하게: 게임 화면 그리기가 바쁠 때 소리가 지직거리며 끊기는 것 방지
       //(휴대폰에서 소리가 깨지던 문제) 휴대폰은 처리 속도가 느려 소리 버퍼가 바닥나며 '지직' 끊김 -> 휴대폰만 버퍼를 더 넉넉하게(약 0.08초)
+      //(PC 데모 중 소리가 깨지던 문제) PC 도 버퍼를 조금 넉넉하게(약 0.05초): 데모 화면 그리기 + 울림 계산이 겹칠 때 '지직' 끊김 방지
       var TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-      try { ctx = new AC({ latencyHint: TOUCH ? 0.08 : 'balanced' }); } catch (e) { try { ctx = new AC({ latencyHint: TOUCH ? 'playback' : 'balanced' }); } catch (e2) { ctx = new AC(); } }
+      try { ctx = new AC({ latencyHint: TOUCH ? 0.08 : 0.05 }); } catch (e) { try { ctx = new AC({ latencyHint: TOUCH ? 'playback' : 'balanced' }); } catch (e2) { ctx = new AC(); } }
       var comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -20; comp.knee.value = 14; comp.ratio.value = 3;
       comp.attack.value = 0.008; comp.release.value = 0.3;
@@ -52,7 +53,7 @@ window.GDAudio = (function () {
       limiter.threshold.value = -3; limiter.knee.value = 4; limiter.ratio.value = 12;
       limiter.attack.value = 0.004; limiter.release.value = 0.25;
       bus = ctx.createGain(); bus.gain.value = 0.85;   //(소리 깨짐 보완) 배경음·효과음·목소리가 한꺼번에 겹칠 때 여유(헤드룸)를 둠
-      chain([bus, comp, limiter, ctx.destination]);
+      chain([bus, comp, limiter, ctx.destination]); master = limiter;
 
       var conv = ctx.createConvolver(); conv.buffer = impulse(2.2, 2.8);
       var wet = ctx.createGain(); wet.gain.value = 0.22;
@@ -360,6 +361,7 @@ window.GDAudio = (function () {
     //다른 코드가 만든 효과음(스테이지 04 공룡 울음 등)이 쓰는 소리 출구 (같은 장치 + 리미터를 거치게)
     _sfx: function () { ensure(); return ctx ? { ctx: ctx, out: sfxIn, rev: reverbIn } : null; },
     //스토리 데모가 쓰는 효과음 출구 (데모 중 게임 소리를 잠가도 들림)
+    _master: function () { ensure(); return ctx ? { ctx: ctx, out: master, bus: bus } : null; },   //(확인용) 마지막 출력 측정
     _story: function () { ensure(); return ctx ? { ctx: ctx, out: storyIn || sfxIn, rev: reverbIn } : null; },
     //데모가 나오는 동안 뒤 게임의 효과음·환경음(스테이지 웅웅거림·물소리 등)·목소리를 천천히 잠금 / 풂
     muteGame: function (on) {

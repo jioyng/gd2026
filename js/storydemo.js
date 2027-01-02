@@ -43,7 +43,7 @@
     function eng(){try{return window.GDAudio?(GDAudio._story?GDAudio._story():GDAudio._sfx?GDAudio._sfx():null):null;}catch(e){return null;}}   //데모 전용 소리 출구 (데모 중 게임 소리는 잠김)
     function makeHall(ctx){   //거대한 공간의 긴 잔향
         if(hall&&hall.context===ctx)return hall;
-        var len=Math.floor(ctx.sampleRate*3.6),b=ctx.createBuffer(2,len,ctx.sampleRate);
+        var len=Math.floor(ctx.sampleRate*2.4),b=ctx.createBuffer(2,len,ctx.sampleRate);
         for(var ch=0;ch<2;ch++){var d=b.getChannelData(ch);for(var i=0;i<len;i++){var k=i/len;d[i]=(Math.random()*2-1)*Math.pow(1-k,2.3)*(i<ctx.sampleRate*.02?i/(ctx.sampleRate*.02):1);}}
         hall=ctx.createConvolver();hall.buffer=b;return hall;
     }
@@ -726,11 +726,11 @@
     var WHO={op:['OPERATOR','#7fd8ff'],ctl:['CONTROL · 관제','#9fe8c8'],pilot:['PILOT','#cfe3ff'],mai:['M.A.I','#ff4a3a'],'':['','#fff']};
     function fem(){try{return !!FEM;}catch(e){return false;}}
     function txtOf(sl){return Array.isArray(sl.t)?sl.t[fem()?1:0]:sl.t;}
-    function blip(f,v){var e=eng();if(!e)return;try{var ctx=e.ctx,t0=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.001,t0+.08);o.connect(g);g.connect(e.out);o.start(t0);o.stop(t0+.09);}catch(err){}}
+    function blip(f,v){var e=eng();if(!e)return;try{var ctx=e.ctx,t0=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(v,t0+.004);g.gain.exponentialRampToValueAtTime(.001,t0+.08);o.connect(g);g.connect(e.out);o.start(t0);o.stop(t0+.09);}catch(err){}}
     //타이핑 소리: 옛 단말 같은 클래식 비프 (audiofx.js 의 GDAudio.typeBeep, 인트로와 같은 소리)
     function keyClick(){try{if(window.GDAudio&&GDAudio.typeBeep)GDAudio.typeBeep();}catch(e){}}
-    function glitchSnd(){var e=eng();if(!e)return;try{var ctx=e.ctx,t0=ctx.currentTime,len=Math.floor(ctx.sampleRate*.35),b=ctx.createBuffer(1,len,ctx.sampleRate),d=b.getChannelData(0);for(var i=0;i<len;i++){d[i]=(Math.random()*2-1)*(Math.floor(i/900)%3===0?1:.15)*(1-i/len);}
-        var src=ctx.createBufferSource();src.buffer=b;var f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;f.Q.value=.8;var g=ctx.createGain();g.gain.value=.22;src.connect(f);f.connect(g);g.connect(e.out);src.start(t0);}catch(err){}}
+    function glitchSnd(){var e=eng();if(!e)return;try{var ctx=e.ctx,t0=ctx.currentTime,len=Math.floor(ctx.sampleRate*.35),b=ctx.createBuffer(1,len,ctx.sampleRate),d=b.getChannelData(0);for(var i=0;i<len;i++){var k=i/len;d[i]=(Math.random()*2-1)*Math.sin(Math.PI*k)*(.55+.45*Math.sin(k*40));}   //(깨짐 보완) 뚝뚝 끊기던 잡음 -> 부드럽게 커졌다 작아지는 전파 잡음
+        var src=ctx.createBufferSource();src.buffer=b;var f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=1500;f.Q.value=.7;var g=ctx.createGain();g.gain.value=.1;src.connect(f);f.connect(g);g.connect(e.out);src.start(t0);}catch(err){}}
 
     function txtSet(s){elTxt.textContent=s;}
     function typeTo(str,done){
