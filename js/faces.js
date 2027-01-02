@@ -95,12 +95,14 @@ window.GDFaces = (function () {
   var PM = { fs: .86, fx: 17, fy: -3, ny: 204, hs: .82, shell: ['#3a7af0', '#1646b4', '#0a2466', '#061640'],
     suit: [['#13307a', '#0b1f55', '#050f2e'], ['#2f62c8', '#0f2c78', '#1a3f96'], ['#3b72d8', '#12347e', '#061640'], ['#1c4296', '#081c4a'], '#0a1a44'] };   //suit: 천 / 가슴판 / 어깨판 / 깃 / 지퍼선
   //여성 조종사: 같은 헬멧을 기체 02 와 같은 붉은색으로, 바이저 안 얼굴은 img/face/pilot_f.jpg (세로 그림이라 위치·크기 따로)
-  var PF = { fs: .66, fx: 37, fy: 66, shell: ['#ff6a50', '#d4202a', '#7c0a16', '#3e050c'],
+  var PF = { fs: .56, fx: 51, fy: 77, hs: .76, hx: .9, shell: ['#ff6a50', '#d4202a', '#7c0a16', '#3e050c'],
     suit: [['#7a1418', '#520c10', '#2a0508'], ['#d0363a', '#7a1418', '#a0242a'], ['#e04848', '#80161c', '#3e050c'], ['#a0242a', '#4a080c'], '#3a0608'] };   //붉은 조종복
-  function editPilotF(src) { var keep = PM, o = {}, k; for (k in PM) o[k] = PM[k]; for (k in PF) o[k] = PF[k]; PM = o; try { return editPilotM(src); } finally { PM = keep; } }
+  function withPF(fn, a, b) { var keep = PM, o = {}, k; for (k in PM) o[k] = PM[k]; for (k in PF) o[k] = PF[k]; PM = o; try { return fn(a, b); } finally { PM = keep; } }
+  function editPilotF(src) { return withPF(editPilotM, src); }
+  function animPilotF2(g, t) { return withPF(animPilotM, g, t); }   //바이저 움직임도 여성 헬멧 크기에 맞춤
   function helmetShell(g) { g.beginPath(); g.moveTo(128, 14); g.bezierCurveTo(186, 14, 212, 52, 218, 104); g.lineTo(214, 150); g.lineTo(200, 196); g.lineTo(170, 222); g.lineTo(86, 222); g.lineTo(56, 196); g.lineTo(42, 150); g.lineTo(38, 104); g.bezierCurveTo(44, 52, 70, 14, 128, 14); g.closePath(); }
   function visorPath(g) { g.beginPath(); g.moveTo(44, 100); g.quadraticCurveTo(128, 70, 212, 100); g.bezierCurveTo(224, 150, 206, 216, 128, 238); g.bezierCurveTo(50, 216, 32, 150, 44, 100); g.closePath(); }   //매끈한 타원 곡선
-  function headXf(g) { g.translate(128, 214); g.scale(PM.hs, PM.hs); g.translate(-128, -214); }
+  function headXf(g) { g.translate(128, 214); g.scale(PM.hs * (PM.hx || 1), PM.hs); g.translate(-128, -214); }   //hx: 가로 폭 (1 보다 작으면 갸름하게)
   function editPilotM(src) {
     var c = cv(), g = c.getContext('2d');
     blackSuit(g, PM.ny);
@@ -342,6 +344,6 @@ window.GDFaces = (function () {
   return {
     edit: { pilot_m: editPilotM, pilot_f: editPilotF },
     gen: { pilot_f: genPilotF, op: genOp, ctl: genCtl },
-    anim: { pilot_m: animPilotM, pilot_f: animPilotM, op: animOp, ctl: animCtl }
+    anim: { pilot_m: animPilotM, pilot_f: animPilotF2, op: animOp, ctl: animCtl }
   };
 })();
