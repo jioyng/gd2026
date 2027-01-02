@@ -403,11 +403,13 @@ window.GDFaces = (function () {
       var JD = jg.getImageData(0, 0, w, h).data, J = new Float32Array(n); for (var i5 = 0; i5 < n; i5++) J[i5] = JD[i5 * 4 + 3] / 255;
       for (var pass3 = 0; pass3 < 4; pass3++) { var B5 = new Float32Array(n); for (var y5 = 1; y5 < h - 1; y5++) for (var x5 = 1; x5 < w - 1; x5++) { var j5 = y5 * w + x5; B5[j5] = (J[j5] * 4 + J[j5 - 1] + J[j5 + 1] + J[j5 - w] + J[j5 + w]) / 8; } J = B5; }
       var fr = 0, fg = 0, fb = 0, fn = 0; for (var y6 = 400; y6 < 430; y6++) for (var x6 = 300; x6 < 360; x6++) { var o6 = (y6 * w + x6) * 4; fr += D[o6]; fg += D[o6 + 1]; fb += D[o6 + 2]; fn++; } CTL.face = [fr / fn, fg / fn, fb / fn];   //목에 쓸 얼굴 피부색 (턱 근처의 밝은 곳)
-      for (var i9 = 0; i9 < n; i9++) { var x9 = i9 % w, y9 = (i9 - x9) / w; if (x9 < 160 && y9 > 462) { var o9 = i9 * 4, l9 = (D[o9] + D[o9 + 1] + D[o9 + 2]) / 3; D[o9 + 3] = Math.round(D[o9 + 3] * Math.max(0, Math.min(1, (74 - l9) / 22))); } }   //그림 왼쪽 아래 머리카락 사이로 보이던 바탕(분홍빛 물건) 지움
-      for (var i8 = 0; i8 < n; i8++) { var o8 = i8 * 4, r8 = D[o8], g8 = D[o8 + 1], b8 = D[o8 + 2], l8 = (r8 + g8 + b8) / 3, sat8 = Math.max(r8, g8, b8) - Math.min(r8, g8, b8), hw = Math.max(0, Math.min(1, (150 - l8) / 70)) * Math.max(0, Math.min(1, (60 - sat8) / 30));   //머리카락(어둡고 색이 옅은 곳)을 살짝 붉게
-        if (hw > 0) { D[o8] = Math.min(255, r8 + (r8 * .26 + 7) * hw); D[o8 + 1] = g8 * (1 - .04 * hw); D[o8 + 2] = b8 * (1 - .06 * hw); } }
+      for (var i9 = 0; i9 < n; i9++) { var x9 = i9 % w, y9 = (i9 - x9) / w; var bx9 = y9 < 170 ? 512 : y9 < 260 ? 522 : y9 < 330 ? 532 : 556; if (x9 > bx9 - 8) D[i9 * 4 + 3] = Math.round(D[i9 * 4 + 3] * Math.max(0, (bx9 - x9) / 8));   //오른쪽 머리 바깥의 바탕 조각 지움
+        if (x9 < 160 && y9 > 462) { var o9 = i9 * 4, l9 = (D[o9] + D[o9 + 1] + D[o9 + 2]) / 3; D[o9 + 3] = Math.round(D[o9 + 3] * Math.max(0, Math.min(1, (74 - l9) / 22))); } }   //그림 왼쪽 아래 머리카락 사이로 보이던 바탕(분홍빛 물건) 지움
+      var HM = new Float32Array(n); for (var i8 = 0; i8 < n; i8++) { var o8 = i8 * 4, r8 = D[o8], g8 = D[o8 + 1], b8 = D[o8 + 2], l8 = (r8 + g8 + b8) / 3; HM[i8] = (r8 - b8 > 14 && l8 > 110) ? 0 : 1; }   //머리카락 자리 (피부·입술이 아닌 곳)
+      for (var p8 = 0; p8 < 3; p8++) { var B8 = new Float32Array(n); for (var y8 = 1; y8 < h - 1; y8++) for (var x8 = 1; x8 < w - 1; x8++) { var j8 = y8 * w + x8; B8[j8] = (HM[j8] * 4 + HM[j8 - 1] + HM[j8 + 1] + HM[j8 - w] + HM[j8 + w]) / 8; } HM = B8; }   //부드럽게 (얼룩지지 않게)
+      for (var q8 = 0; q8 < n; q8++) { var hw = HM[q8]; if (hw > .02) { var o9b = q8 * 4; D[o9b] = Math.min(255, D[o9b] + 16 * hw); D[o9b + 1] = Math.max(0, D[o9b + 1] - 2 * hw); D[o9b + 2] = Math.max(0, D[o9b + 2] - 3 * hw); } }   //머리카락 전체를 고르게 살짝 붉게 (밝은 윤기는 그대로)
       for (var i7 = 0; i7 < n; i7++) { if (J[i7] > 0) { var o7 = i7 * 4, l7 = (D[o7] + D[o7 + 1] + D[o7 + 2]) / 3, sk7 = Math.max(0, Math.min(1, (l7 - 95) / 50)); D[o7 + 3] = Math.round(D[o7 + 3] * (1 - J[i7] * sk7)); } }   //턱선 아래 피부만 지움
-      for (var i2 = 0; i2 < n; i2++) { D[i2 * 4 + 3] = Math.round(D[i2 * 4 + 3] * Math.max(0, Math.min(1, (A[i2] - .35) * 2)) * Math.max(0, Math.min(1, (h - 2 - Math.floor(i2 / w)) / 22)) * Math.max(0, Math.min(1, (556 - i2 % w) / 40, (i2 % w - 8) / 30))); }   //그림 아래 끝은 부드럽게 사라짐
+      for (var i2 = 0; i2 < n; i2++) { D[i2 * 4 + 3] = Math.round(D[i2 * 4 + 3] * Math.max(0, Math.min(1, (A[i2] - .35) * 2)) * Math.max(0, Math.min(1, (h - 2 - Math.floor(i2 / w)) / 22))); }   //그림 아래 끝은 부드럽게 사라짐
       g.putImageData(id, 0, 0);
     } catch (e) {}
     return c;
@@ -485,7 +487,7 @@ window.GDFaces = (function () {
     var seed = 7; function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
     for (var i = 0; i < 70; i++) {   //머리결: 위에서 아래로 살짝 휘며 흘러내림 (바깥쪽은 바깥으로 조금 퍼짐)
       var x = 30 + rnd() * 210, sp = (x - 135) / 100, y0 = top + rnd() * 10, len = 50 + rnd() * 40, l = 40 + rnd() * 70;
-      g.strokeStyle = 'rgba(' + Math.round(l * 1.08 + 6) + ',' + Math.round(l * .76) + ',' + Math.round(l * .78) + ',' + (.18 + rnd() * .22) + ')'; g.lineWidth = .5 + rnd() * .9;
+      g.strokeStyle = 'rgba(' + Math.round(l * 1.08 + 6) + ',' + Math.round(l * .8) + ',' + Math.round(l * .82) + ',' + (.08 + rnd() * .12) + ')'; g.lineWidth = .8 + rnd() * 1.4;
       g.beginPath(); g.moveTo(x, y0); g.bezierCurveTo(x + sp * 4, y0 + len * .35, x + sp * 9 + (rnd() - .5) * 4, y0 + len * .7, x + sp * 12, y0 + len); g.stroke();
     }
     var sh = g.createLinearGradient(0, 160, 0, 206); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = sh; g.fillRect(0, 160, 270, 50);   //어깨 뒤로 들어가며 어두워짐
@@ -525,10 +527,12 @@ window.GDFaces = (function () {
   }
   function rawCtl(m) {
     var c = cv(), g = c.getContext('2d'), src = ctlCut(m);
+    var hs = document.createElement('canvas'); hs.width = Math.round(src.width / 2); hs.height = Math.round(src.height / 2); var hg = hs.getContext('2d'); hg.imageSmoothingQuality = 'high'; hg.drawImage(src, 0, 0, hs.width, hs.height);   //(머리결이 줄무늬처럼 깨지던 문제) 반으로 먼저 줄인 뒤 그림
+    g.imageSmoothingQuality = 'high';
     ctlHairBack(g); ctlNeck(g);
     g.save(); g.translate(CTL.ox, CTL.oy); g.rotate(CTL.rot); g.scale(CTL.s, CTL.s); g.translate(-CTL.cx, -CTL.cy);
     g.fillStyle = '#25131a'; g.beginPath(); g.moveTo(168, 120); g.bezierCurveTo(176, 10, 250, -34, 300, -34); g.bezierCurveTo(352, -34, 432, 8, 456, 120); g.closePath(); g.fill();   //정수리 (그림 위 끝이 잘린 곳을 둥글게 이어 줌)
-    g.drawImage(src, 0, 0); g.restore();
+    g.drawImage(hs, 0, 0, src.width, src.height); g.restore();
     ctlUniform(g);   //군복은 그림 위에: 긴 머리가 어깨 뒤로 넘어가고, 깃이 머리카락에 가려 잘리지 않음
     ctlMic(g, 0);
     return c;
