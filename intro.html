@@ -41,6 +41,8 @@
 <script src="js/music.js?v=20270102-fs"></script>
 <script src="js/city.js?v=20261130m"></script>
 <script src="js/introfx.js?v=20261220-mp4"></script>
+<script src="js/faces.js?v=20270102-fh1"></script>
+<script src="js/storydemo.js?v=20270102-fh1"></script>
 <script>
 //뒤로가기방지
 history.pushState(null, null, location.href);
@@ -111,6 +113,7 @@ window.addEventListener('load', function(){
     GDIntro.scene(n);
     chapterEl.textContent = 'PILOT LOG 0' + (n + 1);
     typeText(SLIDES[n].text);
+    try { if (window.GDStory && GDStory.hudFace) GDStory.hudFace('pilot', SLIDE_MS - 300, { fem: mechaN == '2', top: 'calc(9vh + env(safe-area-inset-top,0px) + 14px)', w: 'clamp(88px,22vmin,150px)' }); } catch (e) {}   //조종사 독백: 왼쪽 위에 조종사 얼굴 창
     clearTimeout(timer);
     timer = setTimeout(function(){ show(idx + 1); }, SLIDE_MS);
   }

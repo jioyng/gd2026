@@ -3108,6 +3108,7 @@ function gdCaption(text, style){
     if (!text || text == gdCap.text) return;
     var now = Date.now();
     gdCap.start = now; gdCap.text = text; gdCap.until = now + 2600; gdCap.style = style || '';
+    try { if (window.GDStory && GDStory.hudFace) GDStory.hudFace(style == 'op' ? 'op' : 'pilot', 2600); } catch (e) {}   //말하는 사람 얼굴 창 (조종사 왼쪽, 오퍼레이터 오른쪽)
 }
 function drawCaption(){
     var now = Date.now();

@@ -585,6 +585,47 @@
         if(t<.35){g.fillStyle='rgba(180,230,255,'+(.5*(1-t/.35))+')';for(var z=0;z<18;z++)g.fillRect(0,Math.random()*H,W,Math.random()*3+1);}   //켜질 때 지직
     }
     var FACE_TAG={pilot:'PILOT · CH-01',op:'OPERATOR · LINK',ctl:'CONTROL · HQ'};
+    // ----- 데모 밖(프롤로그, 스테이지 플레이 중)의 얼굴 창: 대사가 나오는 동안 작게 떴다가 사라짐 -----
+    //  플레이어(조종사)는 왼쪽, 오퍼레이터·관제는 오른쪽. 화면을 누르는 것을 막지 않음 (pointer-events:none)
+    var HUD=null,hudRaf=0;
+    function hudBuild(){
+        if(HUD)return;
+        var s=document.createElement('style');
+        s.textContent='#gdFaceHud .face{position:fixed;z-index:60;pointer-events:none;top:var(--gdfh-top,74px);width:var(--gdfh-w,clamp(72px,15vmin,120px));aspect-ratio:1;border:1px solid rgba(110,200,255,.55);background:#02050b;box-shadow:0 0 0 2px rgba(5,10,20,.6),0 0 18px rgba(80,180,255,.25);opacity:0;transition:opacity .25s,transform .25s;clip-path:polygon(0 0,86% 0,100% 14%,100% 100%,14% 100%,0 86%)}'+
+            '#gdFaceHud .face.l{left:10px;transform:translateX(-12px) scale(.94)}'+
+            '#gdFaceHud .face.r{right:10px;transform:translateX(12px) scale(.94);clip-path:polygon(14% 0,100% 0,100% 86%,86% 100%,0 100%,0 14%)}'+
+            '#gdFaceHud .face.on{opacity:1;transform:none}'+
+            '#gdFaceHud canvas{position:absolute;inset:0;width:100%;height:100%}'+
+            '#gdFaceHud .ft{position:absolute;left:0;right:0;bottom:0;padding:2px 5px 2px 15%;font:700 7px/1.2 Orbitron,Arial;letter-spacing:.1em;white-space:nowrap;overflow:hidden;font-style:normal;color:#bfe8ff;background:linear-gradient(90deg,rgba(0,20,40,.85),rgba(0,20,40,0))}'+
+            '#gdFaceHud .face.r .ft{padding:2px 5px}'+
+            '#gdFaceHud .rec{position:absolute;right:8px;top:10px;width:5px;height:5px;border-radius:50%;background:#ff4a3a;box-shadow:0 0 6px #ff4a3a}'+
+            '#gdFaceHud .face.r .rec{top:8px}#gdFaceHud .face.ctl{border-color:rgba(120,255,190,.55)}'+
+            '@media (max-width:640px){#gdFaceHud .face{top:var(--gdfh-topm,calc(env(safe-area-inset-top,0px) + 158px));width:var(--gdfh-wm,80px)}}';   //폰: 점수·POWER 표시 아래로
+        document.head.appendChild(s);
+        var d=document.createElement('div');d.id='gdFaceHud';
+        d.innerHTML='<div class="face l"><canvas width="256" height="256"></canvas><i class="ft"></i><b class="rec"></b></div><div class="face r"><canvas width="256" height="256"></canvas><i class="ft"></i><b class="rec"></b></div>';
+        document.body.appendChild(d);
+        HUD={root:d};['l','r'].forEach(function(sd){var e=d.querySelector('.face.'+sd),c=e.querySelector('canvas');HUD[sd]={el:e,cv:c,g:c.getContext('2d'),tag:e.querySelector('.ft'),k:null,t0:0,until:0};});
+    }
+    function hudLoop(){
+        hudRaf=0;if(!HUD)return;var now=performance.now(),any=false;
+        ['l','r'].forEach(function(sd){var P=HUD[sd];if(!P.k)return;
+            if(now>P.until||S){P.el.classList.remove('on');if(now>P.until+400||S){P.k=null;return;}}
+            any=true;if(faceOk(P.k))drawFaceWin(P.g,P.cv.width,P.cv.height,P.k,(now-P.t0)/1000,sd==='r');});
+        if(any)hudRaf=requestAnimationFrame(hudLoop);
+    }
+    function hudFace(who,ms,opt){
+        try{
+            if(S||!who||who==='mai')return;opt=opt||{};hudBuild();
+            if(opt.top){HUD.root.style.setProperty('--gdfh-top',opt.top);HUD.root.style.setProperty('--gdfh-topm',opt.top);}
+            if(opt.w){HUD.root.style.setProperty('--gdfh-w',opt.w);HUD.root.style.setProperty('--gdfh-wm',opt.w);}
+            var f=opt.fem!=null?opt.fem:fem(),k=who==='pilot'?(f?'pilot_f':'pilot_m'):who;if(!FACE_SRC[k]&&!faceGen(k))return;
+            faceLoad(k);var side=who==='pilot'?'l':'r',P=HUD[side],now=performance.now();
+            if(P.k!==k||!P.el.classList.contains('on'))P.t0=now;
+            P.k=k;P.until=now+(ms||2600);P.tag.textContent=({pilot:'PILOT · CH-01',op:'OPERATOR',ctl:'CONTROL'})[who]||'';P.el.classList.toggle('ctl',who==='ctl');P.el.classList.add('on');
+            if(!hudRaf)hudRaf=requestAnimationFrame(hudLoop);
+        }catch(e){}
+    }
     function faceUpdate(sl){   //장면이 바뀔 때: 이 장면 말하는 사람 얼굴 창을 띄우거나 내림 (플레이어는 왼쪽, 오퍼레이터·관제는 오른쪽)
         if(!FP)return;var k=faceKey(sl);if(k)faceLoad(k);
         var ok=faceOk(k),side=sl&&sl.who==='pilot'?'l':'r';
@@ -681,6 +722,7 @@
             return true;
         },
         skip:function(){skip(true);},
+        hudFace:hudFace,   //(프롤로그·스테이지 플레이) 대사가 나올 때 얼굴 창을 잠깐 띄움: hudFace('pilot'|'op'|'ctl', 밀리초, {fem, top})
         faceTest:function(c,k,t){faceLoad(k);drawFaceWin(c.getContext('2d'),c.width,c.height,k,t||1,k!=='pilot_m'&&k!=='pilot_f');}   //(확인용) 얼굴 창 그림
     };
 
