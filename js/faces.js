@@ -50,17 +50,17 @@ window.GDFaces = (function () {
   function blackSuit(g, ny) {
     var cx = 128;
     //몸통 (무광 검정 천)
-    g.fillStyle = lin(g, 0, ny - 6, 0, N, ['#1f3f86', '#142b5e', '#0a1838']);
+    g.fillStyle = lin(g, 0, ny - 6, 0, N, ['#13307a', '#0b1f55', '#050f2e']);
     g.beginPath(); g.moveTo(-6, N); g.lineTo(-6, ny + 30); g.quadraticCurveTo(14, ny + 2, 78, ny - 4); g.lineTo(178, ny - 4); g.quadraticCurveTo(242, ny + 2, N + 6, ny + 30); g.lineTo(N + 6, N); g.closePath(); g.fill();
     //누빈 천 결 (가로 박음질)
-    g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1;
+    g.strokeStyle = 'rgba(255,255,255,0)'; g.lineWidth = 1;   //누빔 결 없앰 (매끈하게)
     for (var y = ny + 18; y < N; y += 7) { g.beginPath(); g.moveTo(0, y); g.lineTo(N, y); g.stroke(); }
     //가슴판 (광택 검정 + 카본 결)
     function chest() { g.beginPath(); g.moveTo(cx - 48, ny + 14); g.quadraticCurveTo(cx, ny + 4, cx + 48, ny + 14); g.lineTo(cx + 40, N); g.lineTo(cx - 40, N); g.closePath(); }
-    chest(); g.fillStyle = lin(g, cx - 48, ny, cx + 48, N, ['#4a80dc', '#1a3f90', '#2a55b0']); g.fill();
-    g.save(); chest(); g.clip(); g.strokeStyle = 'rgba(255,255,255,.045)';
+    chest(); g.fillStyle = lin(g, cx - 48, ny, cx + 48, N, ['#2f62c8', '#0f2c78', '#1a3f96']); g.fill();
+    g.save(); chest(); g.clip(); g.strokeStyle = 'rgba(255,255,255,0)';
     for (var k = -260; k < 260; k += 4) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 256, 256); g.stroke(); g.beginPath(); g.moveTo(k + 256, 0); g.lineTo(k, 256); g.stroke(); }
-    var sp = g.createRadialGradient(cx - 24, ny + 18, 2, cx - 24, ny + 18, 50); sp.addColorStop(0, 'rgba(230,240,255,.28)'); sp.addColorStop(1, 'rgba(230,240,255,0)'); g.fillStyle = sp; g.fillRect(0, 0, N, N);
+    var sp = g.createRadialGradient(cx - 24, ny + 18, 2, cx - 24, ny + 18, 50); sp.addColorStop(0, 'rgba(230,240,255,.4)'); sp.addColorStop(1, 'rgba(230,240,255,0)'); g.fillStyle = sp; g.fillRect(0, 0, N, N);
     g.restore();
     g.strokeStyle = 'rgba(170,180,195,.55)'; g.lineWidth = 1; chest(); g.stroke();
     //가운데 지퍼선 + 가슴 표시등
@@ -71,18 +71,20 @@ window.GDFaces = (function () {
       for (var j = 0; j < 2; j++) {
         var o = j * 14;
         g.beginPath(); g.moveTo(cx + s * (54 + o), ny + 2 + o * .4); g.quadraticCurveTo(cx + s * (100 + o), ny + 2 + o * .3, cx + s * (128 + o * .3), ny + 34 + o); g.lineTo(cx + s * (112 + o * .3), ny + 44 + o); g.quadraticCurveTo(cx + s * (90 + o), ny + 22 + o * .5, cx + s * (52 + o), ny + 20 + o * .4); g.closePath();
-        g.fillStyle = lin(g, cx + s * 50, ny, cx + s * 120, ny + 50, ['#5a90ea', '#1d4496', '#0c2258']); g.fill();
+        g.fillStyle = lin(g, cx + s * 50, ny, cx + s * 120, ny + 50, ['#3b72d8', '#12347e', '#061640']); g.fill();
         g.strokeStyle = 'rgba(200,212,228,.45)'; g.lineWidth = 1; g.stroke();
       }
       g.strokeStyle = 'rgba(240,244,255,.85)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx + s * 62, ny + 10); g.quadraticCurveTo(cx + s * 98, ny + 10, cx + s * 118, ny + 34); g.stroke();   //청록 선
     });
     //회색 실선 (옆 이음)
-    g.strokeStyle = 'rgba(150,160,175,.35)'; g.lineWidth = 1; g.setLineDash([2, 2]);
+    g.strokeStyle = 'rgba(150,160,175,0)'; g.lineWidth = 1; g.setLineDash([2, 2]);
     g.beginPath(); g.moveTo(cx - 44, ny + 20); g.lineTo(cx - 38, N); g.moveTo(cx + 44, ny + 20); g.lineTo(cx + 38, N); g.stroke(); g.setLineDash([]);
+    var gs = g.createRadialGradient(92, ny + 30, 4, 92, ny + 30, 70); gs.addColorStop(0, 'rgba(200,225,255,.22)'); gs.addColorStop(1, 'rgba(200,225,255,0)'); g.fillStyle = gs; g.fillRect(0, ny - 10, N, N);
+    var ge = g.createLinearGradient(0, 0, N, 0); ge.addColorStop(0, 'rgba(0,0,15,.5)'); ge.addColorStop(.25, 'rgba(0,0,15,0)'); ge.addColorStop(.75, 'rgba(0,0,15,0)'); ge.addColorStop(1, 'rgba(0,0,15,.5)'); g.fillStyle = ge; g.fillRect(0, ny - 10, N, N);
   }
   function blackCollar(g, ny) {   //헬멧 아래 목을 감싸는 높은 깃 (헬멧과 이어짐)
     var cx = 128;
-    g.fillStyle = lin(g, 0, ny - 10, 0, ny + 14, ['#2a55b0', '#0e2660']);
+    g.fillStyle = lin(g, 0, ny - 10, 0, ny + 14, ['#1c4296', '#081c4a']);
     g.beginPath(); g.moveTo(cx - 46, ny - 8); g.lineTo(cx + 46, ny - 8); g.quadraticCurveTo(cx + 54, ny + 8, cx + 44, ny + 14); g.quadraticCurveTo(cx, ny + 20, cx - 44, ny + 14); g.quadraticCurveTo(cx - 54, ny + 8, cx - 46, ny - 8); g.closePath(); g.fill();
     g.strokeStyle = 'rgba(200,212,228,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx - 44, ny + 13); g.quadraticCurveTo(cx, ny + 19, cx + 44, ny + 13); g.stroke();
     g.strokeStyle = 'rgba(226,176,70,.8)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(cx - 40, ny + 4); g.quadraticCurveTo(cx, ny + 10, cx + 40, ny + 4); g.stroke();
