@@ -344,7 +344,7 @@
     var rangerBufs={},rangerLoading=false;
     function rangerLoad(){if(rangerLoading)return;rangerLoading=true;
         try{rexCtx();}catch(err){return;}
-        ['return','getout'].forEach(function(k){fetch('./sound/s4_'+k+'.wav?v=20261210a').then(function(r){return r.arrayBuffer();}).then(function(a){return new Promise(function(res,rej){rexAC.decodeAudioData(a,res,rej);});}).then(function(buf){var d=buf.getChannelData(0),e=d.length-1;while(e>0&&Math.abs(d[e])<.02)e--;buf.__len=(e+1)/buf.sampleRate;rangerBufs[k]=buf;}).catch(function(){});});}
+        ['return','getout'].forEach(function(k){fetch('./sound/s4_'+k+'.wav?v=alien2').then(function(r){return r.arrayBuffer();}).then(function(a){return new Promise(function(res,rej){rexAC.decodeAudioData(a,res,rej);});}).then(function(buf){var d=buf.getChannelData(0),e=d.length-1;while(e>0&&Math.abs(d[e])<.02)e--;buf.__len=(e+1)/buf.sampleRate;rangerBufs[k]=buf;}).catch(function(){});});}
     //빠르고 위협적으로: 이전보다 빠르게(0.62 -> 0.8배) 재생, 찌그러뜨린 거친 소리(왜곡) + 금속성 울림 + 짧은 메아리
     var rangerCurve=null;
     function rangerVoicePlay(k){var buf=rangerBufs[k];if(!buf||!rexAC)return false;var ac=rexAC;if(ac.state==='suspended')ac.resume();
@@ -360,13 +360,13 @@
     function rangerShout(b,force){rangerLoad();if(force)b.lastShout=-99999;
         if(b.t-(b.lastShout||-9999)<420)return;b.lastShout=b.t;
         if(!force&&Math.random()<.35&&rangerBufs.return&&rangerBufs.getout){rangerChant(b);return;}   //가끔은 연달아 외치며 공격
-        var k=force?'return':'getout',ln=force?'Return to Earth!':'Get out!';   //등장할 땐 "Return to Earth!", 공격할 땐 "Get out!"
+        var k=force?'return':'getout',ln=gdAlien(force?'Return to Earth!':'Get out!');   //외계어로 외침   //등장할 땐 "Return to Earth!", 공격할 땐 "Get out!"
         popText.push({x:b.x,y:b.y-20,text:ln.toUpperCase(),t:0,col:'#ffe07a'});
         if(rangerVoicePlay(k)){rangerRumble();return;}
         if(force)setTimeout(function(){if(rangerVoicePlay(k))rangerRumble();},700);   //아직 불러오는 중이면 조금 뒤에
     }
     //연달아 외치기: "Return to Earth!" -> "Get out!" -> "Return to Earth!" -> "Get out!" (각 대사가 끝나면 바로 다음)
-    function rangerChant(b){var seq=['return','getout','return','getout'],txt={return:'RETURN TO EARTH!',getout:'GET OUT!'},i=0;b.lastShout=b.t+240;
+    function rangerChant(b){var seq=['return','getout','return','getout'],txt={return:gdAlien('Return to Earth!').toUpperCase(),getout:gdAlien('Get out!').toUpperCase()},i=0;b.lastShout=b.t+240;
         (function next(){if(!mid||mid.dying||i>=seq.length)return;var k=seq[i++];popText.push({x:mid.x,y:mid.y-20-(i%2)*14,text:txt[k],t:0,col:i%2?'#ffe07a':'#ff9a6a'});
             if(rangerVoicePlay(k)){if(i===1||i===3)rangerRumble();}setTimeout(next,Math.round((rangerBufs[k].__len||rangerBufs[k].duration)/.8*1000)+90);})();}
     function midFire(e,ang,spd,kind,n,spread){var m=midMuzzle();for(var k=0;k<n;k++)eShoot(e,m.x,m.y,ang+(k-(n-1)/2)*spread,spd,kind);mid.flash=5;}

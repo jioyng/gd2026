@@ -789,12 +789,12 @@ var gdSyn = (function(){
             if (cache[key] && cache[key].duration){ play(cache[key]); return; }
             if (cache[key] === 'loading') return;
             cache[key] = 'loading';
-            fetch('./sound/say/robot_' + key + '.wav').then(function(r){ return r.arrayBuffer(); }).then(function(ab){ return ctx.decodeAudioData(ab); }).then(function(buf){ cache[key] = buf; play(buf); }).catch(function(){ cache[key] = null; });
+            fetch('./sound/say/robot_' + key + '.wav?v=alien2').then(function(r){ return r.arrayBuffer(); }).then(function(ab){ return ctx.decodeAudioData(ab); }).then(function(buf){ cache[key] = buf; play(buf); }).catch(function(){ cache[key] = null; });
         },
         //미리 불러두기 (처음 말할 때 늦지 않게)
         robotLoad: function(){
             var e = E(); if (!e) return; var ctx = e.ctx, cache = this._robotBuf || (this._robotBuf = {});
-            ['who', 'leave', 'intruder', 'destroy', 'getout', 'sh_getout', 'sh_disappear', 'sh_die', 'sh_getoutofhere', 'stop'].forEach(function(k){ if (cache[k]) return; cache[k] = 'loading'; fetch('./sound/say/robot_' + k + '.wav').then(function(r){ return r.arrayBuffer(); }).then(function(ab){ return ctx.decodeAudioData(ab); }).then(function(b){ cache[k] = b; }).catch(function(){ cache[k] = null; }); });
+            ['who', 'leave', 'intruder', 'destroy', 'getout', 'sh_getout', 'sh_disappear', 'sh_die', 'sh_getoutofhere', 'stop'].forEach(function(k){ if (cache[k]) return; cache[k] = 'loading'; fetch('./sound/say/robot_' + k + '.wav?v=alien2').then(function(r){ return r.arrayBuffer(); }).then(function(ab){ return ctx.decodeAudioData(ab); }).then(function(b){ cache[k] = b; }).catch(function(){ cache[k] = null; }); });
         },
         //거대한 비행체가 머리 위로 지나가는 소리: 멀리서 굉음이 몰려오다(커지고 높아짐) 지나가는 순간 쿠와앙 -> 소리가 뚝 낮아지며(도플러) 멀어짐, 왼쪽→오른쪽으로 흐름
         flyby: function(dur){

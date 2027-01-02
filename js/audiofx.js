@@ -4,6 +4,18 @@
 //   (같은 효과음 최대 4개까지 겹쳐서 재생, 배경음악은 끊김 없이 반복)
 // - 음색 다듬기: 음악(저음 정리/선명도/공간감), 효과음(거친 고음 정리/짧은 공간감), 전체 음량 균형(컴프레서/리미터)
 // - 불러오기에 실패한 소리는 원래 방식(<audio>)으로 재생
+//외계어 (M.A.I·보스 대사 공통): 단어 순서를 거꾸로 + 단어마다 철자도 거꾸로  예) "Who are you?" -> "Uoy era ohw?"
+// 음성 파일도 같은 규칙으로 만든 것 (tools/alien.ps1)
+window.gdAlien = function (s) {
+  var tk = String(s).match(/[A-Za-z']+|\.\.\.|…|[.,?!]/g) || [], end = '';
+  tk.reverse(); while (tk.length && !/[A-Za-z]/.test(tk[0])) end = tk.shift() + end;
+  var out = '', cap = true;
+  tk.forEach(function (x) {
+    if (/[A-Za-z]/.test(x)) { var r = x.toLowerCase().split('').reverse().join(''); if (cap) { r = r.charAt(0).toUpperCase() + r.slice(1); cap = false; } out += (out ? ' ' : '') + r; }
+    else { out += x; if (/[.?!]$/.test(x) && x !== '...' && x !== '…') cap = true; }
+  });
+  return out + end;
+};
 window.GDAudio = (function () {
   var AC = window.AudioContext || window.webkitAudioContext;
   var ctx = null, bus = null, reverbIn = null, musicIn = null, sfxIn = null;

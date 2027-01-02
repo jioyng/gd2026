@@ -271,8 +271,8 @@
         try{if(window.gdSyn)gdSyn.robotLoad();}catch(err){}   /*등장 대사 녹음을 미리 불러둠*/
         setTimeout(function(){if(!mid||mid.e!==e)return;
             /*(어린아이 목소리처럼 들리던 문제) 브라우저 음성 합성은 기기마다 다른 목소리가 골라져 가늘게 들림 -> 녹음해 둔 대사를 아주 낮고 느리게 + 금속 떨림·찌그러짐으로 재생 (낮고 무서운 남자 기계 목소리)*/
-            if(window.gdSyn&&gdSyn.robotSay){try{window.speechSynthesis&&speechSynthesis.cancel();}catch(e3){}gdSyn.robotSay('stop',{rate:.56,gain:1.15,ring:24,tone:1700});}else wardenSay("Stop right there. Don't come any closer.",3);
-            scaryVoiceBed();popText.push({x:W()/2,y:H()*.3,text:"Stop right there. Don't come any closer.",t:0,col:'#ff8a8a'});},2600);   /*등장 대사 (저음 기계 느낌)*/
+            if(window.gdSyn&&gdSyn.robotSay){try{window.speechSynthesis&&speechSynthesis.cancel();}catch(e3){}gdSyn.robotSay('stop',{rate:.56,gain:1.15,ring:24,tone:1700});}else wardenSay(gdAlien("Stop right there. Don't come any closer."),3);
+            scaryVoiceBed();popText.push({x:W()/2,y:H()*.3,text:gdAlien("Stop right there. Don't come any closer."),t:0,col:'#ff8a8a'});},2600);   /*등장 대사 (저음 기계 느낌)*/
     }
     function midDeathEnd(b,e){e.enemyy=null;e.gdRect=null;mid=null;s5Win={t:0};}
     function midDeath(b,e,c,w,h){
