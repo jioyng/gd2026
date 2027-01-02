@@ -566,7 +566,7 @@
         return (FACE_FIG[k]=c);
     }
     var COCKPIT=[];for(var ci=0;ci<40;ci++)COCKPIT.push([Math.random(),Math.random()*.42,Math.random()*1.3+.3]);
-    function drawFaceWin(g,W,H,k,t,op){   //통신 창 안: 조종석(또는 관제실) 배경 + 인물 + 화면 줄무늬
+    function drawFaceWin(g,W,H,k,t,op,talk){   //talk: 말하는 중 (입술 움직임)   //통신 창 안: 조종석(또는 관제실) 배경 + 인물 + 화면 줄무늬
         var bgc=g.createLinearGradient(0,0,0,H);bgc.addColorStop(0,op?'#07131d':'#03060d');bgc.addColorStop(1,op?'#0c2030':'#0b1626');g.fillStyle=bgc;g.fillRect(0,0,W,H);
         if(!op){   //조종석 덮개 너머 우주 (별이 천천히 흐름) + 덮개 틀
             for(var i=0;i<COCKPIT.length;i++){var s=COCKPIT[i],x=((s[0]*W-t*6*s[2])%W+W)%W;g.fillStyle='rgba(220,235,255,'+(.4+.3*Math.sin(t*2+i))+')';g.fillRect(x,s[1]*H,s[2],s[2]);}
@@ -578,7 +578,7 @@
         //양옆 계기판 빛 (깜빡임)
         var bl=[[.04,.62,'80,220,255'],[.08,.74,'255,170,60'],[.9,.66,'90,255,150'],[.86,.8,'255,80,70']];
         for(var b=0;b<bl.length;b++){var on=Math.sin(t*(2.2+b)+b*1.7)>-.3;if(!on)continue;var rg=g.createRadialGradient(W*bl[b][0],H*bl[b][1],0,W*bl[b][0],H*bl[b][1],W*.12);rg.addColorStop(0,'rgba('+bl[b][2]+',.55)');rg.addColorStop(1,'rgba('+bl[b][2]+',0)');g.fillStyle=rg;g.fillRect(0,0,W,H);}
-        var f=faceFig(k);if(f){var bob=Math.sin(t*1.6)*H*.008+Math.sin(t*7.3)*H*.002,AN=window.GDFaces&&GDFaces.anim[k];g.save();g.translate(0,bob+H*.03);g.scale(W/256,H/256);g.drawImage(f,0,0);if(AN){try{AN(g,t);}catch(e){}}g.restore();}   //기체 진동에 살짝 흔들림 + 움직이는 부분(바이저·눈 등)
+        var f=faceFig(k);if(f){var bob=Math.sin(t*1.6)*H*.008+Math.sin(t*7.3)*H*.002,AN=window.GDFaces&&GDFaces.anim[k];g.save();g.translate(0,bob+H*.03);g.scale(W/256,H/256);g.drawImage(f,0,0);if(AN){try{AN(g,t,talk);}catch(e){}}g.restore();}   //기체 진동에 살짝 흔들림 + 움직이는 부분(바이저·눈 등)
         g.fillStyle='rgba(0,0,0,.06)';for(var y=0;y<H;y+=3)g.fillRect(0,y,W,1);   //화면 줄무늬
         var gl=g.createLinearGradient(0,0,W,H);gl.addColorStop(0,'rgba(160,220,255,.12)');gl.addColorStop(.4,'rgba(160,220,255,0)');g.fillStyle=gl;g.fillRect(0,0,W,H);   //유리 반사
         var sy=((t*.35)%1)*H;g.fillStyle='rgba(150,220,255,.07)';g.fillRect(0,sy,W,H*.08);   //지나가는 주사선
@@ -611,7 +611,7 @@
         hudRaf=0;if(!HUD)return;var now=performance.now(),any=false;
         ['l','r'].forEach(function(sd){var P=HUD[sd];if(!P.k)return;
             if(now>P.until||S){P.el.classList.remove('on');if(now>P.until+400||S){P.k=null;return;}}
-            any=true;if(faceOk(P.k))drawFaceWin(P.g,P.cv.width,P.cv.height,P.k,(now-P.t0)/1000,sd==='r');});
+            any=true;if(faceOk(P.k))drawFaceWin(P.g,P.cv.width,P.cv.height,P.k,(now-P.t0)/1000,sd==='r',now<P.until-250);});
         if(any)hudRaf=requestAnimationFrame(hudLoop);
     }
     function hudFace(who,ms,opt){
@@ -636,7 +636,7 @@
     function faceFrame(){
         if(!FP||!S)return;
         ['l','r'].forEach(function(sd){var P=FP[sd];if(!P.k||!P.el.classList.contains('on'))return;if(!faceOk(P.k))return;
-            drawFaceWin(P.g,P.cv.width,P.cv.height,P.k,(performance.now()-P.t0)/1000,sd==='r');});
+            drawFaceWin(P.g,P.cv.width,P.cv.height,P.k,(performance.now()-P.t0)/1000,sd==='r',!!(S.typer&&S.slide&&S.slide.who==='pilot'));});
     }
     //등장인물: 플레이어(남·여 조종사), 기체 오퍼레이터(안내자), 외부 관제 안내원(ctl), M.A.I
     var WHO={op:['OPERATOR','#7fd8ff'],ctl:['CONTROL · 관제','#9fe8c8'],pilot:['PILOT','#cfe3ff'],mai:['M.A.I','#ff4a3a'],'':['','#fff']};
@@ -723,7 +723,7 @@
         },
         skip:function(){skip(true);},
         hudFace:hudFace,   //(프롤로그·스테이지 플레이) 대사가 나올 때 얼굴 창을 잠깐 띄움: hudFace('pilot'|'op'|'ctl', 밀리초, {fem, top})
-        faceTest:function(c,k,t){faceLoad(k);drawFaceWin(c.getContext('2d'),c.width,c.height,k,t||1,k!=='pilot_m'&&k!=='pilot_f');}   //(확인용) 얼굴 창 그림
+        faceTest:function(c,k,t,talk){faceLoad(k);drawFaceWin(c.getContext('2d'),c.width,c.height,k,t||1,k!=='pilot_m'&&k!=='pilot_f',talk);}   //(확인용) 얼굴 창 그림
     };
 
     //데모 곡 미리 준비: 승리 화면이 뜨면(데모 약 6초 전) 그 데모의 곡을 미리 연주·녹음해 둠

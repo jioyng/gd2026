@@ -92,14 +92,14 @@ window.GDFaces = (function () {
   // ----- 남성 조종사: 날렵한 청색 메탈 헬멧 + 파란·보라 이리듐 거울 바이저 (상표·글자 없음) -----
   //  뒤로 뻗은 흰·금색 칼날 무늬, 가운데 검은 등줄기, 뒤쪽 크롬 스포일러, 오른쪽 청록·왼쪽 주황 테두리 빛
   //  바이저 너머로 img/face/pilot_m.png 의 얼굴이 희미하게 비치고, 바이저 안쪽에 HUD 가 떠 있음
-  var PM = { fs: .86, fx: 17, fy: -3, ny: 204, hs: .82, shell: ['#3a7af0', '#1646b4', '#0a2466', '#061640'],
+  var PM = { fs: .86, fx: 17, fy: -3, ny: 204, hs: .82, mouth: [120, 176], shell: ['#3a7af0', '#1646b4', '#0a2466', '#061640'],
     suit: [['#13307a', '#0b1f55', '#050f2e'], ['#2f62c8', '#0f2c78', '#1a3f96'], ['#3b72d8', '#12347e', '#061640'], ['#1c4296', '#081c4a'], '#0a1a44'] };   //suit: 천 / 가슴판 / 어깨판 / 깃 / 지퍼선
   //여성 조종사: 같은 헬멧을 기체 02 와 같은 붉은색으로, 바이저 안 얼굴은 img/face/pilot_f.jpg (세로 그림이라 위치·크기 따로)
-  var PF = { fs: .56, fx: 51, fy: 77, hs: .76, hx: .9, bx: .78, by: 1.08, lips: [129, 197], micX: 16, micY: 8, eyes: [[104, 150, -1], [153, 150, 1]], shell: ['#ff6a50', '#d4202a', '#7c0a16', '#3e050c'],
+  var PF = { fs: .56, fx: 51, fy: 77, hs: .76, hx: .9, bx: .78, by: 1.08, lips: [129, 197], mouth: [129, 197], mouthW: 4.6, micX: 16, micY: 8, eyes: [[104, 150, -1], [153, 150, 1]], shell: ['#ff6a50', '#d4202a', '#7c0a16', '#3e050c'],
     suit: [['#7a1418', '#520c10', '#2a0508'], ['#d0363a', '#7a1418', '#a0242a'], ['#e04848', '#80161c', '#3e050c'], ['#a0242a', '#4a080c'], '#3a0608'] };   //붉은 조종복
-  function withPF(fn, a, b) { var keep = PM, o = {}, k; for (k in PM) o[k] = PM[k]; for (k in PF) o[k] = PF[k]; PM = o; try { return fn(a, b); } finally { PM = keep; } }
+  function withPF(fn, a, b, c) { var keep = PM, o = {}, k; for (k in PM) o[k] = PM[k]; for (k in PF) o[k] = PF[k]; PM = o; try { return fn(a, b, c); } finally { PM = keep; } }
   function editPilotF(src) { return withPF(editPilotM, src); }
-  function animPilotF2(g, t) { return withPF(animPilotM, g, t); }   //바이저 움직임도 여성 헬멧 크기에 맞춤
+  function animPilotF2(g, t, talk) { return withPF(animPilotM, g, t, talk); }   //바이저 움직임도 여성 헬멧 크기에 맞춤
   function helmetShell(g) { g.beginPath(); g.moveTo(128, 14); g.bezierCurveTo(186, 14, 212, 52, 218, 104); g.lineTo(214, 150); g.lineTo(200, 196); g.lineTo(170, 222); g.lineTo(86, 222); g.lineTo(56, 196); g.lineTo(42, 150); g.lineTo(38, 104); g.bezierCurveTo(44, 52, 70, 14, 128, 14); g.closePath(); }
   function visorPath(g) { g.beginPath(); g.moveTo(44, 100); g.quadraticCurveTo(128, 70, 212, 100); g.bezierCurveTo(224, 150, 206, 216, 128, 238); g.bezierCurveTo(50, 216, 32, 150, 44, 100); g.closePath(); }   //매끈한 타원 곡선
   function headXf(g) { g.translate(128, 214); g.scale(PM.hs * (PM.hx || 1), PM.hs); g.translate(-128, -214); }   //hx: 가로 폭 (1 보다 작으면 갸름하게)
@@ -203,8 +203,15 @@ window.GDFaces = (function () {
     g.restore();
     return c;
   }
-  function animPilotM(g, t) {   //바이저 안쪽 HUD (조준선·글줄) + 거울면 빛 흐름 + 가끔 빛줄기
-    g.save(); headXf(g); g.save(); visorPath(g); g.clip(); g.globalCompositeOperation = 'lighter';
+  function animPilotM(g, t, talk) {   //talk: 말하는 중이면 입술이 움직임. 바이저 안쪽 HUD (조준선·글줄) + 거울면 빛 흐름 + 가끔 빛줄기
+    g.save(); headXf(g); g.save(); visorPath(g); g.clip();
+    //말하는 입: 말하는 동안 입이 벌어졌다 닫혔다 (음절처럼 불규칙하게), 바이저 너머라 어둡게 비침
+    var mo = PM.mouth, op = 0;
+    if (talk && mo) { op = Math.max(0, Math.sin(t * 17) * .6 + Math.sin(t * 29 + 1.3) * .4); op = op * op * (Math.sin(t * 3.1) > -.7 ? 1 : .2); }
+    if (mo && op > .04) { var mw = PM.mouthW || 5.2, mh = .6 + op * 3.2;
+      g.fillStyle = 'rgba(28,6,14,.82)'; g.beginPath(); g.ellipse(mo[0], mo[1] + op * .8, mw * (1 - op * .18), mh, 0, 0, 7); g.fill();
+      if (op > .25) { g.fillStyle = 'rgba(225,220,230,' + (.22 * op) + ')'; g.fillRect(mo[0] - mw * .55, mo[1] - mh * .2 + op * .8, mw * 1.1, .9); } }   //살짝 보이는 윗니
+    g.globalCompositeOperation = 'lighter';
     var o = (t * 16) % 200 + 20;
     var gl = g.createLinearGradient(o - 40, 0, o + 40, 0); gl.addColorStop(0, 'rgba(90,140,255,0)'); gl.addColorStop(.5, 'rgba(90,140,255,.14)'); gl.addColorStop(1, 'rgba(90,140,255,0)'); g.fillStyle = gl; g.fillRect(0, 0, N, N);
     var a = .45 + .2 * Math.sin(t * 4);
