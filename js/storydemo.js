@@ -526,12 +526,15 @@
     //    계기판 빛을 받는 것처럼 다듬음 (푸른 조명 + 헬멧 광택 + 우주복 목 링 + 뒤로 조종석·우주)
     //  - 관제는 플레이어와 반대 성별 (게임의 관제 목소리와 같게)
     // =====================================================================
-    var FACE_SRC={pilot_m:'img/face/pilot_m.png?v=1',pilot_f:'img/face/pilot_f.png?v=1',op_m:'img/face/op_m.png?v=1',op_f:'img/face/op_f.png?v=1',ctl:'img/face/ctl.png?v=1'},FACES={},FACE_FIG={};
-    function faceKey(sl){if(!sl)return null;if(sl.who==='pilot')return fem()?'pilot_f':'pilot_m';if(sl.who==='op')return fem()?'op_m':'op_f';if(sl.who==='ctl')return 'ctl';return null;}
-    function faceLoad(k){if(!k||FACES[k])return;var m=FACES[k]=new Image();m.onerror=function(){m.bad=1;};m.onload=function(){if(S&&S.slide&&faceKey(S.slide)===k)faceUpdate(S.slide);};m.src=FACE_SRC[k];}
+    var FACE_SRC={pilot_m:'img/face/pilot_m.png?v=1'},FACES={},FACE_FIG={};   //그림 파일이 있는 사람 (없는 사람은 js/faces.js 가 코드로 그림)
+    function faceGen(k){return window.GDFaces&&GDFaces.gen[k];}
+    function faceOk(k){if(!k)return false;if(FACE_SRC[k]){var m=FACES[k];return !!(m&&!m.bad&&m.complete&&m.naturalWidth);}return !!faceGen(k);}
+    function faceKey(sl){if(!sl)return null;if(sl.who==='pilot')return fem()?'pilot_f':'pilot_m';if(sl.who==='op')return 'op';if(sl.who==='ctl')return 'ctl';return null;}
+    function faceLoad(k){if(!k||FACES[k]||!FACE_SRC[k])return;var m=FACES[k]=new Image();m.onerror=function(){m.bad=1;};m.onload=function(){if(S&&S.slide&&faceKey(S.slide)===k)faceUpdate(S.slide);};m.src=FACE_SRC[k];}
     function faceFig(k){   //바탕을 지우고 조종석 조명으로 다듬은 인물 그림 (한 번만 만듦)
-        if(FACE_FIG[k])return FACE_FIG[k];var m=FACES[k];if(!m||m.bad||!m.complete||!m.naturalWidth)return null;
-        var N=256,c=document.createElement('canvas');c.width=c.height=N;var g=c.getContext('2d'),iw=m.naturalWidth,ih=m.naturalHeight,s=Math.max(N/iw,N/ih);
+        if(FACE_FIG[k])return FACE_FIG[k];if(!faceOk(k))return null;var m=FACES[k],GEN=!FACE_SRC[k];
+        var N=256,c=document.createElement('canvas');c.width=c.height=N;var g=c.getContext('2d');
+        if(GEN){c=faceGen(k)();g=c.getContext('2d');}else{var iw=m.naturalWidth,ih=m.naturalHeight,s=Math.max(N/iw,N/ih);
         g.drawImage(m,(N-iw*s)/2,(N-ih*s)/2,iw*s,ih*s);
         try{
             var id=g.getImageData(0,0,N,N),D=id.data,n=N*N,bg=new Uint8Array(n),q=new Int32Array(n),qh=0,qt=0;
@@ -542,16 +545,18 @@
             var A=new Float32Array(n);for(var i=0;i<n;i++)A[i]=bg[i]?0:1;
             for(var pass=0;pass<2;pass++){var B2=new Float32Array(n);for(var y2=1;y2<N-1;y2++)for(var x2=1;x2<N-1;x2++){var j=y2*N+x2;B2[j]=(A[j]*4+A[j-1]+A[j+1]+A[j-N]+A[j+N])/8;}A=B2;}   //테두리를 부드럽게
             for(var i2=0;i2<n;i2++){var o=i2*4,r=D[o],gg=D[o+1],b=D[o+2],l=(r+gg+b)/3,yy=Math.floor(i2/N)/N;
-                if(l<92){var k2=1-l/92;r=r*(1-.45*k2)+4*k2;gg=gg*(1-.3*k2)+10*k2;b=b*(1-.1*k2)+30*k2;}   //헬멧·우주복(어두운 곳): 남색 금속빛
+                if(l<92){var k2=1-l/92;r=r*(1-.3*k2)+2*k2;gg=gg*(1-.2*k2)+5*k2;b=b*(1-.05*k2)+14*k2;}   //헬멧·우주복(어두운 곳): 남색 금속빛
                 r=r*.84;gg=gg*.92;b=Math.min(255,b*1.06+8);   //조종석의 푸른 조명
                 D[o]=r;D[o+1]=gg;D[o+2]=b;D[o+3]=Math.round(255*Math.max(0,Math.min(1,(A[i2]-.5)*2.6)));}
             g.putImageData(id,0,0);
         }catch(e){}
+        var ED=window.GDFaces&&GDFaces.edit[k];if(ED){try{c=ED(c);g=c.getContext('2d');}catch(e){ED=null;}}}   //(남성 조종사) 고글 내리기 + 우주 전투복
         g.globalCompositeOperation='source-atop';
         var hl=g.createRadialGradient(N*.36,N*.1,2,N*.36,N*.1,N*.34);hl.addColorStop(0,'rgba(190,225,255,.3)');hl.addColorStop(1,'rgba(190,225,255,0)');g.fillStyle=hl;g.fillRect(0,0,N,N*.5);   //헬멧 윗부분 광택
         var sd=g.createLinearGradient(0,0,N,0);sd.addColorStop(0,'rgba(60,190,255,.22)');sd.addColorStop(.35,'rgba(60,190,255,0)');sd.addColorStop(.75,'rgba(255,150,60,0)');sd.addColorStop(1,'rgba(255,150,60,.16)');g.fillStyle=sd;g.fillRect(0,0,N,N);   //왼쪽 계기판 청록빛, 오른쪽 경고등 주황빛
         var bt=g.createLinearGradient(0,N*.55,0,N);bt.addColorStop(0,'rgba(80,220,255,0)');bt.addColorStop(1,'rgba(80,220,255,.2)');g.fillStyle=bt;g.fillRect(0,N*.55,N,N*.45);   //아래 화면 빛
         g.globalCompositeOperation='source-over';
+        if(GEN||ED)return (FACE_FIG[k]=c);   //코드로 그린 사람·고친 그림은 전투복까지 이미 그려져 있음
         //우주복 목 링 (헬멧과 이어지는 금속 고리) + 상태 표시등
         g.save();g.beginPath();g.ellipse(N*.5,N*1.1,N*.52,N*.2,0,Math.PI,0);g.lineTo(N,N);g.lineTo(0,N);g.closePath();
         var su=g.createLinearGradient(0,N*.9,0,N);su.addColorStop(0,'#2a3850');su.addColorStop(1,'#0c1422');g.fillStyle=su;g.fill();g.restore();
@@ -573,7 +578,7 @@
         //양옆 계기판 빛 (깜빡임)
         var bl=[[.04,.62,'80,220,255'],[.08,.74,'255,170,60'],[.9,.66,'90,255,150'],[.86,.8,'255,80,70']];
         for(var b=0;b<bl.length;b++){var on=Math.sin(t*(2.2+b)+b*1.7)>-.3;if(!on)continue;var rg=g.createRadialGradient(W*bl[b][0],H*bl[b][1],0,W*bl[b][0],H*bl[b][1],W*.12);rg.addColorStop(0,'rgba('+bl[b][2]+',.55)');rg.addColorStop(1,'rgba('+bl[b][2]+',0)');g.fillStyle=rg;g.fillRect(0,0,W,H);}
-        var f=faceFig(k);if(f){var bob=Math.sin(t*1.6)*H*.008+Math.sin(t*7.3)*H*.002;g.drawImage(f,W*.06,bob+H*.07,W*.88,H*.93);}   //기체 진동에 살짝 흔들림
+        var f=faceFig(k);if(f){var bob=Math.sin(t*1.6)*H*.008+Math.sin(t*7.3)*H*.002,AN=window.GDFaces&&GDFaces.anim[k];g.save();g.translate(0,bob+H*.03);g.scale(W/256,H/256);g.drawImage(f,0,0);if(AN){try{AN(g,t);}catch(e){}}g.restore();}   //기체 진동에 살짝 흔들림 + 움직이는 부분(바이저·눈 등)
         g.fillStyle='rgba(0,0,0,.13)';for(var y=0;y<H;y+=3)g.fillRect(0,y,W,1);   //화면 줄무늬
         var gl=g.createLinearGradient(0,0,W,H);gl.addColorStop(0,'rgba(160,220,255,.12)');gl.addColorStop(.4,'rgba(160,220,255,0)');g.fillStyle=gl;g.fillRect(0,0,W,H);   //유리 반사
         var sy=((t*.35)%1)*H;g.fillStyle='rgba(150,220,255,.07)';g.fillRect(0,sy,W,H*.08);   //지나가는 주사선
@@ -582,14 +587,14 @@
     var FACE_TAG={pilot:'PILOT · CH-01',op:'OPERATOR · LINK',ctl:'CONTROL · HQ'};
     function faceUpdate(sl){   //장면이 바뀔 때: 이 장면 말하는 사람 얼굴 창을 띄우거나 내림 (플레이어는 오른쪽, 오퍼레이터·관제는 왼쪽)
         if(!FP)return;var k=faceKey(sl);if(k)faceLoad(k);
-        var ok=k&&FACES[k]&&!FACES[k].bad&&FACES[k].complete&&FACES[k].naturalWidth,side=sl&&sl.who==='pilot'?'r':'l';
+        var ok=faceOk(k),side=sl&&sl.who==='pilot'?'r':'l';
         ['l','r'].forEach(function(sd){var P=FP[sd];
             if(ok&&sd===side){if(P.k!==k||!P.el.classList.contains('on'))P.t0=performance.now();P.k=k;P.el.classList.add('on');P.el.classList.toggle('op',sl.who==='op');P.el.classList.toggle('ctl',sl.who==='ctl');P.tag.textContent=FACE_TAG[sl.who]||'';}
             else P.el.classList.remove('on');});
     }
     function faceFrame(){
         if(!FP||!S)return;
-        ['l','r'].forEach(function(sd){var P=FP[sd];if(!P.k||!P.el.classList.contains('on'))return;var m=FACES[P.k];if(!m||!m.complete||!m.naturalWidth)return;
+        ['l','r'].forEach(function(sd){var P=FP[sd];if(!P.k||!P.el.classList.contains('on'))return;if(!faceOk(P.k))return;
             drawFaceWin(P.g,P.cv.width,P.cv.height,P.k,(performance.now()-P.t0)/1000,sd==='l');});
     }
     //등장인물: 플레이어(남·여 조종사), 기체 오퍼레이터(안내자), 외부 관제 안내원(ctl), M.A.I
@@ -676,7 +681,7 @@
             return true;
         },
         skip:function(){skip(true);},
-        faceTest:function(c,k,t){faceLoad(k);drawFaceWin(c.getContext('2d'),c.width,c.height,k,t||1,k.charAt(0)==='o');}   //(확인용) 얼굴 창 그림
+        faceTest:function(c,k,t){faceLoad(k);drawFaceWin(c.getContext('2d'),c.width,c.height,k,t||1,k!=='pilot_m'&&k!=='pilot_f');}   //(확인용) 얼굴 창 그림
     };
 
     //데모 곡 미리 준비: 승리 화면이 뜨면(데모 약 6초 전) 그 데모의 곡을 미리 연주·녹음해 둠
