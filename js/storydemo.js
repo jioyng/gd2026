@@ -610,8 +610,12 @@
     function hudLoop(){
         hudRaf=0;if(!HUD)return;var now=performance.now(),any=false;
         ['l','r'].forEach(function(sd){var P=HUD[sd];if(!P.k)return;
+            //말하는 중: 그 쪽 인물의 음성이 실제로 나오는 동안 (오른쪽=오퍼레이터 'op', 왼쪽=조종사 'player'). 음성이 없는 자막이면 자막이 뜬 동안
+            var vu=window.__voiceBusyUntil||0,dn=Date.now(),vm=dn<vu-120&&window.__voiceBusyBy===(sd==='r'?'op':'player');
+            if(vm){P.heard=true;P.until=Math.max(P.until,now+(vu-dn)+400);}   //음성이 끝날 때까지 창을 띄워 둠
+            P.talk=vm||(!P.heard&&now<P.until-250);
             if(now>P.until||S){P.el.classList.remove('on');if(now>P.until+400||S){P.k=null;return;}}
-            any=true;if(faceOk(P.k))drawFaceWin(P.g,P.cv.width,P.cv.height,P.k,(now-P.t0)/1000,sd==='r',now<P.until-250);});
+            any=true;if(faceOk(P.k))drawFaceWin(P.g,P.cv.width,P.cv.height,P.k,(now-P.t0)/1000,sd==='r',P.talk);});
         if(any)hudRaf=requestAnimationFrame(hudLoop);
     }
     function hudFace(who,ms,opt){
@@ -622,7 +626,7 @@
             var f=opt.fem!=null?opt.fem:fem(),k=who==='pilot'?(f?'pilot_f':'pilot_m'):who==='op'?(f?'op_m':'op'):who;if(!FACE_SRC[k]&&!faceGen(k))return;
             faceLoad(k);var side=who==='pilot'?'l':'r',P=HUD[side],now=performance.now();
             if(P.k!==k||!P.el.classList.contains('on'))P.t0=now;
-            P.k=k;P.until=now+(ms||2600);P.tag.textContent=({pilot:'PILOT · CH-01',op:'OPERATOR',ctl:'CONTROL'})[who]||'';P.el.classList.toggle('ctl',who==='ctl');P.el.classList.add('on');
+            P.k=k;P.heard=false;P.until=now+(ms||2600);P.tag.textContent=({pilot:'PILOT · CH-01',op:'OPERATOR',ctl:'CONTROL'})[who]||'';P.el.classList.toggle('ctl',who==='ctl');P.el.classList.add('on');
             if(!hudRaf)hudRaf=requestAnimationFrame(hudLoop);
         }catch(e){}
     }
