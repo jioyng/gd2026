@@ -90,12 +90,14 @@ window.GDFaces = (function () {
   // ----- 남성 조종사: 광택 나는 검은 전면 헬멧 + 어두운 바이저 너머로 보내 준 그림의 얼굴이 비침 -----
   //  (상표·글자 없음) 카본 결 무늬, 이마 가운데 환기구, 바이저 양옆 고정축, 턱 가운데 환기구, 강한 광택
   //  바이저 안 얼굴: img/face/pilot_m.png 에서 바탕을 지운 그림을 눈이 바이저 가운데 오도록 놓고 어둡게 비침
-  var PM = { fs: .86, fx: 17, fy: -3, ny: 204 };
+  var PM = { fs: .86, fx: 17, fy: -3, ny: 204, hs: .82 };
   function helmetShell(g) { g.beginPath(); g.moveTo(128, 14); g.bezierCurveTo(190, 14, 214, 70, 212, 124); g.bezierCurveTo(210, 172, 188, 206, 160, 214); g.lineTo(96, 214); g.bezierCurveTo(68, 206, 46, 172, 44, 124); g.bezierCurveTo(42, 70, 66, 14, 128, 14); g.closePath(); }
   function visorPath(g) { g.beginPath(); g.moveTo(58, 104); g.quadraticCurveTo(128, 78, 198, 104); g.quadraticCurveTo(206, 136, 194, 160); g.quadraticCurveTo(170, 170, 150, 166); g.quadraticCurveTo(128, 176, 106, 166); g.quadraticCurveTo(86, 170, 62, 160); g.quadraticCurveTo(50, 136, 58, 104); g.closePath(); }
+  function headXf(g) { g.translate(128, 214); g.scale(PM.hs, PM.hs); g.translate(-128, -214); }
   function editPilotM(src) {
     var c = cv(), g = c.getContext('2d');
     blackSuit(g, PM.ny);   //헬멧과 맞춘 검은 조종복
+    g.save(); headXf(g);   //헬멧·얼굴을 목 아래를 중심으로 작게 (머리가 커 보이지 않게)
     //헬멧 껍데기: 광택 검정 + 카본 결
     helmetShell(g); g.fillStyle = lin(g, 50, 14, 206, 214, ['#3a3f47', '#15181c', '#07080a', '#121418']); g.fill();
     g.save(); helmetShell(g); g.clip();
@@ -152,16 +154,17 @@ window.GDFaces = (function () {
     g.fillStyle = '#000'; for (var s = 0; s < 4; s++) g.fillRect(116, 180 + s * 5, 24, 2);
     //헬멧 아래 테
     g.strokeStyle = '#0a0b0d'; g.lineWidth = 5; g.beginPath(); g.moveTo(92, 212); g.lineTo(164, 212); g.stroke();
+    g.restore();   //머리 크기 되돌림
     blackCollar(g, PM.ny);
     return c;
   }
   function animPilotM(g, t) {   //바이저: 표시 글줄이 은은히 흐르고, 가끔 빛이 바이저를 가로질러 훑고 지나감
-    g.save(); visorPath(g); g.clip(); g.globalCompositeOperation = 'lighter';
+    g.save(); headXf(g); g.save(); visorPath(g); g.clip(); g.globalCompositeOperation = 'lighter';
     g.fillStyle = 'rgba(120,220,255,.18)';
     for (var k = 0; k < 4; k++) { var y = 100 + ((t * 12 + k * 17) % 62); g.fillRect(150, y, 30 * (.4 + .6 * Math.abs(Math.sin(k * 2.3 + Math.floor(t * 1.5)))), 1); }
     var sw = ((t * .35) % 2.6) - .6;
     if (sw > 0 && sw < 1) { var sx = 50 + sw * 170; g.fillStyle = 'rgba(255,255,255,' + (.3 * Math.sin(sw * Math.PI)) + ')'; g.beginPath(); g.moveTo(sx, 80); g.lineTo(sx + 12, 80); g.lineTo(sx - 8, 176); g.lineTo(sx - 20, 176); g.closePath(); g.fill(); }
-    g.restore();
+    g.restore(); g.restore();
   }
 
   // ----- 여성 조종사 (임시): 전면 헬멧 + 어두운 바이저 너머 눈매 -----
