@@ -3108,7 +3108,23 @@ function gdCaption(text, style){
     if (!text || text == gdCap.text) return;
     var now = Date.now();
     gdCap.start = now; gdCap.text = text; gdCap.until = now + 2600; gdCap.style = style || '';
-    try { if (window.GDStory && GDStory.hudFace) GDStory.hudFace(style == 'op' ? 'op' : 'pilot', 2600); } catch (e) {}   //말하는 사람 얼굴 창 (조종사 왼쪽, 오퍼레이터 오른쪽)
+    gdFaceMaybe(style);   //말하는 사람 얼굴 창: 특별한 때(스테이지 초반, 보스 출현, 클리어)에만 (조종사 왼쪽, 오퍼레이터 오른쪽)
+}
+//스테이지 플레이 중 얼굴 창은 화면을 가리지 않게 특별한 때에만 띄움
+// - 스테이지 시작 후 약 25초 (gameTime < 1500)
+// - 보스 출현: WARNING 표시가 뜬 뒤 약 7초 동안 나오는 대사
+// - 스테이지 클리어 (gdVictory)
+var gdFaceOpenUntil = 0;
+function gdFaceMaybe(style){
+    setTimeout(function(){   //(보스 출현 WARNING 표시가 자막과 같은 순간에 조금 늦게 붙는 경우가 있어 한 박자 뒤에 봄)
+        try {
+            if (!window.GDStory || !GDStory.hudFace) return;
+            var now = Date.now();
+            if (typeof popText !== 'undefined' && popText) for (var i = 0; i < popText.length; i++) { var p = popText[i]; if (p && p.t <= 3 && /WARNING/.test(p.text || '')) { gdFaceOpenUntil = now + 7000; break; } }
+            var win = (typeof gdVictory !== 'undefined' && gdVictory);
+            if (gameTime < 1500 || now < gdFaceOpenUntil || win) GDStory.hudFace(style == 'op' ? 'op' : 'pilot', 2600);
+        } catch (e) {}
+    }, 0);
 }
 function drawCaption(){
     var now = Date.now();
