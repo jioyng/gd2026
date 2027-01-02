@@ -162,8 +162,8 @@
             {sc:'traj',mode:'fixed',label:'ORBIT CORRECTED',who:'op',t:'궤도 수정 확인! 블록이 지구를 비켜 간다… 해냈어!'},
             {sc:'dawn',who:'',t:['불타는 블록이 대기권을 스치고, 우주 저편으로 사라진다.','불타는 블록이 대기권을 스치고, 우주 저편으로 사라져.']},
             {sc:'dawn',who:'',t:['새벽. 통신망 가득, 시민들의 함성.','새벽. 통신망 가득, 시민들의 함성.']},
-            {sc:'dawn',who:'pilot',t:['…작전 종료. 귀환한다.','…작전 끝. 집에 가자.']},
-            {sc:'mai',dim:.2,tiny:1,who:'mai',mai:'reboot',t:'…재부팅.'},
+            {sc:'dawn',flare:1,who:'pilot',t:['…작전 종료. 귀환한다.','…작전 끝. 집에 가자.']},   //수평선 빛이 넓고 밝게 번지며 하얗게 -> 재부팅
+            {sc:'mai',dim:.2,tiny:1,fromWhite:1,who:'mai',mai:'reboot',t:'…재부팅.'},
             {sc:'dark',who:'',t:'— 꺼진 코어 한구석, 붉은 빛 하나가 깜빡였다.'}
         ]}
     };
@@ -389,6 +389,18 @@
         var p=(t*.06)%1.2,bx=w*(1.05-p*.9),by=h*(.2+p*.18);
         for(var i=0;i<26;i++){var q=i/26;c.fillStyle='rgba(255,'+Math.round(170-q*90)+','+Math.round(80-q*60)+','+(.55*(1-q))+')';c.beginPath();c.arc(bx+q*w*.22,by-q*h*.05,6*(1-q)+2,0,7);c.fill();}
         c.globalCompositeOperation='source-over';c.fillStyle='#2a3038';c.save();c.translate(bx,by);c.rotate(-.3);c.fillRect(-9,-4,18,8);c.restore();
+        //(에필로그 마지막 새벽) 수평선의 빛이 옆으로 넓게, 점점 밝게 번져 화면을 하얗게 덮음 -> 다음 장면(재부팅)
+        if(s.flare&&S){
+            var lt=(performance.now()-S.sceneT0)/1000,dur=(S.ms||6200)/1000,f=Math.max(0,Math.min(1,(lt-dur*.25)/(dur*.75))),fe=f*f*(3-2*f);
+            c.globalCompositeOperation='lighter';
+            var hb=h*(.02+fe*.9),band=c.createLinearGradient(0,sy-hb,0,sy+hb);band.addColorStop(0,'rgba(255,220,170,0)');band.addColorStop(.5,'rgba(255,240,215,'+(.35+fe*.65)+')');band.addColorStop(1,'rgba(255,220,170,0)');
+            c.fillStyle=band;c.fillRect(0,sy-hb,w,hb*2);
+            var sr=w*(.5+fe*1.6),sun2=c.createRadialGradient(sx+fe*w*.3,sy,0,sx+fe*w*.3,sy,sr);sun2.addColorStop(0,'rgba(255,252,240,'+(.3+fe*.7)+')');sun2.addColorStop(.4,'rgba(255,225,180,'+(fe*.6)+')');sun2.addColorStop(1,'rgba(255,200,140,0)');
+            c.fillStyle=sun2;c.fillRect(0,0,w,h);
+            for(var rr=0;rr<14;rr++){var an=(rr/14-.5)*.5,ln=w*(.3+fe*1.4)*(0.6+.4*Math.sin(rr*3.1+t));c.strokeStyle='rgba(255,240,210,'+(.08+fe*.2)+')';c.lineWidth=1+fe*3;c.beginPath();c.moveTo(sx,sy);c.lineTo(sx+Math.cos(an)*ln,sy+Math.sin(an)*ln*.35);c.stroke();c.beginPath();c.moveTo(sx,sy);c.lineTo(sx-Math.cos(an)*ln*.6,sy+Math.sin(an)*ln*.2);c.stroke();}
+            c.globalCompositeOperation='source-over';
+            var wf=Math.max(0,(f-.55)/.45);if(wf>0){c.fillStyle='rgba(255,250,242,'+Math.min(1,wf*wf*1.05)+')';c.fillRect(0,0,w,h);}
+        }
     }
     function sceneDark(c,w,h,t,s){
         c.fillStyle='#000';c.fillRect(0,0,w,h);
@@ -520,7 +532,7 @@
         else{elEn.style.display='none';elEn.textContent='';}
         typeTo(txt);
         clearTimeout(S.timer);
-        var ms=Math.max(3600,txt.length*60+1800,vd+1400);
+        var ms=Math.max(sl.flare?6200:3600,txt.length*60+1800,vd+1400);S.ms=ms;
         S.timer=setTimeout(function(){show(S.k+1);},ms);
     }
     function tap(){
@@ -550,7 +562,9 @@
         cx.setTransform(dpr,0,0,dpr,0,0);
         var fn=SCENES[sl.sc]||sceneRing;
         try{fn(cx,w,h,t+S.k*3,sl);}catch(e){}
-        var fa=Math.max(0,1-t/.5);if(fa>0){cx.fillStyle='rgba(0,0,0,'+fa+')';cx.fillRect(0,0,w,h);}
+        if(sl.fromWhite){var fw=Math.max(0,1-t/1.6);if(fw>0){cx.fillStyle='rgba(255,250,242,'+(fw*fw)+')';cx.fillRect(0,0,w,h);}}   //하얀 빛 속에서 서서히 재부팅 장면으로
+        else if(sl.flare){}   //새벽 마지막 장면은 앞 장면에서 그대로 이어짐 (검게 깜빡이지 않게)
+        else{var fa=Math.max(0,1-t/.5);if(fa>0){cx.fillStyle='rgba(0,0,0,'+fa+')';cx.fillRect(0,0,w,h);}}
     }
     window.GDStory={
         data:STORY,
