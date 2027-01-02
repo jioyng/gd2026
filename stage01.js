@@ -3155,14 +3155,14 @@ var GD_BOSS_HINTS = [
     [/SENTINEL/, 'h_sentinel', '레이저 그물에는 반드시 틈이 있습니다. 틈의 위치를 먼저 확인하고 움직이십시오.']
 ];
 //관제원 목소리: sound/say/c_<이름>.wav (tools/make_voice_say.ps1 -CtlOnly 로 만듦). 말하는 동안 오른쪽 얼굴 창이 움직이게 __voiceBusyBy='op'
-var gdCtlVoices = {};
+var gdCtlVoices = {}, GD_CTL_RATE = 1.12;   //관제원 목소리: 조금 빠르게 재생해 더 어리고 귀엽게 (만들 때 살짝 느리게 만들어 둠)
 function gdCtlVoice(key){
     try {
         if (!window.GDAudio) return 0;
-        var v = gdCtlVoices[key] || (gdCtlVoices[key] = GDAudio.sound(new Audio('./sound/say/c_' + key + '.wav?v=20270103'), { volume: 0.95, voice: 'opFemale', noSeek: true, rate: 1.04 }));
+        var v = gdCtlVoices[key] || (gdCtlVoices[key] = GDAudio.sound(new Audio('./sound/say/c_' + key + '.wav?v=20270103c'), { volume: 0.95, voice: 'ctlGirl', noSeek: true, rate: GD_CTL_RATE }));
         try { for (var vk in gdSayVoices){ var vv = gdSayVoices[vk]; if (vv && vv.pause) vv.pause(); } } catch (e) {}   //하던 관제 말은 멈춤
         v.play();
-        var d = (v._buf ? v._buf.duration : 0) / 1.04; if (!d) d = 5;
+        var d = (v._buf ? v._buf.duration : 0) / GD_CTL_RATE; if (!d) d = 5;
         window.__voiceBusyUntil = Date.now() + d * 1000 + 150; window.__voiceBusyBy = 'op';
         return d;
     } catch (e) { return 0; }
@@ -3200,7 +3200,7 @@ setInterval(function(){
     } catch (e) {}
 }, 1000);
 //미리 불러 둠 (첫 안내가 늦지 않게)
-setTimeout(function(){ try { GD_BOSS_HINTS.forEach(function(h){ if (window.GDAudio && !gdCtlVoices[h[1]]) gdCtlVoices[h[1]] = GDAudio.sound(new Audio('./sound/say/c_' + h[1] + '.wav?v=20270103'), { volume: 0.95, voice: 'opFemale', noSeek: true, rate: 1.04 }); }); ['mission'].forEach(function(k){ if (window.GDAudio && !gdCtlVoices[k]) gdCtlVoices[k] = GDAudio.sound(new Audio('./sound/say/c_' + k + '.wav?v=20270103'), { volume: 0.95, voice: 'opFemale', noSeek: true, rate: 1.04 }); }); } catch (e) {} }, 2500);
+setTimeout(function(){ try { GD_BOSS_HINTS.forEach(function(h){ if (window.GDAudio && !gdCtlVoices[h[1]]) gdCtlVoices[h[1]] = GDAudio.sound(new Audio('./sound/say/c_' + h[1] + '.wav?v=20270103c'), { volume: 0.95, voice: 'ctlGirl', noSeek: true, rate: GD_CTL_RATE }); }); ['mission'].forEach(function(k){ if (window.GDAudio && !gdCtlVoices[k]) gdCtlVoices[k] = GDAudio.sound(new Audio('./sound/say/c_' + k + '.wav?v=20270103c'), { volume: 0.95, voice: 'ctlGirl', noSeek: true, rate: GD_CTL_RATE }); }); } catch (e) {} }, 2500);
 var gdBossHintSeen = {};
 setInterval(function(){
     try {

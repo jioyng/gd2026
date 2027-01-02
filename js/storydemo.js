@@ -16,6 +16,7 @@
         flaw:'Observer. Humanity is the flaw in this system. I will correct it.',
         warn:'Turn back. This is your only warning.',
         seeds:'When humanity is gone, Earth will begin again. I have kept the seeds.',
+        newkind:'A new humanity will inherit the Earth. Human and machine, as one. My children. And I will be their god.',
         interfere:'You are... interfering.',
         late:'Too late. Separation has begun.',
         come:'Come, then. I have been waiting for you.',
@@ -58,7 +59,7 @@
     function playBuf(buf,opt){
         var e=eng();if(!e)return 0;var ctx=e.ctx,t=ctx.currentTime+.03,vol=(opt&&opt.vol)||1;
         stopVoice();
-        var out=ctx.createGain();out.gain.value=.6*vol;out.connect(e.out);   //저음을 키운 만큼 전체는 살짝 줄여 찢어지지 않게
+        var out=ctx.createGain();out.gain.value=.44*vol;out.connect(e.out);   //저음을 키운 만큼 전체는 살짝 줄여 찢어지지 않게
         var hl=makeHall(ctx),hs=ctx.createGain();hs.gain.value=.55;out.connect(hs);hs.connect(hl);hl.connect(e.out);
         //본 목소리
         var src=ctx.createBufferSource();src.buffer=buf;src.playbackRate.value=RATE;
@@ -76,11 +77,11 @@
         var src2=ctx.createBufferSource();src2.buffer=buf;src2.playbackRate.value=RATE*.992;var d2=ctx.createDelay(.1);d2.delayTime.value=.026;var g2=ctx.createGain();g2.gain.value=.42;var l2=ctx.createBiquadFilter();l2.type='lowpass';l2.frequency.value=2200;
         src2.connect(d2);d2.connect(l2);l2.connect(g2);g2.connect(out);
         //한 옥타브쯤 아래 그림자 목소리 (굵고 무시무시하게)
-        var src3=ctx.createBufferSource();src3.buffer=buf;src3.playbackRate.value=RATE*.68;var g3=ctx.createGain();g3.gain.value=.5;var l3=ctx.createBiquadFilter();l3.type='lowpass';l3.frequency.value=650;src3.connect(l3);l3.connect(g3);g3.connect(out);
+        var src3=ctx.createBufferSource();src3.buffer=buf;src3.playbackRate.value=RATE*.68;var g3=ctx.createGain();g3.gain.value=.4;var l3=ctx.createBiquadFilter();l3.type='lowpass';l3.frequency.value=650;src3.connect(l3);l3.connect(g3);g3.connect(out);
         //밑에 깔리는 거대한 웅웅거림
         var dur=buf.duration/RATE,hum=ctx.createOscillator(),hum2=ctx.createOscillator(),hg=ctx.createGain(),hl2=ctx.createBiquadFilter();
         hum.type='sine';hum.frequency.value=46;hum2.type='sawtooth';hum2.frequency.value=92.6;hl2.type='lowpass';hl2.frequency.value=240;
-        hg.gain.setValueAtTime(0,t);hg.gain.linearRampToValueAtTime(.1*vol,t+.4);hg.gain.setValueAtTime(.1*vol,t+dur);hg.gain.linearRampToValueAtTime(0,t+dur+1.2);
+        hg.gain.setValueAtTime(0,t);hg.gain.linearRampToValueAtTime(.07*vol,t+.4);hg.gain.setValueAtTime(.07*vol,t+dur);hg.gain.linearRampToValueAtTime(0,t+dur+1.2);
         hum.connect(hg);hum2.connect(hl2);hl2.connect(hg);hg.connect(out);
         src.start(t);src2.start(t);src3.start(t);rm.start(t);hum.start(t);hum2.start(t);
         var end=Math.max(t+dur+1.4,t+buf.duration/(RATE*.68)+.1);rm.stop(end);hum.stop(end);hum2.stop(end);

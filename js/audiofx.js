@@ -68,7 +68,13 @@ window.GDAudio = (function () {
 
       //효과음용 음색: 거친 고음/웅웅 저음 정리, 몸통감 + 짧은 공간감
       sfxIn = ctx.createGain(); storyIn = ctx.createGain();
-      var sOut = ctx.createGain(), sBody = ctx.createGain(); sfxIn.connect(sBody); storyIn.connect(sBody);
+      var sOut = ctx.createGain(), sBody = ctx.createGain(); sfxIn.connect(sBody);
+      (function () {   //(데모 소리 깨짐 보완) 데모 전용 출구: 아주 낮은 저음 정리 + 부드러운 압축 + 여유 있게 작게
+        var sc = ctx.createDynamicsCompressor(); sc.threshold.value = -20; sc.knee.value = 10; sc.ratio.value = 4; sc.attack.value = 0.006; sc.release.value = 0.2;
+        var so = ctx.createGain(); so.gain.value = 0.78;
+        chain([storyIn, biquad('highpass', 45, 0.7), biquad('peaking', 120, 0.8, -2.5), sc, so]); so.connect(bus);
+        var ss = ctx.createGain(); ss.gain.value = 0.2; so.connect(ss); ss.connect(reverbIn);
+      })();
       chain([sBody, biquad('highpass', 85), biquad('peaking', 160, 0.9, 2), biquad('peaking', 3800, 1.1, -3), biquad('lowpass', 13000), sOut]);
       sOut.connect(bus);
       var sSend = ctx.createGain(); sSend.gain.value = 0.28; sOut.connect(sSend); sSend.connect(reverbIn);
@@ -94,6 +100,8 @@ window.GDAudio = (function () {
       voiceIn.maleUrgent = voiceChain([biquad('highpass', 110), biquad('peaking', 350, 1.0, -4), biquad('peaking', 1300, 1.2, 2.5), biquad('peaking', 3000, 1.0, 4.5), biquad('lowpass', 8500), shaper(2.4)], 1.3, 0.1, 0.2);
       voiceIn.opMale = voiceChain([biquad('highpass', 70), biquad('lowshelf', 160, null, 2), biquad('peaking', 420, 1.0, -2), biquad('peaking', 2400, 1.0, 2)], 1.15, 0.08, 0);
       voiceIn.opFemale = voiceChain([biquad('highpass', 140), biquad('peaking', 280, 1.0, -2), biquad('peaking', 3000, 1.0, 1.5)], 1.15, 0.08, 0);
+      //관제원(관제 센터, 어리고 귀여운 여성): 낮은 울림은 덜고 맑고 반짝이는 고음, 찌그러짐 없이
+      voiceIn.ctlGirl = voiceChain([biquad('highpass', 190), biquad('peaking', 300, 1.0, -3), biquad('peaking', 3400, 1.0, 3), biquad('highshelf', 8000, null, 2.5)], 1.2, 0.08, 0);
 
       //브라우저 정책: 사용자가 화면을 누른 뒤에 소리 시작 (아이폰용 무음 재생 포함)
       var unlocked = false;

@@ -104,7 +104,7 @@ $CTL = @(
 #   m_<이름> 은 남성 조종사 목소리, f_<이름> 은 여성 조종사 목소리
 $PLAYER = @(
   ,@("pclear", "해냈다! 우리가 이겼다!", "해냈어! 우리가 이겼어!")   # (앞의 쉼표: 하나뿐이어도 목록으로)
-  ,@("phuman", "저건… 인간이잖아!", "저건… 인간이잖아!")   # 스테이지 R-17 WILD RANGER 안에 사람이 타고 있는 걸 알았을 때
+  ,@("phuman", "뭐야! 인간이잖아!", "뭐야! 인간이잖아!")   # 스테이지 R-17 WILD RANGER 안에 사람이 타고 있는 걸 알았을 때
 )
 
 function Trim-Wav($path, $dst, $maxQuiet = 1280) {
@@ -151,8 +151,8 @@ function Say($file, $text, $pitch, $rate, $vol, $quiet = 1280, $gap = 60, $flat 
 foreach ($l in $CTL) {
   if ($MaleOpOnly) { break }
   if ($Only -and ($Only -notcontains $l[0])) { continue }
-  # 귀엽고 어린 여성: 높고 살짝 빠르게, 문장 사이 짧은 쉼 ("M.A.I" 는 "엠에이아이" 로 읽게)
-  Say (Join-Path $out ("c_" + $l[0] + ".wav")) ($l[1] -replace 'M\.A\.I', '엠에이아이') "+32%" "+10%" "x-loud" 2600 120
+  # 귀엽고 어린 여성: 아주 높게 (게임에서 1.12배로 재생해 더 어리게), 문장 사이 짧은 쉼 ("M.A.I" 는 "엠에이아이" 로 읽게)
+  Say (Join-Path $out ("c_" + $l[0] + ".wav")) ($l[1] -replace 'M\.A\.I', '엠에이아이') "+48%" "+0%" "x-loud" 2600 110   # (더 어리고 귀엽게) 더 높게 만들고, 게임에서 1.12배로 재생
   Write-Host ($l[0] + " (ctl) ok")
 }
 if ($CtlOnly) { $syn.Dispose(); return }

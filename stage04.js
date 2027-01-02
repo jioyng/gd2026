@@ -374,8 +374,8 @@
     var rangerRevealed=false,rangerPilotSnd=null;
     function rangerReveal(){if(rangerRevealed)return;rangerRevealed=true;window.__gdHintHold=Date.now()+9200;   //관제원 약점 안내는 이 대화가 끝난 뒤에
         
-        setTimeout(function(){if(!mid||mid.dying)return;gdCaption(FEM?'저건… 인간이잖아!':'저건… 인간이잖아!');
-            try{if(!rangerPilotSnd)rangerPilotSnd=GDAudio.sound(new Audio('./sound/say/'+(FEM?'f_':'m_')+'phuman.wav'),FEM?{volume:1,voice:'female',noSeek:true,rate:1.06}:{volume:1.1,voice:'male',noSeek:true,rate:.8});rangerPilotSnd.play();}catch(err){}},1900);
+        setTimeout(function(){if(!mid||mid.dying)return;gdCaption(FEM?'뭐야! 인간이잖아!':'뭐야! 인간이잖아!');
+            try{if(!rangerPilotSnd)rangerPilotSnd=GDAudio.sound(new Audio('./sound/say/'+(FEM?'f_':'m_')+'phuman.wav?v=2'),FEM?{volume:1,voice:'female',noSeek:true,rate:1.06}:{volume:1.1,voice:'male',noSeek:true,rate:.8});rangerPilotSnd.play();}catch(err){}},1900);
         setTimeout(function(){if(!mid||mid.dying)return;gdCaption('생체 반응 확인… 기체와 신경이 융합된 인간입니다. M.A.I 가 사람을 기계에 동화시켰습니다!','op',4200);},4300);}
     //연달아 외치기: "Return to Earth!" -> "Get out!" -> "Return to Earth!" -> "Get out!" (각 대사가 끝나면 바로 다음)
     function rangerChant(b){var seq=['return','getout','return','getout'],txt={return:'RETURN TO EARTH!',getout:'GET OUT!'},i=0;b.lastShout=b.t+240;
