@@ -3109,22 +3109,25 @@ function gdCaption(text, style, ms){   //ms: 떠 있는 시간 (관제 센터의
     var now = Date.now();
     if (gdCap.style == 'ctl' && style != 'ctl' && now < gdCap.until - 300) return;   //관제 센터 약점 안내 중에는 다른 자막이 덮지 않음
     gdCap.start = now; gdCap.text = text; gdCap.until = now + (ms || 2600); gdCap.style = style || '';
-    gdFaceMaybe(style, ms);   //말하는 사람 얼굴 창: 특별한 때(스테이지 초반, 보스 출현, 클리어)에만 (조종사 왼쪽, 오퍼레이터 오른쪽)
+    gdFaceMaybe(style, ms, text);   //말하는 사람 얼굴 창: 특별한 때(스테이지 초반, 보스 출현, 클리어)에만 (조종사 왼쪽, 오퍼레이터 오른쪽)
 }
 //스테이지 플레이 중 얼굴 창은 화면을 가리지 않게 특별한 때에만 띄움
 // - 스테이지 시작 후 약 25초 (gameTime < 1500)
 // - 보스 출현: WARNING 표시가 뜬 뒤 약 7초 동안 나오는 대사
 // - 스테이지 클리어 (gdVictory)
-var gdFaceOpenUntil = 0;
-function gdFaceMaybe(style, ms){
+var gdFaceOpenUntil = 0, gdFaceSeen = {};
+function gdFaceMaybe(style, ms, text){
     setTimeout(function(){   //(보스 출현 WARNING 표시가 자막과 같은 순간에 조금 늦게 붙는 경우가 있어 한 박자 뒤에 봄)
         try {
             if (!window.GDStory || !GDStory.hudFace) return;
             var now = Date.now();
             if (typeof popText !== 'undefined' && popText) for (var i = 0; i < popText.length; i++) { var p = popText[i]; if (p && p.t <= 3 && /WARNING/.test(p.text || '')) { gdFaceOpenUntil = now + 7000; break; } }
             var win = (typeof gdVictory !== 'undefined' && gdVictory);
-            if (style == 'ctl') GDStory.hudFace('ctl', ms || 2600);   //관제 센터 안내(보스 약점)는 늘 오퍼레이터 자리에
-            else if (gameTime < 1500 || now < gdFaceOpenUntil || win) GDStory.hudFace(style == 'op' ? 'op' : 'pilot', 2600);
+            if (style == 'ctl') GDStory.hudFace('ctl', ms || 2600);   //관제 센터(관제원) 대사는 늘 오른쪽
+            else {   //조종사·오퍼레이터(둘 다 기체 안, 왼쪽): 같은 대사는 처음 한 번만 얼굴 (게임에 집중하도록), 보스 출현·클리어 같은 특별한 때는 늘
+                var first = !gdFaceSeen[text]; gdFaceSeen[text] = 1;
+                if (first || now < gdFaceOpenUntil || win) GDStory.hudFace(style == 'op' ? 'op' : 'pilot', 2600);
+            }
         } catch (e) {}
     }, 0);
 }
@@ -3164,8 +3167,40 @@ function gdCtlVoice(key){
         return d;
     } catch (e) { return 0; }
 }
+//관제원(관제 센터) 대사: 목소리 c_<key>.wav + 자막 + 오른쪽 얼굴 창. now=true 면 바로(하던 말을 끊고), 아니면 다른 말이 끝나길 기다림(최대 약 10초)
+function gdCtlSay(key, text, now){
+    var tries = 0;
+    (function next(){
+        if (status != 2) return;
+        var busy = Math.max(gdCap.until || 0, window.__voiceBusyUntil || 0, window.__gdHintHold || 0) - Date.now();
+        if (!now && busy > 0 && tries < 20){ tries++; setTimeout(next, Math.min(busy, 500) + 100); return; }
+        var dur = gdCtlVoice(key);
+        gdCap.until = 0; gdCap.text = ''; gdCaption(text, 'ctl', Math.max(4500, dur ? dur * 1000 + 600 : text.length * 95));
+    })();
+}
+//관제원이 가끔 알려 주는 주요 정보: 스테이지마다 한 번, 시작하고 잠시 뒤 (보스전 중에는 안 함)
+var GD_CTL_INTEL = {
+    1: '관제 센터입니다. 파괴한 적이 떨어뜨리는 캡슐을 먹으면 무기 출력이 오릅니다. 놓치지 마십시오.',
+    2: '관제 센터입니다. 공업 지구의 로봇들은 서로 합체할 수 있습니다. 흩어져 있을 때 하나씩 정리하십시오.',
+    3: '관제 센터입니다. 관제 구역 포대는 정면을 노립니다. 한자리에 머물지 말고 계속 움직이십시오.',
+    4: '관제 센터입니다. 터널의 거대 터빈 날개에는 닿지 마십시오. 날개 사이 틈으로 빠져나가야 합니다.',
+    5: '관제 센터입니다. 돔 안쪽에서 약한 생체 신호가 잡힙니다. 기계 속에 사람이 있을지도 모릅니다.',
+    6: '관제 센터입니다. 바닥의 기뢰는 부딪히면 크게 다칩니다. 가까이 오기 전에 쏘아 터뜨리십시오.',
+    7: '관제 센터입니다. 공장 안 시민들의 생체 신호가 점점 약해지고 있습니다. 서둘러 주십시오.',
+    8: '관제 센터입니다. 낙하 속도가 계속 빨라지고 있습니다. 표면 포대의 탄막에 주의하십시오.',
+    9: '관제 센터입니다. 코어 주변 통신이 불안정합니다. 지금부터는 귀관의 판단을 믿겠습니다.'
+};
+var gdCtlIntelSeen = {};
+setInterval(function(){
+    try {
+        if (status != 2 || typeof gdStage === 'undefined' || !GD_CTL_INTEL[gdStage] || gdCtlIntelSeen[gdStage]) return;
+        if (typeof gameTime === 'undefined' || gameTime < 1500 || gameTime > 5000) return;
+        if (finalBoss || foeShip || gdVictory || window.__gdBossOn) return;
+        gdCtlIntelSeen[gdStage] = 1; gdCtlSay('i' + gdStage, GD_CTL_INTEL[gdStage]);
+    } catch (e) {}
+}, 1000);
 //미리 불러 둠 (첫 안내가 늦지 않게)
-setTimeout(function(){ try { GD_BOSS_HINTS.forEach(function(h){ if (window.GDAudio && !gdCtlVoices[h[1]]) gdCtlVoices[h[1]] = GDAudio.sound(new Audio('./sound/say/c_' + h[1] + '.wav?v=20270103'), { volume: 0.95, voice: 'opFemale', noSeek: true, rate: 1.04 }); }); } catch (e) {} }, 2500);
+setTimeout(function(){ try { GD_BOSS_HINTS.forEach(function(h){ if (window.GDAudio && !gdCtlVoices[h[1]]) gdCtlVoices[h[1]] = GDAudio.sound(new Audio('./sound/say/c_' + h[1] + '.wav?v=20270103'), { volume: 0.95, voice: 'opFemale', noSeek: true, rate: 1.04 }); }); ['mission'].forEach(function(k){ if (window.GDAudio && !gdCtlVoices[k]) gdCtlVoices[k] = GDAudio.sound(new Audio('./sound/say/c_' + k + '.wav?v=20270103'), { volume: 0.95, voice: 'opFemale', noSeek: true, rate: 1.04 }); }); } catch (e) {} }, 2500);
 var gdBossHintSeen = {};
 setInterval(function(){
     try {
@@ -9715,8 +9750,8 @@ function gdVictoryUpdate(){
     v.t++;
     var c = Context, W = scrW(), H = scrH();
     playerInvulUntil = Math.max(playerInvulUntil, 0);   //(적이 없으니 그대로)
-    //관제: 미션 성공 (다른 자막/대사가 있어도 이 대사는 반드시)
-    if (v.t == 20){ gdCap.until = 0; gdSayAny = 0; delete gdSayLast.mission; window.__voiceBusyUntil = 0; gdSay('mission', '', '', 1); }
+    //관제 센터: 미션 성공 (다른 자막/대사가 있어도 이 대사는 반드시)
+    if (v.t == 20){ gdSayAny = 0; window.__voiceBusyUntil = 0; gdCtlSay('mission', '관제 센터입니다. 미션 성공! 잘하셨습니다!', true); }   //관제원(관제 센터)이 말함 -> 오른쪽 얼굴 창
     //플레이어: 해냈다!
     if (v.t == 150){ gdCaption(FEM ? '해냈어! 우리가 이겼어!' : '해냈다! 우리가 이겼다!'); gdPlayerClearVoice(); window.__voiceBusyUntil = Date.now() + 2200; window.__voiceBusyBy = 'player'; }
     //화면: 금빛 SUCCESS! (튀어나오듯 커졌다가 자리잡음) + MISSION COMPLETE + 보너스

@@ -706,7 +706,9 @@
     function midView(b){if(b._tv)return b._tv;if(b.turn){return b.turn.k<.5?b.turn.from:b.turn.to;}return b.view;}
     //(회전 연출) 돌아설 때 그림을 납작하게 접었다 펴는 대신, 보이는 길이를 천천히 늘이거나 줄이며 앞 모습 -> 옆 모습으로 서서히 겹쳐 바뀜
     function turnInfo(b){var T=b.turn,k=T.k,ke=k*k*(3-2*k),Lf=vInfo(T.from).L,Lt=vInfo(T.to).L,Lm=Lf+(Lt-Lf)*ke;return{ke:ke,Lm:Lm,sf:Lm/Lf,st:Lm/Lt};}
+    var s6Struggle=false,s6Life0=null;
     function midStart(){
+        s6Struggle=false;s6Life0=null;
         var e=foeMakeEnemy(34);if(!e)return;K.clearMinions(e);eBullets=[];eLasers=[];gdFinalStage=true;
         mid={e:e,t:0,life:12000,maxLife:12000,z:32,x:0,y:.55,view:'front',dir:1,ph:'enter',pt:0,turn:null,hit:0,dying:0,rage:false,beam:null,bn:0,fn:0};
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=mid.life;
@@ -724,6 +726,8 @@
         var c=Context,w=W(),h=H(),pc=playerCenter();b.t++;gdEnsureListed(e,false);
         humSet(b.dying||b.ph==='gap'?0:Math.min(1,(b.ph==='charge'||b.ph==='riseA'?4.5:3)/Math.max(1.5,b.z)));   //엔진 소리 (가까울수록 크게)
         if(b.dying){midDeath(b,e,c,w,h);return;}
+        //고전할 때(오래 걸리거나 많이 맞음): 관제원이 약점(중앙 상단 조종실)을 알려 줌 (한 번, 각자 화면에서)
+        if(!s6Struggle){if(s6Life0==null)s6Life0=player_life;if(b.ph!=='enter'&&b.life>b.maxLife*.35&&(b.t>60*35||player_life<=s6Life0-2)){s6Struggle=true;gdCtlSay('s6struggle','관제 센터입니다. 전함의 약점은 중앙 상단의 조종실입니다! 조종실을 집중 공격하십시오!');}}
         if(b.hit>0)b.hit--;
         if(!b.rage&&b.life<b.maxLife*.5){b.rage=true;popText.push({x:w/2,y:h*.3,text:'BERSERK',t:0,col:'#ff4a3a'});gdCaption(FEM?'화났어! 어뢰가 더 많아졌어!':'놈이 격앙했다. 사격이 더 거세진다!');camKick=Math.max(camKick||0,.8);}
         var R=b.rage?1.25:1;b.pt++;

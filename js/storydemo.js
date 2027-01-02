@@ -703,7 +703,7 @@
             if(opt.w){HUD.root.style.setProperty('--gdfh-w',opt.w);HUD.root.style.setProperty('--gdfh-wm',opt.w);}
             var f=opt.fem!=null?opt.fem:fem(),k=who==='pilot'?(f?'pilot_f':'pilot_m'):who==='op'?(f?'op_m':'op'):who;if(!FACE_SRC[k]&&!faceGen(k))return;
             faceLoad(k);if(k==='ranger'&&!faceOk(k))return;   //(바이오 인간) 그림이 아직 없거나 못 받았으면 빈 창을 띄우지 않음
-            var side=who==='pilot'?'l':'r',P=HUD[side],now=performance.now();
+            var side=(who==='pilot'||who==='op')?'l':'r',P=HUD[side],now=performance.now();
             if(P.k!==k||!P.el.classList.contains('on'))P.t0=now;
             P.k=k;P.heard=false;P.until=now+(ms||2600);P.tag.textContent=({pilot:'PILOT · CH-01',op:'OPERATOR',ctl:'CONTROL',ranger:'UNKNOWN · BIO SIGNAL'})[who]||'';P.el.classList.toggle('ctl',who==='ctl');P.el.classList.toggle('bio',who==='ranger');P.el.classList.add('on');
             if(!hudRaf)hudRaf=requestAnimationFrame(hudLoop);
