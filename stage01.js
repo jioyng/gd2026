@@ -9956,6 +9956,25 @@ function finalBossDamage(dmg, side){
     }
 }
 //초승달 칼날 그리기 (손 위치에서 방향 a 로, 반지름 R). 바깥은 검은 금속, 안쪽 톱니, 날 끝은 붉게 빛남
+//회전하는 원형 톱날 (보스가 던진 날개 방패): 어두운 금속 원판 + 달아오른 붉은 톱니 + 회전 잔상 + 가운데 금색 축
+function drawSawBlade(c, x, y, a, R){
+    c.save(); c.translate(x, y);
+    c.globalCompositeOperation = 'lighter';
+    var gl = c.createRadialGradient(0, 0, R * .6, 0, 0, R * 1.35); gl.addColorStop(0, 'rgba(255,70,40,.32)'); gl.addColorStop(1, 'rgba(255,70,40,0)'); c.fillStyle = gl; c.beginPath(); c.arc(0, 0, R * 1.35, 0, 7); c.fill();   //톱니 둘레 열기
+    c.strokeStyle = 'rgba(255,140,90,.35)'; c.lineWidth = R * .07; for (var s = 0; s < 3; s++){ c.beginPath(); c.arc(0, 0, R * (1.02 + s * .05), a * 1.0 + s * 2.1, a + s * 2.1 + 1.1); c.stroke(); }   //회전 잔상 호
+    c.globalCompositeOperation = 'source-over';
+    c.rotate(a);
+    var N = 14; c.beginPath();
+    for (var i = 0; i < N; i++){ var a0 = i / N * Math.PI * 2, a1 = (i + .62) / N * Math.PI * 2, a2 = (i + 1) / N * Math.PI * 2; c.lineTo(Math.cos(a0) * R * .8, Math.sin(a0) * R * .8); c.lineTo(Math.cos(a1) * R, Math.sin(a1) * R); c.lineTo(Math.cos(a2) * R * .8, Math.sin(a2) * R * .8); }
+    c.closePath();
+    var mg = c.createRadialGradient(-R * .25, -R * .25, R * .1, 0, 0, R); mg.addColorStop(0, '#6a6e78'); mg.addColorStop(.6, '#2a2c34'); mg.addColorStop(1, '#15161b'); c.fillStyle = mg; c.fill();
+    c.strokeStyle = 'rgba(255,90,60,.9)'; c.lineWidth = R * .05; c.stroke();   //달아오른 톱니 날
+    c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = R * .06; c.beginPath(); c.arc(0, 0, R * .62, 0, 7); c.stroke();
+    for (var j = 0; j < 4; j++){ c.save(); c.rotate(j * Math.PI / 2); c.fillStyle = 'rgba(10,10,14,.85)'; c.beginPath(); c.moveTo(R * .2, -R * .05); c.quadraticCurveTo(R * .45, -R * .2, R * .55, R * .04); c.lineTo(R * .42, R * .08); c.quadraticCurveTo(R * .36, -R * .06, R * .2, R * .05); c.closePath(); c.fill(); c.restore(); }   //원판의 휘어진 구멍
+    var hub = c.createRadialGradient(-R * .05, -R * .05, 0, 0, 0, R * .2); hub.addColorStop(0, '#fff0b0'); hub.addColorStop(.5, '#d8a030'); hub.addColorStop(1, '#6a4010'); c.fillStyle = hub; c.beginPath(); c.arc(0, 0, R * .2, 0, 7); c.fill();   //금색 축
+    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = R * .04; c.beginPath(); c.arc(0, 0, R * .74, -2.4, -1.2); c.stroke();   //금속 반사
+    c.restore();
+}
 function drawCrescent(c, x, y, a, R, glowA){
     c.save(); c.translate(x, y); c.rotate(a);
     c.beginPath();
@@ -10022,7 +10041,7 @@ function gdTwinsBigBlast(c, b, age, W, H){
 function drawFinalBoss(c, x, y, s, t, b){
     if(b&&b.factory&&b.blackTwins){   /*(스테이지 05) 스테이지 01 최종 보스 그림 2개를 동시에: 둘 다 검은색*/
         var gapB=scrW()*.24,ownB=b;ownB._blastNodes=[];var x2=b.twin?b.twin.x:x+gapB,y2=b.twin?b.twin.y:y;
-        var ldB=Object.assign({},b,{factory:false,blackTwins:false,black:true,dying:0,face:-1,_owner:ownB}),ecB=Object.assign({},b,{factory:false,blackTwins:false,black:true,dying:0,face:1,_owner:ownB,pose:b.twin&&b.twin.pose!=null?b.twin.pose:b.pose,atk:b.twin&&b.twin.atk,atkT:b.twin&&b.twin.atkT,t:b.twin?b.twin.t:b.t});
+        var ldB=Object.assign({},b,{factory:false,blackTwins:false,black:true,dying:0,face:-1,_owner:ownB,wingOff:fbBlades.some(function(o){return o.own!=='B';})}),ecB=Object.assign({},b,{factory:false,blackTwins:false,black:true,dying:0,face:1,_owner:ownB,wingOff:fbBlades.some(function(o){return o.own==='B';}),pose:b.twin&&b.twin.pose!=null?b.twin.pose:b.pose,atk:b.twin&&b.twin.atk,atkT:b.twin&&b.twin.atkT,t:b.twin?b.twin.t:b.t});
         ecB.hitFlash=b.hitFlashB||0;if(!b.deadA)drawFinalBoss(c,x-gapB,y,s*.78,ldB.t,ldB);if(!b.deadB)drawFinalBoss(c,x2,y2,s*.78,ecB.t,ecB);   /*(쌍둥이) 쓰러진 쪽은 안 그림*/
         for(var bi=0;bi<5;bi++){ownB._blastNodes.push({x:x-gapB+Math.sin(bi*2.1)*s*.25,y:y-s*(.1+bi*.12),order:bi});ownB._blastNodes.push({x:x2+Math.sin(bi*1.7)*s*.25,y:y2-s*(.1+bi*.12),order:bi});}
         return;}
@@ -10071,7 +10090,9 @@ function drawFinalBoss(c, x, y, s, t, b){
     var crouch = pose == 3 ? 0.05 : (pose == 1 ? 0.03 : 0);
     var flap = Math.sin(t * 0.05) * 0.02;
     //---------- 1. 등 뒤 곡면 날개 장갑 (위로 솟음) ----------
-    [-1, 1].forEach(function(k){
+    // (날개 방패를 던져 톱날처럼 날아가는 동안에는 등 뒤 날개가 없음 -> 돌아오면 다시 붙음)
+    var wingOff = b ? (b.wingOff != null ? b.wingOff : fbBlades.length > 0) : false;
+    if (!wingOff) [-1, 1].forEach(function(k){
         var up = pose == 1 ? -0.05 : (pose == 3 ? 0.04 : 0);
         shell([[k * 0.12, -0.36 + crouch], [k * 0.2, -0.7 + up + flap, k * 0.3, -0.78 + up + flap], [k * 0.38, -0.74 + up, k * 0.34, -0.5 + up], [k * 0.3, -0.36, k * 0.18, -0.3 + crouch]], { dark: true });
         c.fillStyle = 'rgba(20,20,26,0.85)';   //날개 안쪽 어두운 유리면
@@ -10154,7 +10175,7 @@ function gdTwinBossUpdate(b,W,H,pc,e,rage){
     if(!q.atk){q.x+=(restX-q.x)*.07;q.y+=(restY-q.y)*.08;q.pose=0;if(--q.cool>0)return;q.pattern=(q.pattern+1)%3;q.atk=['laser','throw','dash'][q.pattern];q.atkT=0;q.hit=false;}
     q.atkT++;
     if(q.atk==='laser'){q.pose=1;if(q.atkT===8){(function(twin){eLasers.push({owner:null,big:true,posFn:function(){return finalBoss&&finalBoss.twin===twin&&!finalBoss.dying&&!finalBoss.deadB?{x:twin.x,y:twin.y-twin.s*.45}:null;},t:0,ang:null,hit:false,w:34,ch:52,fire:34,rgb:'255,45,130'});})(q);gdEnemySfx('lcharge');}if(q.atkT>92){q.atk=null;q.cool=rage?48:78;}}
-    else if(q.atk==='throw'){q.pose=2;if(q.atkT===8||q.atkT===29){for(var k=-1;k<=1;k+=2){var a=angTo(q.x,q.y,pc.x,pc.y)+k*.28;fbBlades.push({x:q.x+k*q.s*.24,y:q.y-q.s*.2,vx:Math.cos(a)*10.5,vy:Math.sin(a)*10.5,t:0,spin:0,back:false,hit:false,originX:q.x,originY:q.y});}try{sword_sound.currentTime=0;sword_sound.play();}catch(err){}}if(q.atkT>78){q.atk=null;q.cool=rage?40:68;}}
+    else if(q.atk==='throw'){q.pose=2;if(q.atkT===8||q.atkT===29){for(var k=-1;k<=1;k+=2){var a=angTo(q.x,q.y,pc.x,pc.y)+k*.28;fbBlades.push({x:q.x+k*q.s*.24,y:q.y-q.s*.2,vx:Math.cos(a)*10.5,vy:Math.sin(a)*10.5,t:0,spin:0,back:false,hit:false,originX:q.x,originY:q.y,own:'B'});}try{sword_sound.currentTime=0;sword_sound.play();}catch(err){}}if(q.atkT>78){q.atk=null;q.cool=rage?40:68;}}
     else if(q.atk==='dash'){if(q.atkT<10){q.pose=1;q.x+=(restX-q.x)*.12;q.y+=(H*.32-q.y)*.12;}else if(q.atkT<27){q.pose=3;q.dash=true;q.x+=(pc.x-q.x)*.34;q.y+=(pc.y-H*.14-q.y)*.3;if(!q.hit&&Math.hypot(q.x-pc.x,q.y-pc.y)<playerWidth*.4+q.s*.72){q.hit=true;hitPlayerBy(e);burst(pc.x,pc.y,'255,90,70',18);}}else{q.dash=false;q.x+=(restX-q.x)*.18;q.y+=(restY-q.y)*.18;if(q.atkT>39){q.atk=null;q.cool=rage?42:72;}}}
 }
 //보스 움직임/공격: 매우 빠르게 화면을 누비다가 자주 달려들어 양손 칼날로 베기
@@ -10373,7 +10394,7 @@ function finalBossUpdate(){
         if (b.atkT == 8 || (b.factory && b.atkT == 30)){
             for (var k2 = -1; k2 <= 1; k2 += 2){
                 var a = angTo(b.x, b.y, pc.x, pc.y) + k2 * 0.35;
-                fbBlades.push({x:b.factory?b.x-scrW()*.24+k2*b.s*.3:b.x+k2*b.s*.3,y:b.y-b.s*.2,vx:Math.cos(a)*11*spd,vy:Math.sin(a)*11*spd,t:0,spin:0,back:false,hit:false,originX:b.factory?b.x-scrW()*.24:b.x,originY:b.y});
+                fbBlades.push({x:b.factory?b.x-scrW()*.24+k2*b.s*.3:b.x+k2*b.s*.3,y:b.y-b.s*.2,vx:Math.cos(a)*11*spd,vy:Math.sin(a)*11*spd,t:0,spin:0,back:false,hit:false,originX:b.factory?b.x-scrW()*.24:b.x,originY:b.y,own:'A'});
             }
             try { sword_sound.currentTime = 0; sword_sound.play(); } catch (err) {}
         }
@@ -10421,8 +10442,7 @@ function drawFbLanes(){
     //던진 초승달 칼날 (회전하며 날아가는 모습, 기체 앞에 보이게)
     for (var i = 0; i < fbBlades.length; i++){
         var bl = fbBlades[i], R = 26 + 30 * depthScale(bl.y);
-        Context.save(); Context.globalCompositeOperation = 'lighter'; Context.drawImage(bulletSprite('255,60,50'), bl.x - R * 1.1, bl.y - R * 1.1, R * 2.2, R * 2.2); Context.restore();
-        drawCrescent(Context, bl.x, bl.y, bl.spin, R, 0.9);
+        drawSawBlade(Context, bl.x, bl.y, bl.spin, R * .82);   //던진 날개 방패 = 회전하는 원형 톱날
     }
     if (b.atk != 'slam' || !fbLanes) return;
     var c = Context, W = scrW(), H = scrH(), lw = W / fbLanes.length, y0 = H * 0.42, T = b.atkT;
@@ -10706,6 +10726,7 @@ function drawFoeShipGauge(){
         var n2 = fb.blackTwins ? 'BLACK TWIN' : 'FOUNDRY TWIN', gp = 14, bw2 = (bw - gp) / 2;
         c.font = 'bold 15px Arial';
         [['A', fb.hpA, fb.maxA, fb.deadA], ['B', fb.hpB, fb.maxB, fb.deadB]].forEach(function(T, j){
+            if (T[3]) return;   //폭파된 쪽은 체력 게이지를 지움
             var x2 = bx + j * (bw2 + gp), k2 = Math.max(0, T[1] / (T[2] || 1));
             c.globalAlpha = (f.dying ? Math.max(0, 1 - f.dying / 60) : Math.min(1, (f.t - 60) / 30)) * (T[3] ? 0.45 : 1);
             c.fillStyle = T[3] ? '#9a8a8a' : '#ff8a7a'; c.fillText(n2 + ' ' + (j ? 'R' : 'L') + (T[3] ? '  DOWN' : ''), x2 + bw2 / 2, by - 8);
