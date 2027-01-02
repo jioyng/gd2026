@@ -18,7 +18,7 @@ window.gdAlien = function (s) {
 };
 window.GDAudio = (function () {
   var AC = window.AudioContext || window.webkitAudioContext;
-  var ctx = null, bus = null, reverbIn = null, musicIn = null, sfxIn = null;
+  var ctx = null, bus = null, reverbIn = null, musicIn = null, sfxIn = null, storyIn = null, gameMuted = false;   //storyIn: 스토리 데모 전용 효과음 출구 (데모 중엔 게임 효과음·환경음 sfxIn 을 잠가도 데모 소리는 나옴)
   var voiceIn = {};   //목소리 음색 (male / female)
   var pending = [];
 
@@ -67,9 +67,9 @@ window.GDAudio = (function () {
       var mSend = ctx.createGain(); mSend.gain.value = 0.55; mOut.connect(mSend); mSend.connect(reverbIn);
 
       //효과음용 음색: 거친 고음/웅웅 저음 정리, 몸통감 + 짧은 공간감
-      sfxIn = ctx.createGain();
-      var sOut = ctx.createGain();
-      chain([sfxIn, biquad('highpass', 85), biquad('peaking', 160, 0.9, 2), biquad('peaking', 3800, 1.1, -3), biquad('lowpass', 13000), sOut]);
+      sfxIn = ctx.createGain(); storyIn = ctx.createGain();
+      var sOut = ctx.createGain(), sBody = ctx.createGain(); sfxIn.connect(sBody); storyIn.connect(sBody);
+      chain([sBody, biquad('highpass', 85), biquad('peaking', 160, 0.9, 2), biquad('peaking', 3800, 1.1, -3), biquad('lowpass', 13000), sOut]);
       sOut.connect(bus);
       var sSend = ctx.createGain(); sSend.gain.value = 0.28; sOut.connect(sSend); sSend.connect(reverbIn);
 
@@ -351,6 +351,13 @@ window.GDAudio = (function () {
     _engine: function () { ensure(); return ctx ? { ctx: ctx, out: musicIn, rev: reverbIn } : null; },
     //다른 코드가 만든 효과음(스테이지 04 공룡 울음 등)이 쓰는 소리 출구 (같은 장치 + 리미터를 거치게)
     _sfx: function () { ensure(); return ctx ? { ctx: ctx, out: sfxIn, rev: reverbIn } : null; },
+    //스토리 데모가 쓰는 효과음 출구 (데모 중 게임 소리를 잠가도 들림)
+    _story: function () { ensure(); return ctx ? { ctx: ctx, out: storyIn || sfxIn, rev: reverbIn } : null; },
+    //데모가 나오는 동안 뒤 게임의 효과음·환경음(스테이지 웅웅거림·물소리 등)·목소리를 천천히 잠금 / 풂
+    muteGame: function (on) {
+      ensure(); if (!ctx) return; gameMuted = !!on; var t = ctx.currentTime, v = on ? 0 : 1;
+      [sfxIn].concat(Object.keys(voiceIn).map(function (k) { return voiceIn[k]; })).forEach(function (n) { try { n.gain.cancelScheduledValues(t); n.gain.setValueAtTime(n.gain.value, t); n.gain.linearRampToValueAtTime(v, t + (on ? .5 : .3)); } catch (e) {} });
+    },
     //자막 타이핑 소리: 옛 컴퓨터 단말 같은 클래식 비프 (한 음높이, 짧고 단단한 사각파) - 인트로·스토리 데모 공통
     //위급 경고음: 조종석 경보 삐삐 두 번 + 낮은 심장 쿵 (긴박한 대사 앞에 깔림)
     alertCue: function (vol) {
@@ -361,11 +368,11 @@ window.GDAudio = (function () {
         [0, 0.13].forEach(function (d) {
           var o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.setValueAtTime(1560, t0 + d); o.frequency.setValueAtTime(1180, t0 + d + 0.045);
           g.gain.setValueAtTime(0.0001, t0 + d); g.gain.linearRampToValueAtTime(0.16 * vol, t0 + d + 0.005); g.gain.setValueAtTime(0.16 * vol, t0 + d + 0.08); g.gain.linearRampToValueAtTime(0.0001, t0 + d + 0.095);
-          o.connect(g); g.connect(sfxIn); o.start(t0 + d); o.stop(t0 + d + 0.11);
+          o.connect(g); g.connect(gameMuted ? storyIn : sfxIn); o.start(t0 + d); o.stop(t0 + d + 0.11);
         });
         var k = ctx.createOscillator(), kg = ctx.createGain(); k.type = 'sine'; k.frequency.setValueAtTime(95, t0); k.frequency.exponentialRampToValueAtTime(42, t0 + 0.22);
         kg.gain.setValueAtTime(0.0001, t0); kg.gain.linearRampToValueAtTime(0.9 * vol, t0 + 0.01); kg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.3);
-        k.connect(kg); kg.connect(sfxIn); k.start(t0); k.stop(t0 + 0.32);
+        k.connect(kg); kg.connect(gameMuted ? storyIn : sfxIn); k.start(t0); k.stop(t0 + 0.32);
       } catch (e) {}
     },
     typeBeep: function () {
@@ -374,7 +381,7 @@ window.GDAudio = (function () {
         var t0 = ctx.currentTime + 0.003, o = ctx.createOscillator(), g = ctx.createGain(), lpf = ctx.createBiquadFilter();
         o.type = "square"; o.frequency.value = 880; lpf.type = "lowpass"; lpf.frequency.value = 2600; lpf.Q.value = 0.4;
         g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.045, t0 + 0.002); g.gain.setValueAtTime(0.045, t0 + 0.022); g.gain.linearRampToValueAtTime(0.0001, t0 + 0.03);
-        o.connect(lpf); lpf.connect(g); g.connect(sfxIn); o.start(t0); o.stop(t0 + 0.035);
+        o.connect(lpf); lpf.connect(g); g.connect(gameMuted ? storyIn : sfxIn); o.start(t0); o.stop(t0 + 0.035);
       } catch (e) {}
     }
   };

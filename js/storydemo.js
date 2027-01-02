@@ -39,7 +39,7 @@
     Object.keys(MAI_EN).forEach(function(k){MAI_EN[k]=alien(MAI_EN[k]);});
     var RATE=.64;   //재생 빠르기(낮을수록 낮고 느림) - 무겁고 굵게 (VOID WARDEN 목소리처럼)
     var vbuf={},hall=null,curVoice=null;
-    function eng(){try{return window.GDAudio&&GDAudio._sfx?GDAudio._sfx():null;}catch(e){return null;}}
+    function eng(){try{return window.GDAudio?(GDAudio._story?GDAudio._story():GDAudio._sfx?GDAudio._sfx():null):null;}catch(e){return null;}}   //데모 전용 소리 출구 (데모 중 게임 소리는 잠김)
     function makeHall(ctx){   //거대한 공간의 긴 잔향
         if(hall&&hall.context===ctx)return hall;
         var len=Math.floor(ctx.sampleRate*3.6),b=ctx.createBuffer(2,len,ctx.sampleRate);
@@ -765,7 +765,7 @@
         if(FP){FP.l.el.classList.remove('on');FP.r.el.classList.remove('on');}
         root.classList.remove('on');try{if(S.bg&&window.GDCity&&GDCity.bgSet)GDCity.bgSet(S.bg);}catch(e){}
         var s=S;
-        setTimeout(function(){root.style.display='none';cancelAnimationFrame(s.raf);if(S===s)S=null;if(callDone&&s.done){try{s.done();}catch(e){}}},620);
+        setTimeout(function(){root.style.display='none';cancelAnimationFrame(s.raf);if(S===s)S=null;if(callDone&&s.done){try{s.done();}catch(e){}}try{if(!S&&window.GDAudio&&GDAudio.muteGame)GDAudio.muteGame(false);}catch(e){}},620);   //다음 스테이지가 시작된 뒤 게임 소리를 다시 켬
     }
     function frame(){
         if(!S)return;S.raf=requestAnimationFrame(frame);FR++;
@@ -795,6 +795,7 @@
             elDots.innerHTML='';st.slides.forEach(function(){elDots.appendChild(document.createElement('span'));});
             var keys=[];st.slides.forEach(function(sl){if(sl.mai)keys.push(sl.mai);});GDMai.load(keys);
             st.slides.forEach(function(sl){faceLoad(faceKey(sl));});   //얼굴 그림 미리 불러둠
+            try{if(window.GDAudio&&GDAudio.muteGame)GDAudio.muteGame(true);}catch(e){}   //(겹침 방지) 뒤 게임의 효과음·스테이지 환경음·목소리를 데모 동안 잠금
             try{if(window.GDMusic){S.music=GDMusic.track('d'+n,{volume:.55});S.music.play();}}catch(e){}
             root.style.display='block';void root.offsetWidth;root.classList.add('on');
             show(0);S.raf=requestAnimationFrame(frame);
