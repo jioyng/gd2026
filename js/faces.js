@@ -399,7 +399,7 @@ window.GDFaces = (function () {
       var A = new Float32Array(n); for (var i = 0; i < n; i++) A[i] = bg[i] ? 0 : 1;
       for (var pass = 0; pass < 3; pass++) { var B = new Float32Array(n); for (var y2 = 1; y2 < h - 1; y2++) for (var x2 = 1; x2 < w - 1; x2++) { var j = y2 * w + x2; B[j] = (A[j] * 4 + A[j - 1] + A[j + 1] + A[j - w] + A[j + w]) / 8; } A = B; }
       var sr = 0, sg = 0, sb = 0, sn = 0; for (var y4 = 478; y4 < 496; y4++) for (var x4 = 370; x4 < 408; x4++) { var o4 = (y4 * w + x4) * 4; sr += D[o4]; sg += D[o4 + 1]; sb += D[o4 + 2]; sn++; } CTL.skin = [sr / sn, sg / sn, sb / sn];   //목에 쓸 피부색 (그림 속 목)
-      for (var i2 = 0; i2 < n; i2++) { D[i2 * 4 + 3] = Math.round(D[i2 * 4 + 3] * Math.max(0, Math.min(1, (A[i2] - .35) * 2)) * Math.max(0, Math.min(1, (h - 4 - Math.floor(i2 / w)) / 70)) * Math.max(0, Math.min(1, (556 - i2 % w) / 40, (i2 % w - 8) / 30))); }   //그림 아래 끝은 부드럽게 사라짐
+      for (var i2 = 0; i2 < n; i2++) { D[i2 * 4 + 3] = Math.round(D[i2 * 4 + 3] * Math.max(0, Math.min(1, (A[i2] - .35) * 2)) * Math.max(0, Math.min(1, (h - 2 - Math.floor(i2 / w)) / 22)) * Math.max(0, Math.min(1, (556 - i2 % w) / 40, (i2 % w - 8) / 30))); }   //그림 아래 끝은 부드럽게 사라짐
       g.putImageData(id, 0, 0);
     } catch (e) {}
     return c;
@@ -430,8 +430,15 @@ window.GDFaces = (function () {
     });
     g.restore();
     //셔츠 깃 + 가는 넥타이
-    g.fillStyle = '#d2caad'; poly(g, [115, 177, 135, 210, 155, 177, 149, 173, 135, 194, 121, 173]); g.fill();
-    g.fillStyle = 'rgba(60,50,30,.35)'; poly(g, [121, 173, 135, 194, 149, 173, 147, 178, 135, 198, 123, 178]); g.fill();
+    //셔츠 깃: 목을 감싸며 위로 선 깃 (양옆이 목 옆으로 올라가고, 앞은 V 로 모임)
+    mir(function () {
+      g.fillStyle = 'rgba(70,45,40,.28)'; g.beginPath(); g.moveTo(113, 154); g.quadraticCurveTo(122, 158, 128, 166); g.lineTo(126, 170); g.quadraticCurveTo(120, 163, 113, 160); g.closePath(); g.fill();   //깃이 목에 드리운 그늘
+      g.beginPath(); g.moveTo(104, 184); g.lineTo(112, 156); g.quadraticCurveTo(121, 159, 127, 166); g.quadraticCurveTo(131, 182, 135, 205); g.lineTo(131, 207); g.quadraticCurveTo(117, 196, 104, 184); g.closePath();
+      g.fillStyle = lin(g, 104, 156, 132, 205, ['#e6dfc6', '#cfc7aa', '#aaa388']); g.fill();
+      g.strokeStyle = 'rgba(60,50,30,.55)'; g.lineWidth = .8; g.stroke();
+      g.strokeStyle = 'rgba(255,255,240,.55)'; g.lineWidth = .8; g.beginPath(); g.moveTo(112.5, 157); g.quadraticCurveTo(121, 160, 126.5, 166.5); g.stroke();   //깃 윗선 빛
+      g.strokeStyle = 'rgba(60,50,30,.3)'; g.lineWidth = .6; g.beginPath(); g.moveTo(110, 178); g.quadraticCurveTo(120, 186, 131, 200); g.stroke();   //깃 접힌 선
+    });
     g.fillStyle = lin(g, 0, 196, 0, N, ['#283119', '#151b0e']); poly(g, [132, 199, 138, 199, 141, 236, 135, N + 6, 129, 236]); g.fill();
     g.fillStyle = '#313b24'; poly(g, [131, 192, 139, 192, 138, 200, 132, 200]); g.fill();
     g.strokeStyle = 'rgba(200,210,160,.2)'; g.lineWidth = .8; g.beginPath(); g.moveTo(134.5, 203); g.lineTo(135.5, 236); g.stroke();
@@ -499,9 +506,18 @@ window.GDFaces = (function () {
     g.restore();
   }
   function ctlNeck(g, m) {   //목: 그림 속 목 아래쪽(색·굵기·음영 그대로)을 잘라 아래로 늘려 이어 붙임 -> 깃 속으로 들어감
-    var x0 = 268, x1 = 432, t = document.createElement('canvas'); t.width = x1 - x0; t.height = 20; var tg = t.getContext('2d'); tg.drawImage(m, x0, 502, x1 - x0, 20, 0, 0, x1 - x0, 20);
+    var x0 = 268, x1 = 432, t = document.createElement('canvas'); t.width = x1 - x0; t.height = 20; var tg = t.getContext('2d'); tg.drawImage(m, x0, 508, x1 - x0, 20, 0, 0, x1 - x0, 20);
+    try {   //바로 위(그림 속 목 아래 끝) 색과 똑같게 밝기·색을 맞춤
+      var sc = document.createElement('canvas'); sc.width = 80; sc.height = 10; var sg = sc.getContext('2d'); sg.drawImage(m, 330, 498, 80, 10, 0, 0, 80, 10);
+      var U = sg.getImageData(0, 0, 80, 10).data, S = tg.getImageData(0, 0, x1 - x0, 20), SD = S.data, u = [0, 0, 0], s = [0, 0, 0], k;
+      for (k = 0; k < U.length; k += 4) { u[0] += U[k]; u[1] += U[k + 1]; u[2] += U[k + 2]; }
+      var sn = 0; for (var yy = 0; yy < 20; yy++) for (var xx = 62; xx < 142; xx++) { k = (yy * (x1 - x0) + xx) * 4; s[0] += SD[k]; s[1] += SD[k + 1]; s[2] += SD[k + 2]; sn++; }
+      var R = [u[0] / (U.length / 4) / (s[0] / sn), u[1] / (U.length / 4) / (s[1] / sn), u[2] / (U.length / 4) / (s[2] / sn)];
+      for (k = 0; k < SD.length; k += 4) { SD[k] = Math.min(255, SD[k] * R[0]); SD[k + 1] = Math.min(255, SD[k + 1] * R[1]); SD[k + 2] = Math.min(255, SD[k + 2] * R[2]); }
+      tg.putImageData(S, 0, 0);
+    } catch (e) {}
     tg.globalCompositeOperation = 'destination-in'; var fe = tg.createLinearGradient(0, 0, x1 - x0, 0); fe.addColorStop(0, 'rgba(0,0,0,0)'); fe.addColorStop(.08, '#000'); fe.addColorStop(.92, '#000'); fe.addColorStop(1, 'rgba(0,0,0,0)'); tg.fillStyle = fe; tg.fillRect(0, 0, x1 - x0, 20);   //양옆은 부드럽게
-    g.save(); g.translate(CTL.ox, CTL.oy); g.rotate(CTL.rot); g.scale(CTL.s, CTL.s); g.translate(-CTL.cx, -CTL.cy); g.drawImage(t, x0, 470, x1 - x0, 150); g.restore();
+    g.save(); g.translate(CTL.ox, CTL.oy); g.rotate(CTL.rot); g.scale(CTL.s, CTL.s); g.translate(-CTL.cx, -CTL.cy); g.drawImage(t, x0, 500, x1 - x0, 130); g.restore();
   }
   function rawCtl(m) {
     var c = cv(), g = c.getContext('2d'), src = ctlCut(m);
