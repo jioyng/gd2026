@@ -8,7 +8,7 @@
 
 #   - 일부만 다시 만들기:  .\tools\make_voice_say.ps1 -Only mission,pclear
 #   - 남성 관제(m_)만 다시 만들기:  .\tools\make_voice_say.ps1 -MaleOpOnly
-param([string[]]$Only, [switch]$MaleOpOnly)
+param([string[]]$Only, [switch]$MaleOpOnly, [switch]$CtlOnly)
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
 $out = Join-Path $root "sound\say"
 New-Item -ItemType Directory -Force $out | Out-Null
@@ -65,6 +65,29 @@ $LINES = @(
   @("city",        "도시 구역 진입! 생체 반응이 없습니다!"),
   @("lockon",      "자동 타겟! 락온!")
 )
+# 콜로니 밖 관제 센터 관제원 (보스 약점 안내): 남·여 조종사 모두 같은 귀엽고 어린 여성 목소리 -> c_<이름>.wav
+#   게임(stage01.js 의 GD_BOSS_HINTS)과 글을 같게 맞춰 두세요. 관제원만 다시 만들기:  .\tools\make_voice_say.ps1 -CtlOnly
+$CTL = @(
+  @("h_charon",    "관제 센터 분석입니다. 수송함은 실어 온 로봇부터 내려보냅니다. 내려오는 로봇을 먼저 정리하고 본체를 노리십시오."),
+  @("h_legion",    "분석 결과, 각 기체의 방어막이 꺼지는 순간에만 공격이 통합니다. 방어막이 깜빡이면 사격을 준비하십시오."),
+  @("h_centipede", "합체 형태는 머리로 크게 돌진합니다. 돌진 경로에서 먼저 비켜선 뒤 반격하십시오."),
+  @("h_twins",     "쌍둥이 기체가 번갈아 공격합니다. 화력을 한 대에 모아 먼저 쓰러뜨리십시오."),
+  @("h_drone",     "드론 편대입니다. 흩어지기 전에 한꺼번에 정리하는 것이 안전합니다."),
+  @("h_arsenal",   "포드가 빛나면 미사일이 나옵니다. 미사일은 사격으로 요격할 수 있으니, 피하기 어려우면 쏘아 떨어뜨리십시오."),
+  @("h_oblit",     "팔 캐논이 빛나는 줄이 발사 경로입니다. 발사 직후 다시 충전하는 동안이 공격 기회로 보입니다."),
+  @("h_ranger",    "녹색 육각 방어막이 펼쳐지면 사격이 막힙니다. 방어막이 꺼질 때까지 피하면서 기다리십시오."),
+  @("h_rex",       "입에 불꽃이 모이면 정면이 위험합니다. 옆으로 비켜선 뒤 반격하십시오."),
+  @("h_warden",    "쇠사슬 철퇴와 검기는 검으로 쳐 낼 수 있습니다. 쳐 내면 기체 체력도 회복됩니다."),
+  @("h_mailink",   "체력이 절반 아래로 떨어지면 M.A.I 가 출력을 올립니다. 공격은 거세지지만 장갑도 약해지니 그때 밀어붙이십시오."),
+  @("h_overlord",  "칼 돌진의 검기는 검으로 쳐 낼 수 있습니다. 쳐 내면 기체 체력이 회복됩니다. 대포 난사 때는 크게 움직이십시오."),
+  @("h_leviathan", "약점은 함교 관제탑의 새 문양입니다. 몸통 장갑은 거의 통하지 않으니 관제탑을 집중 공격하십시오."),
+  @("h_kraken",    "갑각 팔로 몸을 감싼 동안은 공격이 통하지 않습니다. 팔을 펼칠 때를 노리십시오. 촉수 칼날은 검으로 막을 수 있습니다."),
+  @("h_assembler", "집게가 내리꽂히는 순간 검으로 받아치면 크게 휘청입니다. 휘청이는 동안 피해가 크게 들어갑니다."),
+  @("h_proto",     "장갑을 두른 동안은 피해가 줄어듭니다. 칼날 검기를 검으로 튕겨 내면 크게 휘청이니, 그때 집중 공격하십시오."),
+  @("h_graviton",  "던지는 파편이 닿는 순간 검으로 쳐 내면 본체로 되돌아가 큰 피해를 줍니다."),
+  @("h_orbit",     "체력이 절반 아래로 떨어지면 추진기가 과열되며 가슴 노심이 열립니다. 그때가 가장 큰 기회입니다."),
+  @("h_sentinel",  "레이저 그물에는 반드시 틈이 있습니다. 틈의 위치를 먼저 확인하고 움직이십시오.")
+)
 # 플레이어 대사 (클리어 기쁨): 이름, 남성 조종사(기체 01) 대사, 여성 조종사(기체 02) 대사
 #   m_<이름> 은 남성 조종사 목소리, f_<이름> 은 여성 조종사 목소리
 $PLAYER = @(
@@ -112,6 +135,14 @@ function Say($file, $text, $pitch, $rate, $vol, $quiet = 1280, $gap = 60, $flat 
   Trim-Wav $tmp $file $quiet
   Remove-Item $tmp -ErrorAction SilentlyContinue
 }
+foreach ($l in $CTL) {
+  if ($MaleOpOnly) { break }
+  if ($Only -and ($Only -notcontains $l[0])) { continue }
+  # 귀엽고 어린 여성: 높고 살짝 빠르게, 문장 사이 짧은 쉼 ("M.A.I" 는 "엠에이아이" 로 읽게)
+  Say (Join-Path $out ("c_" + $l[0] + ".wav")) ($l[1] -replace 'M\.A\.I', '엠에이아이') "+32%" "+10%" "x-loud" 2600 120
+  Write-Host ($l[0] + " (ctl) ok")
+}
+if ($CtlOnly) { $syn.Dispose(); return }
 foreach ($l in $PLAYER) {
   if ($MaleOpOnly) { break }
   if ($Only -and ($Only -notcontains $l[0])) { continue }

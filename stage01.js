@@ -3103,29 +3103,91 @@ function drawEndScreen(){
 }
 //대사 자막: 화면 위쪽 가운데 반투명 상자에 크고 선명하게, 2.6초 동안 (한 프레임만 불려도 읽을 수 있게)
 var gdCap = { text: '', until: 0, start: 0 };
-function gdCaption(text, style){
+function gdCaption(text, style, ms){   //ms: 떠 있는 시간 (관제 센터의 긴 안내용, 기본 2.6초)
     //바로 앞에 나온 자막과 같은 말이면 다시 띄우지 않음 (같은 상황이 이어져도 한 번만)
     if (!text || text == gdCap.text) return;
     var now = Date.now();
-    gdCap.start = now; gdCap.text = text; gdCap.until = now + 2600; gdCap.style = style || '';
-    gdFaceMaybe(style);   //말하는 사람 얼굴 창: 특별한 때(스테이지 초반, 보스 출현, 클리어)에만 (조종사 왼쪽, 오퍼레이터 오른쪽)
+    if (gdCap.style == 'ctl' && style != 'ctl' && now < gdCap.until - 300) return;   //관제 센터 약점 안내 중에는 다른 자막이 덮지 않음
+    gdCap.start = now; gdCap.text = text; gdCap.until = now + (ms || 2600); gdCap.style = style || '';
+    gdFaceMaybe(style, ms);   //말하는 사람 얼굴 창: 특별한 때(스테이지 초반, 보스 출현, 클리어)에만 (조종사 왼쪽, 오퍼레이터 오른쪽)
 }
 //스테이지 플레이 중 얼굴 창은 화면을 가리지 않게 특별한 때에만 띄움
 // - 스테이지 시작 후 약 25초 (gameTime < 1500)
 // - 보스 출현: WARNING 표시가 뜬 뒤 약 7초 동안 나오는 대사
 // - 스테이지 클리어 (gdVictory)
 var gdFaceOpenUntil = 0;
-function gdFaceMaybe(style){
+function gdFaceMaybe(style, ms){
     setTimeout(function(){   //(보스 출현 WARNING 표시가 자막과 같은 순간에 조금 늦게 붙는 경우가 있어 한 박자 뒤에 봄)
         try {
             if (!window.GDStory || !GDStory.hudFace) return;
             var now = Date.now();
             if (typeof popText !== 'undefined' && popText) for (var i = 0; i < popText.length; i++) { var p = popText[i]; if (p && p.t <= 3 && /WARNING/.test(p.text || '')) { gdFaceOpenUntil = now + 7000; break; } }
             var win = (typeof gdVictory !== 'undefined' && gdVictory);
-            if (gameTime < 1500 || now < gdFaceOpenUntil || win) GDStory.hudFace(style == 'op' ? 'op' : 'pilot', 2600);
+            if (style == 'ctl') GDStory.hudFace('ctl', ms || 2600);   //관제 센터 안내(보스 약점)는 늘 오퍼레이터 자리에
+            else if (gameTime < 1500 || now < gdFaceOpenUntil || win) GDStory.hudFace(style == 'op' ? 'op' : 'pilot', 2600);
         } catch (e) {}
     }, 0);
 }
+//보스 약점 안내: 보스 WARNING 이 뜨고 몇 초 뒤, 콜로니 밖 관제 센터가 분석한 약점·대처법을 알려 줌 (자막 + 오퍼레이터 자리 얼굴 창)
+//  (멀티: 호스트·게스트 모두 자기 화면의 WARNING 을 보고 각자 띄움)
+var GD_BOSS_HINTS = [
+    [/CHARON/, 'h_charon', '관제 센터 분석입니다. 수송함은 실어 온 로봇부터 내려보냅니다. 내려오는 로봇을 먼저 정리하고 본체를 노리십시오.'],
+    [/FUSION LEGION/, 'h_legion', '분석 결과, 각 기체의 방어막이 꺼지는 순간에만 공격이 통합니다. 방어막이 깜빡이면 사격을 준비하십시오.'],
+    [/CENTIPEDE/, 'h_centipede', '합체 형태는 머리로 크게 돌진합니다. 돌진 경로에서 먼저 비켜선 뒤 반격하십시오.'],
+    [/GEMINI|TWINS/, 'h_twins', '쌍둥이 기체가 번갈아 공격합니다. 화력을 한 대에 모아 먼저 쓰러뜨리십시오.'],
+    [/DRONE SQUADRON/, 'h_drone', '드론 편대입니다. 흩어지기 전에 한꺼번에 정리하는 것이 안전합니다.'],
+    [/HEAVY ARSENAL/, 'h_arsenal', '포드가 빛나면 미사일이 나옵니다. 미사일은 사격으로 요격할 수 있으니, 피하기 어려우면 쏘아 떨어뜨리십시오.'],
+    [/OBLITERATOR/, 'h_oblit', '팔 캐논이 빛나는 줄이 발사 경로입니다. 발사 직후 다시 충전하는 동안이 공격 기회로 보입니다.'],
+    [/WILD RANGER/, 'h_ranger', '녹색 육각 방어막이 펼쳐지면 사격이 막힙니다. 방어막이 꺼질 때까지 피하면서 기다리십시오.'],
+    [/TYRANT REX/, 'h_rex', '입에 불꽃이 모이면 정면이 위험합니다. 옆으로 비켜선 뒤 반격하십시오.'],
+    [/VOID WARDEN/, 'h_warden', '쇠사슬 철퇴와 검기는 검으로 쳐 낼 수 있습니다. 쳐 내면 기체 체력도 회복됩니다.'],
+    [/M\.A\.I LINK/, 'h_mailink', '체력이 절반 아래로 떨어지면 M.A.I 가 출력을 올립니다. 공격은 거세지지만 장갑도 약해지니 그때 밀어붙이십시오.'],
+    [/OVERLORD/, 'h_overlord', '칼 돌진의 검기는 검으로 쳐 낼 수 있습니다. 쳐 내면 기체 체력이 회복됩니다. 대포 난사 때는 크게 움직이십시오.'],
+    [/LEVIATHAN/, 'h_leviathan', '약점은 함교 관제탑의 새 문양입니다. 몸통 장갑은 거의 통하지 않으니 관제탑을 집중 공격하십시오.'],
+    [/KRAKEN/, 'h_kraken', '갑각 팔로 몸을 감싼 동안은 공격이 통하지 않습니다. 팔을 펼칠 때를 노리십시오. 촉수 칼날은 검으로 막을 수 있습니다.'],
+    [/ASSEMBLER/, 'h_assembler', '집게가 내리꽂히는 순간 검으로 받아치면 크게 휘청입니다. 휘청이는 동안 피해가 크게 들어갑니다.'],
+    [/PROTOTYPE/, 'h_proto', '장갑을 두른 동안은 피해가 줄어듭니다. 칼날 검기를 검으로 튕겨 내면 크게 휘청이니, 그때 집중 공격하십시오.'],
+    [/GRAVITON/, 'h_graviton', '던지는 파편이 닿는 순간 검으로 쳐 내면 본체로 되돌아가 큰 피해를 줍니다.'],
+    [/ORBIT BREAKER/, 'h_orbit', '체력이 절반 아래로 떨어지면 추진기가 과열되며 가슴 노심이 열립니다. 그때가 가장 큰 기회입니다.'],
+    [/SENTINEL/, 'h_sentinel', '레이저 그물에는 반드시 틈이 있습니다. 틈의 위치를 먼저 확인하고 움직이십시오.']
+];
+//관제원 목소리: sound/say/c_<이름>.wav (tools/make_voice_say.ps1 -CtlOnly 로 만듦). 말하는 동안 오른쪽 얼굴 창이 움직이게 __voiceBusyBy='op'
+var gdCtlVoices = {};
+function gdCtlVoice(key){
+    try {
+        if (!window.GDAudio) return 0;
+        var v = gdCtlVoices[key] || (gdCtlVoices[key] = GDAudio.sound(new Audio('./sound/say/c_' + key + '.wav?v=20270103'), { volume: 0.95, voice: 'opFemale', noSeek: true, rate: 1.04 }));
+        try { for (var vk in gdSayVoices){ var vv = gdSayVoices[vk]; if (vv && vv.pause) vv.pause(); } } catch (e) {}   //하던 관제 말은 멈춤
+        v.play();
+        var d = (v._buf ? v._buf.duration : 0) / 1.04; if (!d) d = 5;
+        window.__voiceBusyUntil = Date.now() + d * 1000 + 150; window.__voiceBusyBy = 'op';
+        return d;
+    } catch (e) { return 0; }
+}
+//미리 불러 둠 (첫 안내가 늦지 않게)
+setTimeout(function(){ try { GD_BOSS_HINTS.forEach(function(h){ if (window.GDAudio && !gdCtlVoices[h[1]]) gdCtlVoices[h[1]] = GDAudio.sound(new Audio('./sound/say/c_' + h[1] + '.wav?v=20270103'), { volume: 0.95, voice: 'opFemale', noSeek: true, rate: 1.04 }); }); } catch (e) {} }, 2500);
+var gdBossHintSeen = {};
+setInterval(function(){
+    try {
+        if (typeof popText === 'undefined' || !popText || status != 2) return;
+        for (var i = 0; i < popText.length; i++) {
+            var p = popText[i]; if (!p || p.t > 6 || !/WARNING/.test(p.text || '')) continue;
+            var key = (typeof gdStage !== 'undefined' ? gdStage : 0) + ':' + p.text; if (gdBossHintSeen[key]) continue; gdBossHintSeen[key] = 1;
+            var hint = null; for (var k = 0; k < GD_BOSS_HINTS.length; k++) if (GD_BOSS_HINTS[k][0].test(p.text)) { hint = GD_BOSS_HINTS[k]; break; }
+            if (!hint) continue;
+            (function (H) { var h = H[2];
+                var tries = 0;
+                setTimeout(function next(){   //보스 등장 대사가 끝난 뒤에 (다른 자막·음성이 있으면 잠시 기다림, 최대 약 8초)
+                    if (status != 2) return;
+                    var now = Date.now(), busy = Math.max(gdCap.until || 0, window.__voiceBusyUntil || 0) - now;
+                    if (busy > 0 && tries < 16) { tries++; setTimeout(next, Math.min(busy, 500) + 100); return; }
+                    var dur = gdCtlVoice(H[1]);   //관제원 목소리 (귀엽고 어린 여성, 남·여 조종사 공통)
+                    gdCap.text = ''; gdCaption(h, 'ctl', Math.max(4500, dur ? dur * 1000 + 600 : h.length * 95));
+                }, 4200);
+            })(hint);
+        }
+    } catch (e) {}
+}, 250);
 function drawCaption(){
     var now = Date.now();
     if (!gdCap.text || now > gdCap.until) return;
@@ -3134,7 +3196,8 @@ function drawCaption(){
     c.save();
     c.globalAlpha = a; c.globalCompositeOperation = 'source-over';
     var OP = gdCap.style == 'op';   //관제(오퍼레이터) 대사: 초록빛 글씨 + "관제" 표시로 플레이어 대사와 구별
-    var label = OP ? '관제 ' : '';
+    var CT = gdCap.style == 'ctl';   //콜로니 밖 관제 센터(보스 약점 안내): 금빛 글씨 + "관제 센터" 표시
+    var label = OP ? '관제 ' : CT ? '관제 센터 ' : '';
     c.font = 'bold 26px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
     //맨 위 가운데(점수 표시와 POWER 표시 사이)에 작게: 플레이 화면을 가리지 않음
     //긴 대사(조작 안내 등)는 두 줄로: 가운데 근처 띄어쓰기에서 나눔
@@ -3149,12 +3212,12 @@ function drawCaption(){
     var r = 12;
     c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + tw, y, x + tw, y + bh, r); c.arcTo(x + tw, y + bh, x, y + bh, r); c.arcTo(x, y + bh, x, y, r); c.arcTo(x, y, x + tw, y, r); c.closePath();
     c.fillStyle = 'rgba(4,10,22,0.6)'; c.fill();
-    var edge = OP ? 'rgba(110,255,170,0.9)' : (FEM ? 'rgba(255,120,180,0.9)' : 'rgba(120,210,255,0.9)');
+    var edge = CT ? 'rgba(255,210,110,0.9)' : OP ? 'rgba(110,255,170,0.9)' : (FEM ? 'rgba(255,120,180,0.9)' : 'rgba(120,210,255,0.9)');
     c.lineWidth = 2; c.strokeStyle = edge; c.stroke();
     //말하는 사람 표시(왼쪽 작은 막대)
     c.fillStyle = edge; c.fillRect(x + 10, y + 11, 4, bh - 22);
     c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineJoin = 'round';
-    c.fillStyle = OP ? '#9dffc6' : '#ffffff';
+    c.fillStyle = CT ? '#ffe4a0' : OP ? '#9dffc6' : '#ffffff';
     for (var li = 0; li < lines.length; li++) {
         var ly = y + 7 + 15 + li * 30;
         c.strokeText(lines[li], W / 2 + 5, ly, tw - 34); c.fillText(lines[li], W / 2 + 5, ly, tw - 34);

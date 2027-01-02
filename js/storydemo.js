@@ -637,8 +637,8 @@
         var am=g.createRadialGradient(128,140,20,128,140,160);am.addColorStop(0,'rgba(60,200,180,.08)');am.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=am;g.fillRect(0,0,256,256);
         g.restore();
     }
-    function drawFaceWin(g,W,H,k,t,op,talk){   //talk: 말하는 중 (입술 움직임)   //통신 창 안: 조종석(또는 관제실) 배경 + 인물 + 화면 줄무늬
-        if(k==='ctl'){drawCockpitCtl(g,W,H,t,talk);return;}   //관제원은 조종석 안 화면으로
+    function drawFaceWin(g,W,H,k,t,op,talk,hud){   //hud: 스테이지 중 얼굴 창 (관제원도 오퍼레이터 자리에 보통 창으로)   //talk: 말하는 중 (입술 움직임)   //통신 창 안: 조종석(또는 관제실) 배경 + 인물 + 화면 줄무늬
+        if(k==='ctl'&&!hud){drawCockpitCtl(g,W,H,t,talk);return;}   //(데모) 관제원은 조종석 안 가운데 화면으로
         var bgc=g.createLinearGradient(0,0,0,H);bgc.addColorStop(0,op?'#07131d':'#03060d');bgc.addColorStop(1,op?'#0c2030':'#0b1626');g.fillStyle=bgc;g.fillRect(0,0,W,H);
         if(!op){   //조종석 덮개 너머 우주 (별이 천천히 흐름) + 덮개 틀
             for(var i=0;i<COCKPIT.length;i++){var s=COCKPIT[i],x=((s[0]*W-t*6*s[2])%W+W)%W;g.fillStyle='rgba(220,235,255,'+(.4+.3*Math.sin(t*2+i))+')';g.fillRect(x,s[1]*H,s[2],s[2]);}
@@ -687,7 +687,7 @@
             if(vm){P.heard=true;P.until=Math.max(P.until,now+(vu-dn)+400);}   //음성이 끝날 때까지 창을 띄워 둠
             P.talk=vm||(!P.heard&&now<P.until-250);
             if(now>P.until||S){P.el.classList.remove('on');if(now>P.until+400||S){P.k=null;return;}}
-            any=true;if(faceOk(P.k))drawFaceWin(P.g,P.cv.width,P.cv.height,P.k,(now-P.t0)/1000,sd==='r',P.talk);});
+            any=true;if(faceOk(P.k))drawFaceWin(P.g,P.cv.width,P.cv.height,P.k,(now-P.t0)/1000,sd==='r',P.talk,true);});
         if(any)hudRaf=requestAnimationFrame(hudLoop);
     }
     function hudFace(who,ms,opt){
