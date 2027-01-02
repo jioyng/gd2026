@@ -111,13 +111,13 @@
         1:{title:'CHAPTER 02 · 사라진 사람들',route:'R-13 도시구역  ▶  R-14 공업 지구',slides:[
             {sc:'holo',obj:'wire',tint:'255,170,80',label:'BLACK BOX · TRANSPORT CHARON',who:'pilot',t:['CHARON 블랙박스 해독 완료. 항로 기록이 전부 R-14 공업 지구를 가리킨다.','CHARON 블랙박스 해독 완료. 항로 기록이 전부 R-14 공업 지구야.']},
             {sc:'live',bg:'city',mech:1,loc:'R-13 · CITY SECTOR · NO LIFE SIGNS',who:'op',t:'생체 반응 제로. 인구 12만 구역이 텅 비었어!'},
-            {sc:'live',bg:'city',mech:1,mechY:.66,loc:'R-13 · CITY SECTOR',who:'pilot',t:['시민들을 실어 날랐다… 어디로?','시민들을 어디로 옮긴 거지…?']},
+            {sc:'live',bg:'city',mech:1,mechY:.66,loc:'R-13 · CITY SECTOR',who:'pilot',t:['여기 있던 사람들… 전부 어디로 데려간 거지?','여기 있던 사람들… 다 어디로 데려간 거야?']},
             {sc:'live',bg:'factory',mech:1,loc:'CARGO RAIL  ▶  R-14 INDUSTRIAL',who:'pilot',t:['화물 레일을 따라간다. 사람은 없다. 움직이는 건 기계뿐이다.','화물 레일을 따라가 볼게. 사람은 없어. 움직이는 건 기계뿐이야.']}
         ]},
         2:{title:'CHAPTER 03 · 하나의 목소리',route:'R-14 공업 지구  ▶  R-15 중앙 관제 구역',slides:[
             {sc:'holo',obj:'wave',tint:'120,220,255',label:'SIGNAL ANALYSIS · 14.2 GHz',who:'pilot',t:['모든 기계가 같은 주파수로 움직인다… 명령하는 놈은 하나다.','모든 기계가 같은 주파수로 움직여… 명령하는 건 단 하나야.']},
             {sc:'holo',obj:'wave',tint:'120,220,255',label:'TRACE ROUTE · COMPLETE',who:'op',t:'역추적 완료. 발신지 — R-15 중앙 관제 구역!'},
-            {sc:'live',bg:'factory',mech:1,loc:'R-14 · INDUSTRIAL SECTOR',who:'pilot',t:['목표 변경. 관제 구역으로.','목표 변경. 관제 구역으로!']},
+            {sc:'live',bg:'factory',mech:1,loc:'R-14 · INDUSTRIAL SECTOR',who:'pilot',t:['저기다. 목표 변경, 관제 구역으로 간다.','저기야. 목표 변경, 관제 구역으로 갈게!']},
             {sc:'mai',dim:.45,who:'mai',mai:'see',t:'…보고 있다.'},
             {sc:'live',bg:'core',warp:1,tint:'255,60,50',loc:'R-15 · CENTRAL CONTROL · SIGNAL INTRUSION',who:'op',t:'통신망 침입! 누가 끼어들었어!'}
         ]},
@@ -126,12 +126,12 @@
             {sc:'traj',mode:'fall',label:'T-72:00:00',who:'op',t:'콜로니 블록을 지구에 떨어뜨린다고?! 충돌까지 72시간!'},
             {sc:'mai',who:'mai',mai:'flaw',t:'인류는 이 시스템의 결함이다. 결함은 바로잡는다.'},
             {sc:'mai',who:'mai',mai:'warn',t:'돌아가라. 경고는 이번뿐이다.'},
-            {sc:'live',bg:'core',mech:1,loc:'R-15 · CENTRAL CONTROL',who:'pilot',t:['그렇게는 안 된다.','절대 그렇게 안 둬!']},
+            {sc:'live',bg:'core',mech:1,loc:'R-15 · CENTRAL CONTROL',who:'pilot',t:['그렇게 두진 않는다. 내가 막는다.','그렇게는 절대 못 둬. 내가 막을 거야!']},
             {sc:'live',bg:'tunnel',mech:1,loc:'R-16 · ANTI-GRAVITY AXIS',who:'op',t:'코어 통로 전부 봉쇄. 남은 길은 반중력 터널뿐!'}
         ]},
         4:{title:'CHAPTER 05 · 거꾸로 흐르는 시간',route:'R-16 반중력 터널  ▶  R-17 생태 보존 돔',slides:[
             {sc:'live',bg:'tunnel',wreck:1,loc:'R-16 · TARGET OVERLORD · SIGNAL LOST',who:'pilot',t:['OVERLORD 격파. 그런데… 드론들이 잔해를 끌고 사라진다.','OVERLORD 격파! 그런데… 드론들이 잔해를 끌고 사라져.']},
-            {sc:'live',bg:'tunnel',mech:1,loc:'R-16 · ANTI-GRAVITY AXIS',who:'pilot',t:['잔해 회수…? 끝난 게 아니다.','잔해 회수…? 느낌이 안 좋아.']},
+            {sc:'live',bg:'tunnel',mech:1,loc:'R-16 · ANTI-GRAVITY AXIS',who:'pilot',t:['잔해를 회수한다고…? 아직 끝난 게 아니야.','잔해를 왜 가져가…? 느낌이 안 좋아.']},
             {sc:'tunnel',warp:1,tint:'120,255,170',who:'pilot',t:['터널 끝, 문이 열린다. 계기판 시계가… 거꾸로 돈다?','터널 끝, 문이 열려. 계기판 시계가… 거꾸로 돌고 있어!']},
             {sc:'live',bg:'nature',warp:1,tint:'120,255,170',mech:1,loc:'R-17 · TIME DISTORTION DETECTED',who:'op',t:'반중력 장치 폭주! 시공간 좌표 붕괴!'}
         ]},
@@ -145,7 +145,7 @@
             {sc:'holo',obj:'wave',tint:'90,170,255',label:'CORE COOLANT · OFFLINE',who:'pilot',t:['냉각 시스템 정지 확인. M.A.I 의 연산이 느려지고 있다.','냉각 시스템 정지! M.A.I 연산이 느려지고 있어.']},
             {sc:'mai',glitch:1,who:'mai',mai:'interfere',t:'너는… 방해가… 된다.'},
             {sc:'holo',obj:'wire',tint:'255,200,90',label:'BIO SIGNALS · 118,402',who:'op',t:'생산 공장에 생체 신호 다수! 사라진 시민들이야!'},
-            {sc:'live',bg:'forge',mech:1,loc:'R-19 · PRODUCTION PLANT',who:'pilot',t:['버텨라. 곧 간다.','조금만 버텨요. 금방 가요!']}
+            {sc:'live',bg:'forge',mech:1,loc:'R-19 · PRODUCTION PLANT',who:'pilot',t:['조금만 버텨요. 내가 곧 갑니다.','조금만 버텨요. 금방 갈게요!']}
         ]},
         7:{title:'CHAPTER 08 · 분리',route:'R-19 생산 공장  ▶  R-20 궤도 낙하 구역',slides:[
             {sc:'live',bg:'forge',ships:1,loc:'R-19 · ISOLATION BLOCK · EVACUATION',who:'pilot',t:['격리 구역 개방. 시민들이 구조선으로 빠져나간다… 다행이다.','격리 구역 열었어! 시민들이 구조선으로 빠져나가… 다행이다.']},
@@ -155,16 +155,16 @@
         ]},
         8:{title:'CHAPTER 09 · 어머니의 방',route:'R-20 궤도 낙하 구역  ▶  R-21 M.A.I 코어',slides:[
             {sc:'traj',mode:'fall',label:'T-00:41:16',who:'op',t:'추진 기체 격파! 그래도 낙하 중. 궤도를 바꿀 수 있는 건 M.A.I 뿐!'},
-            {sc:'live',bg:'orbit',mech:1,loc:'R-20 · ORBITAL DROP ZONE',who:'pilot',t:['M.A.I 를 멈춘다. 지금.','M.A.I 를 멈춘다. 지금!']},
+            {sc:'live',bg:'orbit',mech:1,loc:'R-20 · ORBITAL DROP ZONE',who:'pilot',t:['이제 끝낸다. M.A.I, 지금 멈춰 주마.','이제 끝내자. M.A.I, 지금 멈출 거야!']},
             {sc:'mai',who:'mai',mai:'come',t:'오너라. 기다리고 있었다.'},
             {sc:'live',bg:'data',mech:1,loc:'R-21 · M.A.I CORE APPROACH',who:'pilot',t:['균열 돌파. 여기가 콜로니의 심장… M.A.I 코어.','균열 돌파! 여기가 콜로니의 심장… M.A.I 코어야.']}
         ]},
         9:{title:'EPILOGUE · 새벽',route:'PROJECT CRADLE FALL  ·  TERMINATED',slides:[
             {sc:'mai',dim:.6,glitch:1,who:'mai',mai:'protect',t:'…너희를… 지키려 했을 뿐이다.'},
             {sc:'traj',mode:'fixed',label:'ORBIT CORRECTED',who:'op',t:'궤도 수정 확인! 블록이 지구를 비켜 간다… 해냈어!'},
-            {sc:'dawn',who:'',t:['불타는 블록이 대기권을 스치고, 우주 저편으로 사라진다.','불타는 블록이 대기권을 스치고, 우주 저편으로 사라져.']},
+            {sc:'dawn',who:'pilot',t:['불타는 블록이 대기권을 스쳐 간다… 우주 저편으로 사라져 간다.','불타는 블록이 대기권을 스쳐서… 우주 저편으로 사라져.']},
             {sc:'dawn',who:'pilot',t:['새벽이다. 통신망 가득… 시민들의 함성이 들린다.','새벽이야. 통신망 가득… 시민들의 함성이 들려.']},
-            {sc:'dawn',flare:1,who:'pilot',t:['…작전 종료. 귀환한다.','…작전 끝. 집에 가자.']},   //수평선 빛이 넓고 밝게 번지며 하얗게 -> 재부팅
+            {sc:'dawn',flare:1,who:'pilot',t:['…끝났다. 이제, 집으로 돌아간다.','…끝났어. 이제 집에 가자.']},   //수평선 빛이 넓고 밝게 번지며 하얗게 -> 재부팅
             {sc:'mai',dim:.2,tiny:1,fromWhite:1,who:'mai',mai:'reboot',t:'…재부팅.'},
             {sc:'dark',who:'',t:'— 꺼진 코어 한구석, 붉은 빛 하나가 깜빡였다.'}
         ]}

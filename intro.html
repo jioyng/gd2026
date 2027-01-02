@@ -42,7 +42,7 @@
 <script src="js/city.js?v=20261130m"></script>
 <script src="js/introfx.js?v=20261220-mp4"></script>
 <script src="js/faces.js?v=20270102-fh1"></script>
-<script src="js/storydemo.js?v=20270102-fp1"></script>
+<script src="js/storydemo.js?v=20270102-fp2"></script>
 <script>
 //뒤로가기방지
 history.pushState(null, null, location.href);
@@ -55,16 +55,16 @@ window.addEventListener('load', function(){
 (function(){
   //파일럿의 1인칭 독백 (기체 01 = 남성 조종사, 기체 02 = 여성 조종사 말투)
   var SLIDES_M = [
-    { text: '테라 링, R-13 구역. 이상 신호 감지. 콜로니가 궤도를 벗어나 지구로 기울고 있다.' },
-    { text: '관리 AI M.A.I, 응답 없음. 명령은 하나 — 직접 들어가 확인할 것.' },
-    { text: '투입 기체, 양자 이동 기동병기 건닷 2027. 침투할 수 있는 건 이것뿐이다.' },
-    { text: '양자 도약, 진입 성공. 맞이하는 건 수십 개의 총구. …간다.' }
+    { text: '테라 링, R-13 구역. 이상 신호가 잡혔다. 콜로니가… 지구 쪽으로 기울고 있다.' },
+    { text: '관리 AI M.A.I 는 대답이 없다. 명령은 하나 — 내가 직접 들어가 확인한다.' },
+    { text: '내 기체는 건닷 2027. 저 안으로 뚫고 들어갈 수 있는 건 이 녀석뿐이다.' },
+    { text: '양자 도약… 진입 성공. 눈앞에 수십 개의 총구. 심장이 뛴다. …간다.' }
   ];
   var SLIDES_F = [
-    { text: '테라 링, R-13 구역. 이상 신호 감지. 콜로니가 궤도를 벗어나 지구로 기울고 있어.' },
-    { text: '관리 AI M.A.I, 응답 없음. 명령은 하나 — 직접 들어가 확인할 것.' },
-    { text: '투입 기체, 양자 이동 기동병기 건닷 2027. 침투할 수 있는 건 이것뿐이야.' },
-    { text: '양자 도약, 진입 성공. 맞이하는 건 수십 개의 총구. …가자!' }
+    { text: '테라 링, R-13 구역. 이상 신호야. 콜로니가… 지구 쪽으로 기울고 있어.' },
+    { text: '관리 AI M.A.I 는 대답이 없어. 명령은 하나 — 내가 직접 들어가서 확인해야 해.' },
+    { text: '내 기체는 건닷 2027. 저 안으로 들어갈 수 있는 건 이 아이뿐이야.' },
+    { text: '양자 도약… 진입 성공! 눈앞에 총구가 수십 개야. 심장이 터질 것 같아. …가자!' }
   ];
   var SLIDE_MS = 5000;
   var mNum = window.location.search.substring(1);   //혼자: '2' 처럼 숫자만, 멀티: 'player=2&mp=host' 처럼 (그대로 게임에 넘김)
