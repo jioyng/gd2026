@@ -372,12 +372,21 @@ window.GDFaces = (function () {
   var BOT_M = { hx: 1, E: OPM_EQ, er: 12, slim: 0,
     dome: ['#e8746a', '#b0222c', '#5e0a14', '#260308'], plate: ['#3a0a10', '#14030a'], seam: 'rgba(30,2,6,.8)', wing: ['#eceef2', '#a4a8b4', '#4c505e'], slot: '#12080c',
     trim: ['#c8ccd6', '#6a6e7c', '#262834'], joint: '#ff9a2e', neck: ['#5e6270', '#1c1e28'], body: ['#4a1218', '#160408'], edge: '#d09a8a',
-    eq: ['255,80,70', '255,150,90', '255,225,150'], glow: '255,90,70', sensor: 'rgba(255,170,60,.95)' };
+    eq: ['255,80,70', '255,150,90', '255,225,150'], glow: '255,90,70', sensor: 'rgba(255,170,60,.95)',
+    wq: ['255,70,30', '255,140,40', '255,225,130'], lens: '120,255,150' };
   var BOT_F = { hx: .88, E: OPF_EQ, er: 16, slim: 1,
     dome: ['#7aa2f0', '#2c56b8', '#102a70', '#050e30'], plate: ['#0a1838', '#030818'], seam: 'rgba(2,8,30,.8)', wing: ['#f4f8ff', '#b4c2da', '#56647e'], slot: '#060c1c',
     trim: ['#f0f4fa', '#a0aec4', '#3a4458'], joint: '#8ae0ff', neck: ['#6a7488', '#1e2432'], body: ['#142a5a', '#060e26'], edge: '#b8d4ff',
-    eq: ['80,200,255', '140,230,255', '230,250,255'], glow: '80,180,255', sensor: 'rgba(140,230,255,.95)' };
-  function domePath(g) { g.beginPath(); g.moveTo(128, 40); g.bezierCurveTo(186, 40, 212, 84, 208, 128); g.bezierCurveTo(204, 170, 172, 194, 128, 194); g.bezierCurveTo(84, 194, 52, 170, 48, 128); g.bezierCurveTo(44, 84, 70, 40, 128, 40); g.closePath(); }
+    eq: ['80,200,255', '140,230,255', '230,250,255'], glow: '80,180,255', sensor: 'rgba(140,230,255,.95)',
+    wq: ['40,150,255', '110,205,255', '225,245,255'], lens: '150,235,255' };
+  function rpoly(g, p, r) {   //모서리를 둥글린 다각형
+    var n = p.length / 2; g.beginPath();
+    for (var i = 0; i <= n; i++) { var a = i % n, b = (i + 1) % n, x0 = p[a * 2], y0 = p[a * 2 + 1], x1 = p[b * 2], y1 = p[b * 2 + 1], mx = (x0 + x1) / 2, my = (y0 + y1) / 2; if (i === 0) g.moveTo(mx, my); else g.arcTo(x0, y0, mx, my, r); }
+    g.closePath();
+  }
+  //머리: 둥근 돔 대신 각진 팔각 투구 (위가 넓고 턱으로 좁아짐)
+  function domePath(g) { rpoly(g, [92, 40, 164, 40, 204, 82, 208, 140, 172, 190, 84, 190, 48, 140, 52, 82], 14); }
+  function hexPath(g, x, y, r) { var p = []; for (var i = 0; i < 6; i++) { var a = Math.PI / 6 + i * Math.PI / 3; p.push(x + Math.cos(a) * r, y + Math.sin(a) * r); } rpoly(g, p, r * .16); }
   function platePath(g, sl) {   //얼굴판: 위는 눈썹처럼 휘고 아래는 턱처럼 좁아지는 방패꼴
     var w = sl ? 40 : 46; g.beginPath(); g.moveTo(128 - w, 102); g.quadraticCurveTo(128, 86, 128 + w, 102); g.bezierCurveTo(128 + w + 6, 130, 128 + w - 6, 162, 128 + 14, 180); g.quadraticCurveTo(128, 186, 128 - 14, 180); g.bezierCurveTo(128 - w + 6, 162, 128 - w - 6, 130, 128 - w, 102); g.closePath();
   }
@@ -408,10 +417,10 @@ window.GDFaces = (function () {
       wingPath(0, 5); g.fillStyle = '#1a1c24'; g.fill();   //두께면 (아래로 보이는 옆면)
       wingPath(0, 0); g.fillStyle = lin(g, X(60), 80, X(126), 160, S.wing); g.fill(); g.strokeStyle = '#0c0e14'; g.lineWidth = 1.5; g.stroke();
       g.save(); wingPath(0, 0); g.clip();
-      var nk = sl ? 4 : 5, y0 = sl ? 102 : 104, st = sl ? 9.5 : 10.5;
-      for (var k = 0; k < nk; k++) { var y = y0 + k * st, a = X(74), b = X(sl ? 114 : 118), tilt = sl ? 7 : 6;   //가로 환기 틈 (안쪽이 살짝 높음)
-        g.fillStyle = S.slot; g.beginPath(); g.moveTo(a, y + tilt); g.lineTo(b, y); g.lineTo(b, y + 4); g.lineTo(a, y + tilt + 4); g.closePath(); g.fill();
-        g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(a, y + tilt + 4.6); g.lineTo(b, y + 4.6); g.stroke(); }
+      wingSlots(S, s).forEach(function (q) {   //가로 홈 = 이퀄라이저 불빛이 들어오는 어두운 유리 (불빛은 anim 에서)
+        g.fillStyle = S.slot; g.beginPath(); g.moveTo(q[0], q[2] + q[3]); g.lineTo(q[1], q[2]); g.lineTo(q[1], q[2] + q[4]); g.lineTo(q[0], q[2] + q[3] + q[4]); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(' + S.wq[0] + ',.16)'; g.fill();
+        g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(q[0], q[2] + q[3] + q[4] + .6); g.lineTo(q[1], q[2] + q[4] + .6); g.stroke(); });
       var sh2 = g.createLinearGradient(X(66), 84, X(120), 150); sh2.addColorStop(0, 'rgba(255,255,255,.35)'); sh2.addColorStop(.35, 'rgba(255,255,255,0)'); sh2.addColorStop(1, 'rgba(0,0,10,.35)'); g.fillStyle = sh2; g.fillRect(0, 60, N, 120);   //금속 광택
       g.restore();
       g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(P[0][0]), P[0][1]); g.lineTo(X(P[1][0]), P[1][1]); g.stroke();   //윗모서리 빛
@@ -438,24 +447,20 @@ window.GDFaces = (function () {
     var sw2 = g.createRadialGradient(176, 150, 2, 176, 150, 26); sw2.addColorStop(0, 'rgba(255,255,255,.35)'); sw2.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sw2; g.beginPath(); g.ellipse(176, 150, 22, 10, -.9, 0, 7); g.fill();
     g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.ellipse(112, 76, 40, 22, -.5, 0, 7); g.fill();
     g.restore();
-    //얼굴판: 한 단 들어간 어두운 방패꼴 + 위쪽 밝은 테 (눈썹처럼)
-    platePath(g, sl); g.fillStyle = lin(g, 0, 90, 0, 186, S.plate); g.fill();
-    g.strokeStyle = S.trim[1]; g.lineWidth = 2.2; g.stroke();
-    g.save(); platePath(g, sl); g.clip(); g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 6; platePath(g, sl); g.stroke(); g.restore();   //안쪽 그림자
-    var w0 = sl ? 40 : 46; g.strokeStyle = S.trim[0]; g.lineWidth = 1.4; g.beginPath(); g.moveTo(128 - w0 + 2, 101); g.quadraticCurveTo(128, 86, 128 + w0 - 2, 101); g.stroke();
     //꼭대기 곡선 지느러미 센서
     g.beginPath(); g.moveTo(120, 44); g.quadraticCurveTo(122, 30, 134, 26); g.quadraticCurveTo(138, 34, 136, 44); g.closePath(); g.fillStyle = lin(g, 0, 24, 0, 46, [S.trim[0], S.trim[2]]); g.fill(); g.strokeStyle = '#08090e'; g.lineWidth = 1; g.stroke();
     //옆 표시등 (둥근 홈 속)
     [[62, 132], [194, 132]].forEach(function (p) { g.fillStyle = '#08090e'; rr(g, p[0] - 3.5, p[1] - 8, 7, 16, 3.5); g.fill(); g.fillStyle = S.joint; rr(g, p[0] - 1.5, p[1] - 5, 3, 5, 1.5); g.fill(); });
     g.restore();
-    //가운데 화면 + 얇은 금속 테
-    var E = S.E, r = S.er;
-    g.fillStyle = lin(g, 0, E.y - 5, 0, E.y + E.h + 5, S.trim); rr(g, E.x - 4, E.y - 4, E.w + 8, E.h + 8, r + 3); g.fill();
-    g.fillStyle = '#03050a'; rr(g, E.x, E.y, E.w, E.h, r); g.fill();
-    g.strokeStyle = 'rgba(' + S.glow + ',.08)'; g.lineWidth = 1; for (var gx = E.x + 7; gx < E.x + E.w; gx += 7) { g.beginPath(); g.moveTo(gx, E.y + 4); g.lineTo(gx, E.y + E.h - 4); g.stroke(); }
-    g.save(); rr(g, E.x, E.y, E.w, E.h, r); g.clip(); g.fillStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.moveTo(E.x, E.y); g.lineTo(E.x + E.w * .55, E.y); g.lineTo(E.x + E.w * .3, E.y + E.h); g.lineTo(E.x, E.y + E.h); g.closePath(); g.fill(); g.restore();   //유리 반사
+    //가운데 둥근 얼굴: 크롬 테 + 한 단 들어간 어두운 렌즈 (불빛 3개는 anim 에서)
+    var L = lensOf(S);
+    g.fillStyle = lin(g, 0, L.y - L.r - 6, 0, L.y + L.r + 6, S.trim); hexPath(g, L.x, L.y, L.r + 7); g.fill(); g.strokeStyle = '#08090e'; g.lineWidth = 1.5; g.stroke();
+    var lg = g.createRadialGradient(L.x - 8, L.y - 10, 2, L.x, L.y, L.r); lg.addColorStop(0, '#1c2028'); lg.addColorStop(1, '#030407'); g.fillStyle = lg; hexPath(g, L.x, L.y, L.r); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.7)'; g.lineWidth = 4; hexPath(g, L.x, L.y, L.r - 2); g.stroke();
+    L.dots.forEach(function (d) { g.fillStyle = '#0a0c10'; g.beginPath(); g.arc(L.x + d[0], L.y + d[1], L.d + 2, 0, 7); g.fill(); g.strokeStyle = 'rgba(200,210,225,.35)'; g.lineWidth = 1; g.stroke(); g.fillStyle = 'rgba(' + S.lens + ',.18)'; g.beginPath(); g.arc(L.x + d[0], L.y + d[1], L.d, 0, 7); g.fill(); });
+    g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.ellipse(L.x - L.r * .35, L.y - L.r * .45, L.r * .45, L.r * .2, -.6, 0, 7); g.fill();   //렌즈 유리 반사
     //턱 아래 스피커 틈 (곡선)
-    g.strokeStyle = '#05060a'; g.lineWidth = 1.6; for (var s2 = 0; s2 < 3; s2++) { g.beginPath(); g.moveTo(118 + s2, 168 + s2 * 4); g.quadraticCurveTo(128, 171 + s2 * 4, 138 - s2, 168 + s2 * 4); g.stroke(); }
+    g.strokeStyle = '#05060a'; g.lineWidth = 1.6; for (var s2 = 0; s2 < 3; s2++) { g.beginPath(); g.moveTo(120 + s2, 178 + s2 * 4); g.quadraticCurveTo(128, 180 + s2 * 4, 136 - s2, 178 + s2 * 4); g.stroke(); }
     return c;
   }
   function genOpM() { return genBot(BOT_M); }
@@ -489,8 +494,46 @@ window.GDFaces = (function () {
       fn(g, t, talk);
     };
   }
-  var animOpM = withGlint(eqAnim(OPM_EQ, 7, 5, BOT_M.eq, BOT_M.glow, BOT_M.er, [128, 30, BOT_M.sensor]), BOT_M.hx);
-  var animOpF = withGlint(eqAnim(OPF_EQ, 6, 4.5, BOT_F.eq, BOT_F.glow, BOT_F.er, [128, 30, BOT_F.sensor]), BOT_F.hx);
+  function wingSlots(S, s) {   //날개 가로 홈 위치: [바깥 x, 안쪽 x, y, 기울기, 높이]
+    var sl = S.slim, nk = sl ? 4 : 5, y0 = sl ? 101 : 103, st = sl ? 9.5 : 10.5, out = [];
+    for (var k = 0; k < nk; k++) out.push([128 + s * (sl ? 80 : 84), 128 + s * (sl ? 114 : 118), y0 + k * st, sl ? 7 : 6, 5]);
+    return out;
+  }
+  function lensOf(S) { var r = S.slim ? 28 : 32; return { x: 128, y: 136, r: r, d: S.slim ? 5 : 5.6, dots: [[0, -r * .42], [-r * .4, r * .3], [r * .4, r * .3]] }; }
+  function botAnim(S) {   //말할 때: 귀(날개) 가로 홈 불빛이 이퀄라이저처럼 오르내림 + 가운데 렌즈 불빛이 목소리에 맞춰 밝아짐
+    return function (g, t, talk) {
+      g.save(); g.globalCompositeOperation = 'lighter';
+      [-1, 1].forEach(function (s) {
+        wingSlots(S, s).forEach(function (q, k) {
+          var v;
+          if (talk) { v = Math.abs(Math.sin(t * 12 + k * 1.7 + (s > 0 ? .6 : 0)) * .6 + Math.sin(t * 21 + k * 2.9) * .4); v = .15 + v * (.6 + .4 * Math.abs(Math.sin(t * 4 + k))); }
+          else v = .12 + .06 * Math.sin(t * 2 + k);
+          var nSeg = 6, lit = Math.round(v * nSeg);
+          for (var i = 0; i < nSeg; i++) {   //안쪽(머리 쪽)부터 바깥으로 칸이 켜짐
+            var u0 = i / nSeg, u1 = (i + 1) / nSeg, on = i < lit;
+            var col = i >= 4 ? S.wq[2] : i >= 2 ? S.wq[1] : S.wq[0], al = on ? .95 : .06;
+            var xa = q[0] + (q[1] - q[0]) * (u0 + .02), xb = q[0] + (q[1] - q[0]) * (u1 - .02), ya = q[2] + q[3] * (1 - u0), yb = q[2] + q[3] * (1 - u1);
+            g.fillStyle = 'rgba(' + col + ',' + al + ')'; g.beginPath(); g.moveTo(xa, ya + .6); g.lineTo(xb, yb + .6); g.lineTo(xb, yb + q[4] - .6); g.lineTo(xa, ya + q[4] - .6); g.closePath(); g.fill();
+          }
+          if (talk && lit > 0) { var cx = q[0] + (q[1] - q[0]) * (lit / nSeg) * .5, gl = g.createRadialGradient(cx, q[2] + 3, 1, cx, q[2] + 3, 18); gl.addColorStop(0, 'rgba(' + S.wq[0] + ',.25)'); gl.addColorStop(1, 'rgba(' + S.wq[0] + ',0)'); g.fillStyle = gl; g.fillRect(cx - 18, q[2] - 15, 36, 36); }
+        });
+      });
+      //가운데 렌즈 불빛 3개
+      var L = lensOf(S), pv = talk ? .55 + .45 * Math.abs(Math.sin(t * 9)) : .35 + .1 * Math.sin(t * 1.5);
+      g.save(); g.translate(128, 0); g.scale(S.hx, 1); g.translate(-128, 0);
+      L.dots.forEach(function (d, i) {
+        var x = L.x + d[0], y = L.y + d[1], a = pv * (talk ? (.75 + .25 * Math.sin(t * 13 + i * 2)) : 1);
+        var gl = g.createRadialGradient(x, y, 0, x, y, L.d * 2.6); gl.addColorStop(0, 'rgba(' + S.lens + ',' + a + ')'); gl.addColorStop(.4, 'rgba(' + S.lens + ',' + (a * .5) + ')'); gl.addColorStop(1, 'rgba(' + S.lens + ',0)');
+        g.fillStyle = gl; g.beginPath(); g.arc(x, y, L.d * 2.6, 0, 7); g.fill();
+        g.fillStyle = 'rgba(255,255,255,' + (a * .7) + ')'; g.beginPath(); g.arc(x - 1.2, y - 1.2, 1.3, 0, 7); g.fill();
+      });
+      g.restore();
+      if (Math.sin(t * 3) > 0) { g.fillStyle = S.sensor; g.beginPath(); g.arc(128, 30, 2.2, 0, 7); g.fill(); }
+      g.restore();
+    };
+  }
+  var animOpM = withGlint(botAnim(BOT_M), BOT_M.hx);
+  var animOpF = withGlint(botAnim(BOT_F), BOT_F.hx);
 
   return {
     edit: { pilot_m: editPilotM, pilot_f: editPilotF },
