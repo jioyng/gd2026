@@ -187,6 +187,7 @@
         '#gdStory .chap{font-family:var(--display);font-size:11px;letter-spacing:.35em;color:var(--cyan);margin:0 0 10px}'+
         '#gdStory .who{font-family:var(--display);font-size:11px;letter-spacing:.25em;margin:0 0 8px;min-height:1em}'+
         '#gdStory .en{margin:0 0 6px;max-width:34em;font-size:clamp(15px,4.3vw,19px);line-height:1.6;font-weight:700;color:#ff5a48;text-shadow:0 2px 10px rgba(0,0,0,.9),0 0 12px rgba(255,50,40,.5)}'+
+        '#gdStory .txt .tag{display:inline-block;margin:0 .55em .1em 0;padding:.05em .5em;border:1px solid;border-radius:3px;font-size:.72em;letter-spacing:.06em;vertical-align:.12em;background:rgba(0,0,0,.45);text-shadow:none;line-height:1.5}'+
         '#gdStory .txt{margin:0;max-width:34em;font-size:clamp(15px,4.3vw,19px);line-height:1.75;font-weight:700;color:var(--ink);text-shadow:0 2px 10px rgba(0,0,0,.9);min-height:5.25em;word-break:keep-all}'+
         '#gdStory .caret{display:inline-block;width:.5em;height:1em;vertical-align:-.12em;background:var(--cyan);margin-left:2px;animation:gdsBlink .9s steps(1) infinite}'+
         '#gdStory .story.mai .caret{background:#ff4a3a}'+
@@ -652,9 +653,12 @@
     function glitchSnd(){var e=eng();if(!e)return;try{var ctx=e.ctx,t0=ctx.currentTime,len=Math.floor(ctx.sampleRate*.35),b=ctx.createBuffer(1,len,ctx.sampleRate),d=b.getChannelData(0);for(var i=0;i<len;i++){d[i]=(Math.random()*2-1)*(Math.floor(i/900)%3===0?1:.15)*(1-i/len);}
         var src=ctx.createBufferSource();src.buffer=b;var f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;f.Q.value=.8;var g=ctx.createGain();g.gain.value=.22;src.connect(f);f.connect(g);g.connect(e.out);src.start(t0);}catch(err){}}
 
+    //자막 앞 말하는 사람 표시 (조종사·오퍼레이터·관제·M.A.I). 나레이션은 없음
+    var TAG={pilot:['조종사','#cfe3ff'],op:['오퍼레이터','#7fd8ff'],ctl:['관제','#9fe8c8'],mai:['M.A.I','#ff4a3a']};
+    function txtSet(s){elTxt.textContent='';var t=S&&S.slide&&TAG[S.slide.who];if(t){var e=document.createElement('span');e.className='tag';e.textContent=t[0];e.style.color=t[1];e.style.borderColor=t[1];elTxt.appendChild(e);}elTxt.appendChild(document.createTextNode(s));}
     function typeTo(str,done){
-        clearInterval(S.typer);var i=0;S.full=str;elTxt.textContent='';var caret=document.createElement('span');caret.className='caret';
-        S.typer=setInterval(function(){i++;elTxt.textContent=str.slice(0,i);elTxt.appendChild(caret);var ch=str.charAt(i-1);if(ch!==' '&&S.slide&&S.slide.who!=='mai')keyClick();if(i>=str.length){clearInterval(S.typer);S.typer=null;if(done)done();}},42);
+        clearInterval(S.typer);var i=0;S.full=str;var caret=document.createElement('span');caret.className='caret';txtSet('');
+        S.typer=setInterval(function(){i++;txtSet(str.slice(0,i));elTxt.appendChild(caret);var ch=str.charAt(i-1);if(ch!==' '&&S.slide&&S.slide.who!=='mai')keyClick();if(i>=str.length){clearInterval(S.typer);S.typer=null;if(done)done();}},42);
     }
     function show(k){
         if(!S)return;var st=STORY[S.n];
@@ -675,7 +679,7 @@
     }
     function tap(){
         if(!S||S.ending)return;
-        if(S.typer){clearInterval(S.typer);S.typer=null;elTxt.textContent=S.full;return;}
+        if(S.typer){clearInterval(S.typer);S.typer=null;txtSet(S.full);return;}
         GDMai.stop();show(S.k+1);
     }
     function skip(send){
