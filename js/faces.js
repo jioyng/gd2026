@@ -366,9 +366,77 @@ window.GDFaces = (function () {
     if (Math.sin(t * 6) > -.2) { g.fillStyle = '#ff4a3a'; g.fillRect(104, 159, 3, 3); }
   }
 
+  // ----- 남성 오퍼레이터 (기체 02 일 때 안내하는 로봇): 납작한 돔 머리 + 양옆으로 젖혀진 환기 날개 + 가운데 화면 -----
+  //  가운데 화면에는 목소리 이퀄라이저 (말할 때 막대가 오르내림), 어깨·목은 건메탈 + 호박색 관절 불빛
+  var OPM_EQ = { x: 96, y: 104, w: 64, h: 58 };
+  function domePath(g) { g.beginPath(); g.moveTo(128, 40); g.bezierCurveTo(186, 40, 212, 84, 208, 128); g.bezierCurveTo(204, 170, 172, 194, 128, 194); g.bezierCurveTo(84, 194, 52, 170, 48, 128); g.bezierCurveTo(44, 84, 70, 40, 128, 40); g.closePath(); }
+  function genOpM() {
+    var c = cv(), g = c.getContext('2d');
+    //어깨 틀 + 가슴판
+    g.fillStyle = lin(g, 0, 206, 0, N, ['#343a4c', '#151924']); poly(g, [0, N, 0, 232, 44, 212, 212, 212, N, 232, N, N]); g.fill();
+    g.strokeStyle = '#8a92a8'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, 232); g.lineTo(44, 212); g.lineTo(212, 212); g.lineTo(N, 232); g.stroke();
+    g.fillStyle = lin(g, 0, 216, 0, N, ['#4a5166', '#22263a']); poly(g, [92, N, 98, 222, 158, 222, 164, N]); g.fill(); g.strokeStyle = 'rgba(200,210,230,.35)'; g.stroke();
+    //목: 마디 진 목 + 양옆 유압 기둥 + 호박색 관절
+    for (var i = 0; i < 3; i++) { g.fillStyle = lin(g, 0, 186 + i * 9, 0, 194 + i * 9, ['#5c6378', '#1e2230']); g.fillRect(108 - i * 2, 186 + i * 9, 40 + i * 4, 8); }
+    [[86, 1], [170, -1]].forEach(function (p) {
+      g.strokeStyle = '#1a1e2a'; g.lineWidth = 8; g.beginPath(); g.moveTo(p[0], 176); g.lineTo(p[0] - p[1] * 10, 214); g.stroke();
+      g.strokeStyle = '#a9b1c4'; g.lineWidth = 3; g.beginPath(); g.moveTo(p[0], 176); g.lineTo(p[0] - p[1] * 5, 196); g.stroke();
+      g.fillStyle = '#ff9a2e'; g.beginPath(); g.arc(p[0] - p[1] * 10, 214, 4, 0, 7); g.fill(); g.fillStyle = 'rgba(255,220,160,.8)'; g.beginPath(); g.arc(p[0] - p[1] * 10 - 1, 213, 1.4, 0, 7); g.fill();
+    });
+    //양옆 환기 날개 (뒤로 젖혀짐) + 환기 틈
+    [-1, 1].forEach(function (s) {
+      var X = function (x) { return 128 + s * x; };
+      g.beginPath(); g.moveTo(X(66), 104); g.lineTo(X(112), 84); g.lineTo(X(124), 96); g.lineTo(X(116), 150); g.lineTo(X(70), 158); g.closePath();
+      g.fillStyle = lin(g, X(66), 84, X(124), 158, ['#d4d8e4', '#9aa0b4', '#5e6478']); g.fill(); g.strokeStyle = '#2a2e3e'; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = '#1a1d28'; for (var k = 0; k < 4; k++) { var y = 104 + k * 11; g.beginPath(); g.moveTo(X(80), y + 4); g.lineTo(X(112), y - 4); g.lineTo(X(112), y + 1); g.lineTo(X(80), y + 9); g.closePath(); g.fill(); }
+      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(70), 102); g.lineTo(X(112), 86); g.stroke();
+    });
+    //돔 머리: 납작한 보랏빛 회색 금속
+    domePath(g); g.fillStyle = lin(g, 60, 40, 196, 196, ['#8a8ea8', '#545872', '#262a3e']); g.fill(); g.strokeStyle = '#1c1f2c'; g.lineWidth = 2; g.stroke();
+    g.save(); domePath(g); g.clip();
+    var sp = g.createRadialGradient(100, 66, 2, 100, 66, 60); sp.addColorStop(0, 'rgba(255,255,255,.45)'); sp.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sp; g.fillRect(0, 0, N, N);
+    g.strokeStyle = 'rgba(15,16,26,.7)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(52, 98); g.quadraticCurveTo(128, 80, 204, 98); g.stroke();   //이음선
+    g.beginPath(); g.moveTo(128, 40); g.lineTo(128, 88); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.moveTo(52, 100); g.quadraticCurveTo(128, 82, 204, 100); g.stroke();
+    g.fillStyle = lin(g, 0, 150, 0, 194, ['rgba(0,0,12,0)', 'rgba(0,0,12,.5)']); g.fillRect(0, 150, N, 50);
+    g.restore();
+    //꼭대기 센서 돌기
+    g.fillStyle = lin(g, 0, 30, 0, 46, ['#c8ccd8', '#5a6074']); poly(g, [116, 46, 118, 32, 138, 32, 140, 46]); g.fill(); g.strokeStyle = '#1c1f2c'; g.lineWidth = 1; g.stroke();
+    //가운데 화면 (이퀄라이저가 뜨는 곳): 두꺼운 테 + 네 귀퉁이 볼트
+    var E = OPM_EQ;
+    g.fillStyle = lin(g, 0, E.y - 8, 0, E.y + E.h + 8, ['#c2c6d4', '#6a7086', '#2c3042']); rr(g, E.x - 8, E.y - 8, E.w + 16, E.h + 16, 14); g.fill(); g.strokeStyle = '#181b26'; g.lineWidth = 1.5; g.stroke();
+    g.fillStyle = '#05080c'; rr(g, E.x, E.y, E.w, E.h, 9); g.fill();
+    g.strokeStyle = 'rgba(80,255,150,.12)'; g.lineWidth = 1; for (var gx = E.x + 8; gx < E.x + E.w; gx += 8) { g.beginPath(); g.moveTo(gx, E.y + 3); g.lineTo(gx, E.y + E.h - 3); g.stroke(); }
+    [[E.x - 3, E.y - 3], [E.x + E.w + 3, E.y - 3], [E.x - 3, E.y + E.h + 3], [E.x + E.w + 3, E.y + E.h + 3]].forEach(function (b) { g.fillStyle = '#2a2e3e'; g.beginPath(); g.arc(b[0], b[1], 2.4, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(b[0] - 1, b[1] - 1, 1, 1); });
+    //화면 아래 작은 스피커 틈
+    g.fillStyle = '#12141e'; for (var s2 = 0; s2 < 5; s2++) g.fillRect(114 + s2 * 6, 176, 3, 9);
+    return c;
+  }
+  function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); }
+  function animOpM(g, t, talk) {   //가운데 이퀄라이저: 말할 때 막대가 목소리처럼 오르내림, 쉴 때는 낮게 숨 쉬듯
+    var E = OPM_EQ, n = 7, bw = 5, gap = (E.w - 12 - n * bw) / (n - 1), cy = E.y + E.h / 2;
+    g.save(); rr(g, E.x, E.y, E.w, E.h, 9); g.clip();
+    for (var i = 0; i < n; i++) {
+      var h;
+      if (talk) { var v = Math.abs(Math.sin(t * 13 + i * 1.9) * .6 + Math.sin(t * 23 + i * 3.7) * .4); v *= .55 + .45 * Math.abs(Math.sin(t * 4 + i * .4)); h = 3 + v * (E.h / 2 - 5) * (1 - Math.abs(i - 3) * .09); }
+      else h = 1.6 + .9 * Math.sin(t * 2 + i * .9);
+      var x = E.x + 6 + i * (bw + gap), seg = 3.2;
+      for (var y = 0; y < h; y += seg) {   //칸칸이 나뉜 막대 (위아래 대칭)
+        var k = y / (E.h / 2), col = k > .72 ? '255,220,90' : k > .45 ? '170,255,110' : '80,255,150';
+        g.fillStyle = 'rgba(' + col + ',.95)'; g.fillRect(x, cy - y - 2.4, bw, 2.2); g.fillRect(x, cy + y + .2, bw, 2.2);
+      }
+    }
+    g.globalCompositeOperation = 'lighter';
+    var gl = g.createRadialGradient(128, cy, 2, 128, cy, 40); gl.addColorStop(0, 'rgba(80,255,150,' + (talk ? .22 : .08) + ')'); gl.addColorStop(1, 'rgba(80,255,150,0)'); g.fillStyle = gl; g.fillRect(E.x, E.y, E.w, E.h);
+    g.fillStyle = 'rgba(160,255,200,.06)'; g.fillRect(E.x, E.y + ((t * 30) % E.h), E.w, 3);   //화면 주사선
+    g.restore();
+    //꼭대기 센서 불빛 깜빡
+    if (Math.sin(t * 3) > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,170,60,.9)'; g.fillRect(124, 36, 8, 3); g.restore(); }
+  }
+
   return {
     edit: { pilot_m: editPilotM, pilot_f: editPilotF },
-    gen: { pilot_f: genPilotF, op: genOp, ctl: genCtl },
-    anim: { pilot_m: animPilotM, pilot_f: animPilotF2, op: animOp, ctl: animCtl }
+    gen: { pilot_f: genPilotF, op: genOp, op_m: genOpM, ctl: genCtl },
+    anim: { pilot_m: animPilotM, pilot_f: animPilotF2, op: animOp, op_m: animOpM, ctl: animCtl }
   };
 })();

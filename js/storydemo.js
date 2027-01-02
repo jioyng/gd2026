@@ -529,7 +529,7 @@
     var FACE_SRC={pilot_m:'img/face/pilot_m.png?v=1',pilot_f:'img/face/pilot_f.jpg?v=1'},FACES={},FACE_FIG={};   //그림 파일이 있는 사람 (없는 사람은 js/faces.js 가 코드로 그림)
     function faceGen(k){return window.GDFaces&&GDFaces.gen[k];}
     function faceOk(k){if(!k)return false;if(FACE_SRC[k]){var m=FACES[k];return !!(m&&!m.bad&&m.complete&&m.naturalWidth);}return !!faceGen(k);}
-    function faceKey(sl){if(!sl)return null;if(sl.who==='pilot')return fem()?'pilot_f':'pilot_m';if(sl.who==='op')return 'op';if(sl.who==='ctl')return 'ctl';return null;}
+    function faceKey(sl){if(!sl)return null;if(sl.who==='pilot')return fem()?'pilot_f':'pilot_m';if(sl.who==='op')return fem()?'op_m':'op';if(sl.who==='ctl')return 'ctl';return null;}
     function faceLoad(k){if(!k||FACES[k]||!FACE_SRC[k])return;var m=FACES[k]=new Image();m.onerror=function(){m.bad=1;};m.onload=function(){if(S&&S.slide&&faceKey(S.slide)===k)faceUpdate(S.slide);};m.src=FACE_SRC[k];}
     function faceFig(k){   //바탕을 지우고 조종석 조명으로 다듬은 인물 그림 (한 번만 만듦)
         if(FACE_FIG[k])return FACE_FIG[k];if(!faceOk(k))return null;var m=FACES[k],GEN=!FACE_SRC[k];
@@ -619,7 +619,7 @@
             if(S||!who||who==='mai')return;opt=opt||{};hudBuild();
             if(opt.top){HUD.root.style.setProperty('--gdfh-top',opt.top);HUD.root.style.setProperty('--gdfh-topm',opt.top);}
             if(opt.w){HUD.root.style.setProperty('--gdfh-w',opt.w);HUD.root.style.setProperty('--gdfh-wm',opt.w);}
-            var f=opt.fem!=null?opt.fem:fem(),k=who==='pilot'?(f?'pilot_f':'pilot_m'):who;if(!FACE_SRC[k]&&!faceGen(k))return;
+            var f=opt.fem!=null?opt.fem:fem(),k=who==='pilot'?(f?'pilot_f':'pilot_m'):who==='op'?(f?'op_m':'op'):who;if(!FACE_SRC[k]&&!faceGen(k))return;
             faceLoad(k);var side=who==='pilot'?'l':'r',P=HUD[side],now=performance.now();
             if(P.k!==k||!P.el.classList.contains('on'))P.t0=now;
             P.k=k;P.until=now+(ms||2600);P.tag.textContent=({pilot:'PILOT · CH-01',op:'OPERATOR',ctl:'CONTROL'})[who]||'';P.el.classList.toggle('ctl',who==='ctl');P.el.classList.add('on');
@@ -636,7 +636,7 @@
     function faceFrame(){
         if(!FP||!S)return;
         ['l','r'].forEach(function(sd){var P=FP[sd];if(!P.k||!P.el.classList.contains('on'))return;if(!faceOk(P.k))return;
-            drawFaceWin(P.g,P.cv.width,P.cv.height,P.k,(performance.now()-P.t0)/1000,sd==='r',!!(S.typer&&S.slide&&S.slide.who==='pilot'));});
+            drawFaceWin(P.g,P.cv.width,P.cv.height,P.k,(performance.now()-P.t0)/1000,sd==='r',!!(S.typer&&S.slide&&(sd==='l'?S.slide.who==='pilot':S.slide.who!=='pilot')));});
     }
     //등장인물: 플레이어(남·여 조종사), 기체 오퍼레이터(안내자), 외부 관제 안내원(ctl), M.A.I
     var WHO={op:['OPERATOR','#7fd8ff'],ctl:['CONTROL · 관제','#9fe8c8'],pilot:['PILOT','#cfe3ff'],mai:['M.A.I','#ff4a3a'],'':['','#fff']};
