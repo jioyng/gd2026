@@ -173,7 +173,7 @@
     // =====================================================================
     // 화면 (DOM)
     // =====================================================================
-    var root,cv,cx,elChap,elRoute,elWho,elEn,elTxt,elDots,elSkip,elHint,elFace,elFaceCv,elFaceTag,fcx,dpr=1,VW=0,VH=0;
+    var root,cv,cx,elChap,elRoute,elWho,elEn,elTxt,elDots,elSkip,elHint,elFace,FP,dpr=1,VW=0,VH=0;
     function css(){
         var s=document.createElement('style');
         s.textContent=
@@ -202,7 +202,10 @@
         '#gdStory .face canvas{position:absolute;inset:0;width:100%;height:100%}'+
         '#gdStory .face .ft{position:absolute;left:0;right:0;bottom:0;padding:3px 6px 3px 17%;font:700 8px/1.2 Orbitron,Arial;letter-spacing:.18em;font-style:normal;color:#bfe8ff;background:linear-gradient(90deg,rgba(0,20,40,.85),rgba(0,20,40,0))}'+
         '#gdStory .face .rec{position:absolute;right:9px;top:14px;width:6px;height:6px;border-radius:50%;background:#ff4a3a;box-shadow:0 0 6px #ff4a3a;animation:gdsBlink 1.1s steps(1) infinite}'+
-        '#gdStory .face.op{border-color:rgba(120,255,190,.55)}#gdStory .face.op .ft{color:#c8ffe4}';
+        '#gdStory .face.op{border-color:rgba(120,210,255,.6)}#gdStory .face.ctl{border-color:rgba(120,255,190,.55)}#gdStory .face.ctl .ft{color:#c8ffe4}'+
+        /*플레이어 창은 오른쪽 (SKIP 버튼 아래), 오른쪽에서 미끄러져 들어옴*/
+        '#gdStory .face.r{left:auto;right:14px;top:calc(9vh + env(safe-area-inset-top,0px) + 58px);transform:translateX(14px) scale(.94);clip-path:polygon(14% 0,100% 0,100% 86%,86% 100%,0 100%,0 14%)}'+
+        '#gdStory .face.r.on{transform:none}#gdStory .face.r .ft{padding:3px 6px;text-align:left}#gdStory .face.r .rec{top:9px;right:9px}';
         document.head.appendChild(s);
     }
     function build(){
@@ -211,12 +214,12 @@
         root.innerHTML='<canvas></canvas><div class="grade"></div><div class="lb t"></div><div class="lb b"></div>'+
             '<button type="button" class="skip">SKIP &#9654;&#9654;</button>'+
             '<div class="story"><p class="chap"></p><p class="who"></p><p class="en"></p><p class="txt"></p><div class="dots"></div></div>'+
-            '<div class="face"><canvas width="256" height="256"></canvas><i class="ft"></i><b class="rec"></b></div><p class="hint">화면을 누르면 다음으로</p>';
+            '<div class="face l"><canvas width="256" height="256"></canvas><i class="ft"></i><b class="rec"></b></div><div class="face r"><canvas width="256" height="256"></canvas><i class="ft"></i><b class="rec"></b></div><p class="hint">화면을 누르면 다음으로</p>';
         document.body.appendChild(root);
         cv=root.querySelector('canvas');cx=cv.getContext('2d');
         elChap=root.querySelector('.chap');elRoute={};elWho=root.querySelector('.who');elEn=root.querySelector('.en');
         elTxt=root.querySelector('.txt');elDots=root.querySelector('.dots');elSkip=root.querySelector('.skip');elHint=root.querySelector('.hint');
-        elFace=root.querySelector('.face');elFaceCv=elFace.querySelector('canvas');fcx=elFaceCv.getContext('2d');elFaceTag=elFace.querySelector('.ft');
+        FP={};['l','r'].forEach(function(sd){var e=root.querySelector('.face.'+sd),c=e.querySelector('canvas');FP[sd]={el:e,cv:c,g:c.getContext('2d'),tag:e.querySelector('.ft'),k:null,t0:0};});elFace=1;   //얼굴 창: 왼쪽(오퍼레이터·관제) / 오른쪽(플레이어)
         function stop(e){e.stopPropagation();}
         ['touchstart','touchmove','touchend','mousedown','mouseup','pointerdown','pointerup','wheel'].forEach(function(ev){root.addEventListener(ev,stop,{passive:true});});
         elSkip.addEventListener('click',function(e){e.stopPropagation();skip(true);});
@@ -523,8 +526,8 @@
     //    계기판 빛을 받는 것처럼 다듬음 (푸른 조명 + 헬멧 광택 + 우주복 목 링 + 뒤로 조종석·우주)
     //  - 관제는 플레이어와 반대 성별 (게임의 관제 목소리와 같게)
     // =====================================================================
-    var FACE_SRC={pilot_m:'img/face/pilot_m.png?v=1',pilot_f:'img/face/pilot_f.png?v=1',op_m:'img/face/op_m.png?v=1',op_f:'img/face/op_f.png?v=1'},FACES={},FACE_FIG={};
-    function faceKey(sl){if(!sl)return null;if(sl.who==='pilot')return fem()?'pilot_f':'pilot_m';if(sl.who==='op')return fem()?'op_m':'op_f';return null;}
+    var FACE_SRC={pilot_m:'img/face/pilot_m.png?v=1',pilot_f:'img/face/pilot_f.png?v=1',op_m:'img/face/op_m.png?v=1',op_f:'img/face/op_f.png?v=1',ctl:'img/face/ctl.png?v=1'},FACES={},FACE_FIG={};
+    function faceKey(sl){if(!sl)return null;if(sl.who==='pilot')return fem()?'pilot_f':'pilot_m';if(sl.who==='op')return fem()?'op_m':'op_f';if(sl.who==='ctl')return 'ctl';return null;}
     function faceLoad(k){if(!k||FACES[k])return;var m=FACES[k]=new Image();m.onerror=function(){m.bad=1;};m.onload=function(){if(S&&S.slide&&faceKey(S.slide)===k)faceUpdate(S.slide);};m.src=FACE_SRC[k];}
     function faceFig(k){   //바탕을 지우고 조종석 조명으로 다듬은 인물 그림 (한 번만 만듦)
         if(FACE_FIG[k])return FACE_FIG[k];var m=FACES[k];if(!m||m.bad||!m.complete||!m.naturalWidth)return null;
@@ -576,16 +579,21 @@
         var sy=((t*.35)%1)*H;g.fillStyle='rgba(150,220,255,.07)';g.fillRect(0,sy,W,H*.08);   //지나가는 주사선
         if(t<.35){g.fillStyle='rgba(180,230,255,'+(.5*(1-t/.35))+')';for(var z=0;z<18;z++)g.fillRect(0,Math.random()*H,W,Math.random()*3+1);}   //켜질 때 지직
     }
-    function faceUpdate(sl){   //장면이 바뀔 때: 이 장면 말하는 사람 얼굴 창을 띄우거나 내림
-        if(!elFace)return;var k=faceKey(sl);if(k)faceLoad(k);
-        if(k&&FACES[k]&&!FACES[k].bad&&FACES[k].complete&&FACES[k].naturalWidth){if(S.faceK!==k||!elFace.classList.contains('on'))S.faceT0=performance.now();S.faceK=k;elFace.classList.add('on');elFace.classList.toggle('op',sl.who==='op');elFaceTag.textContent=sl.who==='op'?'OPERATOR · COMM':'PILOT · CH-01';}
-        else elFace.classList.remove('on');
+    var FACE_TAG={pilot:'PILOT · CH-01',op:'OPERATOR · LINK',ctl:'CONTROL · HQ'};
+    function faceUpdate(sl){   //장면이 바뀔 때: 이 장면 말하는 사람 얼굴 창을 띄우거나 내림 (플레이어는 오른쪽, 오퍼레이터·관제는 왼쪽)
+        if(!FP)return;var k=faceKey(sl);if(k)faceLoad(k);
+        var ok=k&&FACES[k]&&!FACES[k].bad&&FACES[k].complete&&FACES[k].naturalWidth,side=sl&&sl.who==='pilot'?'r':'l';
+        ['l','r'].forEach(function(sd){var P=FP[sd];
+            if(ok&&sd===side){if(P.k!==k||!P.el.classList.contains('on'))P.t0=performance.now();P.k=k;P.el.classList.add('on');P.el.classList.toggle('op',sl.who==='op');P.el.classList.toggle('ctl',sl.who==='ctl');P.tag.textContent=FACE_TAG[sl.who]||'';}
+            else P.el.classList.remove('on');});
     }
     function faceFrame(){
-        if(!elFace||!S||!S.faceK||!elFace.classList.contains('on'))return;var m=FACES[S.faceK];if(!m||!m.complete||!m.naturalWidth)return;
-        var W=elFaceCv.width,H=elFaceCv.height;drawFaceWin(fcx,W,H,S.faceK,(performance.now()-S.faceT0)/1000,S.faceK.charAt(0)==='o');
+        if(!FP||!S)return;
+        ['l','r'].forEach(function(sd){var P=FP[sd];if(!P.k||!P.el.classList.contains('on'))return;var m=FACES[P.k];if(!m||!m.complete||!m.naturalWidth)return;
+            drawFaceWin(P.g,P.cv.width,P.cv.height,P.k,(performance.now()-P.t0)/1000,sd==='l');});
     }
-    var WHO={op:['OPERATOR · 관제','#7fd8ff'],pilot:['PILOT','#cfe3ff'],mai:['M.A.I','#ff4a3a'],'':['','#fff']};
+    //등장인물: 플레이어(남·여 조종사), 기체 오퍼레이터(안내자), 외부 관제 안내원(ctl), M.A.I
+    var WHO={op:['OPERATOR','#7fd8ff'],ctl:['CONTROL · 관제','#9fe8c8'],pilot:['PILOT','#cfe3ff'],mai:['M.A.I','#ff4a3a'],'':['','#fff']};
     function fem(){try{return !!FEM;}catch(e){return false;}}
     function txtOf(sl){return Array.isArray(sl.t)?sl.t[fem()?1:0]:sl.t;}
     function blip(f,v){var e=eng();if(!e)return;try{var ctx=e.ctx,t0=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.001,t0+.08);o.connect(g);g.connect(e.out);o.start(t0);o.stop(t0+.09);}catch(err){}}
@@ -629,7 +637,7 @@
         if(!S||S.ending)return;S.ending=true;
         clearTimeout(S.timer);clearTimeout(S.vt);clearInterval(S.typer);GDMai.stop();
         try{if(S.music){if(S.music.fadeOut)S.music.fadeOut(.8);else if(window.GDAudio&&GDAudio.fadeOut)GDAudio.fadeOut(S.music,.8);else S.music.pause();}}catch(e){}
-        if(elFace)elFace.classList.remove('on');
+        if(FP){FP.l.el.classList.remove('on');FP.r.el.classList.remove('on');}
         root.classList.remove('on');try{if(S.bg&&window.GDCity&&GDCity.bgSet)GDCity.bgSet(S.bg);}catch(e){}
         var s=S;
         setTimeout(function(){root.style.display='none';cancelAnimationFrame(s.raf);if(S===s)S=null;if(callDone&&s.done){try{s.done();}catch(e){}}},620);
