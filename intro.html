@@ -41,8 +41,8 @@
 <script src="js/music.js?v=20270102-fs"></script>
 <script src="js/city.js?v=20261130m"></script>
 <script src="js/introfx.js?v=20261220-mp4"></script>
-<script src="js/faces.js?v=20270103-bh1"></script>
-<script src="js/storydemo.js?v=20270103-bh1"></script>
+<script src="js/faces.js?v=20270103-ci6"></script>
+<script src="js/storydemo.js?v=20270103-ci6"></script>
 <script>
 //뒤로가기방지
 history.pushState(null, null, location.href);
@@ -53,18 +53,25 @@ window.addEventListener('load', function(){
 });
 
 (function(){
-  //파일럿의 1인칭 독백 (기체 01 = 남성 조종사, 기체 02 = 여성 조종사 말투)
+  //파일럿의 1인칭 독백 (기체 01 = 남성 조종사, 기체 02 = 여성 조종사 말투) + 관제 센터(ctl)·오퍼레이터(op) 통신 (하십시오체)
+  //  sc: 장면 그림 번호 (GDIntro.scene), who: 말하는 사람 (조종사 왼쪽 위, 관제·오퍼레이터 오른쪽 위 얼굴 창)
   var SLIDES_M = [
-    { text: '테라 링, R-13 구역. 이상 신호가 잡혔다. 콜로니가… 지구 쪽으로 기울고 있다.' },
-    { text: '관리 AI M.A.I 는 대답이 없다. 명령은 하나 — 내가 직접 들어가 확인한다.' },
-    { text: '기체는 건닷 2027. 저 안으로 뚫고 들어갈 수 있는 건 이 녀석뿐이다.' },
-    { text: '양자 도약… 진입 성공. 눈앞에 수십 개의 총구. 심장이 뛴다. …간다.' }
+    { who: 'pilot', sc: 0, text: '테라 링, R-13 구역. 이상 신호가 잡혔다. 콜로니가… 지구 쪽으로 기울고 있다.' },
+    { who: 'ctl', sc: 0, text: '콜로니 외부 관제 센터입니다. R-13 구역 궤도가 지구 쪽으로 기울고 있습니다. 원인은 아직 파악되지 않았습니다.' },
+    { who: 'pilot', sc: 1, text: '관리 AI M.A.I 는 대답이 없다. 명령은 하나 — 내가 직접 들어가 확인한다.' },
+    { who: 'op', sc: 1, text: 'M.A.I 응답 없음. 내부 방어 시스템이 전부 가동 중인 것으로 보입니다. 진입 즉시 강한 저항이 예상됩니다.' },
+    { who: 'pilot', sc: 2, text: '기체는 건닷 2027. 저 안으로 뚫고 들어갈 수 있는 건 이 녀석뿐이다.' },
+    { who: 'ctl', sc: 2, text: '양자 도약 좌표를 전송했습니다. 진입 후에는 외부 통신이 불안정할 수 있습니다. …무사히 돌아오십시오.' },
+    { who: 'pilot', sc: 3, text: '양자 도약… 진입 성공. 눈앞에 수십 개의 총구. 심장이 뛴다. …간다.' }
   ];
   var SLIDES_F = [
-    { text: '테라 링, R-13 구역. 이상 신호야. 콜로니가… 지구 쪽으로 기울고 있어.' },
-    { text: '관리 AI M.A.I 는 대답이 없어. 명령은 하나 — 내가 직접 들어가서 확인해야 해.' },
-    { text: '기체는 건닷 2027. 저 안으로 들어갈 수 있는 건 이 아이뿐이야.' },
-    { text: '양자 도약… 진입 성공! 눈앞에 총구가 수십 개야. 심장이 터질 것 같아. …가자!' }
+    { who: 'pilot', sc: 0, text: '테라 링, R-13 구역. 이상 신호야. 콜로니가… 지구 쪽으로 기울고 있어.' },
+    { who: 'ctl', sc: 0, text: '콜로니 외부 관제 센터입니다. R-13 구역 궤도가 지구 쪽으로 기울고 있습니다. 원인은 아직 파악되지 않았습니다.' },
+    { who: 'pilot', sc: 1, text: '관리 AI M.A.I 는 대답이 없어. 명령은 하나 — 내가 직접 들어가서 확인해야 해.' },
+    { who: 'op', sc: 1, text: 'M.A.I 응답 없음. 내부 방어 시스템이 전부 가동 중인 것으로 보입니다. 진입 즉시 강한 저항이 예상됩니다.' },
+    { who: 'pilot', sc: 2, text: '기체는 건닷 2027. 저 안으로 들어갈 수 있는 건 이 아이뿐이야.' },
+    { who: 'ctl', sc: 2, text: '양자 도약 좌표를 전송했습니다. 진입 후에는 외부 통신이 불안정할 수 있습니다. …무사히 돌아오십시오.' },
+    { who: 'pilot', sc: 3, text: '양자 도약… 진입 성공! 눈앞에 총구가 수십 개야. 심장이 터질 것 같아. …가자!' }
   ];
   var SLIDE_MS = 5000;
   var mNum = window.location.search.substring(1);   //혼자: '2' 처럼 숫자만, 멀티: 'player=2&mp=host' 처럼 (그대로 게임에 넘김)
@@ -110,10 +117,11 @@ window.addEventListener('load', function(){
     idx = n;
     var dots = dotsEl.children;
     for (var i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i == n);
-    GDIntro.scene(n);
-    chapterEl.textContent = 'PILOT LOG 0' + (n + 1);
+    var sl = SLIDES[n], who = sl.who || 'pilot';
+    if (n == 0 || SLIDES[n - 1].sc !== sl.sc) GDIntro.scene(sl.sc);   //같은 장면이 이어지면 그림은 그대로
+    chapterEl.textContent = who == 'ctl' ? 'OUTER CONTROL' : who == 'op' ? 'OPERATOR' : 'PILOT LOG 0' + (sl.sc + 1);
     typeText(SLIDES[n].text);
-    try { if (window.GDStory && GDStory.hudFace) GDStory.hudFace('pilot', SLIDE_MS - 300, { fem: mechaN == '2', top: 'calc(9vh + env(safe-area-inset-top,0px) + 14px)', w: 'clamp(88px,22vmin,150px)' }); } catch (e) {}   //조종사 독백: 왼쪽 위에 조종사 얼굴 창
+    try { if (window.GDStory && GDStory.hudFace) GDStory.hudFace(who, SLIDE_MS - 300, { fem: mechaN == '2', top: 'calc(9vh + env(safe-area-inset-top,0px) + 14px)', w: 'clamp(88px,22vmin,150px)' }); } catch (e) {}   //조종사 독백: 왼쪽 위에 조종사 얼굴 창
     clearTimeout(timer);
     timer = setTimeout(function(){ show(idx + 1); }, SLIDE_MS);
   }

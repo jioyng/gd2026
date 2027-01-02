@@ -542,13 +542,15 @@
     //    계기판 빛을 받는 것처럼 다듬음 (푸른 조명 + 헬멧 광택 + 우주복 목 링 + 뒤로 조종석·우주)
     //  - 관제는 플레이어와 반대 성별 (게임의 관제 목소리와 같게)
     // =====================================================================
-    var FACE_SRC={pilot_m:'img/face/pilot_m.png?v=1',pilot_f:'img/face/pilot_f.jpg?v=1'},FACES={},FACE_FIG={};   //그림 파일이 있는 사람 (없는 사람은 js/faces.js 가 코드로 그림)
+    var FACE_SRC={pilot_m:'img/face/pilot_m.png?v=1',pilot_f:'img/face/pilot_f.jpg?v=1',ctl:'img/face/ctl.png?v=1'},FACES={},FACE_FIG={};   //그림 파일이 있는 사람 (없는 사람은 js/faces.js 가 코드로 그림)
     function faceGen(k){return window.GDFaces&&GDFaces.gen[k];}
     function faceOk(k){if(!k)return false;if(FACE_SRC[k]){var m=FACES[k];return !!(m&&!m.bad&&m.complete&&m.naturalWidth);}return !!faceGen(k);}
     function faceKey(sl){if(!sl)return null;if(sl.who==='pilot')return fem()?'pilot_f':'pilot_m';if(sl.who==='op')return fem()?'op_m':'op';if(sl.who==='ctl')return 'ctl';return null;}
     function faceLoad(k){if(!k||FACES[k]||!FACE_SRC[k])return;var m=FACES[k]=new Image();m.onerror=function(){m.bad=1;};m.onload=function(){if(S&&S.slide&&faceKey(S.slide)===k)faceUpdate(S.slide);};m.src=FACE_SRC[k];}
+    setTimeout(function(){faceLoad('ctl');},1200);   //관제원 그림 미리 불러둠 (스테이지 약점 안내 첫 창이 바로 뜨게)
     function faceFig(k){   //바탕을 지우고 조종석 조명으로 다듬은 인물 그림 (한 번만 만듦)
         if(FACE_FIG[k])return FACE_FIG[k];if(!faceOk(k))return null;var m=FACES[k],GEN=!FACE_SRC[k];
+        var RAW=!GEN&&window.GDFaces&&GDFaces.raw&&GDFaces.raw[k];if(RAW){try{return (FACE_FIG[k]=RAW(m));}catch(e){}}   //(관제원) 그림 원본으로 통째로 다시 그림
         var N=256,c=document.createElement('canvas');c.width=c.height=N;var g=c.getContext('2d');
         if(GEN){c=faceGen(k)();g=c.getContext('2d');}else{var iw=m.naturalWidth,ih=m.naturalHeight,s=Math.max(N/iw,N/ih);
         g.drawImage(m,(N-iw*s)/2,(N-ih*s)/2,iw*s,ih*s);
