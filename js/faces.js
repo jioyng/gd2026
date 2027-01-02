@@ -91,7 +91,7 @@ window.GDFaces = (function () {
   // ----- 남성 조종사: 보내 준 그림 고치기 (src: 바탕을 지운 256 그림) -----
   //  군용 비행 헬멧: 건메탈 회색 껍데기 + 앞쪽 야간 투시경 장착대 + 바이저 덮개 + 옆 레일 + 귀 덮개
   //  큰 전술 고글(빛나는 거울 렌즈) + 오른쪽 귀에서 입 앞으로 오는 붐 마이크 + 우주 전투복
-  var PM = { s: .78, x: 28, y: 2, lensL: 95, lensR: 163, lensY: 140, rx: 34, ry: 23, ny: 196 };
+  var PM = { s: .78, x: 28, y: 2, lensL: 92, lensR: 164, lensY: 126, rx: 35, ry: 26, ny: 196 };
   function editPilotM(src) {
     var sc = src.getContext('2d');
     var SHELL = ['#6b7482', '#3c434f', '#1d2128'];
