@@ -92,7 +92,7 @@ window.GDFaces = (function () {
   //  바이저 너머로 img/face/pilot_m.png 의 얼굴이 희미하게 비치고, 바이저 안쪽에 HUD 가 떠 있음
   var PM = { fs: .86, fx: 17, fy: -3, ny: 204, hs: .82 };
   function helmetShell(g) { g.beginPath(); g.moveTo(128, 14); g.bezierCurveTo(186, 14, 212, 52, 218, 104); g.lineTo(214, 150); g.lineTo(200, 196); g.lineTo(170, 222); g.lineTo(86, 222); g.lineTo(56, 196); g.lineTo(42, 150); g.lineTo(38, 104); g.bezierCurveTo(44, 52, 70, 14, 128, 14); g.closePath(); }
-  function visorPath(g) { g.beginPath(); g.moveTo(44, 100); g.quadraticCurveTo(128, 74, 212, 100); g.lineTo(212, 150); g.lineTo(198, 198); g.lineTo(166, 228); g.lineTo(128, 236); g.lineTo(90, 228); g.lineTo(58, 198); g.lineTo(44, 150); g.closePath(); }
+  function visorPath(g) { g.beginPath(); g.moveTo(44, 100); g.quadraticCurveTo(128, 70, 212, 100); g.bezierCurveTo(224, 150, 206, 216, 128, 238); g.bezierCurveTo(50, 216, 32, 150, 44, 100); g.closePath(); }   //매끈한 타원 곡선
   function headXf(g) { g.translate(128, 214); g.scale(PM.hs, PM.hs); g.translate(-128, -214); }
   function editPilotM(src) {
     var c = cv(), g = c.getContext('2d');
@@ -155,6 +155,8 @@ window.GDFaces = (function () {
     g.restore();
     //바이저 크롬 테 + 위쪽 환기 손잡이 + 각진 고정판
     g.strokeStyle = lin(g, 40, 0, 216, 0, ['#c8d4ea', '#3a4666', '#c8d4ea']); g.lineWidth = 2; visorPath(g); g.stroke();
+    g.strokeStyle = 'rgba(230,240,255,.55)'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(52, 112); g.bezierCurveTo(44, 150, 58, 200, 100, 226); g.stroke();   //타원 곡선을 따라 흐르는 가장자리 광택
+    g.strokeStyle = 'rgba(140,220,255,.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(204, 112); g.bezierCurveTo(212, 150, 200, 196, 164, 224); g.stroke();
     [[86, 106], [170, 106]].forEach(function (p) { g.fillStyle = lin(g, 0, p[1] - 4, 0, p[1] + 5, ['#2a3450', '#080c1a']); g.beginPath(); g.moveTo(p[0] - 14, p[1] - 2); g.lineTo(p[0] + 14, p[1] - 4); g.lineTo(p[0] + 11, p[1] + 4); g.lineTo(p[0] - 11, p[1] + 5); g.closePath(); g.fill(); g.strokeStyle = 'rgba(200,220,255,.45)'; g.lineWidth = .8; g.stroke(); });
     [[42, 122, -1], [214, 122, 1]].forEach(function (p) {
       g.beginPath(); for (var i = 0; i < 6; i++) { var a = i * Math.PI / 3 + Math.PI / 6; g.lineTo(p[0] + Math.cos(a) * 11, p[1] + Math.sin(a) * 11); } g.closePath();
