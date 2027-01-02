@@ -46,72 +46,118 @@ window.GDFaces = (function () {
     g.lineWidth = 1.5; g.strokeStyle = 'rgba(210,230,255,.75)'; g.beginPath(); g.ellipse(cx, ny + 4, w + 2, 14, 0, Math.PI * .15, Math.PI * .55); g.stroke();
     g.lineWidth = 2; g.strokeStyle = 'rgba(210,230,255,.35)'; g.beginPath(); g.moveTo(cx - w, ny - 12); g.lineTo(cx + w, ny - 12); g.stroke();
   }
-
-  // ----- 고글 (눈 위로 내린 것) -----
+  // ----- 전술 고글 (눈 위로 내린 것): 크고 두꺼운 금속 테 + 거울처럼 빛나는 렌즈 -----
+  function lensPath(g, x, y, rx, ry, s) {   //바깥쪽이 살짝 처진 조종사 고글 모양 (s: 왼쪽 -1 / 오른쪽 1)
+    g.beginPath();
+    g.moveTo(x - s * rx * .95, y - ry * .55);
+    g.quadraticCurveTo(x - s * rx * .2, y - ry * 1.15, x + s * rx * .95, y - ry * .75);
+    g.quadraticCurveTo(x + s * rx * 1.15, y + ry * .2, x + s * rx * .7, y + ry * .95);
+    g.quadraticCurveTo(x, y + ry * 1.2, x - s * rx * .85, y + ry * .55);
+    g.quadraticCurveTo(x - s * rx * 1.1, y, x - s * rx * .95, y - ry * .55);
+    g.closePath();
+  }
   function goggles(g, L, R, y, rx, ry) {
     var cx = (L + R) / 2;
-    //끈: 관자놀이를 지나 헬멧 옆으로
-    g.fillStyle = '#131923'; g.beginPath(); g.moveTo(L - rx - 30, y - 10); g.lineTo(L - rx, y - 9); g.lineTo(L - rx, y + 7); g.lineTo(L - rx - 30, y + 6); g.closePath(); g.fill();
-    g.beginPath(); g.moveTo(R + rx + 30, y - 10); g.lineTo(R + rx, y - 9); g.lineTo(R + rx, y + 7); g.lineTo(R + rx + 30, y + 6); g.closePath(); g.fill();
-    //고무 테
-    g.fillStyle = '#181f2b';
-    [L, R].forEach(function (x, i) { g.beginPath(); g.ellipse(x, y, rx + 7, ry + 7, i ? .1 : -.1, 0, Math.PI * 2); g.fill(); });
-    g.fillRect(cx - 12, y - ry + 2, 24, ry);   //콧등 연결부
-    g.strokeStyle = '#56657a'; g.lineWidth = 1.5;
-    [L, R].forEach(function (x, i) { g.beginPath(); g.ellipse(x, y, rx + 7, ry + 7, i ? .1 : -.1, Math.PI * 1.05, Math.PI * 1.9); g.stroke(); });
-    //렌즈: 어두운 청록 유리 + 반사
-    [L, R].forEach(function (x, i) {
-      g.save(); g.beginPath(); g.ellipse(x, y, rx, ry, i ? .1 : -.1, 0, Math.PI * 2); g.clip();
-      g.fillStyle = lin(g, x - rx, y - ry, x + rx, y + ry, ['#2a5e74', '#0c1e2a', '#06101a']); g.fillRect(x - rx, y - ry, rx * 2, ry * 2);
-      g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(x - rx * .7, y - ry * .2); g.lineTo(x - rx * .2, y - ry * .9); g.lineTo(x, y - ry * .9); g.lineTo(x - rx * .5, y - ry * .1); g.closePath(); g.fill();
-      g.fillStyle = 'rgba(120,230,255,.35)'; g.fillRect(x - rx * .1, y + ry * .2, rx * .8, 2); g.fillRect(x - rx * .1, y + ry * .45, rx * .5, 2);   //비친 계기판
+    //굵은 끈 (헬멧 옆 고정 장치까지)
+    g.fillStyle = '#0e1116';
+    g.beginPath(); g.moveTo(L - rx - 34, y - 13); g.lineTo(L - rx + 4, y - 12); g.lineTo(L - rx + 4, y + 9); g.lineTo(L - rx - 34, y + 8); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(R + rx + 34, y - 13); g.lineTo(R + rx - 4, y - 12); g.lineTo(R + rx - 4, y + 9); g.lineTo(R + rx + 34, y + 8); g.closePath(); g.fill();
+    g.fillStyle = '#3a414c'; g.fillRect(L - rx - 20, y - 6, 10, 8); g.fillRect(R + rx + 10, y - 6, 10, 8);   //끈 조절 고리
+    //두꺼운 테 (바깥 그림자 -> 고무 -> 금속 테두리)
+    [[L, -1], [R, 1]].forEach(function (p) {
+      g.save(); g.translate(p[0], y); g.scale((rx + 10) / rx, (ry + 10) / ry); lensPath(g, 0, 0, rx, ry, p[1]); g.restore();
+      g.fillStyle = '#0c0f14'; g.fill();
+      g.save(); g.translate(p[0], y); g.scale((rx + 6) / rx, (ry + 6) / ry); lensPath(g, 0, 0, rx, ry, p[1]); g.restore();
+      g.fillStyle = lin(g, 0, y - ry - 6, 0, y + ry + 6, ['#5c6573', '#262b33', '#15181e']); g.fill();
+      g.strokeStyle = 'rgba(220,230,245,.55)'; g.lineWidth = 1.2; g.stroke();
+    });
+    g.fillStyle = '#1c2027'; g.beginPath(); g.moveTo(cx - 14, y - ry * .7); g.quadraticCurveTo(cx, y - ry * .95, cx + 14, y - ry * .7); g.lineTo(cx + 10, y + 4); g.quadraticCurveTo(cx, y - 2, cx - 10, y + 4); g.closePath(); g.fill();   //콧등 다리
+    g.strokeStyle = 'rgba(200,210,225,.5)'; g.lineWidth = 1; g.stroke();
+    //렌즈: 거울 코팅 (위는 청록, 아래는 주황 - 조종석 화면과 경고등이 비침) + 강한 반사
+    [[L, -1], [R, 1]].forEach(function (p) {
+      var x = p[0];
+      g.save(); lensPath(g, x, y, rx, ry, p[1]); g.clip();
+      g.fillStyle = lin(g, 0, y - ry, 0, y + ry, ['#7fe6ff', '#1d6f93', '#0a1d2e', '#5a2a18', '#ff9a4a']); g.fillRect(x - rx * 1.3, y - ry * 1.3, rx * 2.6, ry * 2.6);
+      var sp = g.createRadialGradient(x - p[1] * rx * .35, y - ry * .35, 1, x - p[1] * rx * .35, y - ry * .35, rx * .9); sp.addColorStop(0, 'rgba(255,255,255,.85)'); sp.addColorStop(.25, 'rgba(200,245,255,.35)'); sp.addColorStop(1, 'rgba(200,245,255,0)');
+      g.fillStyle = sp; g.fillRect(x - rx * 1.3, y - ry * 1.3, rx * 2.6, ry * 2.6);
+      g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.moveTo(x - rx * .9, y + ry * .1); g.lineTo(x - rx * .35, y - ry * .95); g.lineTo(x - rx * .12, y - ry * .95); g.lineTo(x - rx * .68, y + ry * .25); g.closePath(); g.fill();   //사선 반사 띠
+      g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.moveTo(x - rx * .05, y + ry * .2); g.lineTo(x + rx * .3, y - ry * .7); g.lineTo(x + rx * .4, y - ry * .7); g.lineTo(x + rx * .05, y + ry * .25); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x - rx * 1.3, y + ry * .55, rx * 2.6, ry);   //아래쪽 짙게
       g.restore();
-      g.strokeStyle = '#0a0e15'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, rx, ry, i ? .1 : -.1, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = '#05070a'; g.lineWidth = 1.5; lensPath(g, x, y, rx, ry, p[1]); g.stroke();
     });
   }
 
   // ----- 남성 조종사: 보내 준 그림 고치기 (src: 바탕을 지운 256 그림) -----
-  var PM = { s: .78, x: 28, y: 2, lensL: 104, lensR: 156, lensY: 139, rx: 25, ry: 16, ny: 196 };
+  //  군용 비행 헬멧: 건메탈 회색 껍데기 + 앞쪽 야간 투시경 장착대 + 바이저 덮개 + 옆 레일 + 귀 덮개
+  //  큰 전술 고글(빛나는 거울 렌즈) + 오른쪽 귀에서 입 앞으로 오는 붐 마이크 + 우주 전투복
+  var PM = { s: .78, x: 28, y: 2, lensL: 101, lensR: 157, lensY: 139, rx: 29, ry: 19, ny: 196 };
   function editPilotM(src) {
     var sc = src.getContext('2d');
-    //1) 헬멧 위 고글을 지우고 헬멧 껍데기를 다시 칠함
-    sc.save(); sc.beginPath(); sc.ellipse(128, 102, 90, 90, 0, 0, Math.PI * 2); sc.rect(0, 0, 0, 0); sc.clip();
-    sc.beginPath(); sc.rect(0, 0, N, 96); sc.clip();
-    sc.fillStyle = lin(sc, 60, 10, 190, 96, ['#4a5c78', '#26324a', '#141c2c']); sc.fillRect(0, 0, N, 96);
-    var hl = sc.createRadialGradient(92, 34, 2, 92, 34, 60); hl.addColorStop(0, 'rgba(200,225,255,.45)'); hl.addColorStop(1, 'rgba(200,225,255,0)'); sc.fillStyle = hl; sc.fillRect(0, 0, N, 96);
-    sc.strokeStyle = 'rgba(120,145,180,.7)'; sc.lineWidth = 2; sc.beginPath(); sc.moveTo(128, 12); sc.lineTo(128, 86); sc.stroke();   //가운데 솔기
-    sc.strokeStyle = 'rgba(10,14,22,.8)'; sc.lineWidth = 1.5; sc.beginPath(); sc.moveTo(70, 56); sc.quadraticCurveTo(128, 40, 186, 56); sc.stroke();   //판 이음선
-    sc.fillStyle = '#ff8a3a'; sc.fillRect(122, 20, 12, 4); sc.fillRect(122, 27, 12, 2);   //주황 표식
-    sc.fillStyle = '#121a28'; sc.fillRect(0, 86, N, 12);   //아래 테두리 (머리카락 위)
-    sc.fillStyle = 'rgba(130,150,180,.55)'; for (var i = 48; i < 210; i += 9) sc.fillRect(i, 91, 4, 1.5);   //박음질
+    var SHELL = ['#6b7482', '#3c434f', '#1d2128'];
+    //1) 헬멧 껍데기: 위 고글을 지우고 더 크고 둥글게 (머리 위·옆을 감쌈)
+    sc.save(); sc.beginPath(); sc.ellipse(128, 104, 102, 98, 0, 0, Math.PI * 2); sc.clip();
+    sc.beginPath(); sc.rect(0, 0, N, 100); sc.clip();
+    sc.fillStyle = lin(sc, 40, 6, 200, 100, SHELL); sc.fillRect(0, 0, N, 100);
+    var hl = sc.createRadialGradient(88, 30, 2, 88, 30, 70); hl.addColorStop(0, 'rgba(235,242,255,.6)'); hl.addColorStop(.35, 'rgba(235,242,255,.18)'); hl.addColorStop(1, 'rgba(235,242,255,0)'); sc.fillStyle = hl; sc.fillRect(0, 0, N, 100);   //광택
+    sc.fillStyle = 'rgba(255,255,255,.35)'; sc.beginPath(); sc.ellipse(84, 26, 26, 7, -.5, 0, 7); sc.fill();   //또렷한 하이라이트
+    //바이저 덮개 (이마 위로 가로지르는 두툼한 띠)
+    sc.fillStyle = lin(sc, 0, 62, 0, 98, ['#505966', '#2a3039', '#15181e']);
+    sc.beginPath(); sc.moveTo(22, 98); sc.quadraticCurveTo(128, 44, 234, 98); sc.lineTo(234, 100); sc.lineTo(22, 100); sc.closePath(); sc.fill();
+    sc.strokeStyle = 'rgba(220,232,248,.6)'; sc.lineWidth = 1.5; sc.beginPath(); sc.moveTo(24, 96); sc.quadraticCurveTo(128, 44, 232, 96); sc.stroke();
+    sc.strokeStyle = 'rgba(0,0,0,.55)'; sc.lineWidth = 1; sc.beginPath(); sc.moveTo(30, 100); sc.quadraticCurveTo(128, 58, 226, 100); sc.stroke();
     sc.restore();
-    //헬멧 양옆 껍데기 (귀를 덮는 판) + 통신 장치: 머리 옆까지 감싸는 비행 헬멧으로
-    [[36, 92, 76, 92, 74, 130, 84, 178, 62, 184, 40, 152], [220, 92, 180, 92, 182, 130, 172, 178, 194, 184, 216, 152]].forEach(function (p, i) {
-      poly(sc, p); sc.fillStyle = lin(sc, p[0], 92, p[0], 184, ['#34445e', '#1a2336', '#0e1522']); sc.fill();
-      sc.strokeStyle = 'rgba(150,175,210,.6)'; sc.lineWidth = 1.5; sc.stroke();
-      var ex = i ? 198 : 58; sc.fillStyle = '#121a28'; sc.beginPath(); sc.arc(ex, 132, 13, 0, 7); sc.fill(); sc.strokeStyle = '#7d91ae'; sc.lineWidth = 2; sc.stroke();
-      sc.fillStyle = i ? '#5fe0ff' : '#ff8a3a'; sc.fillRect(ex - 2, 130, 4, 4);
+    sc.fillStyle = '#101318'; sc.fillRect(36, 96, 184, 6);   //헬멧 아래 테 (머리카락 위)
+    //야간 투시경 장착대 (앞 가운데)
+    poly(sc, [108, 48, 148, 48, 152, 84, 104, 84]); sc.fillStyle = lin(sc, 0, 48, 0, 84, ['#3e444e', '#1b1f26']); sc.fill(); sc.strokeStyle = 'rgba(220,230,245,.55)'; sc.lineWidth = 1.2; sc.stroke();
+    sc.fillStyle = '#0b0d11'; sc.fillRect(116, 58, 24, 16);
+    sc.fillStyle = '#737d8c'; [[111, 52], [145, 52], [111, 79], [145, 79]].forEach(function (b) { sc.beginPath(); sc.arc(b[0], b[1], 1.8, 0, 7); sc.fill(); });   //나사
+    sc.fillStyle = '#5c6572'; sc.fillRect(121, 62, 14, 3); sc.fillRect(121, 68, 14, 3);
+    sc.fillStyle = '#ff8a3a'; sc.fillRect(124, 40, 8, 3);   //작은 주황 표식
+    sc.fillStyle = '#4ad8ff'; sc.fillRect(138, 60, 3, 3);   //장착대 표시등
+    //2) 헬멧 옆: 귀 덮개 + 레일 (야간 장비 고정용 홈)
+    [[30, 96, 74, 96, 72, 130, 82, 180, 60, 188, 36, 156], [226, 96, 182, 96, 184, 130, 174, 180, 196, 188, 220, 156]].forEach(function (p, i) {
+      poly(sc, p); sc.fillStyle = lin(sc, p[0], 96, p[0], 188, ['#4a525e', '#262b33', '#12151a']); sc.fill();
+      sc.strokeStyle = 'rgba(200,212,230,.55)'; sc.lineWidth = 1.5; sc.stroke();
+      var rx0 = i ? 190 : 46; sc.fillStyle = '#0c0f13'; sc.fillRect(rx0, 100, 20, 8); sc.fillStyle = '#59626f'; for (var r = 0; r < 4; r++) sc.fillRect(rx0 + 2 + r * 5, 101, 2.5, 6);   //레일
+      var ex = i ? 200 : 56; sc.fillStyle = '#101318'; sc.beginPath(); sc.arc(ex, 138, 16, 0, 7); sc.fill();
+      sc.strokeStyle = '#6a7484'; sc.lineWidth = 2.5; sc.stroke(); sc.strokeStyle = 'rgba(230,238,250,.5)'; sc.lineWidth = 1; sc.beginPath(); sc.arc(ex, 138, 16, 3.6, 5.2); sc.stroke();
+      sc.fillStyle = '#2a2f37'; sc.beginPath(); sc.arc(ex, 138, 7, 0, 7); sc.fill();
     });
-    sc.strokeStyle = 'rgba(170,195,230,.65)'; sc.lineWidth = 2; sc.beginPath(); sc.ellipse(128, 102, 90, 90, 0, Math.PI * 1.1, Math.PI * 1.9); sc.stroke();   //헬멧 윗선 반사
-    sc.strokeStyle = '#1a2230'; sc.lineWidth = 2.5; sc.beginPath(); sc.moveTo(66, 180); sc.quadraticCurveTo(128, 268, 190, 180); sc.stroke();   //턱끈 (턱 아래로)
-    //2) 고글을 눈 위로
+    //3) 고글을 눈 위로 (크고 빛나게)
     goggles(sc, PM.lensL, PM.lensR, PM.lensY, PM.rx, PM.ry);
-    //3) 작게 줄여 위에 두고 아래에 우주 전투복
+    //4) 붐 마이크: 오른쪽 귀 덮개에서 뺨을 따라 입 앞까지
+    sc.lineCap = 'round';
+    sc.strokeStyle = '#0c0e12'; sc.lineWidth = 5; sc.beginPath(); sc.moveTo(196, 150); sc.quadraticCurveTo(196, 196, 160, 210); sc.stroke();
+    sc.strokeStyle = 'rgba(190,200,215,.6)'; sc.lineWidth = 1.2; sc.beginPath(); sc.moveTo(194, 152); sc.quadraticCurveTo(193, 194, 160, 207); sc.stroke();
+    sc.fillStyle = '#1a1d22'; sc.beginPath(); sc.arc(196, 150, 6, 0, 7); sc.fill();   //회전 고정부
+    sc.save(); sc.translate(146, 212); sc.rotate(-.18);
+    sc.fillStyle = lin(sc, 0, -8, 0, 8, ['#2b2f36', '#0b0c0f']); sc.beginPath(); sc.ellipse(0, 0, 15, 8, 0, 0, 7); sc.fill();   //마이크 (스펀지 덮개)
+    sc.fillStyle = 'rgba(255,255,255,.08)'; for (var d = 0; d < 26; d++) sc.fillRect(-12 + Math.random() * 24, -5 + Math.random() * 10, 1.2, 1.2);
+    sc.strokeStyle = 'rgba(200,210,225,.35)'; sc.lineWidth = 1; sc.beginPath(); sc.ellipse(0, 0, 15, 8, 0, 3.4, 5.4); sc.stroke();
+    sc.restore();
+    //5) 작게 줄여 위에 두고 아래에 우주 전투복
     var c = cv(), g = c.getContext('2d');
     suitBody(g, PM.ny, '255,140,60');
     g.drawImage(src, PM.x, PM.y, N * PM.s, N * PM.s);
     suitCollar(g, PM.ny, 52);
     return c;
   }
-  function animPilotM(g, t) {   //고글에 비친 화면이 흐름
+  function animPilotM(g, t) {   //고글이 빛남: 렌즈 둘레 푸른 빛 + 렌즈 위로 흐르는 화면 반사 + 가끔 번쩍
     var s = PM.s, y = PM.y + PM.lensY * s;
-    [PM.lensL, PM.lensR].forEach(function (lx, i) {
-      var x = PM.x + lx * s, rx = PM.rx * s, ry = PM.ry * s;
-      g.save(); g.beginPath(); g.ellipse(x, y, rx, ry, i ? .1 : -.1, 0, Math.PI * 2); g.clip();
-      var o = (t * 14 + i * 7) % (ry * 2);
-      g.fillStyle = 'rgba(120,230,255,.28)'; for (var k = 0; k < 3; k++) g.fillRect(x - rx, y - ry + ((o + k * 6) % (ry * 2)), rx * (0.6 + 0.3 * Math.sin(t * 3 + k)), 1.2);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    [[PM.lensL, -1], [PM.lensR, 1]].forEach(function (p, i) {
+      var x = PM.x + p[0] * s, rx = PM.rx * s, ry = PM.ry * s;
+      var gl = g.createRadialGradient(x, y, rx * .4, x, y, rx * 1.5); gl.addColorStop(0, 'rgba(80,210,255,' + (.1 + .06 * Math.sin(t * 2.4)) + ')'); gl.addColorStop(1, 'rgba(80,210,255,0)');
+      g.fillStyle = gl; g.fillRect(x - rx * 1.6, y - ry * 2, rx * 3.2, ry * 4);
+      g.save(); lensPath(g, x, y, rx, ry, p[1]); g.clip();
+      var o = (t * 18 + i * 9) % (ry * 2.4);
+      g.fillStyle = 'rgba(140,235,255,.45)'; for (var k = 0; k < 3; k++) g.fillRect(x - rx, y - ry + ((o + k * 7) % (ry * 2.4)), rx * (0.7 + 0.3 * Math.sin(t * 3 + k)), 1.3);
+      var sw = ((t * .45) % 2.2) - .6;   //가끔 렌즈를 스치는 빛
+      if (sw > 0 && sw < 1) { g.fillStyle = 'rgba(255,255,255,' + (.5 * Math.sin(sw * Math.PI)) + ')'; g.beginPath(); var sx = x - rx + sw * rx * 2.4; g.moveTo(sx, y - ry); g.lineTo(sx + 6, y - ry); g.lineTo(sx - 6, y + ry); g.lineTo(sx - 12, y + ry); g.closePath(); g.fill(); }
       g.restore();
     });
+    g.restore();
   }
 
   // ----- 여성 조종사 (임시): 전면 헬멧 + 어두운 바이저 너머 눈매 -----
