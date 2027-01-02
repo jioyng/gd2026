@@ -113,7 +113,7 @@
     var baseNextStage=gdNextStage;
     gdNextStage=function(){var r=baseNextStage.apply(this,arguments);if(gdStage===5){s4Reset();gdCaption(FEM?'여기가 원시 지구… 콜로니 안에 이런 숲이 있었다니!':'원시 지구다. 강을 따라간다… 숲에 뭔가 숨어 있다.');}return r;};
     var nextBird=0,nextDino=0,nextFish=0,s4Primed=false,s4LastTime=-1,s4After=0,s4Win=null;
-    function s4Reset(){mid=null;boss=null;nextBird=0;nextDino=0;nextFish=0;s4Primed=false;s4After=0;s4Win=null;}
+    function s4Reset(){mid=null;boss=null;nextBird=0;nextDino=0;nextFish=0;s4Primed=false;s4After=0;s4Win=null;rangerRevealed=false;}
 
     // ================= 일반 적 =================
     function natStart(type,d){var e=foeMakeEnemy(type);if(!e)return null;e.gdNat=d;e.gdSentry=d;e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=d.life;return e;}
@@ -323,6 +323,7 @@
         mid={e:e,t:0,life:2070,maxLife:2070,x:NV().gx,y:NV().gy,ty:H()*.07,s:midSize(),s0:midSize(),cd:72,atk:null,at:0,hit:0,dying:0,face:1,vx:0,vz:0,z:.05,tz:1,tx:W()*.5,mvT:40,speed:0,aim:false,flash:0};
         e.enemyx=0;e.enemyy=0;e.enemyw=10;e.enemyh=10;e.enemy_life=mid.life;
         popText.push({x:W()/2,y:H()*.2,text:'WARNING!!!  WILD RANGER',t:0,col:'#9fe07a'});
+        try{if(window.GDStory&&GDStory.faceLoad)GDStory.faceLoad('ranger');}catch(err){}   //바이오 인간 얼굴 그림 미리 불러둠 (처음 외칠 때 바로 뜨게)
         gdCaption(FEM?'엄청 빠른 기체야! 눈에서 레이저, 총에선 기관총! 방어막도 쳐!':'초고속 기체다! 눈 레이저와 기관총 조심, 방어막을 칠 땐 기다려라!');
         snd(window.alam_sound);setTimeout(function(){try{alam_sound.pause();}catch(e){}},1600);
         try{if(window.__finalTrack){if(audio&&audio!==window.__finalTrack&&audio.fadeOut)audio.fadeOut(1);audio=window.__finalTrack;audio.volume=.85;audio.currentTime=0;audio.play();}}catch(err){}   //최종 보스 곡
@@ -344,7 +345,7 @@
     var rangerBufs={},rangerLoading=false;
     function rangerLoad(){if(rangerLoading)return;rangerLoading=true;
         try{rexCtx();}catch(err){return;}
-        ['return','getout'].forEach(function(k){fetch('./sound/s4_'+k+'.wav?v=alien2').then(function(r){return r.arrayBuffer();}).then(function(a){return new Promise(function(res,rej){rexAC.decodeAudioData(a,res,rej);});}).then(function(buf){var d=buf.getChannelData(0),e=d.length-1;while(e>0&&Math.abs(d[e])<.02)e--;buf.__len=(e+1)/buf.sampleRate;rangerBufs[k]=buf;}).catch(function(){});});}
+        ['return','getout'].forEach(function(k){fetch('./sound/s4_'+k+'.wav?v=plain1').then(function(r){return r.arrayBuffer();}).then(function(a){return new Promise(function(res,rej){rexAC.decodeAudioData(a,res,rej);});}).then(function(buf){var d=buf.getChannelData(0),e=d.length-1;while(e>0&&Math.abs(d[e])<.02)e--;buf.__len=(e+1)/buf.sampleRate;rangerBufs[k]=buf;}).catch(function(){});});}
     //빠르고 위협적으로: 이전보다 빠르게(0.62 -> 0.8배) 재생, 찌그러뜨린 거친 소리(왜곡) + 금속성 울림 + 짧은 메아리
     var rangerCurve=null;
     function rangerVoicePlay(k){var buf=rangerBufs[k];if(!buf||!rexAC)return false;var ac=rexAC;if(ac.state==='suspended')ac.resume();
@@ -360,14 +361,25 @@
     function rangerShout(b,force){rangerLoad();if(force)b.lastShout=-99999;
         if(b.t-(b.lastShout||-9999)<420)return;b.lastShout=b.t;
         if(!force&&Math.random()<.35&&rangerBufs.return&&rangerBufs.getout){rangerChant(b);return;}   //가끔은 연달아 외치며 공격
-        var k=force?'return':'getout',ln=gdAlien(force?'Return to Earth!':'Get out!');   //외계어로 외침   //등장할 땐 "Return to Earth!", 공격할 땐 "Get out!"
+        var k=force?'return':'getout',ln=(force?'Return to Earth!':'Get out!');   //(안에 갇힌 사람의 목소리) 뒤집지 않은 영어 그대로   //등장할 땐 "Return to Earth!", 공격할 땐 "Get out!"
         popText.push({x:b.x,y:b.y-20,text:ln.toUpperCase(),t:0,col:'#ffe07a'});
+        rangerFace(force?3600:2400);if(force)rangerReveal();
         if(rangerVoicePlay(k)){rangerRumble();return;}
         if(force)setTimeout(function(){if(rangerVoicePlay(k))rangerRumble();},700);   //아직 불러오는 중이면 조금 뒤에
     }
+    //(WILD RANGER 안에는 M.A.I 에게 기계와 동화된 바이오 인간이 타고 있음: 아직 의식이 남아 영어로 "돌아가라" 고 외침)
+    //외칠 때 오른쪽(오퍼레이터 자리) 얼굴 창에 그 사람 얼굴 (img/face/ranger.png)
+    function rangerFace(ms){try{if(window.GDStory&&GDStory.hudFace)GDStory.hudFace('ranger',ms);}catch(err){}}
+    //처음 외칠 때: 조종사가 "인간이잖아!" 하고 놀람 -> 오퍼레이터가 생체 반응을 알려 줌
+    var rangerRevealed=false,rangerPilotSnd=null;
+    function rangerReveal(){if(rangerRevealed)return;rangerRevealed=true;window.__gdHintHold=Date.now()+9200;   //관제원 약점 안내는 이 대화가 끝난 뒤에
+        
+        setTimeout(function(){if(!mid||mid.dying)return;gdCaption(FEM?'저건… 인간이잖아!':'저건… 인간이잖아!');
+            try{if(!rangerPilotSnd)rangerPilotSnd=GDAudio.sound(new Audio('./sound/say/'+(FEM?'f_':'m_')+'phuman.wav'),FEM?{volume:1,voice:'female',noSeek:true,rate:1.06}:{volume:1.1,voice:'male',noSeek:true,rate:.8});rangerPilotSnd.play();}catch(err){}},1900);
+        setTimeout(function(){if(!mid||mid.dying)return;gdCaption('생체 반응 확인… 기체와 신경이 융합된 인간입니다. M.A.I 가 사람을 기계에 동화시켰습니다!','op',4200);},4300);}
     //연달아 외치기: "Return to Earth!" -> "Get out!" -> "Return to Earth!" -> "Get out!" (각 대사가 끝나면 바로 다음)
-    function rangerChant(b){var seq=['return','getout','return','getout'],txt={return:gdAlien('Return to Earth!').toUpperCase(),getout:gdAlien('Get out!').toUpperCase()},i=0;b.lastShout=b.t+240;
-        (function next(){if(!mid||mid.dying||i>=seq.length)return;var k=seq[i++];popText.push({x:mid.x,y:mid.y-20-(i%2)*14,text:txt[k],t:0,col:i%2?'#ffe07a':'#ff9a6a'});
+    function rangerChant(b){var seq=['return','getout','return','getout'],txt={return:'RETURN TO EARTH!',getout:'GET OUT!'},i=0;b.lastShout=b.t+240;
+        (function next(){if(!mid||mid.dying||i>=seq.length)return;var k=seq[i++];rangerFace(2200);popText.push({x:mid.x,y:mid.y-20-(i%2)*14,text:txt[k],t:0,col:i%2?'#ffe07a':'#ff9a6a'});
             if(rangerVoicePlay(k)){if(i===1||i===3)rangerRumble();}setTimeout(next,Math.round((rangerBufs[k].__len||rangerBufs[k].duration)/.8*1000)+90);})();}
     function midFire(e,ang,spd,kind,n,spread){var m=midMuzzle();for(var k=0;k<n;k++)eShoot(e,m.x,m.y,ang+(k-(n-1)/2)*spread,spd,kind);mid.flash=5;}
     //(최종 보스) 웅장한 폭발: ① 동력로 폭주(몸 곳곳 연쇄 폭발 + 중심에서 뻗어 나오는 빛줄기 + 화면이 물듦) -> ② 빛이 한 점으로 빨려 들어감(내파)

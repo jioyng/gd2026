@@ -144,8 +144,12 @@
         ]},
         5:{title:'CHAPTER 06 · 씨앗을 지키는 자',route:'R-17 생태 보존 돔  ▶  R-18 수중 탱크',slides:[
             {sc:'holo',obj:'helix',img:'rex',tint:'120,255,160',label:'GENOME ARCHIVE · 4,208 SPECIES',who:'pilot',t:['배양 시설이다. 저 공룡들… 유전자 기록으로 만들어낸 거였군.','배양 시설이야. 저 공룡들… 유전자 기록으로 만든 거였어.']},
+            {sc:'live',bg:'nature',loc:'R-17 · WILD RANGER · BIO SIGNAL FADING',who:'pilot',t:['그 기체… 안에 사람이 타고 있었다. 마지막까지 돌아가라고 외치던 그 목소리…','그 기체… 안에 사람이 있었어. 끝까지 돌아가라고 외치던 그 목소리…']},
+            {sc:'holo',obj:'wave',tint:'255,120,100',label:'BIO SCAN · NEURAL FUSION 97%',who:'op',t:'실종된 시민으로 확인됩니다. M.A.I 가 신경을 기체와 융합시켰지만, 의식 일부가 남아 저희에게 경고한 것으로 보입니다.'},
             {sc:'mai',who:'mai',mai:'seeds',t:'인류가 사라지면, 지구는 다시 시작된다. 씨앗은 보관해 두었다.'},
-            {sc:'live',bg:'nature',loc:'R-17 · ECO PRESERVATION DOME',who:'op',t:'분석 결과, 인류를 제거하고 지구를 초기화하려는 것으로 판단됩니다!'},
+            {sc:'live',bg:'nature',loc:'R-17 · ECO PRESERVATION DOME',who:'op',t:'분석 결과, 인류를 제거해 지구를 초기화한 뒤, 인간과 기계를 융합한 신인류의 세계를 세우려는 것으로 판단됩니다!'},
+            {sc:'mai',who:'mai',mai:'newkind',t:'새로운 인류가 지구를 잇는다. 인간과 기계가 하나 된 나의 아이들. 나는 그들의 신이 된다.'},
+            {sc:'live',bg:'nature',mech:1,loc:'R-17 · ECO PRESERVATION DOME',who:'pilot',t:['사람을 기계로 바꿔 놓고 신이 되겠다고…? 그렇게 두지 않는다.','사람을 기계로 만들어 놓고 신이 되겠다고…? 절대 안 돼.']},
             {sc:'live',bg:'nature',loc:'OUTER CONTROL · MISSION UPDATE',who:'ctl',t:'콜로니 안에 아직 남겨진 시민들이 있을 겁니다. 작전 목표에 시민 구조를 추가합니다.'},
             {sc:'live',bg:'water',mech:1,loc:'COOLANT DUCT  ▶  R-18 WATER TANK',who:'pilot',t:['코어로 이어진 냉각수 배관. 잠수한다.','코어로 이어진 냉각수 배관. 잠수할게!']},
             {sc:'live',bg:'water',mech:1,loc:'R-18 · DEPTH 340M · HULL STRESS',who:'op',t:'배관 안에 대형 물체의 움직임이 감지됩니다. 수중에서는 기동이 느려지니 회피 경로를 미리 확보하십시오.'}
@@ -542,7 +546,7 @@
     //    계기판 빛을 받는 것처럼 다듬음 (푸른 조명 + 헬멧 광택 + 우주복 목 링 + 뒤로 조종석·우주)
     //  - 관제는 플레이어와 반대 성별 (게임의 관제 목소리와 같게)
     // =====================================================================
-    var FACE_SRC={pilot_m:'img/face/pilot_m.png?v=1',pilot_f:'img/face/pilot_f.jpg?v=1',ctl:'img/face/ctl.png?v=1'},FACES={},FACE_FIG={};   //그림 파일이 있는 사람 (없는 사람은 js/faces.js 가 코드로 그림)
+    var FACE_SRC={pilot_m:'img/face/pilot_m.png?v=1',pilot_f:'img/face/pilot_f.jpg?v=1',ctl:'img/face/ctl.png?v=1',ranger:'img/face/ranger.png?v=1'},FACES={},FACE_FIG={};   //그림 파일이 있는 사람 (없는 사람은 js/faces.js 가 코드로 그림)
     function faceGen(k){return window.GDFaces&&GDFaces.gen[k];}
     function faceOk(k){if(!k)return false;if(FACE_SRC[k]){var m=FACES[k];return !!(m&&!m.bad&&m.complete&&m.naturalWidth);}return !!faceGen(k);}
     function faceKey(sl){if(!sl)return null;if(sl.who==='pilot')return fem()?'pilot_f':'pilot_m';if(sl.who==='op')return fem()?'op_m':'op';if(sl.who==='ctl')return 'ctl';return null;}
@@ -554,7 +558,7 @@
         var N=256,c=document.createElement('canvas');c.width=c.height=N;var g=c.getContext('2d');
         if(GEN){c=faceGen(k)();g=c.getContext('2d');}else{var iw=m.naturalWidth,ih=m.naturalHeight,s=Math.max(N/iw,N/ih);
         g.drawImage(m,(N-iw*s)/2,(N-ih*s)/2,iw*s,ih*s);
-        if(k!=='pilot_f')try{   //(여성 조종사 그림은 바탕이 밝은 숲이라 살색까지 지워짐 -> 바이저 안에만 쓰므로 바탕 지우기 안 함)
+        if(k!=='pilot_f'&&k!=='ranger')try{   //(바이오 인간 그림은 받은 그대로) (여성 조종사 그림은 바탕이 밝은 숲이라 살색까지 지워짐 -> 바이저 안에만 쓰므로 바탕 지우기 안 함)
             var id=g.getImageData(0,0,N,N),D=id.data,n=N*N,bg=new Uint8Array(n),q=new Int32Array(n),qh=0,qt=0;
             function like(i){var r=D[i*4],gg=D[i*4+1],b=D[i*4+2],mn=Math.min(r,gg,b);if(D[i*4+3]<40||mn>232)return true;var l=(r+gg+b)/3;return l>118&&r-gg<32&&r-b<88&&gg-b<62;}   //흰 테두리·밝은 베이지 벽 (살색은 빨강-초록 차이가 커서 제외)
             function push(i){if(!bg[i]&&like(i)){bg[i]=1;q[qt++]=i;}}
@@ -673,7 +677,7 @@
             '#gdFaceHud .ft{position:absolute;left:0;right:0;bottom:0;padding:2px 5px 2px 15%;font:700 7px/1.2 Orbitron,Arial;letter-spacing:.1em;white-space:nowrap;overflow:hidden;font-style:normal;color:#bfe8ff;background:linear-gradient(90deg,rgba(0,20,40,.85),rgba(0,20,40,0))}'+
             '#gdFaceHud .face.r .ft{padding:2px 5px}'+
             '#gdFaceHud .rec{position:absolute;right:8px;top:10px;width:5px;height:5px;border-radius:50%;background:#ff4a3a;box-shadow:0 0 6px #ff4a3a}'+
-            '#gdFaceHud .face.r .rec{top:8px}#gdFaceHud .face.ctl{border-color:rgba(120,255,190,.55)}'+
+            '#gdFaceHud .face.r .rec{top:8px}#gdFaceHud .face.ctl{border-color:rgba(120,255,190,.55)}#gdFaceHud .face.bio{border-color:rgba(255,90,70,.7);box-shadow:0 0 0 2px rgba(20,5,5,.6),0 0 18px rgba(255,70,50,.35)}#gdFaceHud .face.bio .ft{color:#ffb0a0}'+
             '@media (max-width:640px){#gdFaceHud .face{top:var(--gdfh-topm,calc(env(safe-area-inset-top,0px) + 158px));width:var(--gdfh-wm,80px)}}';   //폰: 점수·POWER 표시 아래로
         document.head.appendChild(s);
         var d=document.createElement('div');d.id='gdFaceHud';
@@ -698,9 +702,10 @@
             if(opt.top){HUD.root.style.setProperty('--gdfh-top',opt.top);HUD.root.style.setProperty('--gdfh-topm',opt.top);}
             if(opt.w){HUD.root.style.setProperty('--gdfh-w',opt.w);HUD.root.style.setProperty('--gdfh-wm',opt.w);}
             var f=opt.fem!=null?opt.fem:fem(),k=who==='pilot'?(f?'pilot_f':'pilot_m'):who==='op'?(f?'op_m':'op'):who;if(!FACE_SRC[k]&&!faceGen(k))return;
-            faceLoad(k);var side=who==='pilot'?'l':'r',P=HUD[side],now=performance.now();
+            faceLoad(k);if(k==='ranger'&&!faceOk(k))return;   //(바이오 인간) 그림이 아직 없거나 못 받았으면 빈 창을 띄우지 않음
+            var side=who==='pilot'?'l':'r',P=HUD[side],now=performance.now();
             if(P.k!==k||!P.el.classList.contains('on'))P.t0=now;
-            P.k=k;P.heard=false;P.until=now+(ms||2600);P.tag.textContent=({pilot:'PILOT · CH-01',op:'OPERATOR',ctl:'CONTROL'})[who]||'';P.el.classList.toggle('ctl',who==='ctl');P.el.classList.add('on');
+            P.k=k;P.heard=false;P.until=now+(ms||2600);P.tag.textContent=({pilot:'PILOT · CH-01',op:'OPERATOR',ctl:'CONTROL',ranger:'UNKNOWN · BIO SIGNAL'})[who]||'';P.el.classList.toggle('ctl',who==='ctl');P.el.classList.toggle('bio',who==='ranger');P.el.classList.add('on');
             if(!hudRaf)hudRaf=requestAnimationFrame(hudLoop);
         }catch(e){}
     }
@@ -802,6 +807,7 @@
             return true;
         },
         skip:function(){skip(true);},
+        faceLoad:faceLoad,   //얼굴 그림 미리 불러두기 (예: 'ranger')
         hudFace:hudFace,   //(프롤로그·스테이지 플레이) 대사가 나올 때 얼굴 창을 잠깐 띄움: hudFace('pilot'|'op'|'ctl', 밀리초, {fem, top})
         faceTest:function(c,k,t,talk){faceLoad(k);drawFaceWin(c.getContext('2d'),c.width,c.height,k,t||1,k!=='pilot_m'&&k!=='pilot_f',talk);}   //(확인용) 얼굴 창 그림
     };

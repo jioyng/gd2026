@@ -3179,8 +3179,8 @@ setInterval(function(){
                 var tries = 0;
                 setTimeout(function next(){   //보스 등장 대사가 끝난 뒤에 (다른 자막·음성이 있으면 잠시 기다림, 최대 약 8초)
                     if (status != 2) return;
-                    var now = Date.now(), busy = Math.max(gdCap.until || 0, window.__voiceBusyUntil || 0) - now;
-                    if (busy > 0 && tries < 16) { tries++; setTimeout(next, Math.min(busy, 500) + 100); return; }
+                    var now = Date.now(), busy = Math.max(gdCap.until || 0, window.__voiceBusyUntil || 0, window.__gdHintHold || 0) - now;   //__gdHintHold: 보스 등장 장면(대화)이 이어지는 동안 안내를 미룸
+                    if (busy > 0 && tries < 28) { tries++; setTimeout(next, Math.min(busy, 500) + 100); return; }
                     var dur = gdCtlVoice(H[1]);   //관제원 목소리 (귀엽고 어린 여성, 남·여 조종사 공통)
                     gdCap.text = ''; gdCaption(h, 'ctl', Math.max(4500, dur ? dur * 1000 + 600 : h.length * 95));
                 }, 4200);

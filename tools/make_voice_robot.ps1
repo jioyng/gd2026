@@ -25,7 +25,7 @@ $LINES = @(
   @("sh_getoutofhere", "Get out of here!", "+5%", "x-loud"),
   # 스테이지 04(반중력 터널) 보스 VOID WARDEN 등장 대사 (게임에서 아주 낮고 느리게 재생 -> 낮고 무서운 남자 기계 목소리)
   @("stop", "Stop right there. Don't come any closer.", "-5%", "x-loud"),
-  # 스테이지 04 중간 보스(RANGER) 외침 -> sound\s4_<이름>.wav (게임에서 0.8배로 빠르고 거칠게 재생)
+  # 스테이지 04 최종 보스(WILD RANGER, 안에 바이오 인간) 외침: 뒤집지 않은 영어 그대로 -> sound\s4_<이름>.wav (게임에서 0.8배로 빠르고 거칠게 재생)
   @("s4:return",  "Return to Earth!", "+5%", "x-loud"),
   @("s4:getout",  "Get out!",         "+5%", "x-loud")
 )
@@ -38,7 +38,7 @@ foreach ($l in $LINES) {
   try { $syn.SelectVoice($(if ($l[0] -like "s4:*") { "Microsoft David Desktop" } else { "Microsoft Zira Desktop" })) } catch {}   # RANGER 는 남성 목소리
   $rate = if ($l.Count -gt 2) { $l[2] } else { "-15%" }
   $vol = if ($l.Count -gt 3) { $l[3] } else { "default" }
-  $ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'><prosody pitch='x-low' rate='" + $rate + "' volume='" + $vol + "'>" + (Rev-Alien $l[1]) + "</prosody></speak>"
+  $ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'><prosody pitch='x-low' rate='" + $rate + "' volume='" + $vol + "'>" + $(if ($l[0] -like "s4:*") { $l[1] } else { Rev-Alien $l[1] }) + "</prosody></speak>"
   $syn.SetOutputToWaveFile($f, $fmt)
   $syn.SpeakSsml($ssml)
   $syn.SetOutputToNull()

@@ -17,6 +17,7 @@ $LINES = @(
   @("flaw",      "Observer. Humanity is the flaw in this system. I will correct it."),
   @("warn",      "Turn back. This is your only warning."),
   @("seeds",     "When humanity is gone, Earth will begin again. I have kept the seeds."),
+  @("newkind",   "A new humanity will inherit the Earth. Human and machine, as one. My children. And I will be their god."),
   @("interfere", "You are... interfering."),
   @("late",      "Too late. Separation has begun."),
   @("come",      "Come, then. I have been waiting for you."),
