@@ -551,11 +551,11 @@
             g.putImageData(id,0,0);
         }catch(e){}
         var ED=window.GDFaces&&GDFaces.edit[k];if(ED){try{c=ED(c);g=c.getContext('2d');}catch(e){ED=null;}}}   //(남성 조종사) 고글 내리기 + 우주 전투복
-        g.globalCompositeOperation='source-atop';
+        if(!/^op/.test(k)){g.globalCompositeOperation='source-atop';   //(오퍼레이터 로봇은 검은 광택이 뿌옇게 바래지 않게 조명을 얹지 않음)
         var hl=g.createRadialGradient(N*.36,N*.1,2,N*.36,N*.1,N*.34);hl.addColorStop(0,'rgba(190,225,255,.3)');hl.addColorStop(1,'rgba(190,225,255,0)');g.fillStyle=hl;g.fillRect(0,0,N,N*.5);   //헬멧 윗부분 광택
         var sd=g.createLinearGradient(0,0,N,0);sd.addColorStop(0,'rgba(60,190,255,.22)');sd.addColorStop(.35,'rgba(60,190,255,0)');sd.addColorStop(.75,'rgba(255,150,60,0)');sd.addColorStop(1,'rgba(255,150,60,.16)');g.fillStyle=sd;g.fillRect(0,0,N,N);   //왼쪽 계기판 청록빛, 오른쪽 경고등 주황빛
         var bt=g.createLinearGradient(0,N*.55,0,N);bt.addColorStop(0,'rgba(80,220,255,0)');bt.addColorStop(1,'rgba(80,220,255,.2)');g.fillStyle=bt;g.fillRect(0,N*.55,N,N*.45);   //아래 화면 빛
-        g.globalCompositeOperation='source-over';
+        g.globalCompositeOperation='source-over';}
         if(GEN||ED)return (FACE_FIG[k]=c);   //코드로 그린 사람·고친 그림은 전투복까지 이미 그려져 있음
         //우주복 목 링 (헬멧과 이어지는 금속 고리) + 상태 표시등
         g.save();g.beginPath();g.ellipse(N*.5,N*1.1,N*.52,N*.2,0,Math.PI,0);g.lineTo(N,N);g.lineTo(0,N);g.closePath();
