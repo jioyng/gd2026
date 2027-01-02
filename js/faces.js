@@ -138,8 +138,8 @@ window.GDFaces = (function () {
     //큰 바이저: 파란·보라 이리듐 거울
     g.save(); visorPath(g); g.clip();
     g.fillStyle = '#04061c'; g.fillRect(0, 0, N, N);
-    g.globalAlpha = .72; g.drawImage(src, PM.fx, PM.fy, N * PM.fs, N * PM.fs); g.globalAlpha = 1;
-    g.fillStyle = 'rgba(2,4,22,.32)'; g.fillRect(0, 0, N, N);   //헬멧 안은 조금 어둡게
+    g.globalAlpha = .6; g.drawImage(src, PM.fx, PM.fy, N * PM.fs, N * PM.fs); g.globalAlpha = 1;
+    g.fillStyle = 'rgba(2,4,22,.45)'; g.fillRect(0, 0, N, N);   //헬멧 안은 조금 어둡게
     g.fillStyle = lin(g, 40, 90, 216, 240, ['rgba(30,70,255,.42)', 'rgba(100,40,235,.22)', 'rgba(40,90,255,.18)', 'rgba(255,150,60,.3)']); g.fillRect(0, 0, N, N);
     //거울에 비친 캐노피: 위쪽 밝은 띠 (선명한 가장자리) + 캐노피 창살 그림자
     g.fillStyle = lin(g, 0, 96, 0, 130, ['rgba(200,225,255,.55)', 'rgba(140,180,255,.25)']);
@@ -151,7 +151,12 @@ window.GDFaces = (function () {
     var ed = g.createRadialGradient(128, 160, 52, 128, 160, 112); ed.addColorStop(0, 'rgba(70,120,255,0)'); ed.addColorStop(.55, 'rgba(70,120,255,0)'); ed.addColorStop(1, 'rgba(110,160,255,.7)'); g.fillStyle = ed; g.fillRect(0, 0, N, N);
     g.globalCompositeOperation = 'source-over';
     //날카로운 세로 반사 한 줄
-    g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.moveTo(186, 104); g.lineTo(192, 104); g.lineTo(170, 230); g.lineTo(165, 230); g.closePath(); g.fill();
+    //볼록한 면: 가장자리로 갈수록 어두워짐
+    var cvx = g.createRadialGradient(118, 140, 20, 128, 158, 112); cvx.addColorStop(0, 'rgba(0,0,20,0)'); cvx.addColorStop(.6, 'rgba(0,0,20,.25)'); cvx.addColorStop(1, 'rgba(0,0,20,.75)'); g.fillStyle = cvx; g.fillRect(0, 0, N, N);
+    //곡면을 따라 휘어진 반사 (바나나 모양) + 왼쪽 위 작은 반짝임
+    g.fillStyle = 'rgba(255,255,255,.42)'; g.beginPath(); g.moveTo(172, 104); g.quadraticCurveTo(212, 162, 162, 228); g.lineTo(154, 226); g.quadraticCurveTo(198, 162, 164, 104); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(60, 120); g.quadraticCurveTo(52, 170, 84, 214); g.quadraticCurveTo(64, 168, 70, 120); g.closePath(); g.fill();
+    var hs = g.createRadialGradient(84, 116, 0, 84, 116, 20); hs.addColorStop(0, 'rgba(255,255,255,.55)'); hs.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = hs; g.fillRect(60, 96, 48, 40);
     g.restore();
     //바이저 크롬 테 + 위쪽 환기 손잡이 + 각진 고정판
     g.strokeStyle = lin(g, 40, 0, 216, 0, ['#c8d4ea', '#3a4666', '#c8d4ea']); g.lineWidth = 2; visorPath(g); g.stroke();
@@ -177,7 +182,7 @@ window.GDFaces = (function () {
     g.fillStyle = 'rgba(110,240,255,' + a * .8 + ')';
     for (var k = 0; k < 4; k++) g.fillRect(70, 150 + k * 6, 10 + 16 * Math.abs(Math.sin(k * 1.9 + Math.floor(t * 2))), 1.5);
     var sw = ((t * .35) % 2.6) - .6;
-    if (sw > 0 && sw < 1) { var sx = 40 + sw * 190; g.fillStyle = 'rgba(255,255,255,' + (.35 * Math.sin(sw * Math.PI)) + ')'; g.beginPath(); g.moveTo(sx, 80); g.lineTo(sx + 14, 80); g.lineTo(sx - 16, 240); g.lineTo(sx - 30, 240); g.closePath(); g.fill(); }
+    if (sw > 0 && sw < 1) { var sx = 40 + sw * 180, bw = (sx - 128) * .35; g.fillStyle = 'rgba(255,255,255,' + (.3 * Math.sin(sw * Math.PI)) + ')'; g.beginPath(); g.moveTo(sx, 86); g.quadraticCurveTo(sx + bw + 8, 160, sx - 6, 240); g.lineTo(sx - 16, 240); g.quadraticCurveTo(sx + bw - 4, 160, sx - 10, 86); g.closePath(); g.fill(); }   //곡면을 따라 휘어진 빛줄기
     g.restore(); g.restore();
   }
 
