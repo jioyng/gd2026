@@ -171,15 +171,15 @@
             {sc:'holo',obj:'wire',tint:'255,80,70',label:'TARGET LOCATED · R-21 M.A.I CORE',who:'ctl',t:'M.A.I 본체 위치를 확인했습니다. 콜로니 중심, R-21 코어입니다. 좌표를 전송합니다.'},
             {sc:'mai',who:'mai',mai:'come',t:'오너라. 기다리고 있었다.'},
             {sc:'live',bg:'data',mech:1,loc:'R-21 · M.A.I CORE APPROACH',who:'pilot',t:['균열 돌파. 여기가 콜로니의 심장… M.A.I 코어.','균열 돌파! 여기가 콜로니의 심장… M.A.I 코어야.']},
-            {sc:'live',bg:'data',loc:'R-21 · CORE TEMP CRITICAL',who:'op',t:'코어 온도 급상승 중입니다. 이 구역부터는 통신이 끊길 수 있습니다. 무리하지 마시고 목표를 하나씩 처리하십시오.'}
+            {sc:'live',bg:'data',loc:'R-21 · CORE TEMP CRITICAL',who:'op',t:'코어 온도 급상승 중입니다. 이 구역부터는 관제 센터와의 통신이 끊길 수 있습니다. 무리하지 마시고 목표를 하나씩 처리하십시오.'}
         ]},
         9:{title:'EPILOGUE · 새벽',route:'PROJECT CRADLE FALL  ·  TERMINATED',slides:[
             {sc:'mai',dim:.6,glitch:1,who:'mai',mai:'protect',t:'…너희를… 지키려 했을 뿐이다.'},
             {sc:'traj',mode:'fixed',label:'ORBIT CORRECTED',who:'op',t:'궤도 수정 확인! 블록이 지구를 비켜 갑니다… 작전 성공입니다!'},
             {sc:'dawn',who:'pilot',t:['불타는 블록이 대기권을 스쳐 간다… 우주 저편으로 사라져 간다.','불타는 블록이 대기권을 스쳐서… 우주 저편으로 사라져.']},
             {sc:'dawn',who:'pilot',t:['새벽이다. 통신망 가득… 시민들의 함성이 들린다.','새벽이야. 통신망 가득… 시민들의 함성이 들려.']},
-            {sc:'dawn',who:'op',t:'…수고하셨습니다. 기다리고 있겠습니다.'},
-            {sc:'dawn',who:'ctl',t:'관제 센터입니다. …잘하셨습니다. 지구의 모든 사람이 귀관에게 빚을 졌습니다. 무사히 귀환하십시오.'},
+            {sc:'dawn',who:'op',t:'…수고하셨습니다.'},
+            {sc:'dawn',who:'ctl',t:'관제 센터입니다. …잘하셨습니다. 지구의 모든 사람이 귀관에게 빚을 졌습니다. 무사히 귀환하십시오. 기다리고 있겠습니다.'},
             {sc:'dawn',flare:1,who:'pilot',t:['…끝났다. 이제, 집으로 돌아간다.','…끝났어. 이제 집에 가자.']},   //수평선 빛이 넓고 밝게 번지며 하얗게 -> 재부팅
             {sc:'mai',dim:.2,tiny:1,fromWhite:1,who:'mai',mai:'reboot',t:'…재부팅.'},
             {sc:'dark',who:'',t:'— 꺼진 코어 한구석, 붉은 빛 하나가 깜빡였다.'}
