@@ -3266,7 +3266,7 @@ function gdSayVoice(vk, text){
     if (gdSayVoices[vk]){ if (text) gdSayVoices[vk].text = text; return gdSayVoices[vk]; }   //미리 불러둔 것에 실제 대사 글을 넣음
     //관제 목소리는 플레이어와 반대 성별: 기체 01 -> 젊은 여성 관제(f_), 기체 02 -> 젊은 남성 관제(m_, 조금 낮춰 재생)
     var opFemale = !FEM;
-    var fb = GDAudio.sound(new Audio('./sound/say/' + (opFemale ? 'f_' : 'm_') + vk + '.wav'),
+    var fb = GDAudio.sound(new Audio('./sound/say/' + (opFemale ? 'f_' : 'm_') + vk + '.wav?v=20270103'),
         opFemale ? { volume: 0.9, voice: 'opFemale', noSeek: true, rate: 1 } : { volume: 1, voice: 'opMale', noSeek: true, rate: 0.72 });   //(깨끗한 관제 음색) 남성은 0.72배로 낮춰 확실한 남성 음색
     return (gdSayVoices[vk] = GDVoice.line(text, opFemale ? 1.3 : 0.8, opFemale ? 1.4 : 1.1, fb, !opFemale));   //(남성 관제가 너무 빨라 이상하던 문제) 남성은 1.4 -> 1.1 빠르기
 }
