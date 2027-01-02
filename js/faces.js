@@ -140,6 +140,16 @@ window.GDFaces = (function () {
     g.fillStyle = '#04061c'; g.fillRect(0, 0, N, N);
     g.globalAlpha = .6; g.drawImage(src, PM.fx, PM.fy, N * PM.fs, N * PM.fs); g.globalAlpha = 1;
     g.fillStyle = 'rgba(2,4,22,.45)'; g.fillRect(0, 0, N, N);   //헬멧 안은 조금 어둡게
+    //헬멧 안 붐 마이크: 오른쪽 볼 쪽에서 입 앞으로 휘어 나옴
+    g.lineCap = 'round';
+    g.strokeStyle = '#05070c'; g.lineWidth = 5; g.beginPath(); g.moveTo(206, 156); g.quadraticCurveTo(186, 196, 142, 196); g.stroke();
+    g.strokeStyle = 'rgba(170,190,220,.75)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(205, 154); g.quadraticCurveTo(185, 193, 142, 193); g.stroke();
+    g.fillStyle = '#0b0d12'; g.beginPath(); g.ellipse(134, 195, 11, 7, -.08, 0, 7); g.fill();   //마이크 머리 (스펀지)
+    g.strokeStyle = 'rgba(150,170,200,.55)'; g.lineWidth = 1; g.stroke();
+    g.fillStyle = 'rgba(200,215,240,.22)'; for (var mi = 0; mi < 5; mi++) g.fillRect(126 + mi * 3.5, 190, 1.2, 9);
+    g.fillStyle = 'rgba(220,232,250,.7)'; g.beginPath(); g.ellipse(130, 191, 4, 1.6, -.08, 0, 7); g.fill();
+    g.fillStyle = '#ff5a3c'; g.beginPath(); g.arc(152, 195, 1.8, 0, 7); g.fill();   //켜짐 불빛
+    g.lineCap = 'butt';
     g.fillStyle = lin(g, 40, 90, 216, 240, ['rgba(30,70,255,.42)', 'rgba(100,40,235,.22)', 'rgba(40,90,255,.18)', 'rgba(255,150,60,.3)']); g.fillRect(0, 0, N, N);
     //거울에 비친 캐노피: 위쪽 밝은 띠 (선명한 가장자리) + 캐노피 창살 그림자
     g.fillStyle = lin(g, 0, 96, 0, 130, ['rgba(200,225,255,.55)', 'rgba(140,180,255,.25)']);
