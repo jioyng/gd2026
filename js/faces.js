@@ -371,7 +371,7 @@ window.GDFaces = (function () {
   var BOT_M = { hx: 1, slim: 0, tint: '120,20,24', lamp: '255,40,40', hot: '255,210,200', crest: ['#ff8a70', '#c01a20'], gem: '90,255,60' };
   var BOT_F = { hx: .92, slim: 1, tint: '30,70,170', lamp: '40,140,255', hot: '210,235,255', crest: ['#9ae8ff', '#1a6ad0'], gem: '90,255,60' };
   var HEADP = [128, 46, 160, 58, 184, 90, 190, 130, 170, 170, 128, 192, 86, 170, 66, 130, 72, 90, 96, 58];
-  var GEM = { x: 128, y: 134, r: 15 }, GEM2 = { x: 128, y: 80, r: 6.5 };
+  var GEM = { x: 128, y: 132, r: 22 }, GEM2 = { x: 128, y: 80, r: 6.5 };
   function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); }
   function domePath(g) { poly(g, HEADP); }
   function quad(g, q) { g.beginPath(); g.moveTo(q[0][0], q[0][1]); for (var i = 1; i < q.length; i++) g.lineTo(q[i][0], q[i][1]); g.closePath(); }
@@ -432,11 +432,8 @@ window.GDFaces = (function () {
     var rl = g.createLinearGradient(190, 0, 170, 0); rl.addColorStop(0, 'rgba(170,210,255,.5)'); rl.addColorStop(1, 'rgba(170,210,255,0)'); g.fillStyle = rl; g.fillRect(164, 60, 30, 120);
     g.restore();
     g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(HEADP[18], HEADP[19]); g.lineTo(HEADP[0], HEADP[1]); g.lineTo(HEADP[2], HEADP[3]); g.stroke();   //위 모서리 빛
-    //이마 볏: 위로 뻗은 반투명 빛깔 날 두 개
-    [-1, 1].forEach(function (s) { poly(g, [128 + s * 3, 74, 128 + s * 22, 30, 128 + s * 28, 34, 128 + s * 12, 78]); g.fillStyle = lin(g, 0, 30, 0, 78, S.crest); g.globalAlpha = .9; g.fill(); g.globalAlpha = 1; g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1; g.stroke(); });
     //보석: 이마 작은 것 + 가운데 큰 것 (은빛 꽃잎 받침)
-    gemMount(g, GEM2, 6, 12, 9); gemBody(g, GEM2, S.gem);
-    gemMount(g, GEM, 8, GEM.r + 14, GEM.r + 7); gemBody(g, GEM, S.gem);
+    [GEM2, GEM].forEach(function (G) { g.fillStyle = "rgba(0,0,0,.7)"; g.beginPath(); g.arc(G.x, G.y + 1, G.r + 2.5, 0, 7); g.fill(); gemBody(g, G, S.gem); });   //보석 (박힌 홈 그림자만, 테두리 없음)
     //얼굴 아래 갈라진 턱 장갑 선
     g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 1; g.beginPath(); g.moveTo(104, 164); g.lineTo(128, 176); g.lineTo(152, 164); g.stroke();
     g.restore();
