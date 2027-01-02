@@ -357,13 +357,16 @@ window.GDFaces = (function () {
     g.fillStyle = '#2a302e'; g.beginPath(); g.ellipse(114, 162, 6, 4, 0, 0, 7); g.fill();
     return c;
   }
-  function animCtl(g, t) {   //안경에 비친 화면이 흐름 + 마이크 불빛
+  function animCtl(g, t, talk) {   //안경에 비친 화면이 흐름 + 마이크 불빛 (말할 때: 마이크 불빛이 켜지고 목소리 파형이 흐름)
+    if (talk) { g.save(); g.globalCompositeOperation = "lighter"; g.strokeStyle = "rgba(140,255,200,.85)"; g.lineWidth = 1.4; g.beginPath();
+      for (var x = 0; x <= 44; x += 2) { var a = Math.abs(Math.sin(t * 14 + x * .5)) * (3 + 5 * Math.abs(Math.sin(t * 5 + x * .13))) * Math.sin(x / 44 * Math.PI); g[x ? "lineTo" : "moveTo"](60 + x, 196 - a); } g.stroke();
+      g.strokeStyle = "rgba(140,255,200,.35)"; g.beginPath(); g.moveTo(60, 196); g.lineTo(104, 196); g.stroke(); g.restore(); }
     [[106, 116], [150, 116]].forEach(function (p, i) {
       g.save(); g.beginPath(); g.rect(p[0] - 16, p[1] - 8, 32, 16); g.clip();
       g.fillStyle = 'rgba(170,255,220,.45)'; for (var k = 0; k < 3; k++) { var y = p[1] - 8 + ((t * 10 + k * 6 + i * 3) % 16); g.fillRect(p[0] - 16, y, 20 + 10 * Math.sin(k + t), 1.2); }
       g.restore();
     });
-    if (Math.sin(t * 6) > -.2) { g.fillStyle = '#ff4a3a'; g.fillRect(104, 159, 3, 3); }
+    if (talk || Math.sin(t * 6) > -.2) { g.fillStyle = talk ? "#7aff9a" : "#ff4a3a"; g.fillRect(104, 159, 3, 3); }
   }
 
   // ----- 오퍼레이터 로봇 (남·여 같은 구조): 검은 각진 장갑 머리 + 은빛 받침에 박힌 초록 보석 + 길게 뻗은 칼날 + 칼날 귀 발광 패널 -----

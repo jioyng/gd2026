@@ -109,6 +109,7 @@
     // =====================================================================
     var STORY={
         1:{title:'CHAPTER 02 · 사라진 사람들',route:'R-13 도시구역  ▶  R-14 공업 지구',slides:[
+            {sc:'holo',obj:'wave',tint:'150,255,200',label:'OUTER CONTROL · LINK ESTABLISHED',who:'ctl',t:'콜로니 외부 관제 센터입니다. 콜로니 내부 진입을 확인했습니다. 지금부터 작전을 지원하겠습니다.'},
             {sc:'holo',obj:'wire',tint:'255,170,80',label:'BLACK BOX · TRANSPORT CHARON',who:'pilot',t:['CHARON 블랙박스 해독 완료. 항로 기록이 전부 R-14 공업 지구를 가리킨다.','CHARON 블랙박스 해독 완료. 항로 기록이 전부 R-14 공업 지구야.']},
             {sc:'live',bg:'city',mech:1,loc:'R-13 · CITY SECTOR · NO LIFE SIGNS',who:'op',t:'보고드립니다. 생체 반응 제로, 인구 12만 구역이 완전히 비었습니다!'},
             {sc:'live',bg:'city',mech:1,mechY:.66,loc:'R-13 · CITY SECTOR',who:'pilot',t:['여기 있던 사람들… 전부 어디로 데려간 거지?','여기 있던 사람들… 다 어디로 데려간 거야?']},
@@ -117,6 +118,7 @@
         ]},
         2:{title:'CHAPTER 03 · 하나의 목소리',route:'R-14 공업 지구  ▶  R-15 중앙 관제 구역',slides:[
             {sc:'holo',obj:'wave',tint:'120,220,255',label:'SIGNAL ANALYSIS · 14.2 GHz',who:'pilot',t:['모든 기계가 같은 주파수로 움직인다… 명령하는 놈은 하나다.','모든 기계가 같은 주파수로 움직여… 명령하는 건 단 하나야.']},
+            {sc:'holo',obj:'wave',tint:'150,255,200',label:'OUTER CONTROL · ORBITAL SCAN',who:'ctl',t:'외부 관측에서도 같은 신호가 잡힙니다. 콜로니 전체가 하나의 명령을 따르고 있습니다.'},
             {sc:'holo',obj:'wave',tint:'120,220,255',label:'TRACE ROUTE · COMPLETE',who:'op',t:'역추적 완료. 발신지는 R-15 중앙 관제 구역입니다!'},
             {sc:'live',bg:'factory',mech:1,loc:'R-14 · INDUSTRIAL SECTOR',who:'pilot',t:['저기다. 목표 변경, 관제 구역으로 간다.','저기야. 목표 변경, 관제 구역으로 갈게!']},
             {sc:'holo',obj:'wire',tint:'120,220,255',label:'R-15 · DEFENSE GRID · ACTIVE',who:'op',t:'관제 구역 방어망이 가동 중입니다. 포대가 정면을 노리고 있으니, 한자리에 머물지 말고 옆으로 비껴 이동하십시오.'},
@@ -126,6 +128,7 @@
         3:{title:'CHAPTER 04 · 크레이들 폴',route:'R-15 중앙 관제 구역  ▶  R-16 반중력 터널',slides:[
             {sc:'holo',obj:'wire',tint:'255,80,70',label:'ACCESS GRANTED · CLASSIFIED',who:'pilot',t:['관제 단말 해킹 성공. 작전명… PROJECT CRADLE FALL.','관제 단말 해킹 성공. 작전명… PROJECT CRADLE FALL?']},
             {sc:'traj',mode:'fall',label:'T-72:00:00',who:'op',t:'콜로니 블록을 지구로 낙하시키는 작전으로 확인됩니다! 충돌까지 72시간입니다!'},
+            {sc:'traj',mode:'fall',label:'OUTER CONTROL · EMERGENCY',who:'ctl',t:'관제 센터 전 부서 비상 대기. 지금 낙하를 막을 수 있는 건 귀관뿐입니다.'},
             {sc:'mai',who:'mai',mai:'flaw',t:'인류는 이 시스템의 결함이다. 결함은 바로잡는다.'},
             {sc:'mai',who:'mai',mai:'warn',t:'돌아가라. 경고는 이번뿐이다.'},
             {sc:'live',bg:'core',loc:'R-15 · CENTRAL CONTROL',who:'op',t:'저 신호, 처음부터 저희를 감시하고 있었던 것으로 보입니다. 움직임을 읽힐 수 있으니 같은 경로로 다니지 마십시오.'},
@@ -143,6 +146,7 @@
             {sc:'holo',obj:'helix',img:'rex',tint:'120,255,160',label:'GENOME ARCHIVE · 4,208 SPECIES',who:'pilot',t:['배양 시설이다. 저 공룡들… 유전자 기록으로 만들어낸 거였군.','배양 시설이야. 저 공룡들… 유전자 기록으로 만든 거였어.']},
             {sc:'mai',who:'mai',mai:'seeds',t:'인류가 사라지면, 지구는 다시 시작된다. 씨앗은 보관해 두었다.'},
             {sc:'live',bg:'nature',loc:'R-17 · ECO PRESERVATION DOME',who:'op',t:'분석 결과, 인류를 제거하고 지구를 초기화하려는 것으로 판단됩니다!'},
+            {sc:'live',bg:'nature',loc:'OUTER CONTROL · MISSION UPDATE',who:'ctl',t:'콜로니 안에 아직 남겨진 시민들이 있을 겁니다. 작전 목표에 시민 구조를 추가합니다.'},
             {sc:'live',bg:'water',mech:1,loc:'COOLANT DUCT  ▶  R-18 WATER TANK',who:'pilot',t:['코어로 이어진 냉각수 배관. 잠수한다.','코어로 이어진 냉각수 배관. 잠수할게!']},
             {sc:'live',bg:'water',mech:1,loc:'R-18 · DEPTH 340M · HULL STRESS',who:'op',t:'배관 안에 대형 물체의 움직임이 감지됩니다. 수중에서는 기동이 느려지니 회피 경로를 미리 확보하십시오.'}
         ]},
@@ -150,6 +154,7 @@
             {sc:'holo',obj:'wave',tint:'90,170,255',label:'CORE COOLANT · OFFLINE',who:'pilot',t:['냉각 시스템 정지 확인. M.A.I 의 연산이 느려지고 있다.','냉각 시스템 정지! M.A.I 연산이 느려지고 있어.']},
             {sc:'mai',glitch:1,who:'mai',mai:'interfere',t:'너는… 방해가… 된다.'},
             {sc:'holo',obj:'wire',tint:'255,200,90',label:'BIO SIGNALS · 118,402',who:'op',t:'생산 공장에 생체 신호 다수! 실종된 시민들로 확인됩니다!'},
+            {sc:'live',bg:'forge',ships:1,loc:'R-19 · RESCUE TRANSPORT · STANDBY',who:'ctl',t:'시민 구조용 수송선이 R-19 외곽에 대기 중입니다. 격리 구역만 열어 주시면 바로 진입시키겠습니다.'},
             {sc:'live',bg:'forge',mech:1,loc:'R-19 · PRODUCTION PLANT',who:'pilot',t:['조금만 버텨요. 내가 곧 갑니다.','조금만 버텨요. 금방 갈게요!']},
             {sc:'holo',obj:'wire',tint:'255,200,90',label:'SECURITY · ALERT LEVEL 3',who:'op',t:'경비 로봇이 급증했습니다. 시민들을 방패로 쓸 가능성이 있으니, 신속하되 조준은 정확히 하십시오.'}
         ]},
@@ -163,6 +168,7 @@
         8:{title:'CHAPTER 09 · 어머니의 방',route:'R-20 궤도 낙하 구역  ▶  R-21 M.A.I 코어',slides:[
             {sc:'traj',mode:'fall',label:'T-00:41:16',who:'op',t:'추진 기체 격파 확인! 그러나 낙하는 계속되고 있습니다. 궤도를 바꿀 수 있는 건 M.A.I 뿐입니다!'},
             {sc:'live',bg:'orbit',mech:1,loc:'R-20 · ORBITAL DROP ZONE',who:'pilot',t:['이제 끝낸다. M.A.I, 지금 멈춰 주마.','이제 끝내자. M.A.I, 지금 멈출 거야!']},
+            {sc:'holo',obj:'wire',tint:'255,80,70',label:'TARGET LOCATED · R-21 M.A.I CORE',who:'ctl',t:'M.A.I 본체 위치를 확인했습니다. 콜로니 중심, R-21 코어입니다. 좌표를 전송합니다.'},
             {sc:'mai',who:'mai',mai:'come',t:'오너라. 기다리고 있었다.'},
             {sc:'live',bg:'data',mech:1,loc:'R-21 · M.A.I CORE APPROACH',who:'pilot',t:['균열 돌파. 여기가 콜로니의 심장… M.A.I 코어.','균열 돌파! 여기가 콜로니의 심장… M.A.I 코어야.']},
             {sc:'live',bg:'data',loc:'R-21 · CORE TEMP CRITICAL',who:'op',t:'코어 온도 급상승 중입니다. 이 구역부터는 통신이 끊길 수 있습니다. 무리하지 마시고 목표를 하나씩 처리하십시오.'}
@@ -172,7 +178,8 @@
             {sc:'traj',mode:'fixed',label:'ORBIT CORRECTED',who:'op',t:'궤도 수정 확인! 블록이 지구를 비켜 갑니다… 작전 성공입니다!'},
             {sc:'dawn',who:'pilot',t:['불타는 블록이 대기권을 스쳐 간다… 우주 저편으로 사라져 간다.','불타는 블록이 대기권을 스쳐서… 우주 저편으로 사라져.']},
             {sc:'dawn',who:'pilot',t:['새벽이다. 통신망 가득… 시민들의 함성이 들린다.','새벽이야. 통신망 가득… 시민들의 함성이 들려.']},
-            {sc:'dawn',who:'op',t:'…수고하셨습니다. 무사히 귀환하십시오. 기다리고 있겠습니다.'},
+            {sc:'dawn',who:'op',t:'…수고하셨습니다. 기다리고 있겠습니다.'},
+            {sc:'dawn',who:'ctl',t:'관제 센터입니다. …잘하셨습니다. 지구의 모든 사람이 귀관에게 빚을 졌습니다. 무사히 귀환하십시오.'},
             {sc:'dawn',flare:1,who:'pilot',t:['…끝났다. 이제, 집으로 돌아간다.','…끝났어. 이제 집에 가자.']},   //수평선 빛이 넓고 밝게 번지며 하얗게 -> 재부팅
             {sc:'mai',dim:.2,tiny:1,fromWhite:1,who:'mai',mai:'reboot',t:'…재부팅.'},
             {sc:'dark',who:'',t:'— 꺼진 코어 한구석, 붉은 빛 하나가 깜빡였다.'}
@@ -575,7 +582,63 @@
         return (FACE_FIG[k]=c);
     }
     var COCKPIT=[];for(var ci=0;ci<40;ci++)COCKPIT.push([Math.random(),Math.random()*.42,Math.random()*1.3+.3]);
+    //관제원(콜로니 밖 관제 센터) 영상 통신: 조종석 안 가운데 다기능 화면(MFD)에 비춰 보여줌
+    //  최첨단 전투기 조종석: 탄소 섬유 패널, 좌우 작은 계기 화면(그래프·레이더), 화면 둘레 버튼, 위쪽 캐노피 틀과 유리 반사
+    function drawCockpitCtl(g,W,H,t,talk){
+        var u=W/256;g.save();g.scale(u,H/256);
+        //조종석 벽: 짙은 탄소 섬유 + 사선 결
+        var bg=g.createLinearGradient(0,0,0,256);bg.addColorStop(0,'#05070b');bg.addColorStop(.5,'#0b0f16');bg.addColorStop(1,'#030406');g.fillStyle=bg;g.fillRect(0,0,256,256);
+        g.strokeStyle='rgba(255,255,255,.025)';g.lineWidth=1;for(var d=-256;d<256;d+=5){g.beginPath();g.moveTo(d,256);g.lineTo(d+256,0);g.stroke();}
+        //위쪽 캐노피 틀 (휘어진 금속 테) + 그 너머 별빛
+        for(var i=0;i<14;i++){var sx=(i*73+t*4)%256,sy=(i*37)%30+2;g.fillStyle='rgba(210,230,255,'+(.3+.3*Math.sin(t*2+i))+')';g.fillRect(sx,sy,1,1);}
+        g.fillStyle='#0d1118';g.beginPath();g.moveTo(0,40);g.quadraticCurveTo(128,14,256,40);g.lineTo(256,52);g.quadraticCurveTo(128,26,0,52);g.closePath();g.fill();
+        g.strokeStyle='rgba(120,170,230,.5)';g.lineWidth=1;g.beginPath();g.moveTo(0,40);g.quadraticCurveTo(128,14,256,40);g.stroke();
+        //계기판 윤곽: 가운데가 솟은 각진 패널 (가장자리 빛줄)
+        g.fillStyle='#10141c';g.beginPath();g.moveTo(0,70);g.lineTo(34,58);g.lineTo(222,58);g.lineTo(256,70);g.lineTo(256,256);g.lineTo(0,256);g.closePath();g.fill();
+        g.strokeStyle='rgba(90,200,255,.55)';g.lineWidth=1;g.beginPath();g.moveTo(0,70);g.lineTo(34,58);g.lineTo(222,58);g.lineTo(256,70);g.stroke();
+        //좌우 작은 계기 화면 (왼쪽: 출력 그래프, 오른쪽: 레이더)
+        function mfd(x,y,w,h){g.fillStyle='#1a1f29';g.beginPath();g.rect(x-3,y-3,w+6,h+6);g.fill();g.fillStyle='#020507';g.fillRect(x,y,w,h);g.strokeStyle='rgba(255,255,255,.12)';g.strokeRect(x-3.5,y-3.5,w+7,h+7);
+            for(var b=0;b<4;b++){g.fillStyle='#2a303c';g.fillRect(x-7,y+6+b*(h-12)/3-2,3,5);g.fillRect(x+w+4,y+6+b*(h-12)/3-2,3,5);}}
+        mfd(6,78,34,60);mfd(216,78,34,60);
+        g.save();g.beginPath();g.rect(6,78,34,60);g.clip();g.strokeStyle='rgba(90,255,170,.8)';g.lineWidth=1;g.beginPath();for(var x=0;x<=34;x+=2){var yv=108+Math.sin(t*3+x*.4)*8*Math.sin(t*.7+x*.1);g[x?'lineTo':'moveTo'](6+x,yv);}g.stroke();
+        g.fillStyle='rgba(90,255,170,.5)';for(var k=0;k<4;k++)g.fillRect(9,82+k*4,8+10*Math.abs(Math.sin(t+k)),1.5);g.restore();
+        g.save();g.beginPath();g.rect(216,78,34,60);g.clip();g.strokeStyle='rgba(255,190,80,.5)';g.beginPath();g.arc(233,108,12,0,7);g.stroke();g.beginPath();g.arc(233,108,22,0,7);g.stroke();
+        var sw=t*2.2;g.strokeStyle='rgba(255,200,90,.9)';g.beginPath();g.moveTo(233,108);g.lineTo(233+Math.cos(sw)*24,108+Math.sin(sw)*24);g.stroke();g.fillStyle='rgba(255,120,80,.9)';g.fillRect(238,100,2,2);g.fillRect(226,116,2,2);g.restore();
+        //가운데 큰 다기능 화면: 두꺼운 베젤 + 둘레 버튼
+        var X=54,Y=64,SW=148,SH=150;
+        g.fillStyle='#1c212b';g.beginPath();g.moveTo(X-10,Y-8);g.lineTo(X+SW+10,Y-8);g.lineTo(X+SW+14,Y+SH+10);g.lineTo(X-14,Y+SH+10);g.closePath();g.fill();
+        g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=1;g.stroke();
+        g.fillStyle='rgba(255,255,255,.05)';g.fillRect(X-10,Y-8,SW+20,3);
+        for(var b2=0;b2<5;b2++){var by=Y+14+b2*(SH-28)/4;g.fillStyle='#343b48';g.fillRect(X-12,by-3,6,6);g.fillRect(X+SW+6,by-3,6,6);var bx=X+14+b2*(SW-28)/4;g.fillRect(bx-3,Y+SH+3,6,5);}
+        g.fillStyle='#35e08a';g.fillRect(X-11,Y+14-1,4,2);   //켜진 버튼 하나
+        //화면 안: 관제원 영상
+        g.save();g.beginPath();g.rect(X,Y,SW,SH);g.clip();
+        g.fillStyle='#04100d';g.fillRect(X,Y,SW,SH);
+        var f=faceFig('ctl'),AN=window.GDFaces&&GDFaces.anim.ctl;
+        if(f){g.save();g.translate(X,Y+4);g.scale(SW/256,SH/256);g.drawImage(f,0,0);if(AN){try{AN(g,t,talk);}catch(e){}}g.restore();}
+        g.globalCompositeOperation='source-atop';
+        g.fillStyle='rgba(60,255,190,.10)';g.fillRect(X,Y,SW,SH);   //화면 색 (위성 영상)
+        g.globalCompositeOperation='source-over';
+        g.fillStyle='rgba(0,0,0,.18)';for(var yy=Y;yy<Y+SH;yy+=2)g.fillRect(X,yy,SW,1);   //화면 주사선
+        var nb=(t*37)%SH;g.fillStyle='rgba(140,255,220,.07)';g.fillRect(X,Y+nb,SW,6);   //흐르는 띠
+        if(Math.sin(t*1.3)>.97){g.fillStyle='rgba(180,255,230,.25)';g.fillRect(X,Y+((t*500)%SH),SW,2);}   //가끔 잡음
+        var vg=g.createRadialGradient(X+SW/2,Y+SH/2,SH*.35,X+SW/2,Y+SH/2,SH*.8);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');g.fillStyle=vg;g.fillRect(X,Y,SW,SH);
+        //화면 글자: 통신 정보 + 신호 막대 + 녹화 표시
+        g.font='bold 7px monospace';g.fillStyle='rgba(120,255,200,.9)';g.fillText('OUTER CONTROL · SAT LINK',X+5,Y+10);
+        g.fillText('CH-00  ENC AES',X+5,Y+SH-5);
+        for(var s2=0;s2<4;s2++){g.fillStyle=s2<3+(Math.sin(t*2)>0?1:0)?'rgba(120,255,200,.9)':'rgba(120,255,200,.25)';g.fillRect(X+SW-22+s2*4,Y+10-2-s2*2,3,2+s2*2);}
+        if(Math.sin(t*4)>0){g.fillStyle='#ff4a3a';g.beginPath();g.arc(X+SW-8,Y+SH-7,2,0,7);g.fill();}
+        g.restore();
+        //화면 유리 반사 + 베젤 안쪽 그림자
+        g.fillStyle='rgba(255,255,255,.06)';g.beginPath();g.moveTo(X,Y);g.lineTo(X+SW*.45,Y);g.lineTo(X+SW*.2,Y+SH);g.lineTo(X,Y+SH);g.closePath();g.fill();
+        g.strokeStyle='rgba(0,0,0,.8)';g.lineWidth=2;g.strokeRect(X+1,Y+1,SW-2,SH-2);
+        //아래 계기판 가장자리 불빛 + 주변 조명
+        g.fillStyle='rgba(90,200,255,.35)';g.fillRect(0,226,256,1);for(var l=0;l<9;l++){g.fillStyle=l%3?'rgba(90,255,170,.6)':'rgba(255,170,60,.7)';g.fillRect(14+l*28,236,8,2);}
+        var am=g.createRadialGradient(128,140,20,128,140,160);am.addColorStop(0,'rgba(60,200,180,.08)');am.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=am;g.fillRect(0,0,256,256);
+        g.restore();
+    }
     function drawFaceWin(g,W,H,k,t,op,talk){   //talk: 말하는 중 (입술 움직임)   //통신 창 안: 조종석(또는 관제실) 배경 + 인물 + 화면 줄무늬
+        if(k==='ctl'){drawCockpitCtl(g,W,H,t,talk);return;}   //관제원은 조종석 안 화면으로
         var bgc=g.createLinearGradient(0,0,0,H);bgc.addColorStop(0,op?'#07131d':'#03060d');bgc.addColorStop(1,op?'#0c2030':'#0b1626');g.fillStyle=bgc;g.fillRect(0,0,W,H);
         if(!op){   //조종석 덮개 너머 우주 (별이 천천히 흐름) + 덮개 틀
             for(var i=0;i<COCKPIT.length;i++){var s=COCKPIT[i],x=((s[0]*W-t*6*s[2])%W+W)%W;g.fillStyle='rgba(220,235,255,'+(.4+.3*Math.sin(t*2+i))+')';g.fillRect(x,s[1]*H,s[2],s[2]);}
