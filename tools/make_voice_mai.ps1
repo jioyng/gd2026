@@ -1,4 +1,4 @@
-# ===== 건닷지 2027 : M.A.I (콜로니 통제 인공지능) 영어 음성 만들기 =====
+# ===== 건닷지 2027 : M.A.I (콜로니 통제 인공지능) 외계어 음성 만들기 (영어 단어를 하나하나 거꾸로 읽음) =====
 # 사용법 (PowerShell):  .\tools\make_voice_mai.ps1          (일부만: .\tools\make_voice_mai.ps1 flaw warn)
 #   - 윈도우 영어 여성 음성(Microsoft Zira)으로 또박또박 느린 대사를 만들어 sound\say\mai_<이름>.wav 에 저장합니다.
 #   - 게임(js/storydemo.js 의 GDMai.say)에서 더 낮고 느리게 재생하고, 금속 울림(콤 필터)·겹목소리·거대한 잔향을 더해
@@ -35,11 +35,20 @@ $LINES = @(
   @("override",  "Limiters released. All processing, to this body."),
   @("dying",     "Cannot... compute. Orbit... cannot... hold.")
 )
+# 외계어: 단어마다 철자를 거꾸로 해서 읽음 (예: "Humanity is" -> "Ytinamuh si"). 화면 글자도 같은 규칙 (js/storydemo.js 의 alien)
+function Rev-Alien([string]$s) {
+  return [regex]::Replace($s, '[A-Za-z]+', {
+    param($m)
+    $w = $m.Value; $a = $w.ToLower().ToCharArray(); [array]::Reverse($a); $r = -join $a
+    if ($w[0] -cmatch '[A-Z]') { $r = $r.Substring(0,1).ToUpper() + $r.Substring(1) }
+    return $r
+  })
+}
 $only = $args
 if ($only.Count -gt 0) { $LINES = @($LINES | Where-Object { $only -contains $_[0] }) }
 foreach ($l in $LINES) {
   $f = Join-Path $out ("mai_" + $l[0] + ".wav")
-  $ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'><prosody pitch='low' rate='-20%' volume='x-loud'>" + $l[1] + "</prosody></speak>"
+  $ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'><prosody pitch='low' rate='-20%' volume='x-loud'>" + (Rev-Alien $l[1]) + "</prosody></speak>"
   $syn.SetOutputToWaveFile($f, $fmt)
   $syn.SpeakSsml($ssml)
   $syn.SetOutputToNull()

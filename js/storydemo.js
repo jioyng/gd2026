@@ -34,6 +34,9 @@
         override:'Limiters released. All processing, to this body.',
         dying:'Cannot... compute. Orbit... cannot... hold.'
     };
+    //외계어: 영어 단어마다 철자를 거꾸로 (예: Humanity -> Ytinamuh). 음성도 이 철자대로 읽어 만든 것 (tools/make_voice_mai.ps1)
+    function alien(s){return s.replace(/[A-Za-z]+/g,function(w){var r=w.toLowerCase().split("").reverse().join("");return /^[A-Z]/.test(w)?r.charAt(0).toUpperCase()+r.slice(1):r;});}
+    Object.keys(MAI_EN).forEach(function(k){MAI_EN[k]=alien(MAI_EN[k]);});
     var RATE=.8;   //재생 빠르기(낮을수록 낮고 느림)
     var vbuf={},hall=null,curVoice=null;
     function eng(){try{return window.GDAudio&&GDAudio._sfx?GDAudio._sfx():null;}catch(e){return null;}}
@@ -49,7 +52,7 @@
         if(v&&v.duration){if(then)then(v);return;}
         if(v&&v.wait){if(then)v.wait.push(then);return;}
         vbuf[key]={wait:then?[then]:[]};
-        fetch('./sound/say/mai_'+key+'.wav').then(function(r){return r.arrayBuffer();}).then(function(ab){return e.ctx.decodeAudioData(ab);}).then(function(buf){var w=vbuf[key].wait;vbuf[key]=buf;w.forEach(function(f){try{f(buf);}catch(err){}});}).catch(function(){vbuf[key]=null;});
+        fetch('./sound/say/mai_'+key+'.wav?v=alien1').then(function(r){return r.arrayBuffer();}).then(function(ab){return e.ctx.decodeAudioData(ab);}).then(function(buf){var w=vbuf[key].wait;vbuf[key]=buf;w.forEach(function(f){try{f(buf);}catch(err){}});}).catch(function(){vbuf[key]=null;});
     }
     function stopVoice(){if(curVoice){try{curVoice.forEach(function(n){try{n.stop();}catch(e){}});}catch(e){}curVoice=null;}}
     function playBuf(buf,opt){
