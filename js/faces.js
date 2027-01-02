@@ -92,7 +92,10 @@ window.GDFaces = (function () {
   // ----- 남성 조종사: 날렵한 청색 메탈 헬멧 + 파란·보라 이리듐 거울 바이저 (상표·글자 없음) -----
   //  뒤로 뻗은 흰·금색 칼날 무늬, 가운데 검은 등줄기, 뒤쪽 크롬 스포일러, 오른쪽 청록·왼쪽 주황 테두리 빛
   //  바이저 너머로 img/face/pilot_m.png 의 얼굴이 희미하게 비치고, 바이저 안쪽에 HUD 가 떠 있음
-  var PM = { fs: .86, fx: 17, fy: -3, ny: 204, hs: .82 };
+  var PM = { fs: .86, fx: 17, fy: -3, ny: 204, hs: .82, shell: ['#3a7af0', '#1646b4', '#0a2466', '#061640'] };
+  //여성 조종사: 같은 헬멧을 기체 02 와 같은 붉은색으로, 바이저 안 얼굴은 img/face/pilot_f.jpg (세로 그림이라 위치·크기 따로)
+  var PF = { fs: .66, fx: 37, fy: 66, shell: ['#ff6a50', '#d4202a', '#7c0a16', '#3e050c'] };
+  function editPilotF(src) { var keep = PM, o = {}, k; for (k in PM) o[k] = PM[k]; for (k in PF) o[k] = PF[k]; PM = o; try { return editPilotM(src); } finally { PM = keep; } }
   function helmetShell(g) { g.beginPath(); g.moveTo(128, 14); g.bezierCurveTo(186, 14, 212, 52, 218, 104); g.lineTo(214, 150); g.lineTo(200, 196); g.lineTo(170, 222); g.lineTo(86, 222); g.lineTo(56, 196); g.lineTo(42, 150); g.lineTo(38, 104); g.bezierCurveTo(44, 52, 70, 14, 128, 14); g.closePath(); }
   function visorPath(g) { g.beginPath(); g.moveTo(44, 100); g.quadraticCurveTo(128, 70, 212, 100); g.bezierCurveTo(224, 150, 206, 216, 128, 238); g.bezierCurveTo(50, 216, 32, 150, 44, 100); g.closePath(); }   //매끈한 타원 곡선
   function headXf(g) { g.translate(128, 214); g.scale(PM.hs, PM.hs); g.translate(-128, -214); }
@@ -107,7 +110,7 @@ window.GDFaces = (function () {
       g.fillStyle = lin(g, 0, 8, 0, 42, ['#e8eef8', '#7a8699', '#262e3c']); g.fill(); g.strokeStyle = 'rgba(10,16,30,.8)'; g.lineWidth = 1; g.stroke();
     });
     //헬멧 껍데기: 짙은 메탈 청색
-    helmetShell(g); g.fillStyle = lin(g, 0, 16, 0, 222, ['#3a7af0', '#1646b4', '#0a2466', '#061640']); g.fill();
+    helmetShell(g); g.fillStyle = lin(g, 0, 16, 0, 222, PM.shell); g.fill();
     g.save(); helmetShell(g); g.clip();
     //칼날 무늬 (바이저 양끝에서 뒤 위로 날카롭게 뻗음): 흰 판 + 금색 테
     [-1, 1].forEach(function (s) {
@@ -335,8 +338,8 @@ window.GDFaces = (function () {
   }
 
   return {
-    edit: { pilot_m: editPilotM },
+    edit: { pilot_m: editPilotM, pilot_f: editPilotF },
     gen: { pilot_f: genPilotF, op: genOp, ctl: genCtl },
-    anim: { pilot_m: animPilotM, pilot_f: animPilotF, op: animOp, ctl: animCtl }
+    anim: { pilot_m: animPilotM, pilot_f: animPilotM, op: animOp, ctl: animCtl }
   };
 })();

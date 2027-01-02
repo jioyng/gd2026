@@ -526,7 +526,7 @@
     //    계기판 빛을 받는 것처럼 다듬음 (푸른 조명 + 헬멧 광택 + 우주복 목 링 + 뒤로 조종석·우주)
     //  - 관제는 플레이어와 반대 성별 (게임의 관제 목소리와 같게)
     // =====================================================================
-    var FACE_SRC={pilot_m:'img/face/pilot_m.png?v=1'},FACES={},FACE_FIG={};   //그림 파일이 있는 사람 (없는 사람은 js/faces.js 가 코드로 그림)
+    var FACE_SRC={pilot_m:'img/face/pilot_m.png?v=1',pilot_f:'img/face/pilot_f.jpg?v=1'},FACES={},FACE_FIG={};   //그림 파일이 있는 사람 (없는 사람은 js/faces.js 가 코드로 그림)
     function faceGen(k){return window.GDFaces&&GDFaces.gen[k];}
     function faceOk(k){if(!k)return false;if(FACE_SRC[k]){var m=FACES[k];return !!(m&&!m.bad&&m.complete&&m.naturalWidth);}return !!faceGen(k);}
     function faceKey(sl){if(!sl)return null;if(sl.who==='pilot')return fem()?'pilot_f':'pilot_m';if(sl.who==='op')return 'op';if(sl.who==='ctl')return 'ctl';return null;}
@@ -536,7 +536,7 @@
         var N=256,c=document.createElement('canvas');c.width=c.height=N;var g=c.getContext('2d');
         if(GEN){c=faceGen(k)();g=c.getContext('2d');}else{var iw=m.naturalWidth,ih=m.naturalHeight,s=Math.max(N/iw,N/ih);
         g.drawImage(m,(N-iw*s)/2,(N-ih*s)/2,iw*s,ih*s);
-        try{
+        if(k!=='pilot_f')try{   //(여성 조종사 그림은 바탕이 밝은 숲이라 살색까지 지워짐 -> 바이저 안에만 쓰므로 바탕 지우기 안 함)
             var id=g.getImageData(0,0,N,N),D=id.data,n=N*N,bg=new Uint8Array(n),q=new Int32Array(n),qh=0,qt=0;
             function like(i){var r=D[i*4],gg=D[i*4+1],b=D[i*4+2],mn=Math.min(r,gg,b);if(D[i*4+3]<40||mn>232)return true;var l=(r+gg+b)/3;return l>118&&r-gg<32&&r-b<88&&gg-b<62;}   //흰 테두리·밝은 베이지 벽 (살색은 빨강-초록 차이가 커서 제외)
             function push(i){if(!bg[i]&&like(i)){bg[i]=1;q[qt++]=i;}}
