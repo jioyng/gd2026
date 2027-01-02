@@ -91,7 +91,7 @@ window.GDAudio = (function () {
       //관제(오퍼레이터) 목소리: 깨끗하게 - 포화(찌그러짐)/메아리 없이 가벼운 음색 정리 + 아주 작은 울림만
       //(예전엔 조종사 목소리 음색을 같이 써서 PC 스피커에서 소리가 깨지듯 들렸음)
       //남성 긴박: 위급한 순간("앗! 위험해") - 숨 가쁜 힘과 날카로운 또렷함(3kHz 크게), 조금 더 거칠게 + 좁은 무전 대역 느낌 + 짧은 메아리
-      voiceIn.maleUrgent = voiceChain([biquad('highpass', 110), biquad('peaking', 350, 1.0, -4), biquad('peaking', 1300, 1.2, 2.5), biquad('peaking', 3000, 1.0, 7), biquad('lowpass', 9000), shaper(2.6)], 1.55, 0.1, 0.2);
+      voiceIn.maleUrgent = voiceChain([biquad('highpass', 110), biquad('peaking', 350, 1.0, -4), biquad('peaking', 1300, 1.2, 2.5), biquad('peaking', 3000, 1.0, 4.5), biquad('lowpass', 8500), shaper(2.4)], 1.3, 0.1, 0.2);
       voiceIn.opMale = voiceChain([biquad('highpass', 70), biquad('lowshelf', 160, null, 2), biquad('peaking', 420, 1.0, -2), biquad('peaking', 2400, 1.0, 2)], 1.15, 0.08, 0);
       voiceIn.opFemale = voiceChain([biquad('highpass', 140), biquad('peaking', 280, 1.0, -2), biquad('peaking', 3000, 1.0, 1.5)], 1.15, 0.08, 0);
 

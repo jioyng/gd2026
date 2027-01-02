@@ -5,7 +5,7 @@
   <script>
   //(최신 버전 확인) GitHub Pages 는 이 페이지를 브라우저에 10분간 저장해 둠 -> 그사이 고친 내용이 안 보였음.
   //새로 받아 본 페이지의 GD_BUILD 가 지금과 다르면 한 번만 새로 고침. 배포할 때 serviceWorker.js 의 VERSION 과 함께 바꿈
-  window.GD_BUILD='20270102-dg1';
+  window.GD_BUILD='20270103-dg2';
   (function(){try{fetch(location.pathname,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/GD_BUILD='([^']+)'/);if(m&&m[1]!==window.GD_BUILD&&sessionStorage.getItem('gdBuildReload')!==m[1]){sessionStorage.setItem('gdBuildReload',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
   </script>
   <!--<meta name="viewport" content="width=device-width, initial-scale=1,  user-scalable=no">-->
@@ -27,7 +27,7 @@
     <script type="text/javascript" src="./js/jquery-3.3.1.min.js"></script>   
     <!-- <script type="text/javascript" src="./js/hammer.js"></script>   -->
     <script type="text/javascript" src="./js/Common.js?v=20261130m"></script>
-    <script type="text/javascript" src="./js/audiofx.js?v=20270102-dg1"></script>
+    <script type="text/javascript" src="./js/audiofx.js?v=20270103-dg2"></script>
     <script type="text/javascript" src="./js/voice.js?v=20270102-op"></script>
     <script type="text/javascript" src="./js/music.js?v=20270102-fs"></script>
   </head>
@@ -619,7 +619,7 @@
           window[k] = L ? GDVoice.line(L[0], L[1], L[2], fb) : fb;
         }
       } else if (isVoice){
-        window[k] = k == 'vdanger_sound' ? GDAudio.sound(window[k], { volume: 1.15, voice: 'maleUrgent', rate: 1.08 })   //(남성) 앗! 위험해: 더 빠르고 날카롭게
+        window[k] = k == 'vdanger_sound' ? GDAudio.sound(window[k], { volume: 0.85, voice: 'maleUrgent', rate: 0.96 })   //(남성) 앗! 위험해: 다급하게 (톤은 원래 높이, 소리는 조금 작게)
           : GDAudio.sound(window[k], { volume: SFX[k][0], voice: 'male', rate: 0.97, vary: k.indexOf('shout') == 0 ? 0.03 : 0 });
       } else window[k] = GDAudio.sound(window[k], { volume: SFX[k][0], vary: SFX[k][1], maxDur: k == 'timmer_sound' ? 1.2 : 0 });   //폭열탄 초시계 소리는 작고 짧게
     }
