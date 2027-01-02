@@ -141,20 +141,60 @@ window.GDFaces = (function () {
     suitBody(g, PM.ny, '255,140,60');
     g.drawImage(src, PM.x, PM.y, N * PM.s, N * PM.s);
     suitCollar(g, PM.ny, 52);
+    slabVisor(g);   //고글 위에 겹겹이 어긋난 거울판 바이저
+    neckSlats(g);   //목 양옆 겹친 금속 조각
     return c;
   }
-  function animPilotM(g, t) {   //고글이 빛남: 렌즈 둘레 푸른 빛 + 렌즈 위로 흐르는 화면 반사 + 가끔 번쩍
-    var s = PM.s, y = PM.y + PM.lensY * s;
+  // ----- 거울판 바이저: 눈 앞을 가로지르는 세로 거울판들이 서로 어긋나게 겹침 (최종 그림 좌표) -----
+  var SLABS = (function () {
+    var s = 7, out = [];
+    function r() { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }
+    [[80, 124], [132, 182]].forEach(function (grp) {
+      var x = grp[0];
+      while (x < grp[1] - 6) {
+        var w = 11 + r() * 8, y0 = 72 + r() * 7, y1 = 112 + r() * 10;
+        out.push({ x: x, w: Math.min(w, grp[1] - x), y0: y0, y1: y1, hi: .35 + r() * .5 });
+        x += 7 + r() * 7;
+      }
+    });
+    return out;
+  })();
+  function slabVisor(g) {
+    //뒤 받침 띠 (헬멧 테에 붙은 바이저 틀)
+    g.fillStyle = lin(g, 0, 70, 0, 82, ['#2a2f37', '#0d1014']); g.fillRect(72, 70, 124, 10);
+    g.fillStyle = 'rgba(210,140,80,.7)'; g.fillRect(74, 79, 120, 1.5);   //주황 반사 한 줄
+    SLABS.forEach(function (b) {
+      g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(b.x - 1.5, b.y0 + 1, 2, b.y1 - b.y0);   //왼쪽 그림자 (겹친 느낌)
+      var gr = g.createLinearGradient(b.x, 0, b.x + b.w, 0);
+      gr.addColorStop(0, '#22476a'); gr.addColorStop(b.hi, '#a6d2ec'); gr.addColorStop(Math.min(1, b.hi + .2), '#5d93b8'); gr.addColorStop(1, '#2c5678');
+      g.fillStyle = gr; g.fillRect(b.x, b.y0, b.w, b.y1 - b.y0);
+      var wv = g.createLinearGradient(0, b.y0, 0, b.y1); wv.addColorStop(0, 'rgba(255,255,255,.12)'); wv.addColorStop(.6, 'rgba(0,0,0,0)'); wv.addColorStop(1, 'rgba(150,80,40,.35)');
+      g.fillStyle = wv; g.fillRect(b.x, b.y0, b.w, b.y1 - b.y0);   //아래는 주황빛이 비침
+      g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(b.x + b.w * b.hi - .6, b.y0 + 3, 1.2, b.y1 - b.y0 - 6);   //세로 반사선
+      g.strokeStyle = 'rgba(230,245,255,.35)'; g.lineWidth = .8; g.strokeRect(b.x + .4, b.y0 + .4, b.w - .8, b.y1 - b.y0 - .8);
+    });
+    //오른쪽 끝 주름판 (겹친 작은 금속 판) + 왼쪽 작은 판
+    for (var i = 0; i < 6; i++) { var y = 76 + i * 8; metalBar(g, 181 + (i % 2) * 2, y, 13, 5); }
+    metalBar(g, 58, 110, 14, 4);
+  }
+  function metalBar(g, x, y, w, h) {
+    g.fillStyle = lin(g, 0, y, 0, y + h, ['#c9d2dc', '#7c8794', '#3a424c']); g.fillRect(x, y, w, h);
+    g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x, y + h, w, 1.2);
+  }
+  // ----- 목 양옆: 층층이 어긋나게 겹친 금속 조각 (목 보호대) -----
+  function neckSlats(g) {
+    [[84, 0], [86, 1], [83, 2], [88, 3]].forEach(function (p) { metalBar(g, p[0], 172 + p[1] * 4.5, 20, 3.6); });
+    [[166, 0], [164, 1], [167, 2], [165, 3]].forEach(function (p) { metalBar(g, p[0], 174 + p[1] * 4.5, 18, 3.6); });
+  }
+  function animPilotM(g, t) {   //거울판 바이저: 판마다 은은히 깜빡이는 푸른 빛 + 가끔 빛줄기가 판들을 가로질러 훑고 지나감
     g.save(); g.globalCompositeOperation = 'lighter';
-    [[PM.lensL, -1], [PM.lensR, 1]].forEach(function (p, i) {
-      var x = PM.x + p[0] * s, rx = PM.rx * s, ry = PM.ry * s;
-      var gl = g.createRadialGradient(x, y, rx * .4, x, y, rx * 1.5); gl.addColorStop(0, 'rgba(80,210,255,' + (.1 + .06 * Math.sin(t * 2.4)) + ')'); gl.addColorStop(1, 'rgba(80,210,255,0)');
-      g.fillStyle = gl; g.fillRect(x - rx * 1.6, y - ry * 2, rx * 3.2, ry * 4);
-      g.save(); lensPath(g, x, y, rx, ry, p[1]); g.clip();
-      var o = (t * 18 + i * 9) % (ry * 2.4);
-      g.fillStyle = 'rgba(140,235,255,.45)'; for (var k = 0; k < 3; k++) g.fillRect(x - rx, y - ry + ((o + k * 7) % (ry * 2.4)), rx * (0.7 + 0.3 * Math.sin(t * 3 + k)), 1.3);
-      var sw = ((t * .45) % 2.2) - .6;   //가끔 렌즈를 스치는 빛
-      if (sw > 0 && sw < 1) { g.fillStyle = 'rgba(255,255,255,' + (.5 * Math.sin(sw * Math.PI)) + ')'; g.beginPath(); var sx = x - rx + sw * rx * 2.4; g.moveTo(sx, y - ry); g.lineTo(sx + 6, y - ry); g.lineTo(sx - 6, y + ry); g.lineTo(sx - 12, y + ry); g.closePath(); g.fill(); }
+    var gl = g.createRadialGradient(130, 100, 20, 130, 100, 90); gl.addColorStop(0, 'rgba(80,210,255,' + (.08 + .05 * Math.sin(t * 2.4)) + ')'); gl.addColorStop(1, 'rgba(80,210,255,0)');
+    g.fillStyle = gl; g.fillRect(40, 50, 180, 100);
+    var sw = ((t * .5) % 2.4) - .4, sx = 70 + sw * 130;
+    SLABS.forEach(function (b, i) {
+      g.save(); g.beginPath(); g.rect(b.x, b.y0, b.w, b.y1 - b.y0); g.clip();
+      g.fillStyle = 'rgba(140,230,255,' + (.06 + .06 * Math.sin(t * 3 + i * 1.7)) + ')'; g.fillRect(b.x, b.y0, b.w, b.y1 - b.y0);
+      if (sw > 0 && sw < 1) { g.fillStyle = 'rgba(255,255,255,' + (.55 * Math.sin(sw * Math.PI)) + ')'; g.beginPath(); g.moveTo(sx, b.y0); g.lineTo(sx + 6, b.y0); g.lineTo(sx - 4, b.y1); g.lineTo(sx - 10, b.y1); g.closePath(); g.fill(); }
       g.restore();
     });
     g.restore();
