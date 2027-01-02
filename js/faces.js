@@ -407,13 +407,9 @@ window.GDFaces = (function () {
   function ctlUniform(g) {   //군복: 국방색 관제 장교 제복 - 가는 어깨선의 여성용 재킷 (주름·명암) + 그림 속 목 굵기에 맞춘 목
     var sk = CTL.skin || [236, 220, 214], SK = function (k, a) { return 'rgba(' + Math.round(sk[0] * k) + ',' + Math.round(sk[1] * k) + ',' + Math.round(sk[2] * k) + ',' + (a == null ? 1 : a) + ')'; };
     function mir(fn) { fn(); g.save(); g.translate(270, 0); g.scale(-1, 1); fn(); g.restore(); }   //가운데(x=135) 기준 좌우 대칭
-    //목: 그림 속 목(폭 약 40)에서 그대로 이어져 깃 쪽으로 살짝 넓어짐
-    g.beginPath(); g.moveTo(115, 118); g.lineTo(157, 118); g.bezierCurveTo(157, 150, 160, 166, 168, 180); g.lineTo(102, 180); g.bezierCurveTo(110, 166, 115, 150, 115, 118); g.closePath();
-    g.fillStyle = lin(g, 0, 120, 0, 180, [SK(.8), SK(.93), SK(.98)]); g.fill();
-    var ns = g.createLinearGradient(102, 0, 168, 0); ns.addColorStop(0, SK(.7, .85)); ns.addColorStop(.28, SK(.9, 0)); ns.addColorStop(.72, SK(.9, 0)); ns.addColorStop(1, SK(.7, .85)); g.fillStyle = ns; g.fill();
-    g.strokeStyle = SK(.76, .5); g.lineWidth = .9; g.beginPath(); g.moveTo(125, 170); g.quadraticCurveTo(135, 175, 145, 170); g.stroke();
+    g.save(); g.translate(0, -10);   //목이 길지 않게 깃을 턱 가까이로
     //몸판: 가늘고 둥글게 떨어지는 어깨 (팔은 양옆으로 내려감)
-    function body() { g.beginPath(); g.moveTo(112, 174); g.bezierCurveTo(96, 180, 70, 183, 52, 191); g.bezierCurveTo(34, 198, 27, 214, 26, 238); g.lineTo(22, N + 6); g.lineTo(248, N + 6); g.lineTo(244, 238); g.bezierCurveTo(243, 214, 236, 198, 218, 191); g.bezierCurveTo(200, 183, 174, 180, 158, 174); g.closePath(); }
+    function body() { g.beginPath(); g.moveTo(112, 174); g.bezierCurveTo(96, 180, 70, 183, 52, 191); g.bezierCurveTo(34, 198, 27, 214, 26, 238); g.lineTo(22, N + 24); g.lineTo(248, N + 24); g.lineTo(244, 238); g.bezierCurveTo(243, 214, 236, 198, 218, 191); g.bezierCurveTo(200, 183, 174, 180, 158, 174); g.closePath(); }
     g.fillStyle = 'rgba(0,0,0,.35)'; g.save(); g.translate(0, 3); body(); g.fill(); g.restore();   //몸이 뒤 배경에 드리운 그림자
     body(); g.fillStyle = lin(g, 0, 174, 0, N, ['#56653f', '#3c4a2a', '#262f1b']); g.fill();
     g.save(); body(); g.clip();
@@ -463,6 +459,7 @@ window.GDFaces = (function () {
     for (var r = 0; r < 2; r++) for (var c2 = 0; c2 < 3; c2++) { g.fillStyle = rib[r * 3 + c2]; g.fillRect(176 + c2 * 5.2, 215 + r * 3.6, 4.9, 3); }
     g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(176, 222.4, 15.6, .9);
     g.fillStyle = '#1a2012'; g.fillRect(74, 217, 22, 5); g.fillStyle = 'rgba(230,220,170,.8)'; g.fillRect(77, 219, 16, 1);
+    g.restore();
   }
   function ctlHairPts() { return { L0: ctlPt(0, 520), L1: ctlPt(215, 520), R0: ctlPt(400, 520), R1: ctlPt(567, 520) }; }
   function ctlHairBack(g) {   //그림 아래로 이어지는 긴 뒷머리: 목 뒤·어깨 뒤로 넘어감 (가는 머리결을 겹쳐 그림, 끝은 군복 어깨에 가려짐)
@@ -501,9 +498,15 @@ window.GDFaces = (function () {
     g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(-10, -4.5, 14, .9);
     g.restore();
   }
+  function ctlNeck(g, m) {   //목: 그림 속 목 아래쪽(색·굵기·음영 그대로)을 잘라 아래로 늘려 이어 붙임 -> 깃 속으로 들어감
+    var x0 = 268, x1 = 432, t = document.createElement('canvas'); t.width = x1 - x0; t.height = 20; var tg = t.getContext('2d'); tg.drawImage(m, x0, 502, x1 - x0, 20, 0, 0, x1 - x0, 20);
+    tg.globalCompositeOperation = 'destination-in'; var fe = tg.createLinearGradient(0, 0, x1 - x0, 0); fe.addColorStop(0, 'rgba(0,0,0,0)'); fe.addColorStop(.08, '#000'); fe.addColorStop(.92, '#000'); fe.addColorStop(1, 'rgba(0,0,0,0)'); tg.fillStyle = fe; tg.fillRect(0, 0, x1 - x0, 20);   //양옆은 부드럽게
+    g.save(); g.translate(CTL.ox, CTL.oy); g.rotate(CTL.rot); g.scale(CTL.s, CTL.s); g.translate(-CTL.cx, -CTL.cy); g.drawImage(t, x0, 470, x1 - x0, 150); g.restore();
+  }
   function rawCtl(m) {
     var c = cv(), g = c.getContext('2d'), src = ctlCut(m);
-    ctlHairBack(g); ctlUniform(g);   //긴 머리는 군복 어깨 뒤로 넘어감
+    ctlHairBack(g); ctlNeck(g, m);
+    ctlUniform(g);   //긴 머리는 군복 어깨 뒤로 넘어감
     g.save(); g.translate(CTL.ox, CTL.oy); g.rotate(CTL.rot); g.scale(CTL.s, CTL.s); g.translate(-CTL.cx, -CTL.cy);
     g.fillStyle = '#15111a'; g.beginPath(); g.moveTo(168, 120); g.bezierCurveTo(176, 10, 250, -34, 300, -34); g.bezierCurveTo(352, -34, 432, 8, 456, 120); g.closePath(); g.fill();   //정수리 (그림 위 끝이 잘린 곳을 둥글게 이어 줌)
     g.drawImage(src, 0, 0); g.restore();
