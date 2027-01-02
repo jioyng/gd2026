@@ -1921,7 +1921,7 @@ function updateAim(){
                 if (sc < ps){ ps = sc; pick = q; }
             }
         }
-        if (pick){ aimLock = true; if (held && aimTgtAlive(pick)){ aimTgt = pick; if (typeof gdStory !== 'undefined' && !gdStory.lockTip) gdStory.lockTip = 1; } }   //처음 잠그면 안내 한 번
+        if (pick){ aimLock = true; if (held && aimTgtAlive(pick)){ aimTgt = pick; if (typeof gdStory !== 'undefined'){ if (!gdStory.lockTip) gdStory.lockTip = 1; gdStory.lockNew = { q: pick, at: Date.now() }; } } }   //처음 잠그면 안내 한 번 / 초반엔 가끔 "자동 타겟 LOCK ON!"
     }
 }
 function drawReticle(){
@@ -3175,7 +3175,9 @@ var GD_OPS = {
     tip_lock_pc: '스페이스를 누른 채 적을 조준하면! 뗄 때까지 그 적을 계속 공격합니다!',
     tip_retarget: '타겟을 바꾸려면! 손을 뗐다가 다시 조준하세요!',
     tip_lockon: '타겟 포착! 손을 떼기 전까지 자동으로 계속 추적합니다!',   //처음 적을 잠갔을 때 한 번
-    revive: '부활 아이템 확보! 예비 기체가 추가됩니다!'
+    revive: '부활 아이템 확보! 예비 기체가 추가됩니다!',
+    city: '도시 구역 진입! 생체 반응 없음!',   //스테이지 1 출격 직후 한 번
+    lockon: '자동 타겟 LOCK ON!'   //초반에 적을 잠갔을 때 가끔 (조작 익히기용)
 };
 var GD_TIPS_FIRST = [IS_PC_CONTROL ? 'tip_move_pc' : 'tip_move', 'tip_aim', IS_PC_CONTROL ? 'tip_lock_pc' : 'tip_lock', 'tip_retarget'];   //(조준 조작) 처음 순서대로 먼저 안내
 var GD_TIPS = ['tip_dodge', 'tip_sword', 'tip_parry', 'tip_clash', 'tip_weapon', 'tip_capsule', 'tip_missile'];   //윈도우 PC 는 스페이스 키 발사 안내
@@ -3208,7 +3210,7 @@ function gdSay(key, maleText, femText, cool){
     }
 }
 var GD_SAY_KEYS = ['pup', 'pmax', 'sword', 'melee', 'jet', 'intercept', 'clash', 'clashheal', 'parry', 'lock', 'dash', 'lv', 'boss1', 'boss2', 'crit', 'score',
-    'tip_move', 'tip_move_pc', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_clash', 'tip_weapon', 'tip_capsule', 'tip_missile', 'mission', 'wrail', 'wlaser', 'wbomb', 'wion', 'wmissile', 'tip_aim', 'tip_lock', 'tip_lock_pc', 'tip_retarget', 'tip_lockon', 'revive'];
+    'tip_move', 'tip_move_pc', 'tip_dodge', 'tip_sword', 'tip_parry', 'tip_clash', 'tip_weapon', 'tip_capsule', 'tip_missile', 'mission', 'wrail', 'wlaser', 'wbomb', 'wion', 'wmissile', 'tip_aim', 'tip_lock', 'tip_lock_pc', 'tip_retarget', 'tip_lockon', 'revive', 'city', 'lockon'];
 //무기 아이템을 먹으면 관제가 장착한 무기를 알려줌 (다른 대사 대기/쿨타임과 상관없이 바로)
 var WEAPON_SAY = { 1: 'wrail', 2: 'wlaser', 3: 'wbomb', 4: 'wion', 5: 'wmissile' };
 function gdSayWeapon(w){
@@ -3258,7 +3260,24 @@ var gdStory = { lv: 0, melee: false, jets: false, b1: 0, b2: 0, life: 99, score:
 function gdStoryTick(){
     if (status != 2 || player_size > 140) return;
     //초반 조작 안내: 출격 후 3초부터 약 10초마다 하나씩, 섞인 순서로 (다른 대사 중이면 다음 기회에)
-    if (!gdStory.tipStart) { gdStory.tipStart = Date.now(); gdStory.tips = GD_TIPS_FIRST.concat(GD_TIPS.slice().sort(function(){ return Math.random() - 0.5; })); gdStory.tipNext = gdStory.tipStart + 3000; }
+    if (!gdStory.tipStart) { gdStory.tipStart = Date.now(); gdStory.tips = GD_TIPS_FIRST.concat(GD_TIPS.slice().sort(function(){ return Math.random() - 0.5; })); gdStory.tipNext = gdStory.tipStart + (gdStage < 2 ? 6500 : 3000); gdStory.city = gdStage < 2 ? 1 : 0; gdStory.lockN = 0; gdStory.lockSaid = 0; }
+    //스테이지 1 출격 직후: 관제 "도시 구역 진입! 생체 반응 없음!" (다른 대사 중이면 잠시 뒤, 8초 안에 못 하면 생략)
+    if (gdStory.city === 1 && Date.now() - gdStory.tipStart > 900){
+        if (Date.now() - gdStory.tipStart > 8000) gdStory.city = 2;
+        else { gdSay('city', '', '', 1); if (gdSayLast['city']) gdStory.city = 2; }
+    }
+    //초반(스테이지 1 약 2분 안)에 적을 잠그면 가끔: 관제 "자동 타겟 LOCK ON!" + 잠긴 적 위에 LOCK ON 글자 (최대 3번, 25초 이상 띄워서)
+    var LN = gdStory.lockNew;
+    if (LN){
+        if (Date.now() - LN.at > 1500) gdStory.lockNew = null;   //바로 말 못 하면 이번엔 건너뜀
+        else if (gdStage < 2 && gameTime < 6000 && gdStory.lockN < 3 && Date.now() - gdStory.lockSaid > 25000 && (gdStory.lockN === 0 || Math.random() < 0.5)){
+            gdSay('lockon', '', '', 1);
+            if (gdSayLast['lockon'] && gdSayLast['lockon'] >= LN.at){
+                gdStory.lockN++; gdStory.lockSaid = Date.now(); gdStory.lockNew = null;
+                try { var lr = enemyRect(LN.q); if (lr) popText.push({ x: lr.x + lr.w / 2, y: lr.y - 12, text: 'LOCK ON', t: 0, col: '#ff6a6a' }); } catch (e) {}
+            }
+        } else gdStory.lockNew = null;
+    }
     if (gdStory.tips.length && Date.now() >= gdStory.tipNext && Date.now() - gdStory.tipStart < 100000) {
         var tk = gdStory.tips[0];
         gdSay(tk, '', '', 1);

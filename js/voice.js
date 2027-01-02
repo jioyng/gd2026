@@ -77,7 +77,7 @@ window.GDVoice = (function () {
     var done = function () { if (self.busy) self.lastEnd = Date.now(); self.busy = false; self.paused = true; };
     setTimeout(done, 6000);                           //혹시 끝 알림이 안 와도 풀어줌
     //감정(억양): 구절(! ? , ...)마다 나눠 말함 - 첫 구절은 높고 힘차게, "!" 더 세게, "?" 올리고, "..." 낮고 느리게
-    var parts = this.text.match(/[^!?,.…]+[!?,.…]*/g) || [this.text];
+    var parts = this.text.replace(/LOCK ON/g, "락온").match(/[^!?,.…]+[!?,.…]*/g) || [this.text];
     try {
       for (var k = 0; k < parts.length; k++) {
         var p = parts[k].trim(); if (!p) continue;

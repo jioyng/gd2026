@@ -406,6 +406,120 @@ window.GDCity = (function () {
     }
     ctx.restore();
   }
+  // ===== 도로 위에 버려진 차량 (사람이 없으니 멈춰 있음): 승용차·버스·트럭 =====
+  // 멀리 작게 가끔 보이고, 가까워지면 희미해져 사라짐 (전투 화면을 가리지 않게)
+  var VEH = null, vehSpr = null;
+  function vehRand() { return Math.random(); }
+  function makeVehSprites() {
+    function cv(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+    function grime(g, w, h) {   //먼지·얼룩 (오래 방치된 느낌)
+      for (var i = 0; i < w * h / 60; i++) { g.fillStyle = 'rgba(' + (vehRand() < 0.5 ? '0,0,0' : '150,160,170') + ',' + (0.05 + vehRand() * 0.08) + ')'; g.fillRect(vehRand() * w, vehRand() * h, 1 + vehRand() * 3, 1 + vehRand() * 2); }
+    }
+    var S = {};
+    // 승용차 (뒷모습): 낮은 차체 + 좁은 지붕 + 어두운 뒷유리 + 꺼진 미등
+    (function () {
+      var c = cv(160, 100), g = c.getContext('2d');
+      g.fillStyle = '#0b0e14'; g.fillRect(10, 82, 26, 16); g.fillRect(124, 82, 26, 16);   //바퀴
+      g.fillStyle = '#2a3443'; g.beginPath(); g.moveTo(4, 88); g.lineTo(6, 50); g.lineTo(30, 44); g.lineTo(130, 44); g.lineTo(154, 50); g.lineTo(156, 88); g.closePath(); g.fill();   //몸통
+      g.fillStyle = '#1c2431'; g.beginPath(); g.moveTo(30, 44); g.lineTo(44, 10); g.lineTo(116, 10); g.lineTo(130, 44); g.closePath(); g.fill();   //지붕
+      var gl = g.createLinearGradient(0, 14, 0, 42); gl.addColorStop(0, '#2c4a66'); gl.addColorStop(1, '#070b12');
+      g.fillStyle = gl; g.beginPath(); g.moveTo(38, 42); g.lineTo(48, 16); g.lineTo(112, 16); g.lineTo(122, 42); g.closePath(); g.fill();   //뒷유리
+      g.strokeStyle = 'rgba(140,200,240,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(54, 20); g.lineTo(46, 38); g.stroke();   //유리 반사
+      g.fillStyle = '#3a0d10'; g.fillRect(8, 54, 28, 10); g.fillRect(124, 54, 28, 10);   //꺼진 미등
+      g.fillStyle = '#151b25'; g.fillRect(6, 72, 148, 10);   //범퍼
+      g.fillStyle = '#4a5462'; g.fillRect(62, 60, 36, 11);   //번호판
+      g.fillStyle = 'rgba(150,200,240,.25)'; g.fillRect(6, 49, 148, 2);   //윗선 반사
+      grime(g, 160, 100);
+      S.car = { img: c, w: 0.46, h: 0.3, len: 1.0, top: '#1c2431', side: '#1f2836' };
+    })();
+    // 버스 (뒷모습): 높은 상자 + 작은 뒷창 + 엔진 그릴 + 꺼진 행선지 표시
+    (function () {
+      var c = cv(140, 160), g = c.getContext('2d');
+      g.fillStyle = '#0b0e14'; g.fillRect(12, 146, 24, 14); g.fillRect(104, 146, 24, 14);
+      g.fillStyle = '#34404f'; g.fillRect(4, 8, 132, 144);
+      g.fillStyle = '#273240'; g.fillRect(4, 8, 132, 10);
+      g.fillStyle = '#0a0e15'; g.fillRect(24, 22, 92, 14);   //꺼진 행선지판
+      var gl = g.createLinearGradient(0, 40, 0, 86); gl.addColorStop(0, '#2a4662'); gl.addColorStop(1, '#070b12');
+      g.fillStyle = gl; g.fillRect(14, 42, 112, 44);   //뒷창
+      g.fillStyle = '#1d2530'; for (var i = 0; i < 9; i++) g.fillRect(30, 100 + i * 4, 80, 2);   //엔진 그릴
+      g.fillStyle = '#3a0d10'; g.fillRect(8, 96, 12, 22); g.fillRect(120, 96, 12, 22);
+      g.fillStyle = '#4a5462'; g.fillRect(52, 134, 36, 10);
+      g.fillStyle = 'rgba(150,200,240,.22)'; g.fillRect(4, 8, 132, 2);
+      grime(g, 140, 160);
+      S.bus = { img: c, w: 0.62, h: 0.72, len: 2.6, top: '#273240', side: '#2a3442', win: 1 };
+    })();
+    // 트럭 (뒷모습): 세로 골판 컨테이너 + 두 짝 문 + 잠금 막대
+    (function () {
+      var c = cv(140, 150), g = c.getContext('2d');
+      g.fillStyle = '#0b0e14'; g.fillRect(10, 136, 26, 14); g.fillRect(104, 136, 26, 14);
+      g.fillStyle = '#4a4438'; g.fillRect(4, 6, 132, 128);   //바랜 컨테이너
+      g.fillStyle = 'rgba(0,0,0,.25)'; for (var i = 0; i < 12; i++) g.fillRect(8 + i * 11, 8, 3, 124);   //골판
+      g.fillStyle = '#2c2820'; g.fillRect(69, 8, 2, 124);   //문 틈
+      g.fillStyle = '#6a6252'; g.fillRect(40, 10, 4, 120); g.fillRect(96, 10, 4, 120);   //잠금 막대
+      g.fillStyle = '#151b25'; g.fillRect(4, 128, 132, 8);
+      g.fillStyle = '#3a0d10'; g.fillRect(6, 120, 14, 7); g.fillRect(120, 120, 14, 7);
+      g.fillStyle = 'rgba(200,190,160,.2)'; g.fillRect(4, 6, 132, 2);
+      grime(g, 140, 150);
+      S.truck = { img: c, w: 0.58, h: 0.66, len: 2.0, top: '#3a352b', side: '#3e382e' };
+    })();
+    return S;
+  }
+  function makeVeh(z) {
+    var r = vehRand(), kind = r < 0.55 ? 'car' : r < 0.78 ? 'truck' : 'bus', sp = vehSpr[kind];
+    var side = vehRand() < 0.5 ? -1 : 1;
+    //도로 위 (비행 통로 안쪽 차선 ~ 통로 가장자리), 차선에 비스듬히 멈춘 것도
+    var x = side * (0.25 + vehRand() * 1.15);
+    return { kind: kind, x: x, z: z, skew: (vehRand() - 0.5) * 0.35 };
+  }
+  function vehInit() {
+    vehSpr = makeVehSprites(); VEH = [];
+    for (var i = 0; i < 3; i++) VEH.push(makeVeh(8 + i * 9 + vehRand() * 6));
+  }
+  function drawVehicles(ctx, W, speed, sx, sy) {
+    if (!VEH) vehInit();
+    for (var i = 0; i < VEH.length; i++) {
+      VEH[i].z -= speed;
+      if (VEH[i].z < 3.5) VEH[i] = makeVeh(Z_FAR + 4 + vehRand() * 18);   //지나가면 한참 뒤(먼 곳)에 다시
+    }
+    VEH.sort(function (a, b) { return b.z - a.z; });
+    for (var j = 0; j < VEH.length; j++) {
+      var v = VEH[j], s = vehSpr[v.kind], z1 = v.z, z2 = v.z + s.len;
+      if (z1 > Z_FAR) continue;
+      var fog = Math.pow(Math.min(1, Math.max(0, (z1 - 2.5) / (Z_FAR - 2.5))), 0.75);
+      var a = Math.min(1, (z1 - 3.5) / 2.5) * Math.min(1, (Z_FAR - z1) / 3) * (1 - fog * 0.55);   //가까우면 사라지고 멀면 희미하게
+      if (a <= 0.02) continue;
+      var x0 = v.x - s.w / 2, x1 = v.x + s.w / 2, xs = v.skew * s.len;   //비스듬히: 뒤쪽 끝이 옆으로 밀림
+      var X0 = sx(x0, z1), X1 = sx(x1, z1);
+      if (X1 < -40 || X0 > W + 40) continue;
+      ctx.globalAlpha = a;
+      //바닥 그림자
+      ctx.fillStyle = 'rgba(0,0,0,.45)';
+      ctx.beginPath(); ctx.moveTo(sx(x0 - 0.04, z1), sy(0, z1)); ctx.lineTo(sx(x1 + 0.04, z1), sy(0, z1)); ctx.lineTo(sx(x1 + xs + 0.04, z2), sy(0, z2)); ctx.lineTo(sx(x0 + xs - 0.04, z2), sy(0, z2)); ctx.closePath(); ctx.fill();
+      //윗면
+      ctx.fillStyle = rgb(mixc(hex3(s.top), FOG, fog * 0.8));
+      ctx.beginPath(); ctx.moveTo(sx(x0, z1), sy(s.h, z1)); ctx.lineTo(sx(x1, z1), sy(s.h, z1)); ctx.lineTo(sx(x1 + xs, z2), sy(s.h, z2)); ctx.lineTo(sx(x0 + xs, z2), sy(s.h, z2)); ctx.closePath(); ctx.fill();
+      //통로 쪽 옆면 (가운데에서 보이는 면)
+      var ix = v.x > 0 ? x0 : x1;
+      if ((v.x > 0 ? x0 : -x1) > 0) {
+        ctx.fillStyle = rgb(mixc(hex3(s.side), FOG, fog * 0.8));
+        ctx.beginPath(); ctx.moveTo(sx(ix, z1), sy(0.06, z1)); ctx.lineTo(sx(ix, z1), sy(s.h, z1)); ctx.lineTo(sx(ix + xs, z2), sy(s.h, z2)); ctx.lineTo(sx(ix + xs, z2), sy(0.06, z2)); ctx.closePath(); ctx.fill();
+        if (s.win) {   //버스 옆 창문 줄 (불 꺼진 어두운 유리)
+          ctx.fillStyle = 'rgba(8,14,24,.85)';
+          ctx.beginPath(); ctx.moveTo(sx(ix, z1), sy(s.h * 0.82, z1)); ctx.lineTo(sx(ix + xs, z2), sy(s.h * 0.82, z2)); ctx.lineTo(sx(ix + xs, z2), sy(s.h * 0.55, z2)); ctx.lineTo(sx(ix, z1), sy(s.h * 0.55, z1)); ctx.closePath(); ctx.fill();
+        }
+      }
+      //뒷면 그림
+      var Y0 = sy(s.h, z1), Y1 = sy(0, z1);
+      ctx.drawImage(s.img, X0, Y0, X1 - X0, Y1 - Y0);
+      if (fog > 0.05) { ctx.fillStyle = rgb(FOG, fog * 0.7); ctx.fillRect(X0, Y0, X1 - X0, Y1 - Y0); }   //먼 것은 안개 색으로
+      //도시 네온에 비친 윤곽
+      ctx.strokeStyle = 'rgba(120,210,255,' + (0.35 * (1 - fog)).toFixed(3) + ')'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(X0, Y0 + 0.5); ctx.lineTo(X1, Y0 + 0.5); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function hex3(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+
   function draw(ctx, W, H, vx, vy, speed, t, roll, zoom) {
     if (!ready) init(W);
     travel += speed;
@@ -465,6 +579,9 @@ window.GDCity = (function () {
       ctx.fillRect(sx(-LANE, zl) - s / 2, sy(0, zl) - s / 3, s, s / 1.5);
       ctx.fillRect(sx(LANE, zl) - s / 2, sy(0, zl) - s / 3, s, s / 1.5);
     }
+
+    // 도로 위에 멈춰 선 빈 차량들 (멀리 작게 가끔)
+    drawVehicles(ctx, W, speed, sx, sy);
 
     // 타워 이동 + 재활용
     for (var i = 0; i < B.length; i++) {
