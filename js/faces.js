@@ -92,7 +92,7 @@ window.GDFaces = (function () {
   // ----- 남성 조종사: 날렵한 청색 메탈 헬멧 + 파란·보라 이리듐 거울 바이저 (상표·글자 없음) -----
   //  뒤로 뻗은 흰·금색 칼날 무늬, 가운데 검은 등줄기, 뒤쪽 크롬 스포일러, 오른쪽 청록·왼쪽 주황 테두리 빛
   //  바이저 너머로 img/face/pilot_m.png 의 얼굴이 희미하게 비치고, 바이저 안쪽에 HUD 가 떠 있음
-  var PM = { fs: .86, fx: 17, fy: -3, ny: 204, hs: .82, mouth: [120, 176], shell: ['#3a7af0', '#1646b4', '#0a2466', '#061640'],
+  var PM = { fs: .86, fx: 17, fy: -3, ny: 204, hs: .82, mouth: [120, 176], eyes: [[110, 125, -1, 12, 4.2], [156, 125, 1, 12, 4.2]], shell: ['#3a7af0', '#1646b4', '#0a2466', '#061640'],
     suit: [['#13307a', '#0b1f55', '#050f2e'], ['#2f62c8', '#0f2c78', '#1a3f96'], ['#3b72d8', '#12347e', '#061640'], ['#1c4296', '#081c4a'], '#0a1a44'] };   //suit: 천 / 가슴판 / 어깨판 / 깃 / 지퍼선
   //여성 조종사: 같은 헬멧을 기체 02 와 같은 붉은색으로, 바이저 안 얼굴은 img/face/pilot_f.jpg (세로 그림이라 위치·크기 따로)
   var PF = { fs: .56, fx: 51, fy: 77, hs: .76, hx: .9, bx: .78, by: 1.08, lips: [129, 197], mouth: [129, 197], mouthW: 4.6, micX: 16, micY: 8, eyes: [[104, 150, -1], [153, 150, 1]], shell: ['#ff6a50', '#d4202a', '#7c0a16', '#3e050c'],
@@ -154,7 +154,12 @@ window.GDFaces = (function () {
     //(여성) 입술을 조금 더 붉게
     //(여성) 날카로운 눈매: 눈꼬리를 위로 빼는 아이라인 + 윗눈꺼풀 선 (eyes: 두 눈 가운데, 바깥쪽으로 빼는 방향)
     if (PM.eyes) PM.eyes.forEach(function (e) {
-      var x = e[0], y = e[1], s = e[2], w = 8.5;
+      var x = e[0], y = e[1], s = e[2], w = e[3] || 8.5;
+      if (e[4]) {   //(남성) 눈을 크게: 아몬드 모양 눈 안쪽을 짙게 + 검은 눈동자 + 작은 반짝임
+        g.fillStyle = 'rgba(12,8,16,.5)'; g.beginPath(); g.moveTo(x - s * w * .85, y + .6); g.quadraticCurveTo(x, y - e[4] * 1.4, x + s * w * 1.05, y - 1.4); g.quadraticCurveTo(x + s * w * .2, y + e[4] * 1.05, x - s * w * .85, y + .6); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(6,4,8,.85)'; g.beginPath(); g.arc(x + s * .6, y - .2, e[4] * .72, 0, 7); g.fill();
+        g.fillStyle = 'rgba(235,245,255,.8)'; g.beginPath(); g.arc(x + s * .6 - 1, y - 1.2, .8, 0, 7); g.fill();
+      }
       g.lineCap = 'round'; g.strokeStyle = 'rgba(12,6,10,.9)'; g.lineWidth = 1.7;
       g.beginPath(); g.moveTo(x - s * w * .8, y + .5); g.quadraticCurveTo(x, y - 3.6, x + s * w, y - 1.2); g.lineTo(x + s * (w + 5), y - 4.4); g.stroke();   //윗눈꺼풀 + 위로 올라간 눈꼬리
       g.lineWidth = .8; g.strokeStyle = 'rgba(12,6,10,.55)'; g.beginPath(); g.moveTo(x + s * w * .3, y + 2.6); g.quadraticCurveTo(x + s * w * .8, y + 2, x + s * (w + 1.5), y - .6); g.stroke();   //아래 눈꼬리
