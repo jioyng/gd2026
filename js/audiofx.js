@@ -90,6 +90,8 @@ window.GDAudio = (function () {
       voiceIn.female = voiceChain([biquad('highpass', 150), biquad('peaking', 260, 1.0, -2.5), biquad('peaking', 3200, 1.0, 3.5), biquad('highshelf', 8500, null, 3), shaper(1.3)], 1.4, 0.2, 0.1);
       //관제(오퍼레이터) 목소리: 깨끗하게 - 포화(찌그러짐)/메아리 없이 가벼운 음색 정리 + 아주 작은 울림만
       //(예전엔 조종사 목소리 음색을 같이 써서 PC 스피커에서 소리가 깨지듯 들렸음)
+      //남성 긴박: 위급한 순간("앗! 위험해") - 숨 가쁜 힘과 날카로운 또렷함(3kHz 크게), 조금 더 거칠게 + 좁은 무전 대역 느낌 + 짧은 메아리
+      voiceIn.maleUrgent = voiceChain([biquad('highpass', 110), biquad('peaking', 350, 1.0, -4), biquad('peaking', 1300, 1.2, 2.5), biquad('peaking', 3000, 1.0, 7), biquad('lowpass', 9000), shaper(2.6)], 1.55, 0.1, 0.2);
       voiceIn.opMale = voiceChain([biquad('highpass', 70), biquad('lowshelf', 160, null, 2), biquad('peaking', 420, 1.0, -2), biquad('peaking', 2400, 1.0, 2)], 1.15, 0.08, 0);
       voiceIn.opFemale = voiceChain([biquad('highpass', 140), biquad('peaking', 280, 1.0, -2), biquad('peaking', 3000, 1.0, 1.5)], 1.15, 0.08, 0);
 
@@ -350,6 +352,22 @@ window.GDAudio = (function () {
     //다른 코드가 만든 효과음(스테이지 04 공룡 울음 등)이 쓰는 소리 출구 (같은 장치 + 리미터를 거치게)
     _sfx: function () { ensure(); return ctx ? { ctx: ctx, out: sfxIn, rev: reverbIn } : null; },
     //자막 타이핑 소리: 옛 컴퓨터 단말 같은 클래식 비프 (한 음높이, 짧고 단단한 사각파) - 인트로·스토리 데모 공통
+    //위급 경고음: 조종석 경보 삐삐 두 번 + 낮은 심장 쿵 (긴박한 대사 앞에 깔림)
+    alertCue: function (vol) {
+      if (!ensure()) return; vol = vol == null ? 0.5 : vol;
+      try {
+        if (ctx.state !== 'running') { var rp = ctx.resume(); if (rp && rp.catch) rp.catch(function () {}); }
+        var t0 = ctx.currentTime + 0.01;
+        [0, 0.13].forEach(function (d) {
+          var o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.setValueAtTime(1560, t0 + d); o.frequency.setValueAtTime(1180, t0 + d + 0.045);
+          g.gain.setValueAtTime(0.0001, t0 + d); g.gain.linearRampToValueAtTime(0.16 * vol, t0 + d + 0.005); g.gain.setValueAtTime(0.16 * vol, t0 + d + 0.08); g.gain.linearRampToValueAtTime(0.0001, t0 + d + 0.095);
+          o.connect(g); g.connect(sfxIn); o.start(t0 + d); o.stop(t0 + d + 0.11);
+        });
+        var k = ctx.createOscillator(), kg = ctx.createGain(); k.type = 'sine'; k.frequency.setValueAtTime(95, t0); k.frequency.exponentialRampToValueAtTime(42, t0 + 0.22);
+        kg.gain.setValueAtTime(0.0001, t0); kg.gain.linearRampToValueAtTime(0.9 * vol, t0 + 0.01); kg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.3);
+        k.connect(kg); kg.connect(sfxIn); k.start(t0); k.stop(t0 + 0.32);
+      } catch (e) {}
+    },
     typeBeep: function () {
       ensure(); if (!ctx || ctx.state !== "running") return;
       try {
