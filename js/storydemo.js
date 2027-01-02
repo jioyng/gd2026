@@ -37,7 +37,7 @@
     //외계어: 단어 순서를 거꾸로 + 단어마다 철자도 거꾸로 (예: 'Humanity is the flaw.' -> 'Walf eht si ytinamuh.'). 음성도 이 글자대로 읽어 만든 것 (tools/make_voice_mai.ps1)
     function alien(s){return window.gdAlien?gdAlien(s):s;}   //규칙은 audiofx.js 의 gdAlien (보스 대사와 공통)
     Object.keys(MAI_EN).forEach(function(k){MAI_EN[k]=alien(MAI_EN[k]);});
-    var RATE=.8;   //재생 빠르기(낮을수록 낮고 느림)
+    var RATE=.64;   //재생 빠르기(낮을수록 낮고 느림) - 무겁고 굵게 (VOID WARDEN 목소리처럼)
     var vbuf={},hall=null,curVoice=null;
     function eng(){try{return window.GDAudio&&GDAudio._sfx?GDAudio._sfx():null;}catch(e){return null;}}
     function makeHall(ctx){   //거대한 공간의 긴 잔향
@@ -58,31 +58,33 @@
     function playBuf(buf,opt){
         var e=eng();if(!e)return 0;var ctx=e.ctx,t=ctx.currentTime+.03,vol=(opt&&opt.vol)||1;
         stopVoice();
-        var out=ctx.createGain();out.gain.value=.95*vol;out.connect(e.out);
+        var out=ctx.createGain();out.gain.value=.6*vol;out.connect(e.out);   //저음을 키운 만큼 전체는 살짝 줄여 찢어지지 않게
         var hl=makeHall(ctx),hs=ctx.createGain();hs.gain.value=.55;out.connect(hs);hs.connect(hl);hl.connect(e.out);
         //본 목소리
         var src=ctx.createBufferSource();src.buffer=buf;src.playbackRate.value=RATE;
-        var lo=ctx.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=220;lo.gain.value=9;
+        var lo=ctx.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=240;lo.gain.value=13;
         var mid=ctx.createBiquadFilter();mid.type='peaking';mid.frequency.value=2600;mid.Q.value=.9;mid.gain.value=3;
-        var hi=ctx.createBiquadFilter();hi.type='lowpass';hi.frequency.value=5200;
+        var hi=ctx.createBiquadFilter();hi.type='lowpass';hi.frequency.value=2600;
         //금속 떨림 (아주 낮은 고리 변조)
-        var rmg=ctx.createGain();rmg.gain.value=.78;var rm=ctx.createOscillator();rm.frequency.value=31;var rmd=ctx.createGain();rmd.gain.value=.22;rm.connect(rmd);rmd.connect(rmg.gain);
+        var rmg=ctx.createGain();rmg.gain.value=.55;var rm=ctx.createOscillator();rm.frequency.value=26;var rmd=ctx.createGain();rmd.gain.value=.5;rm.connect(rmd);rmd.connect(rmg.gain);
         //금속 울림 (짧은 되먹임 지연 = 콤 필터)
         var comb=ctx.createDelay(.05);comb.delayTime.value=.0062;var fb=ctx.createGain();fb.gain.value=.42;var cmix=ctx.createGain();cmix.gain.value=.5;
-        var ws=ctx.createWaveShaper(),cv=new Float32Array(1024);for(var i=0;i<1024;i++){var x=i/511.5-1;cv[i]=Math.tanh(x*1.7);}ws.curve=cv;
+        var ws=ctx.createWaveShaper(),cv=new Float32Array(1024);for(var i=0;i<1024;i++){var x=i/511.5-1;cv[i]=Math.tanh(x*3);}ws.curve=cv;   //거칠게 찌그러뜨림
         src.connect(rmg);rmg.connect(lo);lo.connect(mid);mid.connect(ws);ws.connect(hi);hi.connect(out);
         hi.connect(comb);comb.connect(fb);fb.connect(comb);comb.connect(cmix);cmix.connect(out);
         //겹목소리 (조금 늦고 아주 살짝 낮게 -> 여러 겹의 기계 합성음)
         var src2=ctx.createBufferSource();src2.buffer=buf;src2.playbackRate.value=RATE*.992;var d2=ctx.createDelay(.1);d2.delayTime.value=.026;var g2=ctx.createGain();g2.gain.value=.42;var l2=ctx.createBiquadFilter();l2.type='lowpass';l2.frequency.value=2200;
         src2.connect(d2);d2.connect(l2);l2.connect(g2);g2.connect(out);
+        //한 옥타브쯤 아래 그림자 목소리 (굵고 무시무시하게)
+        var src3=ctx.createBufferSource();src3.buffer=buf;src3.playbackRate.value=RATE*.68;var g3=ctx.createGain();g3.gain.value=.5;var l3=ctx.createBiquadFilter();l3.type='lowpass';l3.frequency.value=650;src3.connect(l3);l3.connect(g3);g3.connect(out);
         //밑에 깔리는 거대한 웅웅거림
         var dur=buf.duration/RATE,hum=ctx.createOscillator(),hum2=ctx.createOscillator(),hg=ctx.createGain(),hl2=ctx.createBiquadFilter();
         hum.type='sine';hum.frequency.value=46;hum2.type='sawtooth';hum2.frequency.value=92.6;hl2.type='lowpass';hl2.frequency.value=240;
-        hg.gain.setValueAtTime(0,t);hg.gain.linearRampToValueAtTime(.07*vol,t+.4);hg.gain.setValueAtTime(.07*vol,t+dur);hg.gain.linearRampToValueAtTime(0,t+dur+1.2);
+        hg.gain.setValueAtTime(0,t);hg.gain.linearRampToValueAtTime(.1*vol,t+.4);hg.gain.setValueAtTime(.1*vol,t+dur);hg.gain.linearRampToValueAtTime(0,t+dur+1.2);
         hum.connect(hg);hum2.connect(hl2);hl2.connect(hg);hg.connect(out);
-        src.start(t);src2.start(t);rm.start(t);hum.start(t);hum2.start(t);
-        var end=t+dur+1.4;rm.stop(end);hum.stop(end);hum2.stop(end);
-        curVoice=[src,src2,rm,hum,hum2];
+        src.start(t);src2.start(t);src3.start(t);rm.start(t);hum.start(t);hum2.start(t);
+        var end=Math.max(t+dur+1.4,t+buf.duration/(RATE*.68)+.1);rm.stop(end);hum.stop(end);hum2.stop(end);
+        curVoice=[src,src2,src3,rm,hum,hum2];
         return dur;
     }
     window.GDMai={
