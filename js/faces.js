@@ -366,74 +366,102 @@ window.GDFaces = (function () {
     if (Math.sin(t * 6) > -.2) { g.fillStyle = '#ff4a3a'; g.fillRect(104, 159, 3, 3); }
   }
 
-  // ----- 오퍼레이터 로봇 (남·여 같은 구조): 돔 머리 + 양옆으로 젖혀진 날개 + 가운데 화면(이퀄라이저) -----
-  //  남성 = 파란 금속, 넓은 돔·두꺼운 환기 날개 / 여성 = 붉은 금속, 폭을 좁힌 돔·날렵하게 뻗은 날개·금빛 선
-  var OPM_EQ = { x: 96, y: 104, w: 64, h: 58 }, OPF_EQ = { x: 101, y: 106, w: 54, h: 52 };
-  var BOT_M = { hx: 1, E: OPM_EQ, er: 9, slim: 0,
-    dome: ['#6e92dc', '#2a50aa', '#10296a', '#050f30'], seam: 'rgba(6,14,40,.75)', wing: ['#e4ecf8', '#9eb0cc', '#4a5c7c'], slot: '#0c1428',
-    trim: ['#d8e2f0', '#7a8aa4', '#2a3448'], joint: '#ffa02e', neck: ['#5c6a84', '#1c2434'], body: ['#24365e', '#0c1430'], edge: '#aab8d4' };
-  var BOT_F = { hx: .88, E: OPF_EQ, er: 14, slim: 1,
-    dome: ['#e8706a', '#b01e2a', '#5e0812', '#280308'], seam: 'rgba(40,2,8,.75)', wing: ['#f6eef0', '#c2aab0', '#5c4650'], slot: '#2a0a12',
-    trim: ['#f4dcb0', '#b8905a', '#4e3418'], joint: '#ffd27a', neck: ['#7a6a72', '#2a1c24'], body: ['#5a1620', '#22060c'], edge: '#e8c890' };
+  // ----- 오퍼레이터 로봇 (남·여 같은 구조): 돔 머리 + 곡선으로 젖혀진 날개 + 굴곡진 얼굴판 속 화면(이퀄라이저) -----
+  //  남성 = 붉은 금속, 넓은 돔·두툼한 날개·건메탈 테 / 여성 = 파란 금속, 폭을 좁힌 돔·가늘게 휘어 뻗은 날개·은백 테
+  var OPM_EQ = { x: 98, y: 108, w: 60, h: 52 }, OPF_EQ = { x: 103, y: 110, w: 50, h: 48 };
+  var BOT_M = { hx: 1, E: OPM_EQ, er: 12, slim: 0,
+    dome: ['#e8746a', '#b0222c', '#5e0a14', '#260308'], plate: ['#3a0a10', '#14030a'], seam: 'rgba(30,2,6,.8)', wing: ['#eceef2', '#a4a8b4', '#4c505e'], slot: '#12080c',
+    trim: ['#c8ccd6', '#6a6e7c', '#262834'], joint: '#ff9a2e', neck: ['#5e6270', '#1c1e28'], body: ['#4a1218', '#160408'], edge: '#d09a8a',
+    eq: ['255,80,70', '255,150,90', '255,225,150'], glow: '255,90,70', sensor: 'rgba(255,170,60,.95)' };
+  var BOT_F = { hx: .88, E: OPF_EQ, er: 16, slim: 1,
+    dome: ['#7aa2f0', '#2c56b8', '#102a70', '#050e30'], plate: ['#0a1838', '#030818'], seam: 'rgba(2,8,30,.8)', wing: ['#f4f8ff', '#b4c2da', '#56647e'], slot: '#060c1c',
+    trim: ['#f0f4fa', '#a0aec4', '#3a4458'], joint: '#8ae0ff', neck: ['#6a7488', '#1e2432'], body: ['#142a5a', '#060e26'], edge: '#b8d4ff',
+    eq: ['80,200,255', '140,230,255', '230,250,255'], glow: '80,180,255', sensor: 'rgba(140,230,255,.95)' };
   function domePath(g) { g.beginPath(); g.moveTo(128, 40); g.bezierCurveTo(186, 40, 212, 84, 208, 128); g.bezierCurveTo(204, 170, 172, 194, 128, 194); g.bezierCurveTo(84, 194, 52, 170, 48, 128); g.bezierCurveTo(44, 84, 70, 40, 128, 40); g.closePath(); }
+  function platePath(g, sl) {   //얼굴판: 위는 눈썹처럼 휘고 아래는 턱처럼 좁아지는 방패꼴
+    var w = sl ? 40 : 46; g.beginPath(); g.moveTo(128 - w, 102); g.quadraticCurveTo(128, 86, 128 + w, 102); g.bezierCurveTo(128 + w + 6, 130, 128 + w - 6, 162, 128 + 14, 180); g.quadraticCurveTo(128, 186, 128 - 14, 180); g.bezierCurveTo(128 - w + 6, 162, 128 - w - 6, 130, 128 - w, 102); g.closePath();
+  }
   function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); }
   function genBot(S) {
     var c = cv(), g = c.getContext('2d'), sl = S.slim;
-    //어깨 틀 + 가슴판 (여성은 어깨가 좁고 비스듬)
-    var sh = sl ? 62 : 44;
-    g.fillStyle = lin(g, 0, 206, 0, N, S.body); poly(g, [sl ? 18 : 0, N, sl ? 18 : 0, 236, sh, 214, N - sh, 214, N - (sl ? 18 : 0), 236, N - (sl ? 18 : 0), N]); g.fill();
-    g.strokeStyle = S.edge; g.globalAlpha = .6; g.lineWidth = 1.2; g.beginPath(); g.moveTo(sl ? 18 : 0, 236); g.lineTo(sh, 214); g.lineTo(N - sh, 214); g.lineTo(N - (sl ? 18 : 0), 236); g.stroke(); g.globalAlpha = 1;
-    g.fillStyle = lin(g, 0, 218, 0, N, [S.trim[1], S.body[1]]); poly(g, [100, N, 104, 222, 152, 222, 156, N]); g.fill();
-    g.strokeStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.moveTo(104, 222); g.lineTo(152, 222); g.stroke();
+    //곡선 어깨 갑옷 + 가슴판
+    var sw = sl ? 100 : 118;
+    g.beginPath(); g.moveTo(128 - sw, N); g.bezierCurveTo(128 - sw, 230, 128 - sw * .6, 214, 128 - 30, 214); g.lineTo(128 + 30, 214); g.bezierCurveTo(128 + sw * .6, 214, 128 + sw, 230, 128 + sw, N); g.closePath();
+    g.fillStyle = lin(g, 0, 210, 0, N, S.body); g.fill();
+    g.strokeStyle = S.edge; g.globalAlpha = .55; g.lineWidth = 1.2; g.beginPath(); g.moveTo(128 - sw, N); g.bezierCurveTo(128 - sw, 230, 128 - sw * .6, 214, 128 - 30, 214); g.lineTo(128 + 30, 214); g.bezierCurveTo(128 + sw * .6, 214, 128 + sw, 230, 128 + sw, N); g.stroke(); g.globalAlpha = 1;
+    [-1, 1].forEach(function (s) { g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.beginPath(); g.moveTo(128 + s * (sw - 12), N); g.quadraticCurveTo(128 + s * (sw - 20), 232, 128 + s * 60, 226); g.stroke(); });
+    [-1, 1].forEach(function (s) { var sg = g.createRadialGradient(128 + s * (sw - 36), 232, 1, 128 + s * (sw - 36), 232, 26); sg.addColorStop(0, 'rgba(255,255,255,.35)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sg; g.fillRect(0, 206, N, 50); });   //어깨 광택
+    g.fillStyle = lin(g, 0, 220, 0, N, [S.trim[1], S.body[1]]); g.beginPath(); g.moveTo(104, N); g.quadraticCurveTo(104, 224, 128, 222); g.quadraticCurveTo(152, 224, 152, N); g.closePath(); g.fill();
     //목: 마디 + 양옆 유압 기둥 + 관절 불빛
-    var nw = sl ? 30 : 40;
-    for (var i = 0; i < 3; i++) { g.fillStyle = lin(g, 0, 186 + i * 9, 0, 194 + i * 9, S.neck); g.fillRect(128 - nw / 2 - i * 2, 186 + i * 9, nw + i * 4, 7); }
-    [[sl ? 92 : 86, 1], [sl ? 164 : 170, -1]].forEach(function (p) {
-      g.strokeStyle = '#10141c'; g.lineWidth = sl ? 5 : 8; g.beginPath(); g.moveTo(p[0], 176); g.lineTo(p[0] - p[1] * 10, 214); g.stroke();
-      g.strokeStyle = S.trim[0]; g.lineWidth = sl ? 2 : 3; g.beginPath(); g.moveTo(p[0], 176); g.lineTo(p[0] - p[1] * 5, 196); g.stroke();
-      g.fillStyle = S.joint; g.beginPath(); g.arc(p[0] - p[1] * 10, 214, sl ? 3 : 4, 0, 7); g.fill();
+    var nw = sl ? 28 : 38;
+    for (var i = 0; i < 3; i++) { g.fillStyle = lin(g, 0, 188 + i * 9, 0, 195 + i * 9, S.neck); rr(g, 128 - nw / 2 - i * 2, 188 + i * 9, nw + i * 4, 7, 3); g.fill(); }
+    [[sl ? 94 : 88, 1], [sl ? 162 : 168, -1]].forEach(function (p) {
+      g.strokeStyle = '#0c0e14'; g.lineWidth = sl ? 5 : 7; g.beginPath(); g.moveTo(p[0], 176); g.quadraticCurveTo(p[0] - p[1] * 2, 198, p[0] - p[1] * 10, 214); g.stroke();
+      g.strokeStyle = S.trim[0]; g.lineWidth = sl ? 1.8 : 2.6; g.beginPath(); g.moveTo(p[0], 176); g.quadraticCurveTo(p[0] - p[1], 188, p[0] - p[1] * 4, 198); g.stroke();
+      g.fillStyle = S.joint; g.beginPath(); g.arc(p[0] - p[1] * 10, 214, sl ? 3 : 3.6, 0, 7); g.fill();
     });
-    //양옆 날개: 남성은 넓은 환기판, 여성은 뒤로 길게 뻗은 칼날형
+    //양옆 날개: 곡선으로 휘어 뒤로 뻗음 (남성은 두툼, 여성은 가늘고 길게)
     [-1, 1].forEach(function (s) {
       var X = function (x) { return 128 + s * x; };
-      g.beginPath();
-      if (sl) { g.moveTo(X(60), 100); g.lineTo(X(106), 74); g.lineTo(X(124), 70); g.lineTo(X(112), 92); g.lineTo(X(104), 132); g.lineTo(X(64), 146); }
-      else { g.moveTo(X(66), 104); g.lineTo(X(112), 84); g.lineTo(X(124), 96); g.lineTo(X(116), 150); g.lineTo(X(70), 158); }
-      g.closePath(); g.fillStyle = lin(g, X(60), 70, X(124), 158, S.wing); g.fill(); g.strokeStyle = '#141824'; g.lineWidth = 1.4; g.stroke();
-      g.fillStyle = S.slot;
-      var nk = sl ? 3 : 4, st = sl ? 13 : 11;
-      for (var k = 0; k < nk; k++) { var y = (sl ? 100 : 104) + k * st, t0 = sl ? 1.6 : 2.5; g.beginPath(); g.moveTo(X(78), y + 4); g.lineTo(X(sl ? 104 : 112), y - (sl ? 8 : 4)); g.lineTo(X(sl ? 104 : 112), y - (sl ? 8 : 4) + t0 * 2); g.lineTo(X(78), y + 4 + t0 * 2); g.closePath(); g.fill(); }
-      g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = 1; g.beginPath(); if (sl) { g.moveTo(X(62), 99); g.lineTo(X(120), 71); } else { g.moveTo(X(70), 102); g.lineTo(X(112), 86); } g.stroke();
-      if (sl) { g.strokeStyle = S.edge; g.lineWidth = 1; g.beginPath(); g.moveTo(X(66), 142); g.lineTo(X(104), 129); g.stroke(); }   //아래 금빛 선
+      function wingPath() {
+        g.beginPath();
+        if (sl) { g.moveTo(X(62), 104); g.bezierCurveTo(X(86), 84, X(108), 70, X(126), 62); g.bezierCurveTo(X(118), 80, X(110), 108, X(100), 134); g.quadraticCurveTo(X(82), 146, X(64), 146); g.quadraticCurveTo(X(56), 124, X(62), 104); }
+        else { g.moveTo(X(64), 106); g.bezierCurveTo(X(88), 88, X(110), 80, X(126), 80); g.bezierCurveTo(X(124), 104, X(120), 132, X(112), 154); g.quadraticCurveTo(X(90), 164, X(68), 160); g.quadraticCurveTo(X(58), 132, X(64), 106); }
+        g.closePath();
+      }
+      wingPath(); g.fillStyle = lin(g, X(58), 64, X(126), 160, S.wing); g.fill(); g.strokeStyle = '#10121a'; g.lineWidth = 1.4; g.stroke();
+      g.save(); wingPath(); g.clip();
+      var nk = sl ? 3 : 4, st = sl ? 14 : 12;
+      for (var k = 0; k < nk; k++) { var y = (sl ? 106 : 108) + k * st;   //곡선 환기 틈
+        g.strokeStyle = S.slot; g.lineWidth = sl ? 3 : 4.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(X(74), y + 6); g.quadraticCurveTo(X(92), y - 2, X(sl ? 108 : 114), y - (sl ? 12 : 8)); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(74), y + 9); g.quadraticCurveTo(X(92), y + 1, X(sl ? 108 : 114), y - (sl ? 9 : 5)); g.stroke(); }
+      g.lineCap = 'butt';
+      var wg = g.createLinearGradient(X(60), 0, X(126), 0); wg.addColorStop(0, 'rgba(0,0,10,.35)'); wg.addColorStop(1, 'rgba(0,0,10,0)'); g.fillStyle = wg; g.fillRect(0, 50, N, 130);   //머리 쪽 그림자
+
+      var sh2 = g.createLinearGradient(X(70), 80, X(110), 140); sh2.addColorStop(0, 'rgba(255,255,255,0)'); sh2.addColorStop(.45, 'rgba(255,255,255,.55)'); sh2.addColorStop(.55, 'rgba(255,255,255,.1)'); sh2.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sh2; g.fillRect(0, 50, N, 130);   //날개 광택 띠
+      g.restore();
+      g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.2; g.beginPath(); if (sl) { g.moveTo(X(64), 103); g.bezierCurveTo(X(86), 84, X(108), 71, X(124), 64); } else { g.moveTo(X(66), 105); g.bezierCurveTo(X(88), 89, X(110), 81, X(124), 82); } g.stroke();
+      g.strokeStyle = S.edge; g.globalAlpha = .7; g.lineWidth = 1; g.beginPath(); if (sl) { g.moveTo(X(66), 144); g.quadraticCurveTo(X(84), 144, X(99), 133); } else { g.moveTo(X(70), 158); g.quadraticCurveTo(X(92), 161, X(111), 152); } g.stroke(); g.globalAlpha = 1;
     });
     //돔 머리 (여성은 폭을 좁힘)
     g.save(); g.translate(128, 0); g.scale(S.hx, 1); g.translate(-128, 0);
-    domePath(g); g.fillStyle = lin(g, 70, 40, 186, 196, S.dome); g.fill(); g.strokeStyle = '#0a0c14'; g.lineWidth = 2; g.stroke();
+    domePath(g); g.fillStyle = lin(g, 70, 40, 186, 196, S.dome); g.fill(); g.strokeStyle = '#08090e'; g.lineWidth = 2; g.stroke();
     g.save(); domePath(g); g.clip();
-    var vol = g.createRadialGradient(104, 72, 6, 128, 120, 110); vol.addColorStop(0, 'rgba(255,255,255,.28)'); vol.addColorStop(.5, 'rgba(255,255,255,0)'); vol.addColorStop(1, 'rgba(0,0,10,.5)'); g.fillStyle = vol; g.fillRect(0, 0, N, N);
-    g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.moveTo(80, 70); g.quadraticCurveTo(100, 48, 130, 46); g.quadraticCurveTo(104, 56, 88, 78); g.closePath(); g.fill();   //맑은 코팅 반사
-    g.strokeStyle = S.seam; g.lineWidth = 1.5; g.beginPath(); g.moveTo(50, 98); g.quadraticCurveTo(128, 80, 206, 98); g.stroke();
-    g.beginPath(); g.moveTo(128, 40); g.lineTo(128, 88); g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 1; g.beginPath(); g.moveTo(50, 100); g.quadraticCurveTo(128, 82, 206, 100); g.stroke();
-    if (sl) { g.strokeStyle = S.edge; g.globalAlpha = .7; g.beginPath(); g.moveTo(58, 104); g.quadraticCurveTo(128, 88, 198, 104); g.stroke(); g.globalAlpha = 1; }   //금빛 가는 선
-    var rl = g.createLinearGradient(208, 0, 184, 0); rl.addColorStop(0, 'rgba(120,210,255,.55)'); rl.addColorStop(1, 'rgba(120,210,255,0)'); g.fillStyle = rl; g.fillRect(180, 60, 30, 120);   //오른쪽 푸른 테두리빛
-    var ll = g.createLinearGradient(48, 0, 70, 0); ll.addColorStop(0, 'rgba(255,170,90,.4)'); ll.addColorStop(1, 'rgba(255,170,90,0)'); g.fillStyle = ll; g.fillRect(46, 80, 26, 100);   //왼쪽 주황 테두리빛
-    g.fillStyle = lin(g, 0, 150, 0, 194, ['rgba(0,0,10,0)', 'rgba(0,0,10,.55)']); g.fillRect(0, 150, N, 50);
+    var vol = g.createRadialGradient(104, 72, 6, 128, 120, 112); vol.addColorStop(0, 'rgba(255,255,255,.3)'); vol.addColorStop(.5, 'rgba(255,255,255,0)'); vol.addColorStop(1, 'rgba(0,0,10,.55)'); g.fillStyle = vol; g.fillRect(0, 0, N, N);
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(78, 74); g.bezierCurveTo(86, 56, 104, 46, 130, 45); g.bezierCurveTo(108, 52, 94, 62, 86, 80); g.closePath(); g.fill();   //맑은 코팅 반사 (휘어진 띠)
+    g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.ellipse(170, 70, 10, 4, .6, 0, 7); g.fill();
+    //머리 위를 가로지르는 곡선 홈 두 줄 (가운데 능선)
+    [-1, 1].forEach(function (s) { g.strokeStyle = S.seam; g.lineWidth = 1.4; g.beginPath(); g.moveTo(128 + s * 8, 42); g.bezierCurveTo(128 + s * 14, 60, 128 + s * 18, 76, 128 + s * 24, 92); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1; g.beginPath(); g.moveTo(128 + s * 9.5, 42); g.bezierCurveTo(128 + s * 15.5, 60, 128 + s * 19.5, 76, 128 + s * 25.5, 92); g.stroke(); });
+    //옆 곡선 홈 (볼 쪽)
+    [-1, 1].forEach(function (s) { g.strokeStyle = S.seam; g.lineWidth = 1.3; g.beginPath(); g.moveTo(128 + s * 76, 110); g.bezierCurveTo(128 + s * 72, 140, 128 + s * 58, 166, 128 + s * 36, 184); g.stroke(); });
+    var rl = g.createLinearGradient(208, 0, 182, 0); rl.addColorStop(0, 'rgba(120,210,255,.55)'); rl.addColorStop(1, 'rgba(120,210,255,0)'); g.fillStyle = rl; g.fillRect(178, 60, 32, 120);   //오른쪽 푸른 테두리빛
+    var ll = g.createLinearGradient(48, 0, 72, 0); ll.addColorStop(0, 'rgba(255,170,90,.42)'); ll.addColorStop(1, 'rgba(255,170,90,0)'); g.fillStyle = ll; g.fillRect(46, 80, 28, 100);   //왼쪽 주황 테두리빛
+    g.fillStyle = lin(g, 0, 160, 0, 194, ['rgba(0,0,10,0)', 'rgba(0,0,10,.5)']); g.fillRect(0, 160, N, 40);
+    //맨들맨들 광택: 위쪽 가장자리 밝은 테 + 또렷한 코팅 띠 + 아래 반사창
+    var rim = g.createLinearGradient(0, 40, 0, 120); rim.addColorStop(0, 'rgba(255,255,255,.75)'); rim.addColorStop(1, 'rgba(255,255,255,0)'); g.strokeStyle = rim; g.lineWidth = 3; domePath(g); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(84, 70); g.bezierCurveTo(92, 57, 106, 50, 124, 48); g.bezierCurveTo(108, 54, 98, 61, 90, 73); g.closePath(); g.fill();
+    var sw2 = g.createRadialGradient(176, 150, 2, 176, 150, 26); sw2.addColorStop(0, 'rgba(255,255,255,.35)'); sw2.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sw2; g.beginPath(); g.ellipse(176, 150, 22, 10, -.9, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.ellipse(112, 76, 40, 22, -.5, 0, 7); g.fill();
     g.restore();
-    //꼭대기 센서 돌기
-    g.fillStyle = lin(g, 0, 30, 0, 46, [S.trim[0], S.trim[2]]); poly(g, sl ? [120, 46, 122, 34, 134, 34, 136, 46] : [116, 46, 118, 32, 138, 32, 140, 46]); g.fill(); g.strokeStyle = '#0a0c14'; g.lineWidth = 1; g.stroke();
-    //옆 작은 표시등
-    [[60, 132], [196, 132]].forEach(function (p) { g.fillStyle = '#0a0c14'; g.fillRect(p[0] - 3, p[1] - 6, 6, 12); g.fillStyle = S.joint; g.fillRect(p[0] - 1.5, p[1] - 4, 3, 3); });
+    //얼굴판: 한 단 들어간 어두운 방패꼴 + 위쪽 밝은 테 (눈썹처럼)
+    platePath(g, sl); g.fillStyle = lin(g, 0, 90, 0, 186, S.plate); g.fill();
+    g.strokeStyle = S.trim[1]; g.lineWidth = 2.2; g.stroke();
+    g.save(); platePath(g, sl); g.clip(); g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 6; platePath(g, sl); g.stroke(); g.restore();   //안쪽 그림자
+    var w0 = sl ? 40 : 46; g.strokeStyle = S.trim[0]; g.lineWidth = 1.4; g.beginPath(); g.moveTo(128 - w0 + 2, 101); g.quadraticCurveTo(128, 86, 128 + w0 - 2, 101); g.stroke();
+    //꼭대기 곡선 지느러미 센서
+    g.beginPath(); g.moveTo(120, 44); g.quadraticCurveTo(122, 30, 134, 26); g.quadraticCurveTo(138, 34, 136, 44); g.closePath(); g.fillStyle = lin(g, 0, 24, 0, 46, [S.trim[0], S.trim[2]]); g.fill(); g.strokeStyle = '#08090e'; g.lineWidth = 1; g.stroke();
+    //옆 표시등 (둥근 홈 속)
+    [[62, 132], [194, 132]].forEach(function (p) { g.fillStyle = '#08090e'; rr(g, p[0] - 3.5, p[1] - 8, 7, 16, 3.5); g.fill(); g.fillStyle = S.joint; rr(g, p[0] - 1.5, p[1] - 5, 3, 5, 1.5); g.fill(); });
     g.restore();
-    //가운데 화면: 금속 테 + 볼트
+    //가운데 화면 + 얇은 금속 테
     var E = S.E, r = S.er;
-    g.fillStyle = lin(g, 0, E.y - 8, 0, E.y + E.h + 8, S.trim); rr(g, E.x - 7, E.y - 7, E.w + 14, E.h + 14, r + 4); g.fill(); g.strokeStyle = '#0a0c14'; g.lineWidth = 1.5; g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(E.x - 2, E.y - 6); g.lineTo(E.x + E.w + 2, E.y - 6); g.stroke();
-    g.fillStyle = '#04060a'; rr(g, E.x, E.y, E.w, E.h, r); g.fill();
-    g.strokeStyle = 'rgba(160,220,255,.08)'; for (var gx = E.x + 8; gx < E.x + E.w; gx += 8) { g.beginPath(); g.moveTo(gx, E.y + 3); g.lineTo(gx, E.y + E.h - 3); g.stroke(); }
-    [[E.x - 3, E.y - 3], [E.x + E.w + 3, E.y - 3], [E.x - 3, E.y + E.h + 3], [E.x + E.w + 3, E.y + E.h + 3]].forEach(function (b) { g.fillStyle = '#1a1e2a'; g.beginPath(); g.arc(b[0], b[1], 2.2, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(b[0] - 1, b[1] - 1, 1, 1); });
-    //화면 아래 스피커 틈
-    g.fillStyle = '#080a10'; var ns = sl ? 4 : 5; for (var s2 = 0; s2 < ns; s2++) g.fillRect(128 - ns * 3 + s2 * 6, 176, 3, sl ? 7 : 9);
+    g.fillStyle = lin(g, 0, E.y - 5, 0, E.y + E.h + 5, S.trim); rr(g, E.x - 4, E.y - 4, E.w + 8, E.h + 8, r + 3); g.fill();
+    g.fillStyle = '#03050a'; rr(g, E.x, E.y, E.w, E.h, r); g.fill();
+    g.strokeStyle = 'rgba(' + S.glow + ',.08)'; g.lineWidth = 1; for (var gx = E.x + 7; gx < E.x + E.w; gx += 7) { g.beginPath(); g.moveTo(gx, E.y + 4); g.lineTo(gx, E.y + E.h - 4); g.stroke(); }
+    g.save(); rr(g, E.x, E.y, E.w, E.h, r); g.clip(); g.fillStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.moveTo(E.x, E.y); g.lineTo(E.x + E.w * .55, E.y); g.lineTo(E.x + E.w * .3, E.y + E.h); g.lineTo(E.x, E.y + E.h); g.closePath(); g.fill(); g.restore();   //유리 반사
+    //턱 아래 스피커 틈 (곡선)
+    g.strokeStyle = '#05060a'; g.lineWidth = 1.6; for (var s2 = 0; s2 < 3; s2++) { g.beginPath(); g.moveTo(118 + s2, 168 + s2 * 4); g.quadraticCurveTo(128, 171 + s2 * 4, 138 - s2, 168 + s2 * 4); g.stroke(); }
     return c;
   }
   function genOpM() { return genBot(BOT_M); }
@@ -459,8 +487,16 @@ window.GDFaces = (function () {
       if (Math.sin(t * 3) > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = sensor[2]; g.beginPath(); g.arc(sensor[0], sensor[1], 2.2, 0, 7); g.fill(); g.restore(); }
     };
   }
-  var animOpM = eqAnim(OPM_EQ, 7, 5, ['80,200,255', '140,230,255', '230,250,255'], '80,180,255', 9, [128, 36, 'rgba(255,170,60,.9)']);
-  var animOpF = eqAnim(OPF_EQ, 6, 5, ['255,90,110', '255,160,130', '255,230,180'], '255,90,110', 14, [128, 38, 'rgba(255,210,120,.9)']);
+  function withGlint(fn, hx) {   //돔 위를 가끔 비스듬히 훑고 지나가는 반짝임 (맨들맨들한 코팅 느낌)
+    return function (g, t, talk) {
+      var p = (t % 4.5) / 1.2; if (p < 1) { g.save(); g.translate(128, 0); g.scale(hx, 1); g.translate(-128, 0); domePath(g); g.clip(); g.globalCompositeOperation = "lighter";
+        var x = 30 + p * 200, gl = g.createLinearGradient(x - 24, 0, x + 24, 0); gl.addColorStop(0, "rgba(255,255,255,0)"); gl.addColorStop(.5, "rgba(255,255,255,.35)"); gl.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = gl; g.beginPath(); g.moveTo(x - 30, 200); g.lineTo(x + 10, 30); g.lineTo(x + 40, 30); g.lineTo(x, 200); g.closePath(); g.fill(); g.restore(); }
+      fn(g, t, talk);
+    };
+  }
+  var animOpM = withGlint(eqAnim(OPM_EQ, 7, 5, BOT_M.eq, BOT_M.glow, BOT_M.er, [128, 30, BOT_M.sensor]), BOT_M.hx);
+  var animOpF = withGlint(eqAnim(OPF_EQ, 6, 4.5, BOT_F.eq, BOT_F.glow, BOT_F.er, [128, 30, BOT_F.sensor]), BOT_F.hx);
 
   return {
     edit: { pilot_m: editPilotM, pilot_f: editPilotF },
