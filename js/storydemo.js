@@ -579,7 +579,7 @@
         var bl=[[.04,.62,'80,220,255'],[.08,.74,'255,170,60'],[.9,.66,'90,255,150'],[.86,.8,'255,80,70']];
         for(var b=0;b<bl.length;b++){var on=Math.sin(t*(2.2+b)+b*1.7)>-.3;if(!on)continue;var rg=g.createRadialGradient(W*bl[b][0],H*bl[b][1],0,W*bl[b][0],H*bl[b][1],W*.12);rg.addColorStop(0,'rgba('+bl[b][2]+',.55)');rg.addColorStop(1,'rgba('+bl[b][2]+',0)');g.fillStyle=rg;g.fillRect(0,0,W,H);}
         var f=faceFig(k);if(f){var bob=Math.sin(t*1.6)*H*.008+Math.sin(t*7.3)*H*.002,AN=window.GDFaces&&GDFaces.anim[k];g.save();g.translate(0,bob+H*.03);g.scale(W/256,H/256);g.drawImage(f,0,0);if(AN){try{AN(g,t);}catch(e){}}g.restore();}   //기체 진동에 살짝 흔들림 + 움직이는 부분(바이저·눈 등)
-        g.fillStyle='rgba(0,0,0,.13)';for(var y=0;y<H;y+=3)g.fillRect(0,y,W,1);   //화면 줄무늬
+        g.fillStyle='rgba(0,0,0,.06)';for(var y=0;y<H;y+=3)g.fillRect(0,y,W,1);   //화면 줄무늬
         var gl=g.createLinearGradient(0,0,W,H);gl.addColorStop(0,'rgba(160,220,255,.12)');gl.addColorStop(.4,'rgba(160,220,255,0)');g.fillStyle=gl;g.fillRect(0,0,W,H);   //유리 반사
         var sy=((t*.35)%1)*H;g.fillStyle='rgba(150,220,255,.07)';g.fillRect(0,sy,W,H*.08);   //지나가는 주사선
         if(t<.35){g.fillStyle='rgba(180,230,255,'+(.5*(1-t/.35))+')';for(var z=0;z<18;z++)g.fillRect(0,Math.random()*H,W,Math.random()*3+1);}   //켜질 때 지직
