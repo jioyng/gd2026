@@ -79,8 +79,8 @@ window.GDFaces = (function () {
     //회색 실선 (옆 이음)
     g.strokeStyle = 'rgba(150,160,175,0)'; g.lineWidth = 1; g.setLineDash([2, 2]);
     g.beginPath(); g.moveTo(cx - 44, ny + 20); g.lineTo(cx - 38, N); g.moveTo(cx + 44, ny + 20); g.lineTo(cx + 38, N); g.stroke(); g.setLineDash([]);
-    var gs = g.createRadialGradient(92, ny + 30, 4, 92, ny + 30, 70); gs.addColorStop(0, 'rgba(200,225,255,.22)'); gs.addColorStop(1, 'rgba(200,225,255,0)'); g.fillStyle = gs; g.fillRect(0, ny - 10, N, N);
-    var ge = g.createLinearGradient(0, 0, N, 0); ge.addColorStop(0, 'rgba(0,0,15,.5)'); ge.addColorStop(.25, 'rgba(0,0,15,0)'); ge.addColorStop(.75, 'rgba(0,0,15,0)'); ge.addColorStop(1, 'rgba(0,0,15,.5)'); g.fillStyle = ge; g.fillRect(0, ny - 10, N, N);
+    var gs = g.createRadialGradient(92, ny + 30, 4, 92, ny + 30, 70); gs.addColorStop(0, 'rgba(200,225,255,.22)'); gs.addColorStop(1, 'rgba(200,225,255,0)'); g.fillStyle = gs; g.fillRect(-120, ny - 10, N + 240, N);
+    var ge = g.createLinearGradient(0, 0, N, 0); ge.addColorStop(0, 'rgba(0,0,15,.5)'); ge.addColorStop(.25, 'rgba(0,0,15,0)'); ge.addColorStop(.75, 'rgba(0,0,15,0)'); ge.addColorStop(1, 'rgba(0,0,15,.5)'); g.fillStyle = ge; g.fillRect(-120, ny - 10, N + 240, N);
   }
   function blackCollar(g, ny) {   //헬멧 아래 목을 감싸는 높은 깃 (헬멧과 이어짐)
     var cx = 128;
@@ -95,7 +95,7 @@ window.GDFaces = (function () {
   var PM = { fs: .86, fx: 17, fy: -3, ny: 204, hs: .82, shell: ['#3a7af0', '#1646b4', '#0a2466', '#061640'],
     suit: [['#13307a', '#0b1f55', '#050f2e'], ['#2f62c8', '#0f2c78', '#1a3f96'], ['#3b72d8', '#12347e', '#061640'], ['#1c4296', '#081c4a'], '#0a1a44'] };   //suit: 천 / 가슴판 / 어깨판 / 깃 / 지퍼선
   //여성 조종사: 같은 헬멧을 기체 02 와 같은 붉은색으로, 바이저 안 얼굴은 img/face/pilot_f.jpg (세로 그림이라 위치·크기 따로)
-  var PF = { fs: .56, fx: 51, fy: 77, hs: .76, hx: .9, shell: ['#ff6a50', '#d4202a', '#7c0a16', '#3e050c'],
+  var PF = { fs: .56, fx: 51, fy: 77, hs: .76, hx: .9, bx: .78, by: 1.08, lips: [129, 197], micX: 16, micY: 8, shell: ['#ff6a50', '#d4202a', '#7c0a16', '#3e050c'],
     suit: [['#7a1418', '#520c10', '#2a0508'], ['#d0363a', '#7a1418', '#a0242a'], ['#e04848', '#80161c', '#3e050c'], ['#a0242a', '#4a080c'], '#3a0608'] };   //붉은 조종복
   function withPF(fn, a, b) { var keep = PM, o = {}, k; for (k in PM) o[k] = PM[k]; for (k in PF) o[k] = PF[k]; PM = o; try { return fn(a, b); } finally { PM = keep; } }
   function editPilotF(src) { return withPF(editPilotM, src); }
@@ -105,8 +105,10 @@ window.GDFaces = (function () {
   function headXf(g) { g.translate(128, 214); g.scale(PM.hs * (PM.hx || 1), PM.hs); g.translate(-128, -214); }   //hx: 가로 폭 (1 보다 작으면 갸름하게)
   function editPilotM(src) {
     var c = cv(), g = c.getContext('2d');
+    g.save(); g.translate(128, PM.ny); g.scale(PM.bx || 1, PM.by || 1); g.translate(-128, -PM.ny);   //몸·어깨 폭 (여성은 좁고 가늘게)
     blackSuit(g, PM.ny);
     blackCollar(g, PM.ny);
+    g.restore();
     g.save(); headXf(g);
     //뒤쪽 크롬 스포일러 날개 (헬멧 뒤로 삐져나옴)
     [-1, 1].forEach(function (s) {
@@ -149,7 +151,10 @@ window.GDFaces = (function () {
     g.fillStyle = '#04061c'; g.fillRect(0, 0, N, N);
     g.globalAlpha = .6; g.drawImage(src, PM.fx, PM.fy, N * PM.fs, N * PM.fs); g.globalAlpha = 1;
     g.fillStyle = 'rgba(2,4,22,.45)'; g.fillRect(0, 0, N, N);   //헬멧 안은 조금 어둡게
-    //헬멧 안 붐 마이크: 오른쪽 볼 쪽에서 입 앞으로 휘어 나옴
+    //(여성) 입술을 조금 더 붉게
+    if (PM.lips) { var lp = g.createRadialGradient(PM.lips[0], PM.lips[1], 0, PM.lips[0], PM.lips[1], 9); lp.addColorStop(0, 'rgba(235,40,70,.75)'); lp.addColorStop(.6, 'rgba(220,30,60,.45)'); lp.addColorStop(1, 'rgba(220,30,60,0)'); g.save(); g.translate(PM.lips[0], PM.lips[1]); g.scale(1, .42); g.translate(-PM.lips[0], -PM.lips[1]); g.fillStyle = lp; g.fillRect(PM.lips[0] - 10, PM.lips[1] - 10, 20, 20); g.restore(); }
+    //헬멧 안 붐 마이크: 오른쪽 볼 쪽에서 입 앞으로 휘어 나옴 (여성은 입술이 보이게 조금 옆·아래로: micX, micY)
+    g.save(); g.translate(PM.micX || 0, PM.micY || 0);
     g.lineCap = 'round';
     g.strokeStyle = '#05070c'; g.lineWidth = 5; g.beginPath(); g.moveTo(206, 156); g.quadraticCurveTo(186, 196, 142, 196); g.stroke();
     g.strokeStyle = 'rgba(170,190,220,.75)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(205, 154); g.quadraticCurveTo(185, 193, 142, 193); g.stroke();
@@ -158,7 +163,7 @@ window.GDFaces = (function () {
     g.fillStyle = 'rgba(200,215,240,.22)'; for (var mi = 0; mi < 5; mi++) g.fillRect(126 + mi * 3.5, 190, 1.2, 9);
     g.fillStyle = 'rgba(220,232,250,.7)'; g.beginPath(); g.ellipse(130, 191, 4, 1.6, -.08, 0, 7); g.fill();
     g.fillStyle = '#ff5a3c'; g.beginPath(); g.arc(152, 195, 1.8, 0, 7); g.fill();   //켜짐 불빛
-    g.lineCap = 'butt';
+    g.lineCap = 'butt'; g.restore();
     g.fillStyle = lin(g, 40, 90, 216, 240, ['rgba(30,70,255,.42)', 'rgba(100,40,235,.22)', 'rgba(40,90,255,.18)', 'rgba(255,150,60,.3)']); g.fillRect(0, 0, N, N);
     //거울에 비친 캐노피: 위쪽 밝은 띠 (선명한 가장자리) + 캐노피 창살 그림자
     g.fillStyle = lin(g, 0, 96, 0, 130, ['rgba(200,225,255,.55)', 'rgba(140,180,255,.25)']);
